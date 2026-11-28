@@ -1,0 +1,13 @@
+{
+ "slug": "2026-11-28-42-state-attorneys-general-try-to-stop-character-ai",
+ "title": "42 state attorneys general try to stop Character.AI from selling users' private chats in bankruptcy",
+ "source": "TechCrunch",
+ "source_url": "https://techcrunch.com/2026/11/25/state-ags-fight-character-ais-plan-to-auction-off-users-private-chats/",
+ "date": "2026-11-28",
+ "article_date": "2026-11-25",
+ "category_name": "Policy, law & data",
+ "summary": "A coalition of 42 state attorneys general, led by California, has stepped into the Chapter 11 case of chatbot company Character.AI to block a sale of user chat data. The states say the data covers more than 21 million U.S. accounts, about 2.1 million of them registered to minors, and that the company had told users their personal information would not be sold. The only disclosed bidder is a newly formed company, and the auction is set for December 1. The court has not yet ruled on the objection.",
+ "why": "Customer conversations with your chatbot are an asset regulators watch closely; promises in your privacy policy follow that data even through a sale or bankruptcy.",
+ "status": "published",
+ "airtable_id": "recnQIhjNrw872puJ"
+}

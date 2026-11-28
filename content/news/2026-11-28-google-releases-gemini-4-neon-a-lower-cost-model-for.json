@@ -1,0 +1,13 @@
+{
+ "slug": "2026-11-28-google-releases-gemini-4-neon-a-lower-cost-model-for",
+ "title": "Google releases Gemini 4 Neon, a lower-cost model for coding and office work",
+ "source": "Google (The Keyword blog)",
+ "source_url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon/",
+ "date": "2026-11-28",
+ "article_date": "2026-11-18",
+ "category_name": "AI & automation",
+ "summary": "Google has released Gemini 4 Neon, a model it pitches for software work, knowledge work and research, aiming for top-tier quality at a lower price. Developers pay $3 per million input tokens and $15 per million output tokens, and the model can read about 1 million tokens at once, enough for long contracts or large document sets. It is available in the Gemini API through Google AI Studio and in Gemini for business, and paid Google AI Pro and Ultra subscribers can use it in the Gemini app. Google says the model ranks near the top of independent benchmarks; those rankings are Google's own report.",
+ "why": "Another capable model at a mid-range price means the cost of automating document-heavy office work keeps falling; compare it on your own tasks before switching.",
+ "status": "published",
+ "airtable_id": "recmnYRZ9XFZekxOW"
+}

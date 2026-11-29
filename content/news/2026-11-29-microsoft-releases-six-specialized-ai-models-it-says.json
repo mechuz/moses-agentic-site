@@ -1,0 +1,13 @@
+{
+ "slug": "2026-11-29-microsoft-releases-six-specialized-ai-models-it-says",
+ "title": "Microsoft releases six specialized AI models it says cost far less than rival general models",
+ "source": "Axios",
+ "source_url": "https://www.axios.com/2026/11/17/microsoft-ai-models-openai-anthropic-ignite",
+ "date": "2026-11-29",
+ "article_date": "2026-11-17",
+ "category_name": "AI & automation",
+ "summary": "At its Ignite conference, Microsoft announced six AI models built for specific jobs, including coding, security, image editing, transcription and real-time voice. Its coding model is coming to GitHub Copilot. Microsoft says the models match much of the performance of leading OpenAI and Anthropic models at a fraction of the price. Axios notes those comparisons rely on benchmarks Microsoft chose, some prices reflect promotional discounts, and a model tuned for one task will be weaker at others.",
+ "why": "Cheaper task-specific models can cut AI bills for routine work, but test them on your own tasks before switching, since vendor benchmarks are not independent.",
+ "status": "published",
+ "airtable_id": "recOgA9MWxmRNlgSL"
+}

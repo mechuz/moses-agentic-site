@@ -1,0 +1,13 @@
+{
+ "slug": "2026-11-29-study-mock-juries-more-likely-to-side-with-patients",
+ "title": "Study: mock juries more likely to side with patients when a doctor overrules AI, and the AMA asks for liability protection",
+ "source": "Axios",
+ "source_url": "https://www.axios.com/2026/11/23/doctors-malpractice-ai-liability-danger",
+ "date": "2026-11-29",
+ "article_date": "2026-11-23",
+ "category_name": "AI by industry",
+ "summary": "Researchers ran simulated malpractice trials and found that mock juries were more likely to side with the patient when an AI tool had disagreed with the radiologist than when it had agreed. That suggests clinicians who overrule AI may face added legal exposure. The American Medical Association has called for federal and state laws that protect clinicians when AI products cause harm. The findings come from simulations, not real verdicts.",
+ "why": "Healthcare and senior care operators using AI should document how staff review and override AI output; talk to your attorney about how this affects your liability.",
+ "status": "published",
+ "airtable_id": "recJeY51U0CfCe8tR"
+}

@@ -1,0 +1,13 @@
+{
+ "slug": "2026-11-29-anthropic-launches-claude-ship-agents-that-review",
+ "title": "Anthropic launches Claude Ship, agents that review, fix and approve routine code changes",
+ "source": "TechCrunch",
+ "source_url": "https://techcrunch.com/2026/11/23/anthropic-launches-claude-ship-letting-ai-agents-review-fix-and-approve-code-changes/",
+ "date": "2026-11-29",
+ "article_date": "2026-11-23",
+ "category_name": "Agents & tools",
+ "summary": "Anthropic has introduced Claude Ship, a set of AI agents that work on code stored in GitHub. One agent reviews proposed changes and is generally available now. Two more, one that fixes problems in a pull request and one that can approve routine changes, are in beta. The suite is rolling out to Claude Team and Enterprise customers. The goal is to let software teams hand off the repetitive parts of reviewing and merging code while people keep control of larger changes.",
+ "why": "If you pay for software work, agents that review and approve routine changes can shorten turnaround, but decide up front which changes still need a person to sign off.",
+ "status": "published",
+ "airtable_id": "recsrgqE4NKKwe7e4"
+}

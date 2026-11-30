@@ -3,44 +3,200 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Moses Agentic: AI agents for business</title>
-<meta name="description" content="We build, sell and teach AI agents for business: a marketplace, done-for-you services and an academy.">
+<title>Moses Agentic: the next era in enterprise services</title>
+<meta name="description" content="Enterprise services for what comes next: a marketplace of agents, done-for-you services and an academy.">
 <link rel="canonical" href="https://mosesagentic.com/">
 <meta name="robots" content="index, follow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Moses Agentic">
-<meta property="og:title" content="Moses Agentic: AI agents for business">
-<meta property="og:description" content="We build, sell and teach AI agents for business: a marketplace, done-for-you services and an academy.">
+<meta property="og:title" content="Moses Agentic: the next era in enterprise services">
+<meta property="og:description" content="Enterprise services for what comes next: a marketplace of agents, done-for-you services and an academy.">
 <meta property="og:url" content="https://mosesagentic.com/">
 <meta property="og:image" content="https://mosesagentic.com/og.png">
-<meta name="theme-color" content="#0B2545">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap">
-<link rel="stylesheet" href="/vendor/site-header.css">
-<link rel="stylesheet" href="/vendor/site-shell.css">
-<script src="/vendor/site-shell.js" defer></script>
-<link rel="stylesheet" href="/vendor/site-pages.css">
-<script src="/vendor/site-pages.js" defer></script>
 </head>
 <body>
-<header class="top ms-top"><div class="ms-wrap">
-  <a class="ms-brand" href="/" aria-label="Moses Agentic home"><img src="/logo-full.png" alt="Moses Agentic" width="1088" height="216"></a>
-  <a class="ms-team" href="https://airtable.com/appzqMaRLQZQDcAMU" target="_blank" rel="noopener" title="Team prospect tracker" aria-label="Team prospect tracker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Team</span></a>
-</div></header>
-<main>
-<section class="ms-hero home"><canvas class="ms-fx" aria-hidden="true"></canvas><div class="ms-in"><h1 class="ms-h1">We build, sell and teach <span class="ms-hl">AI agents for business</span></h1></div><div class="ms-wrap"><div class="vt home"><a class="lead" href="/marketplace/"><h3>Marketplace</h3><p class="who">Buy or sell business agents.</p><span class="go"><i aria-hidden="true">→</i></span></a><a class="" href="/services/"><h3>Services</h3><p class="who">We build, deploy and operate for you.</p><span class="go"><i aria-hidden="true">→</i></span></a><a class="" href="/academy/"><h3>Academy</h3><p class="who">Learn to use AI and build agents.</p><span class="go"><i aria-hidden="true">→</i></span></a></div></div></section>
-</main>
-<footer class="ms-foot">
-  <div class="ms-wrap ms-links"><a href="/marketplace/">Marketplace</a><a href="/marketplace/sell/">Sell an agent</a><a href="/services/">Services</a><a href="/academy/">Academy</a><a href="/blog/">Insights</a><a href="/news/">Technology news</a><a href="/newswire/">Tech Newswire</a><a href="https://www.facebook.com/mosesagentic" target="_blank" rel="noopener">Facebook</a></div>
-  <div class="ms-wrap ms-base">
-    <div class="ms-name">Moses Agentic</div>
-    <p class="ms-locs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg><b>Based in New York</b> <span>· <a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a></span></p>
-    <small>Agents, services and education for real businesses. <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · © 2026 Moses Agentic LLC</small>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: the company's own front page, a showcase of the sites it builds
+   IDEA three doors into the company; each button is a small machine that acts when pressed
+   PICTURE the three buttons themselves: a shop whose gate rolls up, a handshake with a turning gear, a cap thrown in the air
+   COLOUR the brand: white ground, ink #0B2545, blue #1F6FFF, lime #D9F76B, sky #4DB8FF
+   TYPE Outfit + Instrument Serif italic (the brand's own)
+   LAYOUT one screen: header, headline, three buttons in a row (stacked on a phone), bottom menu */
+:root{color-scheme:light;--ink:#0B2545;--mut:#44546B;--blue:#1F6FFF;--sky:#4DB8FF;--lime:#D9F76B;--line:#E3EAF4;--soft:#F5F9FF}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#fff;color:var(--ink);font:400 17px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
+.pg{position:relative;min-height:100%;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.top{position:relative;z-index:1;display:flex;align-items:center;height:68px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.top img{height:32px;width:auto;display:block}
+.mid{position:relative;z-index:1;display:grid;align-content:center;justify-items:center;gap:clamp(18px,3.5vh,40px);padding:12px max(5vw,16px) 24px;text-align:center}
+h1{font:600 clamp(1.7rem,3.6vw,2.9rem)/1.08 Outfit,sans-serif;letter-spacing:-.035em;margin:0;text-wrap:balance}
+h1 em{font:italic 400 1.1em/1.1 "Instrument Serif",Georgia,serif;letter-spacing:-.01em;padding:0 .22em;border-radius:4px;background:linear-gradient(transparent 12%,var(--lime) 12%,var(--lime) 92%,transparent 92%)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,2vw,22px);width:min(100%,1040px)}
+.b{position:relative;display:grid;text-decoration:none;justify-items:center;gap:6px;padding:clamp(14px,2.2vw,26px) 12px clamp(16px,2vw,24px);border:1px solid var(--line);border-radius:28px;background:#fff;color:var(--ink);font:600 clamp(1.35rem,2.4vw,1.9rem)/1.1 Outfit,sans-serif;letter-spacing:-.03em;cursor:pointer;box-shadow:0 18px 40px -30px rgba(11,37,69,.55);transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,border-color .25s;-webkit-tap-highlight-color:transparent}
+.b svg{width:min(100%,200px);height:auto;aspect-ratio:1;display:block;overflow:visible}
+.b:hover{transform:translateY(-6px);border-color:var(--blue);box-shadow:0 34px 60px -34px rgba(31,111,255,.6)}
+.b:active{transform:translateY(-2px) scale(.98)}
+.b:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+.b.go{animation:pop .7s cubic-bezier(.2,.8,.2,1)}
+@keyframes pop{0%{transform:scale(1)}18%{transform:scale(.96)}45%{transform:scale(1.05)}100%{transform:scale(1)}}
+.b svg *{transform-box:fill-box;transform-origin:center}
+
+/* Marketplace: the gate rolls up, the doors open */
+.gate{transition:transform .55s cubic-bezier(.3,.7,.2,1)}
+.b:hover .gate{transform:translateY(-14%)}
+.b.go .gate{transform:translateY(-100%)}
+.dl,.dr{transition:transform .45s ease .22s}
+.dl{transform-origin:left center!important}.dr{transform-origin:right center!important}
+.b.go .dl,.b.go .dr{transform:scaleX(.12)}
+.glow{opacity:0;transition:opacity .4s ease .3s}
+.b.go .glow{opacity:1}
+.awn{transform-origin:top center!important}
+.b:hover .awn{animation:sway 1.2s ease-in-out infinite}
+@keyframes sway{50%{transform:skewX(-3deg)}}
+
+/* Services: the hands meet and shake, the gear turns */
+.hl,.hr{transition:transform .35s ease}
+.hl{transform:translateX(-9px)}.hr{transform:translateX(9px)}
+.b:hover .hl{transform:translateX(-3px)}.b:hover .hr{transform:translateX(3px)}
+.b.go .hl,.b.go .hr{transform:none}
+.b.go .hands{animation:shake .6s ease .15s}
+@keyframes shake{20%{transform:translateY(-7px)}40%{transform:translateY(6px)}60%{transform:translateY(-5px)}80%{transform:translateY(3px)}}
+.gear{animation:spin 9s linear infinite}
+.b:hover .gear{animation-duration:2.4s}
+.b.go .gear{animation-duration:.7s}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spark{opacity:0;transform:scale(.3)}
+.b.go .spark{animation:burst .6s ease .3s}
+@keyframes burst{30%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(1.5)}}
+
+/* Academy: the cap is thrown and spins, confetti flies */
+.cap{transition:transform .3s ease}
+.b:hover .cap{transform:translateY(-8px) rotate(-6deg)}
+.b.go .cap{animation:toss .75s cubic-bezier(.3,.6,.3,1)}
+@keyframes toss{0%{transform:none}45%{transform:translateY(-58px) rotate(200deg)}100%{transform:translateY(0) rotate(360deg)}}
+.tas{transform-origin:top center!important;animation:tas 2.6s ease-in-out infinite}
+@keyframes tas{50%{transform:rotate(9deg)}}
+.cf{opacity:0}
+.b.go .cf{animation:cf .75s ease-out}
+.b.go .cf:nth-child(2){animation-delay:.05s}.b.go .cf:nth-child(3){animation-delay:.1s}.b.go .cf:nth-child(4){animation-delay:.02s}.b.go .cf:nth-child(5){animation-delay:.08s}
+@keyframes cf{0%{opacity:1;transform:translate(0,0) scale(.4)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1.2)}}
+
+.dock{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);background:#fff;padding-bottom:env(safe-area-inset-bottom,0px)}
+.dock span{display:grid;place-items:center;height:64px;border-inline-end:1px solid var(--line);font:500 1rem Outfit,sans-serif}
+.dock span:last-child{border:0}
+.ft{position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem 1.4rem;padding:14px max(5vw,16px) calc(14px + env(safe-area-inset-bottom,0px));font-size:.9rem;color:var(--mut)}
+.ft a{color:var(--mut);text-decoration:none}
+.ft a:hover{color:var(--blue)}
+@media(max-width:640px){
+  .three{grid-template-columns:minmax(0,1fr);gap:10px;width:min(100%,420px)}
+  .b{grid-template-columns:96px minmax(0,1fr);justify-items:start;align-items:center;text-align:start;padding:8px 18px 8px 10px;border-radius:22px;gap:14px}
+  .b svg{width:96px}
+  .mid{gap:16px;padding-bottom:14px}
+  .top{height:56px}.top img{height:24px}
+  }
+@media(prefers-reduced-motion:reduce){.b,.b *{animation:none!important;transition:none!important}}
+</style>
+
+<div class="pg">
+  <canvas aria-hidden="true"></canvas>
+  <div class="top"><a href="/" aria-label="Moses Agentic home"><img src="/logo-full.png" alt="Moses Agentic" width="1088" height="216"></a></div>
+
+  <div class="mid">
+    <h1>The next era in <em>enterprise services</em></h1>
+    <div class="three">
+
+      <a class="b" href="/marketplace/">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <rect x="34" y="78" width="132" height="96" rx="10" fill="#0B2545"/>
+          <rect class="glow" x="52" y="92" width="96" height="82" rx="4" fill="#D9F76B"/>
+          <g><rect class="dl" x="52" y="92" width="48" height="82" fill="#4DB8FF"/><rect class="dr" x="100" y="92" width="48" height="82" fill="#4DB8FF"/>
+             <rect x="99" y="92" width="2" height="82" fill="#0B2545" opacity=".35"/></g>
+          <clipPath id="gc"><rect x="52" y="92" width="96" height="82"/></clipPath>
+          <g clip-path="url(#gc)"><g class="gate"><rect x="52" y="92" width="96" height="82" fill="#C9D6E8"/>
+            <path d="M52 104h96M52 116h96M52 128h96M52 140h96M52 152h96M52 164h96" stroke="#8FA3BF" stroke-width="2"/>
+            <rect x="92" y="166" width="16" height="5" rx="2.5" fill="#0B2545"/></g></g>
+          <g class="awn"><path d="M26 50h148l10 28a12.5 12.5 0 0 1-25 0 12.5 12.5 0 0 1-25 0 12.5 12.5 0 0 1-25 0 12.5 12.5 0 0 1-25 0 12.5 12.5 0 0 1-25 0 12.5 12.5 0 0 1-25 0 12.5 12.5 0 0 1-18 0z" fill="#1F6FFF"/>
+            <path d="M51 50h25l-1 28a12.5 12.5 0 0 1-25 0zM101 50h25l1 28a12.5 12.5 0 0 1-25 0zM151 50h23l10 28a12.5 12.5 0 0 1-25 0z" fill="#D9F76B"/></g>
+          <rect x="26" y="174" width="148" height="6" rx="3" fill="#C9D6E8"/>
+        </svg>
+        Marketplace
+      </a>
+
+      <a class="b" href="/services/">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <g class="gear"><path fill="#D9F76B" d="M100 26l8 4 10-6 12 8-2 12 7 7 12-2 8 12-6 10 4 8-4 8 6 10-8 12-12-2-7 7 2 12-12 8-10-6-8 4-8-4-10 6-12-8 2-12-7-7-12 2-8-12 6-10-4-8 4-8-6-10 8-12 12 2 7-7-2-12 12-8 10 6z" transform="translate(0 -6) scale(.62) translate(61 30)"/>
+            <circle cx="100" cy="52" r="12" fill="#fff"/></g>
+          <g class="spark"><path d="M100 84v-14M78 92l-10-10M122 92l10-10" stroke="#1F6FFF" stroke-width="5" stroke-linecap="round"/></g>
+          <g class="hands">
+            <g class="hl"><rect x="8" y="112" width="74" height="34" rx="10" fill="#0B2545"/><rect x="8" y="112" width="20" height="34" rx="6" fill="#D9F76B"/>
+              <path d="M70 108h26a16 16 0 0 1 16 16v6a16 16 0 0 1-16 16H70z" fill="#1F6FFF"/></g>
+            <g class="hr"><rect x="118" y="112" width="74" height="34" rx="10" fill="#0B2545"/><rect x="172" y="112" width="20" height="34" rx="6" fill="#D9F76B"/>
+              <path d="M130 108h-22a16 16 0 0 0-16 16v6a16 16 0 0 0 16 16h22z" fill="#4DB8FF"/>
+              <path d="M96 118h14M96 127h14M96 136h14" stroke="#0B2545" stroke-width="3" stroke-linecap="round" opacity=".45"/></g>
+          </g>
+          <rect x="50" y="170" width="100" height="6" rx="3" fill="#C9D6E8"/>
+        </svg>
+        Services
+      </a>
+
+      <a class="b" href="/academy/">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <g><circle class="cf" cx="100" cy="96" r="6" fill="#1F6FFF" style="--x:-62px;--y:-58px"/><circle class="cf" cx="100" cy="96" r="5" fill="#D9F76B" style="--x:58px;--y:-66px"/>
+             <rect class="cf" x="96" y="92" width="9" height="9" rx="2" fill="#4DB8FF" style="--x:-30px;--y:-84px"/><rect class="cf" x="96" y="92" width="8" height="8" rx="2" fill="#0B2545" style="--x:74px;--y:-22px"/>
+             <circle class="cf" cx="100" cy="96" r="5" fill="#D9F76B" style="--x:-80px;--y:-14px"/></g>
+          <g class="cap">
+            <path d="M58 104v30c10 16 74 16 84 0v-30l-42 20z" fill="#1F6FFF"/>
+            <path d="M100 56l84 36-84 38-84-38z" fill="#0B2545"/>
+            <circle cx="100" cy="92" r="6" fill="#D9F76B"/>
+            <g class="tas"><path d="M100 92l62 8v34" fill="none" stroke="#D9F76B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="155" y="132" width="14" height="22" rx="5" fill="#D9F76B"/></g>
+          </g>
+          <rect x="60" y="172" width="80" height="6" rx="3" fill="#C9D6E8"/>
+        </svg>
+        Academy
+      </a>
+
+    </div>
   </div>
-</footer>
-<nav class="v2dock" id="v2dock" aria-label="Sections"><a href="/marketplace/"><span class="v2ic" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M8 18 11 8h26l3 10a5 5 0 0 1-10 0 5 5 0 0 1-12 0 5 5 0 0 1-10 0z"/><rect x="11" y="24" width="26" height="16" rx="4"/><rect class="w" x="20" y="29" width="8" height="11" rx="2"/><circle class="g" cx="39" cy="9" r="4.5"/></svg></span>Marketplace</a><a href="/services/"><span class="v2ic" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="8" y="10" width="32" height="22" rx="7"/><rect x="18" y="34" width="12" height="5" rx="2.5"/><circle class="g" cx="38" cy="12" r="5"/></svg></span>Services</a><a href="/academy/"><span class="v2ic" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 9 44 19 24 29 4 19z"/><path d="M13 25v8c3 4 19 4 22 0v-8l-11 6z"/><circle class="g" cx="42" cy="30" r="3.5"/></svg></span>Academy</a></nav>
+
+  <footer class="ft"><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a><span>© 2026 Moses Agentic LLC</span></footer>
+</div>
+
+<script>
+{
+  /* a button plays its animation, then opens its page */
+  const calm0 = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll('.b').forEach(b => b.addEventListener('click', e => {
+    if (calm0 || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    e.preventDefault(); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
+    setTimeout(() => { location.href = b.href; }, 650);
+  }));
+  addEventListener('pageshow', () => document.querySelectorAll('.b.go').forEach(b => b.classList.remove('go')));
+
+  /* the site's moving dots */
+  const cv = document.querySelector('canvas'), ctx = cv.getContext('2d'), box = cv.parentElement;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, COL = ['#1F6FFF', '#1F6FFF', '#4DB8FF', '#B4E61D'];
+  let W = 0, H = 0, dots = [];
+  const size = () => { W = box.clientWidth; H = box.clientHeight; const d = Math.min(2, devicePixelRatio || 1); cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+    const n = Math.round(Math.min(110, Math.max(36, W * H / 11000))); dots = [];
+    for (let i = 0; i < n; i++) dots.push({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35, r: 1.6 + Math.random() * 3, c: COL[i % 4] }); };
+  const draw = () => { ctx.clearRect(0, 0, W, H);
+    for (const d of dots) { d.x += d.vx; d.y += d.vy; if (d.x < -20) d.x = W + 20; else if (d.x > W + 20) d.x = -20; if (d.y < -20) d.y = H + 20; else if (d.y > H + 20) d.y = -20; }
+    for (let i = 0; i < dots.length; i++) for (let j = i + 1; j < dots.length; j++) { const a = dots[i], b = dots[j], s = (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+      if (s < 14400) { ctx.strokeStyle = 'rgba(31,111,255,' + (.14 * (1 - Math.sqrt(s) / 120)).toFixed(3) + ')'; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); } }
+    for (const d of dots) { ctx.globalAlpha = .6; ctx.fillStyle = d.c; ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, 6.2832); ctx.fill(); } ctx.globalAlpha = 1;
+    if (!calm) requestAnimationFrame(draw); };
+  const ro = new ResizeObserver(() => { size(); if (calm) draw(); }); ro.observe(box);
+  size(); draw();
+}
+</script>
+
 </body>
 </html>

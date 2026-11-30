@@ -123,16 +123,23 @@ def page(path, title, desc, body, current=""):
 
 # ------------------------------------------------------------------------------------------------------ front page
 def home():
-    """One line about what we do, then the three choices. Nothing else (ownership, November 30, 2026)."""
-    tiles = [("lead", "Marketplace", "/marketplace/", "Buy or sell business agents."),
-             ("", "Services", "/services/", "We build, deploy and operate for you."),
-             ("", "Academy", "/academy/", "Learn to use AI and build agents.")]
-    vt = '<div class="vt home">' + "".join(
-        '<a class="%s" href="%s"><h3>%s</h3><p class="who">%s</p><span class="go"><i aria-hidden="true">→</i></span></a>'
-        % (cls, href, E(n), E(line)) for cls, n, href, line in tiles) + "</div>"
-    body = ('<section class="ms-hero home">' + S.FX + '<div class="ms-in"><h1 class="ms-h1">%s</h1></div>'
-            '<div class="ms-wrap">%s</div></section>' % (hl("We build, sell and teach *AI agents for business*"), vt))
-    page("/", "Moses Agentic: AI agents for business", "We build, sell and teach AI agents for business: a marketplace, done-for-you services and an academy.", body)
+    """The front page ownership approved on November 30, 2026: one headline and three animated buttons, no bottom menu.
+    Its markup, styles and script are in templates/front.html."""
+    title = "Moses Agentic: the next era in enterprise services"
+    desc = "Enterprise services for what comes next: a marketplace of agents, done-for-you services and an academy."
+    inner = open(os.path.join(PUB, "..", "templates", "front.html"), encoding="utf-8").read().replace("{{year}}", str(YEAR))
+    out = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+           '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+           '<title>%s</title>\n<meta name="description" content="%s">\n<link rel="canonical" href="%s/">\n'
+           '<meta name="robots" content="index, follow">\n<meta property="og:type" content="website">\n'
+           '<meta property="og:site_name" content="Moses Agentic">\n<meta property="og:title" content="%s">\n'
+           '<meta property="og:description" content="%s">\n<meta property="og:url" content="%s/">\n'
+           '<meta property="og:image" content="%s/og.png">\n<meta name="theme-color" content="#FFFFFF">\n'
+           '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n'
+           '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n</head>\n<body>\n%s\n</body>\n</html>\n'
+           % (E(title), E(desc, True), BASE, E(title, True), E(desc, True), BASE, BASE, inner))
+    with open(os.path.join(PUB, "index.html"), "w", encoding="utf-8") as f:
+        f.write(out)
 
 
 # ----------------------------------------------------------------------------------------------------- marketplace

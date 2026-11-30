@@ -142,6 +142,26 @@ def home():
         f.write(out)
 
 
+# ----------------------------------------------------------------------------------------------------------- about
+def about():
+    """The About us page, approved on November 30, 2026. Its markup, styles and script are in templates/about.html."""
+    title = "About us | Moses Agentic"
+    desc = "Moses Agentic provides an Agentic Marketplace and Managed Services for enterprises."
+    inner = open(os.path.join(PUB, "..", "templates", "about.html"), encoding="utf-8").read().replace("{{year}}", str(YEAR))
+    out = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+           '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+           '<title>%s</title>\n<meta name="description" content="%s">\n<link rel="canonical" href="%s/about/">\n'
+           '<meta name="robots" content="index, follow">\n<meta property="og:type" content="website">\n'
+           '<meta property="og:site_name" content="Moses Agentic">\n<meta property="og:title" content="%s">\n'
+           '<meta property="og:description" content="%s">\n<meta property="og:url" content="%s/about/">\n'
+           '<meta property="og:image" content="%s/og.png">\n<meta name="theme-color" content="#FFFFFF">\n'
+           '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n</head>\n<body>\n%s\n</body>\n</html>\n'
+           % (E(title), E(desc, True), BASE, E(title, True), E(desc, True), BASE, BASE, inner))
+    d = os.path.join(PUB, "about"); os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
+        f.write(out)
+
+
 # ----------------------------------------------------------------------------------------------------- marketplace
 def marketplace():
     """The Marketplace ownership approved on November 30, 2026: a store with filters and an animated agent on every listing.
@@ -257,7 +277,7 @@ def notfound():
 
 
 def sitemap():
-    urls = ["/", "/marketplace/", "/marketplace/sell/", "/services/", "/academy/", "/blog/", "/news/", "/newswire/", "/support/", "/privacy/", "/terms/"]
+    urls = ["/", "/about/", "/marketplace/", "/marketplace/sell/", "/services/", "/academy/", "/blog/", "/news/", "/newswire/", "/support/", "/privacy/", "/terms/"]
     for sect in ("blog", "news"):
         d = os.path.join(PUB, sect)
         for n in sorted(os.listdir(d)):
@@ -269,5 +289,5 @@ def sitemap():
 
 
 if __name__ == "__main__":
-    home(); marketplace(); sell(); services(); academy(); notfound(); sitemap()
+    home(); about(); marketplace(); sell(); services(); academy(); notfound(); sitemap()
     print("built")

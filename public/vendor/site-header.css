@@ -46,3 +46,5 @@ html.ms-zoom .ms-hero::after, html.sn-zoom .ms-hero::after { display: none; }
 .ms-fxbox::after { content: ""; position: absolute; left: var(--mx, 50%); top: var(--my, 38%); width: 520px; height: 520px; margin: -260px 0 0 -260px; border-radius: 50%; background: radial-gradient(closest-side, rgba(77,184,255,.22), rgba(217,247,107,.12) 55%, rgba(255,255,255,0)); pointer-events: none; z-index: 0; }
 html.ms-zoom .ms-fxbox::after, html.sn-zoom .ms-fxbox::after { display: none; }
 @media print { .ms-top, .ms-fx { display: none; } }
+
+.ms-brand + .ms-team { margin-inline-start: auto; }

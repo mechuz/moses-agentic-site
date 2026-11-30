@@ -5,7 +5,8 @@ Behaviour: /vendor/site-shell.js. The checkout page uses HEADER (no ticker) with
 
 Ownership, November 20, 2026: "No page on the site should look different from the front page."
 
-The bottom menu's links open the front page at a section: /?go=v2-dw and so on, handled by the front page's script.
+Site structure (ownership, November 30, 2026): three verticals, Marketplace, Services and Academy. The bottom menu
+has exactly those three; the pages themselves are built by scripts/build_site.py.
 """
 
 FONTS = ("https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800"
@@ -42,15 +43,6 @@ TICKER = (
 HEADER = (
     '<header class="top ms-top"><div class="ms-wrap">\n'
     '  <a class="ms-brand" href="/" aria-label="Moses Agentic home"><img src="/logo-full.png" alt="Moses Agentic" width="1088" height="216"></a>\n'
-    '  <div class="ms-langs" role="group" aria-label="Language">'
-    '<button type="button" lang="en" aria-pressed="true">EN</button>'
-    '<button type="button" class="globe" data-ms-langs aria-haspopup="true" aria-expanded="false" aria-label="More languages" title="More languages">' + GLOBE + '</button>'
-    '<div class="ms-langmenu" id="ms-langmenu" hidden>'
-    '<a href="#" aria-current="true" onclick="document.getElementById(\'ms-langmenu\').hidden=true;return false">English <span>this page</span></a>'
-    '<a href="/#es" lang="es">Español <span>home</span></a>'
-    '<a href="/#yi" lang="yi" dir="rtl">אידיש <span>home</span></a>'
-    '<a href="/#he" lang="he" dir="rtl">עברית <span>home</span></a>'
-    '</div></div>\n'
     '  <a class="ms-team" href="https://airtable.com/appzqMaRLQZQDcAMU" target="_blank" rel="noopener" title="Team prospect tracker" aria-label="Team prospect tracker">' + LOCK + '<span>Team</span></a>\n'
     '</div></header>'
 )
@@ -75,32 +67,34 @@ IC = {
     "pr": '<svg viewBox="0 0 48 48"><path d="M8 10h17l15 15a4 4 0 0 1 0 6L30 41a4 4 0 0 1-6 0L8 26z"/><circle class="w" cx="17" cy="19" r="4"/></svg>',
 }
 
-# the bottom menu: the same six entries as the front page, opening the front page at that section
-DOCK = (
-    '<nav class="v2dock" id="v2dock" aria-label="Sections">'
-    + "".join('<a href="%s"%s><span class="v2ic" aria-hidden="true">%s</span>%s</a>' % (href, cls, IC[ic], label) for href, cls, ic, label in [
-        ("/", "", "home", "Home"),
-        ("/?go=v2-dw", "", "dw", "Digital Workforce"),
-        ("/?go=v2-ms", "", "ms", "Managed Services"),
-        ("/?go=v2-sol", "", "sol", "Solutions"),
-        ("/?go=v2-ac", "", "ac", "Academy"),
-        ("/?go=pricing", ' class="buy"', "pr", "Pricing"),
-    ])
-    + '</nav>'
-)
+IC["mk"] = '<svg viewBox="0 0 48 48"><path d="M8 18 11 8h26l3 10a5 5 0 0 1-10 0 5 5 0 0 1-12 0 5 5 0 0 1-10 0z"/><rect x="11" y="24" width="26" height="16" rx="4"/><rect class="w" x="20" y="29" width="8" height="11" rx="2"/><circle class="g" cx="39" cy="9" r="4.5"/></svg>'
+
+# the bottom menu: the three verticals
+DOCK_ITEMS = [("/marketplace/", "mk", "Marketplace"), ("/services/", "ms", "Services"), ("/academy/", "ac", "Academy")]
+
+
+def dock(current=""):
+    return ('<nav class="v2dock" id="v2dock" aria-label="Sections">'
+            + "".join('<a href="%s"%s><span class="v2ic" aria-hidden="true">%s</span>%s</a>'
+                      % (href, ' aria-current="page"' if href == current else "", IC[ic], label) for href, ic, label in DOCK_ITEMS)
+            + '</nav>')
+
+
+DOCK = dock()
 
 
 def footer(year):
     return (
         '<footer class="ms-foot">\n'
-        '  <div class="ms-wrap ms-links"><a href="/case-studies/">Case Studies</a><a href="/blog/">Insights</a><a href="/news/">Technology news</a>'
-        '<a href="/newswire/">Tech Newswire</a><a href="https://www.facebook.com/mosesagentic" target="_blank" rel="noopener">Facebook</a>'
-        '<a href="/?go=about">About</a><a href="/?go=disclosures">Disclosures</a></div>\n'
+        '  <div class="ms-wrap ms-links"><a href="/marketplace/">Marketplace</a><a href="/marketplace/sell/">Sell an agent</a><a href="/services/">Services</a>'
+        '<a href="/academy/">Academy</a><a href="/blog/">Insights</a><a href="/news/">Technology news</a><a href="/newswire/">Tech Newswire</a>'
+        '<a href="https://www.facebook.com/mosesagentic" target="_blank" rel="noopener">Facebook</a></div>\n'
         '  <div class="ms-wrap ms-base">\n'
         '    <div class="ms-name">Moses Agentic</div>\n'
-        '    <p class="ms-locs">' + PIN + '<b>Based in New York</b> <span>Servicing enterprises worldwide</span> '
+        '    <p class="ms-locs">' + PIN + '<b>Based in New York</b> '
         '<span>· <a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a></span></p>\n'
-        '    <small>AI services, agents and education for real businesses. <a href="https://chochamai.com/#en">chochamai.com</a> © %d</small>\n'
+        '    <small>Agents, services and education for real businesses. <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · '
+        '<a href="/terms/">Terms</a> · © %d Moses Agentic LLC</small>\n'
         '  </div>\n'
         '</footer>' % year
     )

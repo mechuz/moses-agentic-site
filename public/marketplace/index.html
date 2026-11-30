@@ -180,9 +180,25 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
   .side .df .btn{width:100%;height:50px}}
 @media(max-width:600px){.top .in{height:auto;flex-wrap:wrap;gap:6px 12px;padding:12px 0 10px}.top img{height:36px}.top nav{margin-left:0;width:100%;gap:0 18px;font-size:.95rem;flex-wrap:wrap;gap:4px 18px;padding:2px 0 4px}.top nav::-webkit-scrollbar{display:none}.grid{grid-template-columns:minmax(0,1fr)}.sheet .vis{height:230px}.say{font-size:.95rem}}
 @media(prefers-reduced-motion:reduce){.card{transition:none}.scn *{animation:none!important}}
+
+/* phone header: logo and a menu button on one row; the menu opens below */
+.mb{display:none}
+@media(max-width:600px){
+  .top{position:relative}
+  .top .in{height:64px!important;flex-wrap:nowrap!important;padding:0!important;gap:12px!important}
+  .top img{height:34px!important}
+  .mb{display:grid;place-items:center;margin-left:auto;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);cursor:pointer}
+  .mb svg{width:20px;height:20px}
+  .mb .x2{display:none}.top.open .mb .x1{display:none}.top.open .mb .x2{display:block}
+  .top nav{display:none!important;position:absolute;left:0;right:0;top:100%;z-index:30;margin:0!important;width:auto!important;flex-direction:column;align-items:stretch!important;gap:0!important;padding:6px max(5vw,16px) 12px!important;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 24px 40px -30px rgba(11,37,69,.5)}
+  .top.open nav{display:flex!important}
+  .top nav a{display:flex;align-items:center;height:52px;font-size:1.08rem!important;border-bottom:1px solid var(--line);box-shadow:none!important}
+  .top nav a:last-child{border-bottom:0}
+  .top nav a.on{font-weight:600}.top nav a.on::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--lime);border:2px solid var(--ink);margin-right:10px}
+}
 </style>
 
-<header class="top g"><div class="in"><a href="/"><img src="/logo-full.png" alt="Moses Agentic"></a><nav><a class="on" href="/marketplace/">Agentic Marketplace</a><a href="/services/">Managed Services</a><a href="/marketplace/sell/">Partner with us</a></nav></div></header>
+<header class="top g"><div class="in"><a href="/"><img src="/logo-full.png" alt="Moses Agentic"></a><button class="mb" type="button" aria-label="Menu" aria-expanded="false" onclick="var t=this.closest('.top'),o=t.classList.toggle('open');this.setAttribute('aria-expanded',o)"><svg class="x1" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x2" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><nav><a class="on" href="/marketplace/">Agentic Marketplace</a><a href="/services/">Managed Services</a><a href="/marketplace/sell/">Partner with us</a></nav></div></header>
 
 <div class="g"><div class="in wrap">
   <aside class="side" id="side" aria-label="Filters">

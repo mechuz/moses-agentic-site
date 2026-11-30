@@ -19,9 +19,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0}
 .mid{position:relative;z-index:1;display:grid;align-content:center;justify-items:center;gap:clamp(18px,3.5vh,40px);padding:12px max(5vw,16px) 24px;text-align:center}
 h1{font:600 clamp(1.7rem,3.6vw,2.9rem)/1.08 Outfit,sans-serif;letter-spacing:-.035em;margin:0;text-wrap:balance}
 h1 em{font:italic 400 1.1em/1.1 "Instrument Serif",Georgia,serif;letter-spacing:-.01em;padding:0 .22em;border-radius:4px;background:linear-gradient(transparent 12%,var(--lime) 12%,var(--lime) 92%,transparent 92%)}
-.three{display:flex;justify-content:center;gap:clamp(14px,2.4vw,30px);--sq:min(40vw,50svh,430px)}
+.three{display:flex;justify-content:center;gap:clamp(14px,2.4vw,30px);--sq:min(40vw,44svh,400px)}
 .b{position:relative;display:grid;text-decoration:none;justify-items:center;align-content:center;gap:4px;width:var(--sq);aspect-ratio:1;padding:12px;border:1px solid var(--line);border-radius:clamp(28px,4vw,48px);background:#fff;color:var(--ink);font:600 clamp(1.35rem,2.4vw,1.9rem)/1.1 Outfit,sans-serif;letter-spacing:-.03em;cursor:pointer;box-shadow:0 18px 40px -30px rgba(11,37,69,.55);transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,border-color .25s;-webkit-tap-highlight-color:transparent}
-.b svg{width:62%;height:auto;aspect-ratio:1;display:block;overflow:visible}
+.b svg{width:48%;height:auto;aspect-ratio:1;display:block;overflow:visible}
 .b:hover{transform:translateY(-6px);border-color:var(--blue);box-shadow:0 34px 60px -34px rgba(31,111,255,.6)}
 .b:active{transform:translateY(-2px) scale(.98)}
 .b:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
@@ -67,10 +67,51 @@ h1 em{font:italic 400 1.1em/1.1 "Instrument Serif",Georgia,serif;letter-spacing:
 .dock{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);background:#fff;padding-bottom:env(safe-area-inset-bottom,0px)}
 .dock span{display:grid;place-items:center;height:64px;border-inline-end:1px solid var(--line);font:500 1rem Outfit,sans-serif}
 .dock span:last-child{border:0}
+.find{display:flex;align-items:center;gap:8px;width:min(100%,620px);height:60px;padding:0 8px 0 20px;border:1px solid #C9D6E8;border-radius:999px;background:#fff;box-shadow:0 18px 40px -30px rgba(11,37,69,.55);transition:border-color .2s,box-shadow .2s}
+.find:focus-within{border-color:var(--blue);box-shadow:0 0 0 4px rgba(31,111,255,.15)}
+.find svg{width:22px;height:22px;flex:none;color:var(--mut)}
+.find input{flex:1;height:100%;border:0;outline:0;background:none;font:400 1.1rem Outfit,sans-serif;color:var(--ink)}
+.find button{flex:none;height:44px;padding:0 22px;border:0;border-radius:999px;background:var(--blue);color:#fff;font:600 1rem Outfit,sans-serif;cursor:pointer}
+.find button:hover{background:var(--ink)}
+[hidden]{display:none!important}
+.ov{position:fixed;inset:0;z-index:20;background:rgba(11,37,69,.45);display:grid;place-items:center;padding:16px}
+.sheet{position:relative;width:min(100%,640px);max-height:100%;overflow:auto;background:#fff;border-radius:26px;padding:24px;text-align:left}
+.sheet .x{position:absolute;right:12px;top:12px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;font:400 20px/1 Outfit;cursor:pointer;color:var(--ink)}
+.sheet h2{font:600 clamp(1.3rem,2.4vw,1.7rem)/1.15 Outfit,sans-serif;letter-spacing:-.03em;margin:0 40px 14px 0}
+.sheet h3{font:600 .95rem Outfit,sans-serif;color:var(--mut);margin:18px 0 8px}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:16px;margin-bottom:8px}
+.row i{grid-row:span 2;width:44px;height:44px;border-radius:13px}
+.row b{font:600 1rem/1.2 Outfit,sans-serif}
+.row span{font-size:.9rem;color:var(--mut);grid-column:2}
+.row em{grid-column:3;grid-row:1/span 2;font:normal 600 .95rem Outfit,sans-serif;text-align:right;white-space:nowrap}
+.row em small{display:block;font:400 .8rem Outfit,sans-serif;color:var(--mut)}
+.row.sm{padding:9px 12px}
+.build{padding:18px;border-radius:20px;background:var(--ink);color:#fff;margin-top:10px}
+.build b{display:block;font:600 1.2rem/1.2 Outfit,sans-serif;letter-spacing:-.02em;margin-bottom:4px}
+.build p{margin:0 0 14px;color:#C9D6E8;font-size:.98rem}
+.build button,.lnk{height:44px;padding:0 20px;border:0;border-radius:999px;background:#D9F76B;color:var(--ink);font:600 1rem Outfit,sans-serif;cursor:pointer}
+.lnk{background:none;color:var(--blue);padding:0;height:auto;text-decoration:underline;font-weight:500;margin-top:10px}
+.none{padding:18px;border-radius:20px;background:#F5F9FF;border:1px solid var(--line);margin-bottom:6px}
+.none b{display:block;font:600 1.1rem/1.25 Outfit,sans-serif}
+.bf{display:grid;gap:10px;margin-top:4px}
+.bf label{display:grid;gap:3px;font:600 .9rem Outfit,sans-serif;color:var(--mut)}
+.bf input,.bf textarea{width:100%;border:1px solid #C9D6E8;border-radius:14px;padding:.75rem .85rem;font:400 1rem Outfit,sans-serif;color:var(--ink);background:#fff}
+.bf textarea{min-height:90px;resize:vertical}
+.bf input:focus,.bf textarea:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:var(--blue)}
+.bf .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.bf .err{color:#B3261E;font-weight:600;margin:0}
+.bf .hp{position:absolute;left:-9999px}
+.bf .go{height:48px;border:0;border-radius:999px;background:var(--blue);color:#fff;font:600 1rem Outfit,sans-serif;cursor:pointer}
+.bf .go:hover{background:var(--ink)}
+.bf .go:disabled{opacity:.6}
+.thanks{padding:22px;border-radius:20px;background:#D9F76B;color:var(--ink)}
+.thanks b{display:block;font:600 1.4rem Outfit,sans-serif;margin-bottom:4px}
+@media(max-width:640px){.bf .two{grid-template-columns:minmax(0,1fr)}}
 .ft{position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem 1.4rem;padding:14px max(5vw,16px) calc(14px + env(safe-area-inset-bottom,0px));font-size:.9rem;color:var(--mut)}
 .ft a{color:var(--mut);text-decoration:none}
 .ft a:hover{color:var(--blue)}
 .ft a:first-child{color:var(--ink);font-weight:600}
+.cap{font:400 clamp(.82rem,1.15vw,1rem)/1.3 Outfit,sans-serif;letter-spacing:0;color:var(--mut);max-width:86%;text-wrap:balance;text-align:center}
 .intro{position:absolute;inset:0;z-index:9;display:grid;place-items:center;background:#fff;animation:introOut .7s ease 1.5s forwards}
 .intro img{width:min(62vw,62svh,460px);height:auto;opacity:0;animation:logoIn 1.5s ease forwards}
 @keyframes logoIn{0%{opacity:0;transform:scale(.94)}35%{opacity:1;transform:scale(1)}80%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.03)}}
@@ -80,11 +121,11 @@ h1 em{font:italic 400 1.1em/1.1 "Instrument Serif",Georgia,serif;letter-spacing:
 @media(prefers-reduced-motion:reduce){.intro{display:none}.top,.mid,.ft{animation:none}}
 html.seen .intro{display:none}
 html.seen .top,html.seen .mid,html.seen .ft{animation:none}
-[hidden]{display:none!important}
 @media(max-width:640px){
-  .three{flex-direction:column;align-items:center;gap:12px;--sq:min(66vw,29svh)}
+  .three{flex-direction:column;align-items:center;gap:10px;--sq:min(70vw,27svh)}
+  .find{height:52px;padding-left:16px}.find button{height:40px;padding:0 16px}.find input{font-size:1rem}
   .b{border-radius:30px;font-size:1.3rem}
-  .b svg{width:58%}
+  .b svg{width:40%}
   .mid{gap:14px;padding-bottom:10px}
   .top{height:64px}.top img{height:34px}
   }
@@ -98,6 +139,7 @@ html.seen .top,html.seen .mid,html.seen .ft{animation:none}
 
   <div class="mid">
     <h1>The next era in <em>enterprise services</em></h1>
+    <form class="find" id="find" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><input type="search" name="q" placeholder="What's your industry?" aria-label="What's your industry?" autocomplete="off"><button type="submit">Find solutions</button></form>
     <div class="three">
 
       <a class="b" href="/marketplace/">
@@ -106,6 +148,7 @@ html.seen .top,html.seen .mid,html.seen .ft{animation:none}
           <rect x="14" y="138" width="172" height="10" rx="5" fill="#0B2545"/><path d="M30 148v26M170 148v26" stroke="#C9D6E8" stroke-width="8" stroke-linecap="round"/>
         </svg>
         Agentic Marketplace
+        <small class="cap">Ready-to-use apps and operating systems for your industry</small>
       </a>
 
       <a class="b" href="/services/">
@@ -117,17 +160,75 @@ html.seen .top,html.seen .mid,html.seen .ft{animation:none}
           <rect x="40" y="178" width="120" height="6" rx="3" fill="#C9D6E8"/>
         </svg>
         Managed Services
+        <small class="cap">Customized agentic solutions for any enterprise</small>
       </a>
 
 
     </div>
   </div>
 
-  <footer class="ft"><a href="/academy/">Academy</a><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a><span>© {{year}} Moses Agentic LLC</span></footer>
+  <footer class="ft"><a href="/marketplace/sell/">Partner with us</a><a href="/academy/">Academy</a><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a><span>© {{year}} Moses Agentic LLC</span></footer>
+  <div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="st"></div></div>
 </div>
 
 <script>
 {
+  const ENDPOINT = 'https://hooks.zapier.com/hooks/catch/27563206/tHNY93KrYmljtGhD/';
+  /* industry finder: what we have for the visitor's industry; if nothing is made for it, "Build it for me" */
+  const $ = x => document.querySelector(x), esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const A = [
+    { n: 'The Deal Desk', c: '#0B2545', p: 249, l: 'Research, underwriting, lender packages, outreach and closing.', g: 0 },
+    { n: 'CRE Acquisitions Director', c: '#4DB8FF', p: 249, l: 'Finds, screens and underwrites deals for you.', g: 0 },
+    { n: 'CRE Asset Manager', c: '#1F6FFF', p: 249, l: 'Tracks every property and loan, so you review instead of compile.', g: 0 },
+    { n: 'Healthcare SurveyPass', c: '#1F6FFF', p: 149, l: 'A live daily mock survey for assisted living and memory care.', g: 0 },
+    { n: 'Assisted Living Facility Asset Manager', c: '#0B2545', p: 249, l: 'Runs your senior housing portfolio\'s numbers, occupancy and reporting.', g: 0 },
+    { n: 'Chief Marketing Officer', c: '#1F6FFF', p: 249, l: 'Takes over marketing, from the back office to the executive level.', g: 1 },
+    { n: 'Chief Financial Officer', c: '#0B2545', p: 249, l: 'Takes over finance, from the back office to the executive level.', g: 1 },
+    { n: 'AbraKadabra Proposals', c: '#4DB8FF', p: 59, l: 'From idea to proposal, with a full video presentation.', g: 1 },
+    { n: 'Human Resources', c: '#1F6FFF', p: 0, l: 'Hiring, onboarding and policies, handled.', g: 1 }
+  ];
+  const IND = [
+    { k: 'commercial real estate', w: ['real estate', 'cre', 'commercial', 'property', 'propert', 'multifamily', 'apartment', 'landlord', 'broker', 'mortgage', 'lend', 'acquisition'], ids: [0, 1, 2] },
+    { k: 'healthcare and senior living', w: ['health', 'senior', 'assisted', 'memory', 'nursing', 'medical', 'hospital', 'clinic', 'home care', 'care'], ids: [3, 4] }
+  ];
+  const row = (a, sm) => `<div class="row${sm ? ' sm' : ''}"><i style="background:${a.c}"></i><b>${esc(a.n)}</b><span>${esc(a.l)}</span><em>${a.p ? '$' + a.p + '<small>a month</small>' : '<small>Price on request</small>'}</em></div>`;
+  document.getElementById('find').addEventListener('submit', e => {
+    e.preventDefault();
+    const q = e.target.q.value.trim(), ql = q.toLowerCase(); ask = q;
+    if (!q) { e.target.q.focus(); return; }
+    const hit = new Set();
+    IND.forEach(d => { if (d.w.some(w => ql.includes(w)) || d.k.includes(ql)) d.ids.forEach(i => hit.add(i)); });
+    A.forEach((a, i) => { if (ql.length > 3 && (a.n + ' ' + a.l).toLowerCase().includes(ql)) hit.add(i); });
+    const spec = [...hit].map(i => A[i]), gen = A.filter(a => a.g && !hit.has(A.indexOf(a)));
+    const buildCard = `<div class="build"><b>Build it for me</b><p>Tell us what you do and we will build the agents and workflows for your ${esc(q)} business.</p><button type="button" data-build>Build it for me</button></div>`;
+    $('#sheet').innerHTML = '<button class="x" type="button" aria-label="Close">×</button>' + (spec.length
+      ? `<h2 id="st">Solutions for ${esc(q)}</h2>${spec.map(a => row(a)).join('')}${gen.length ? '<h3>Works in any industry</h3>' + gen.map(a => row(a, 1)).join('') : ''}<button class="lnk" type="button" data-build>Don't see yours? Build it for me</button>`
+      : `<h2 id="st">${esc(q)}</h2><div class="none"><b>We don't have a ready-made solution for ${esc(q)} yet.</b></div>${buildCard}<h3>Works in any industry</h3>${gen.map(a => row(a, 1)).join('')}`);
+    $('#ov').hidden = false; $('#sheet .x').focus();
+  });
+  let ask = '';
+  const buildForm = () => {
+    $('#sheet').innerHTML = `<button class="x" type="button" aria-label="Close">×</button><h2 id="st">Build it for me</h2><p style="margin:0 0 12px;color:#44546B">Tell us what you do and what you need. We will come back within one business day.</p>
+      <form class="bf" novalidate><label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+      <div class="two"><label>Name<input name="name" autocomplete="name" required></label><label>Company<input name="company" autocomplete="organization"></label></div>
+      <div class="two"><label>Email<input name="email" type="email" autocomplete="email"></label><label>Phone<input name="phone" type="tel" autocomplete="tel"></label></div>
+      <label>Your industry<input name="industry" value="${esc(ask)}"></label><label>What should it do for you?<textarea name="message"></textarea></label>
+      <p class="err" role="alert" hidden></p><button class="go" type="submit">Send request</button></form>`;
+    $('#sheet .bf').addEventListener('submit', ev => {
+      ev.preventDefault(); const f = ev.target, v = n => String(f.elements[n].value || '').trim(), err = f.querySelector('.err'), btn = f.querySelector('.go');
+      if (v('website')) return;
+      if (!v('name') || (!v('email') && !v('phone'))) { err.textContent = 'Please add your name and an email or phone number.'; err.hidden = false; return; }
+      err.hidden = true; btn.disabled = true;
+      const data = { name: v('name'), company: v('company'), phone: v('phone'), email: v('email'), message: ['Request: Build it for me', 'Industry: ' + v('industry'), v('message')].filter(Boolean).join('\n'), language: 'en', source: location.hostname || 'mosesagentic.com', page: location.pathname, sentAt: new Date().toISOString() };
+      fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(data) })
+        .then(r => { if (!r.ok) throw 0; f.outerHTML = '<div class="thanks" role="status"><b>Thank you.</b>We have your request and will be in touch within one business day.</div>'; })
+        .catch(() => { btn.disabled = false; err.textContent = 'That did not go through. Please try again, or email welcome@mosesagentic.com.'; err.hidden = false; });
+    });
+    $('#sheet .bf input[name=name]').focus();
+  };
+  $('#sheet').addEventListener('click', e => { if (e.target.closest('.x')) $('#ov').hidden = true; else if (e.target.closest('[data-build]')) buildForm(); });
+  $('#ov').addEventListener('click', e => { if (e.target === $('#ov')) $('#ov').hidden = true; });
+  addEventListener('keydown', e => { if (e.key === 'Escape') $('#ov').hidden = true; });
   /* a button plays its animation, then opens its page */
   const calm0 = matchMedia('(prefers-reduced-motion: reduce)').matches;
   document.querySelectorAll('.b').forEach(b => b.addEventListener('click', e => {

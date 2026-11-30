@@ -345,6 +345,24 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
       how: HOW_WE,
       steps: [[0, 'I posted the job and I\'m screening the applicants.'], [0, 'Four candidates fit. Interviews are on your calendar.'], [1, 'Your new hire\'s onboarding paperwork is out. I\'m tracking every form.'], [2, 'I updated the handbook with the new time-off policy.'], [1, 'Done. Your new hire is ready on day one.']] }
   ];
+  /* what people type: a task ("payroll", "proposals") or a kind of business ("dental office", "piping", "trees").
+     Tasks and deal or real estate words point at the agents made for them; any other business gets the agents that work for every business. */
+  const KW = [
+    [['deal', 'financing', 'loan', 'lend', 'underwrit', 'private equity', 'venture', 'equity', 'm&a', 'merger', 'acquisition', 'investor', 'investment bank', 'capital', 'term sheet', 'closing', 'mortgage', 'bank', 'fund', 'family office', 'syndicat'], ['The Deal Desk']],
+    [['real estate', 'cre', 'commercial', 'property', 'properties', 'multifamily', 'apartment', 'landlord', 'off-market', 'developer', 'realtor', 'broker'], ['The Deal Desk', 'CRE Acquisitions Director', 'CRE Asset Manager']],
+    [['asset manag', 'rent roll', 'covenant', 'portfolio', 'investor report'], ['CRE Asset Manager', 'Assisted Living Facility Asset Manager']],
+    [['senior', 'assisted', 'memory care', 'nursing home', 'skilled nursing', 'alf', 'home care', 'elder', 'retirement'], ['Healthcare SurveyPass', 'Assisted Living Facility Asset Manager']],
+    [['survey', 'compliance', 'inspection', 'citation', 'audit', 'checklist', 'qapi', 'regulat', 'deficienc'], ['Healthcare SurveyPass']],
+    [['census', 'occupancy'], ['Assisted Living Facility Asset Manager']],
+    [['marketing', 'advertis', 'ads', 'social', 'instagram', 'facebook', 'tiktok', 'linkedin', 'post', 'seo', 'leads', 'brand', 'campaign', 'content', 'newsletter', 'website', 'promot', 'customers'], ['Chief Marketing Officer']],
+    [['finance', 'financial', 'accounting', 'accountant', 'bookkeep', 'books', 'cash', 'invoice', 'billing', 'bill', 'payroll', 'budget', 'p&l', 'tax', 'expense', 'collection', 'payable', 'receivable', 'forecast', 'cfo'], ['Chief Financial Officer']],
+    [['proposal', 'pitch', 'bid', 'rfp', 'quote', 'estimate', 'presentation', 'sales', 'win client', 'prospect'], ['AbraKadabra Proposals']],
+    [['hire', 'hiring', 'recruit', 'onboard', 'staff', 'employee', 'hr', 'human resources', 'policy', 'policies', 'handbook', 'timecard', 'interview', 'payroll'], ['Human Resources']]
+  ];
+  const kwRe = w => new RegExp('(^|[^a-z0-9])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (w.length <= 3 ? '($|[^a-z0-9])' : ''), 'i');
+  const KWR = KW.map(([ws, names]) => [ws.map(kwRe), names]);
+  /* the agents made for what was typed, by name */
+  const kwHits = q => { const s = new Set(); KWR.forEach(([rs, names]) => { if (rs.some(r => r.test(q))) names.forEach(n => s.add(n)); }); return s; };
   const PR = [['u', 'Under $100', a => a.p > 0 && a.p < 100], ['m', '$100 to $199', a => a.p >= 100 && a.p < 200], ['h', '$200 and up', a => a.p >= 200]];
   const GROUPS = [
     ['ind', 'Industry', IND, a => a.ind, true], ['fn', 'Function', [...new Set(A.flatMap(a => a.f))].sort(), a => a.f, true],
@@ -375,9 +393,15 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
   $('#groups').innerHTML = GROUPS.map(([k, label, vals, get, open]) => `<details${open ? ' open' : ''}><summary>${label}</summary><div class="opts${k === 'ind' ? ' more' : ''}">${vals.map(v => `<label class="opt"><input type="checkbox" data-k="${k}" value="${esc(v)}"><span>${esc(v)}</span><small>${A.filter(a => get(a).includes(v)).length}</small></label>`).join('')}</div>${k === 'ind' ? `<button type="button" class="showall" data-all>Show all ${vals.length} industries</button>` : ''}</details>`).join('');
   $('#groups').addEventListener('click', e => { const b = e.target.closest('[data-all]'); if (!b) return; const o = b.previousElementSibling.classList.toggle('all'); b.textContent = o ? 'Show fewer' : `Show all ${IND.length} industries`; });
 
+  let fallback = false;
   const result = () => {
     const q = $('#q').value.trim().toLowerCase(), so = $('#so').value;
-    let L = A.filter(a => GROUPS.every(([k, , , get]) => !ST[k].size || get(a).some(v => ST[k].has(v))) && (!q || (a.n + ' ' + a.l + ' ' + a.f.join(' ') + ' ' + a.ind.join(' ')).toLowerCase().includes(q)));
+    const pass = a => GROUPS.every(([k, , , get]) => !ST[k].size || get(a).some(v => ST[k].has(v)));
+    const hay = a => [a.n, a.l, a.me, ...a.f, ...a.ind, ...(a.d || []), ...a.bots.map(b => b.role + ' ' + b.does)].join(' ').toLowerCase();
+    const names = q ? kwHits(q) : new Set();
+    let L = A.filter(a => pass(a) && (!q || names.has(a.n) || hay(a).includes(q)));
+    /* nothing made for what was typed: show what works for any business, and offer to build it */
+    fallback = !!q && !L.length; if (fallback) L = A.filter(a => pass(a) && a.ind.length === IND.length);
     if (so === 'f' && ST.ind.size) L = L.slice().sort((x, y) => x.ind.length - y.ind.length);
     if (so === 'lo') L = L.slice().sort((x, y) => (x.p || 1e9) - (y.p || 1e9));
     if (so === 'hi') L = L.slice().sort((x, y) => y.p - x.p);
@@ -386,13 +410,14 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
   };
   const draw = () => {
     const L = result(), active = GROUPS.flatMap(([k]) => [...ST[k]].map(v => [k, v]));
-    $('#count').innerHTML = `<b>${L.length}</b> ${L.length === 1 ? 'agent' : 'agents'}`;
+    $('#count').innerHTML = fallback ? `Nothing is made just for <b>${esc($('#q').value.trim())}</b> yet. These agents work for any business, including yours:` : `<b>${L.length}</b> ${L.length === 1 ? 'agent' : 'agents'}`;
     $('#dshow').textContent = `Show ${L.length} ${L.length === 1 ? 'agent' : 'agents'}`;
     $('#fn').textContent = active.length ? `(${active.length})` : '';
     $('#chips').innerHTML = active.map(([k, v]) => `<button type="button" data-k="${k}" data-v="${esc(v)}">${esc(v)} <span aria-hidden="true">×</span></button>`).join('') + (active.length ? '<button type="button" class="clr" data-clear>Clear all</button>' : '');
     $('#grid').innerHTML = L.length ? L.map(a => { const i = A.indexOf(a), shown = a.ind.length === IND.length ? ['Any industry'] : a.ind.length > 2 ? [...a.ind.slice(0, 2), `+${a.ind.length - 2} more`] : a.ind;
       return `<div class="card" tabindex="0" role="button" data-i="${i}" aria-label="${esc(a.n)}, details"><h3 class="nm" style="--ac:${a.c}">${esc(a.n)}</h3>${vis(a)}${speech(a, i)}<div class="cb"><p class="by">By Moses Agentic</p><div class="tg">${shown.map(x => `<span>${esc(x)}</span>`).join('')}</div><div class="cf">${price(a)}<button class="btn" type="button" data-buy="${i}">${a.p ? 'Subscribe' : 'Request a demo'}</button></div></div></div>`; }).join('')
       : '<div class="none"><b>We don\'t have that yet.</b><p>Tell us what you need and we will build it for you.</p><button class="btn" type="button" data-build>Build it for me</button></div>';
+    if (fallback && L.length) $('#grid').insertAdjacentHTML('beforeend', `<div class="none"><b>Want an agent made just for your business?</b><p>Tell us what you do and we will build it for you.</p><button class="btn" type="button" data-build>Build it for me</button></div>`);
     motion($('#grid')); if (io) document.querySelectorAll('#grid .say[data-i]').forEach(el => io.observe(el));
   };
   $('#grid').addEventListener('pointermove', e => { const c = e.target.closest('.card'); if (!c) return; const r = c.getBoundingClientRect();

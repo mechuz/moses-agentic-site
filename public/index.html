@@ -154,6 +154,7 @@ html.seen .top,html.seen .mid,html.seen .ft{animation:none}
   }
 @media(max-width:360px){.find{padding-left:14px}.find input{font-size:.86rem}.find button{font-size:.88rem;padding:0 11px}}
 @media(prefers-reduced-motion:reduce){.b,.b *{animation:none!important;transition:none!important}}
+.sheet .lead{margin:-4px 0 12px;color:#44546B}
 </style>
 
 <div class="pg">
@@ -211,23 +212,34 @@ html.seen .top,html.seen .mid,html.seen .ft{animation:none}
     { n: 'AbraKadabra Proposals', c: '#4DB8FF', p: 59, l: 'From idea to proposal, with a full video presentation.', g: 1 },
     { n: 'Human Resources', c: '#1F6FFF', p: 0, l: 'Hiring, onboarding and policies, handled.', g: 1 }
   ];
-  const IND = [
-    { k: 'commercial real estate', w: ['real estate', 'cre', 'commercial', 'property', 'propert', 'multifamily', 'apartment', 'landlord', 'broker', 'mortgage', 'lend', 'acquisition'], ids: [0, 1, 2] },
-    { k: 'healthcare and senior living', w: ['health', 'senior', 'assisted', 'memory', 'nursing', 'medical', 'hospital', 'clinic', 'home care', 'care'], ids: [3, 4] }
+  /* what people type: a task ("payroll", "proposals") or a kind of business ("dental office", "piping", "trees").
+     Tasks and deal or real estate words point at the agents made for them; any other business gets the agents that work for every business. */
+  const KW = [
+    [['deal', 'financing', 'loan', 'lend', 'underwrit', 'private equity', 'venture', 'equity', 'm&a', 'merger', 'acquisition', 'investor', 'investment bank', 'capital', 'term sheet', 'closing', 'mortgage', 'bank', 'fund', 'family office', 'syndicat'], ['The Deal Desk']],
+    [['real estate', 'cre', 'commercial', 'property', 'properties', 'multifamily', 'apartment', 'landlord', 'off-market', 'developer', 'realtor', 'broker'], ['The Deal Desk', 'CRE Acquisitions Director', 'CRE Asset Manager']],
+    [['asset manag', 'rent roll', 'covenant', 'portfolio', 'investor report'], ['CRE Asset Manager', 'Assisted Living Facility Asset Manager']],
+    [['senior', 'assisted', 'memory care', 'nursing home', 'skilled nursing', 'alf', 'home care', 'elder', 'retirement'], ['Healthcare SurveyPass', 'Assisted Living Facility Asset Manager']],
+    [['survey', 'compliance', 'inspection', 'citation', 'audit', 'checklist', 'qapi', 'regulat', 'deficienc'], ['Healthcare SurveyPass']],
+    [['census', 'occupancy'], ['Assisted Living Facility Asset Manager']],
+    [['marketing', 'advertis', 'ads', 'social', 'instagram', 'facebook', 'tiktok', 'linkedin', 'post', 'seo', 'leads', 'brand', 'campaign', 'content', 'newsletter', 'website', 'promot', 'customers'], ['Chief Marketing Officer']],
+    [['finance', 'financial', 'accounting', 'accountant', 'bookkeep', 'books', 'cash', 'invoice', 'billing', 'bill', 'payroll', 'budget', 'p&l', 'tax', 'expense', 'collection', 'payable', 'receivable', 'forecast', 'cfo'], ['Chief Financial Officer']],
+    [['proposal', 'pitch', 'bid', 'rfp', 'quote', 'estimate', 'presentation', 'sales', 'win client', 'prospect'], ['AbraKadabra Proposals']],
+    [['hire', 'hiring', 'recruit', 'onboard', 'staff', 'employee', 'hr', 'human resources', 'policy', 'policies', 'handbook', 'timecard', 'interview', 'payroll'], ['Human Resources']]
   ];
+  const kwRe = w => new RegExp('(^|[^a-z0-9])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (w.length <= 3 ? '($|[^a-z0-9])' : ''), 'i');
+  const KWR = KW.map(([ws, names]) => [ws.map(kwRe), names]);
+  /* the agents made for what was typed, by name */
+  const kwHits = q => { const s = new Set(); KWR.forEach(([rs, names]) => { if (rs.some(r => r.test(q))) names.forEach(n => s.add(n)); }); return s; };
   const row = (a, sm) => `<div class="row${sm ? ' sm' : ''}"><i style="background:${a.c}"></i><b>${esc(a.n)}</b><span>${esc(a.l)}</span><em>${a.p ? '$' + a.p + '<small>a month</small>' : '<small>Price on request</small>'}</em></div>`;
   document.getElementById('find').addEventListener('submit', e => {
     e.preventDefault();
     const q = e.target.q.value.trim(), ql = q.toLowerCase(); ask = q;
     if (!q) { e.target.q.focus(); return; }
-    const hit = new Set();
-    IND.forEach(d => { if (d.w.some(w => ql.includes(w)) || d.k.includes(ql)) d.ids.forEach(i => hit.add(i)); });
-    A.forEach((a, i) => { if (ql.length > 3 && (a.n + ' ' + a.l).toLowerCase().includes(ql)) hit.add(i); });
-    const spec = [...hit].map(i => A[i]), gen = A.filter(a => a.g && !hit.has(A.indexOf(a)));
-    const buildCard = `<div class="build"><b>Build it for me</b><p>Tell us what you do and we will build the agents and workflows for your ${esc(q)} business.</p><button type="button" data-build>Build it for me</button></div>`;
+    const names = kwHits(ql);
+    const spec = A.filter(a => names.has(a.n) || (ql.length > 3 && (a.n + ' ' + a.l).toLowerCase().includes(ql))), gen = A.filter(a => a.g && !spec.includes(a));
     $('#sheet').innerHTML = '<button class="x" type="button" aria-label="Close">×</button>' + (spec.length
-      ? `<h2 id="st">Solutions for ${esc(q)}</h2>${spec.map(a => row(a)).join('')}${gen.length ? '<h3>Works in any industry</h3>' + gen.map(a => row(a, 1)).join('') : ''}<button class="lnk" type="button" data-build>Don't see yours? Build it for me</button>`
-      : `<h2 id="st">${esc(q)}</h2><div class="none"><b>We don't have a ready-made solution for ${esc(q)} yet.</b></div>${buildCard}<h3>Works in any industry</h3>${gen.map(a => row(a, 1)).join('')}`);
+      ? `<h2 id="st">Solutions for ${esc(q)}</h2>${spec.map(a => row(a)).join('')}${gen.length ? '<h3>Also works for any business</h3>' + gen.map(a => row(a, 1)).join('') : ''}<button class="lnk" type="button" data-build>Need something made just for you? Build it for me</button>`
+      : `<h2 id="st">Solutions for ${esc(q)}</h2><p class="lead">These agents work for any business, including yours.</p>${gen.map(a => row(a)).join('')}<div class="build"><b>Want an agent made just for your business?</b><p>Tell us what you do and we will build the agents and workflows for your business.</p><button type="button" data-build>Build it for me</button></div>`);
     $('#ov').hidden = false; $('#sheet .x').focus();
   });
   let ask = '';

@@ -31,6 +31,9 @@ summary::-webkit-details-marker{display:none}
 summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);transition:transform .2s}
 details[open] summary::after{transform:rotate(-135deg)}
 .opts{display:grid;gap:2px;margin-top:8px}
+.opts.more:not(.all) .opt:nth-child(n+9):not(:has(input:checked)){display:none}
+.showall{margin:6px 0 2px;padding:6px 4px;border:0;background:none;color:var(--blue);font:600 .95rem Outfit;text-decoration:underline;cursor:pointer}
+html.lock,html.lock body{overflow:hidden}
 .opt{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 4px;border-radius:10px;cursor:pointer;font-size:.98rem}
 .opt:hover{background:var(--soft)}
 .opt input{width:18px;height:18px;margin:0;accent-color:var(--blue)}
@@ -136,7 +139,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
 .toast{position:fixed;z-index:40;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:.6rem 1.1rem;font-weight:500;max-width:calc(100% - 32px);text-align:center}
 @media(max-width:1000px){.wrap{grid-template-columns:minmax(0,1fr)}.fb{display:inline-flex;align-items:center;gap:8px}
   .tools{grid-template-columns:minmax(0,1fr) auto}.tools .srch{grid-column:1/-1}.tools select{width:100%}
-  .side{display:none;position:fixed;inset:0;z-index:25;max-height:none;background:#fff;padding:0;overflow:auto}
+  .side{display:none;position:fixed;inset:0;z-index:25;max-height:none;height:100vh;height:100dvh;background:#fff;padding:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
   .side.open{display:block}
   .side .dh{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#fff;padding:16px 20px;border-bottom:1px solid var(--line)}
   .side .dh h2{margin:0;font-size:1.3rem}
@@ -175,7 +178,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
 <script>
 {
   const B = '#1F6FFF', L = '#D9F76B', I = '#0B2545', S = '#4DB8FF';
-  const CRE = 'Commercial real estate', HC = 'Healthcare and senior living', IND = [CRE, HC, 'Construction', 'Legal', 'Automotive'];
+  const CRE = 'Commercial real estate', HC = 'Healthcare and senior living', IND = ['Accounting and finance', 'Agriculture', 'Automotive', 'Banking and lending', CRE, 'Construction', 'Consulting', 'E-commerce and retail', 'Education', 'Energy and utilities', 'Entertainment and media', 'Food and beverage', 'Government and nonprofit', HC, 'Hospitality and travel', 'Insurance', 'Legal', 'Logistics and transportation', 'Manufacturing', 'Marketing and advertising', 'Professional services', 'Residential real estate', 'Technology and software', 'Telecommunications', 'Wholesale and distribution'];
   /* what each agent holds, drawn small; every one moves on its own */
   const ACC = {
     mag: `<g class="sweep"><circle cx="0" cy="-3" r="8" fill="#fff" fill-opacity=".7" stroke="${I}" stroke-width="3"/><path d="M6 3l8 9" stroke="${I}" stroke-width="3.5" stroke-linecap="round"/></g>`,
@@ -270,7 +273,8 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
   });
   const speed = (root, r) => root.querySelectorAll('.vis').forEach(v => (v._an || []).forEach(x => x.playbackRate = r));
   const price = a => a.p ? `<span class="price">$${a.p}<small> a month</small></span>` : '<span class="price"><small>Price on request</small></span>';
-  $('#groups').innerHTML = GROUPS.map(([k, label, vals, get, open]) => `<details${open ? ' open' : ''}><summary>${label}</summary><div class="opts">${vals.map(v => `<label class="opt"><input type="checkbox" data-k="${k}" value="${esc(v)}"><span>${esc(v)}</span><small>${A.filter(a => get(a).includes(v)).length}</small></label>`).join('')}</div></details>`).join('');
+  $('#groups').innerHTML = GROUPS.map(([k, label, vals, get, open]) => `<details${open ? ' open' : ''}><summary>${label}</summary><div class="opts${k === 'ind' ? ' more' : ''}">${vals.map(v => `<label class="opt"><input type="checkbox" data-k="${k}" value="${esc(v)}"><span>${esc(v)}</span><small>${A.filter(a => get(a).includes(v)).length}</small></label>`).join('')}</div>${k === 'ind' ? `<button type="button" class="showall" data-all>Show all ${vals.length} industries</button>` : ''}</details>`).join('');
+  $('#groups').addEventListener('click', e => { const b = e.target.closest('[data-all]'); if (!b) return; const o = b.previousElementSibling.classList.toggle('all'); b.textContent = o ? 'Show fewer' : `Show all ${IND.length} industries`; });
 
   const result = () => {
     const q = $('#q').value.trim().toLowerCase(), so = $('#so').value;
@@ -301,8 +305,8 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
   $('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
     if (b.hasAttribute('data-clear')) GROUPS.forEach(([k]) => ST[k].clear()); else ST[b.dataset.k].delete(b.dataset.v);
     document.querySelectorAll('input[data-k]').forEach(c => c.checked = ST[c.dataset.k].has(c.value)); draw(); });
-  $('#fo').addEventListener('click', () => $('#side').classList.add('open'));
-  ['#dx', '#dshow'].forEach(s => $(s).addEventListener('click', () => $('#side').classList.remove('open')));
+  $('#fo').addEventListener('click', () => { $('#side').classList.add('open'); document.documentElement.classList.add('lock'); });
+  ['#dx', '#dshow'].forEach(s => $(s).addEventListener('click', () => { $('#side').classList.remove('open'); document.documentElement.classList.remove('lock'); }));
 
   let tt = 0;
   const say = m => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 2800); };
@@ -354,7 +358,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
     const b = e.target.closest('[data-buy]'), c = e.target.closest('.card'); if (b) { e.stopPropagation(); buy(A[+b.dataset.buy]); } else if (c) open(A[+c.dataset.i]); });
   $('#grid').addEventListener('keydown', e => { const c = e.target.closest('.card'); if (c && e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(A[+c.dataset.i]); } });
   $('#ov').addEventListener('click', e => { if (e.target === $('#ov')) close(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); $('#side').classList.remove('open'); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); $('#side').classList.remove('open'); document.documentElement.classList.remove('lock'); } });
   draw();
 }
 </script>

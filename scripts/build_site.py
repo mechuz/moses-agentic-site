@@ -123,26 +123,16 @@ def page(path, title, desc, body, current=""):
 
 # ------------------------------------------------------------------------------------------------------ front page
 def home():
-    tiles = [
-        ("lead", "Marketplace", "/marketplace/", "For enterprises", ["Agents tested and approved before they are listed", "Subscribe by the month", "Built an agent? Sell it here"], "Browse the agents"),
-        ("", "Services", "/services/", "Done for you", ["Web, social and agentic", "We build, deploy and operate", "Take one stage or all three"], "See the services"),
-        ("", "Academy", "/academy/", "For individuals", ["Learn to use AI", "Build, deploy and operate agents", "List what you build on the Marketplace"], "Start learning"),
-    ]
-    vt = '<div class="vt">' + "".join(
-        '<a class="%s" href="%s"><span class="n">0%d</span><h3>%s</h3><p class="who">%s</p>%s<span class="go">%s <i aria-hidden="true">→</i></span></a>'
-        % (cls, href, i + 1, E(n), E(who), ul(pts), E(go)) for i, (cls, n, href, who, pts, go) in enumerate(tiles)) + "</div>"
-    nums = ('<div class="nums"><div><b>81</b><span>agents built</span></div><div><b>59,269</b><span>document pages processed</span></div>'
-            '<div><b>4,700</b><span>automated agent runs, about</span></div><div><b>445</b><span>deals screened</span></div></div>')
-    body = (
-        hero("Moses Agentic", "Agents that do *real work*",
-             "A marketplace of business agents, a team that builds and runs them for you, and an academy that teaches you to build your own.",
-             [btn("Browse the Marketplace", "/marketplace/"), btn("Talk to us", "#contact", True, "")])
-        + sec(head("Three ways in", "Buy an agent. Have one built. <em>Learn to build your own.</em>") + vt)
-        + sec(head("Why us", "Built by <em>business people</em>, not by engineers alone.",
-                   "CEOs, finance people, bankers, real estate developers and professionals in their fields, who know where the inefficiencies are.") + nums, "ink")
-        + form("Front page", "Tell us what you need.", "A short note is enough. We answer within one business day.")
-    )
-    page("/", "Moses Agentic: agents that do real work", "A marketplace of business agents for enterprises, services that build, deploy and operate them, and an academy for individuals.", body)
+    """One line about what we do, then the three choices. Nothing else (ownership, November 30, 2026)."""
+    tiles = [("lead", "Marketplace", "/marketplace/", "Buy or sell business agents."),
+             ("", "Services", "/services/", "We build, deploy and operate for you."),
+             ("", "Academy", "/academy/", "Learn to use AI and build agents.")]
+    vt = '<div class="vt home">' + "".join(
+        '<a class="%s" href="%s"><h3>%s</h3><p class="who">%s</p><span class="go"><i aria-hidden="true">→</i></span></a>'
+        % (cls, href, E(n), E(line)) for cls, n, href, line in tiles) + "</div>"
+    body = ('<section class="ms-hero home">' + S.FX + '<div class="ms-in"><h1 class="ms-h1">%s</h1></div>'
+            '<div class="ms-wrap">%s</div></section>' % (hl("We build, sell and teach *AI agents for business*"), vt))
+    page("/", "Moses Agentic: AI agents for business", "We build, sell and teach AI agents for business: a marketplace, done-for-you services and an academy.", body)
 
 
 # ----------------------------------------------------------------------------------------------------- marketplace

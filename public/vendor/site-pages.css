@@ -124,3 +124,12 @@
   .sg button b::before { content: attr(data-stage) " · "; font-weight: 500; color: var(--ms-mut); margin-inline-end: auto; display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .vt a, .card, .sg button, .vt .go i { transition: none; } }
+
+/* front page: one line, then the three choices */
+.ms-hero.home { text-align: center; padding-bottom: clamp(2.4rem, 5vw, 4rem); }
+.ms-hero.home .ms-wrap { position: relative; z-index: 1; }
+.vt.home { margin-top: clamp(2rem, 5vw, 3.6rem); text-align: start; }
+.vt.home a { min-height: 250px; }
+.vt.home h3 { margin-top: 0; }
+.vt.home .who { margin-bottom: 1.4rem; }
+@media (max-width: 980px) { .vt.home a { min-height: 0; } }

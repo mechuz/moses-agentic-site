@@ -96,6 +96,17 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
 .ft{display:flex;flex-wrap:wrap;gap:.3rem 1.4rem;justify-content:center;padding:20px 16px 28px;border-top:1px solid var(--line);font-size:.9rem;color:var(--mut)}
 .top nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:500}.top nav a.on{font-weight:600;box-shadow:inset 0 -3px 0 var(--lime)}.ft a{color:inherit;text-decoration:none}.ft a:hover{color:var(--ink)}
 .bf{display:grid;gap:10px;margin-top:6px}.bf label{display:grid;gap:3px;font-weight:500;font-size:.92rem}.bf input,.bf textarea{font:inherit;border:1px solid var(--edge);border-radius:12px;padding:10px 12px;width:100%}.bf textarea{min-height:84px}.bf .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bf .hp{position:absolute;left:-9999px}.bf .go{height:48px;border:0;border-radius:999px;background:var(--blue);color:#fff;font:600 1rem Outfit;cursor:pointer}.bf .err{color:#B3261E;margin:0}.fm{padding:22px 24px 24px}.fm h2{font:600 1.5rem/1.15 Outfit;letter-spacing:-.03em;margin:0 0 6px}.fm .thanks{padding:16px;border-radius:14px;background:var(--soft)}.fm .thanks b{display:block}@media(max-width:600px){.bf .two{grid-template-columns:1fr}}
+/* the agents speak */
+.say{position:relative;z-index:1;margin:-16px 12px 0;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:#fff;color:var(--ink);font:500 .93rem/1.45 Outfit;box-shadow:0 14px 28px -22px rgba(11,37,69,.5);min-height:4.4em}
+.say::before{content:"";position:absolute;top:-8px;left:calc(var(--tx,50%) - 8px);width:14px;height:14px;background:#fff;border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
+.say span{position:relative}.say b{font-weight:inherit}.say i{font-style:normal;visibility:hidden}
+.card:hover .say{border-color:color-mix(in srgb,var(--blue) 40%,var(--line))}
+.say.big{margin:-20px 20px 0;font-size:1.08rem;min-height:0;padding:14px 18px}
+.bub{position:absolute;z-index:2;max-width:min(270px,72%);padding:8px 12px;border-radius:14px;background:var(--ink);color:#fff;font:500 .9rem/1.35 Outfit;box-shadow:0 12px 24px -14px rgba(11,37,69,.7);pointer-events:none}
+.bub::after{content:"";position:absolute;bottom:-6px;left:calc(var(--tl,50%) - 6px);width:12px;height:12px;background:var(--ink);transform:rotate(45deg)}
+.bub.pop{animation:pop .28s ease-out}@keyframes pop{from{transform:translateY(6px) scale(.92);opacity:0}}
+.cap b{color:var(--lime);font-weight:600;margin-right:6px}
+.sheet>.vis{position:sticky;top:0;z-index:3}.sheet .vis .x{z-index:4}
 /* the agents */
 .vis{position:relative;height:178px;overflow:hidden;background:linear-gradient(160deg,color-mix(in srgb,var(--ac) 22%,#fff),#fff 90%)}
 .vis .bd{position:absolute;z-index:1;left:12px;top:12px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font:600 .8rem Outfit}
@@ -146,7 +157,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
 /* detail */
 .ov{position:fixed;inset:0;z-index:30;background:rgba(11,37,69,.45);display:grid;place-items:center;padding:16px}
 .sheet{position:relative;width:min(100%,660px);max-height:100%;overflow:auto;background:#fff;border-radius:26px}
-.sheet .vis{height:240px}
+.sheet .vis{height:270px}
 .sheet .x{position:absolute;right:12px;top:12px;width:40px;height:40px;border-radius:50%;border:0;background:#fff;font:400 20px/1 Outfit;cursor:pointer;color:var(--ink)}
 .sb{padding:22px 24px 24px}
 .sb h2{font:600 1.7rem/1.15 Outfit;letter-spacing:-.03em;margin:0}
@@ -167,7 +178,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
   .side details{margin:0 20px}
   .side .df{display:block;position:sticky;bottom:0;background:#fff;padding:14px 20px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
   .side .df .btn{width:100%;height:50px}}
-@media(max-width:600px){.top .in{height:auto;flex-wrap:wrap;gap:6px 12px;padding:12px 0 10px}.top img{height:36px}.top nav{margin-left:0;width:100%;gap:0 18px;font-size:.95rem;flex-wrap:wrap;gap:4px 18px;padding:2px 0 4px}.top nav::-webkit-scrollbar{display:none}.grid{grid-template-columns:minmax(0,1fr)}.ln{min-height:0}.sheet .vis{height:200px}}
+@media(max-width:600px){.top .in{height:auto;flex-wrap:wrap;gap:6px 12px;padding:12px 0 10px}.top img{height:36px}.top nav{margin-left:0;width:100%;gap:0 18px;font-size:.95rem;flex-wrap:wrap;gap:4px 18px;padding:2px 0 4px}.top nav::-webkit-scrollbar{display:none}.grid{grid-template-columns:minmax(0,1fr)}.sheet .vis{height:230px}.say{font-size:.95rem}}
 @media(prefers-reduced-motion:reduce){.card{transition:none}.scn *{animation:none!important}}
 </style>
 
@@ -244,34 +255,75 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
   };
   const label = a => a.bots.length > 1 ? `Team of ${a.bots.length} agents` : 'Single agent';
   const R = (role, col, acc, does) => ({ role, col, acc, does });
+  /* every agent speaks for itself.
+     me = its introduction on the card; does = each team member's own words; d = what it handles; how = how it works with you;
+     steps = [who is talking, what they say] for "Watch us work" */
+  const HOW_I = ['I connect to the tools you already use: your email, your cloud storage and your systems.', 'I prepare everything as a draft. You review it, decide and send.', 'I learn your rules on style, tone and confidentiality, and get more consistent with every correction.', 'I never sign anything, move money or accept terms on your behalf.'];
+  const HOW_WE = HOW_I.map(x => x.replace(/^I /, 'We ').replace(/ I /g, ' we '));
   const A = [
     { n: 'The Deal Desk', c: I, p: 249, ind: [CRE], t: 'Specialist', f: ['Finance', 'Acquisitions', 'Operations'], l: 'Research, underwriting, lender packages, outreach and closing.',
-      bots: [R('Researcher', S, 'mag', 'Pulls property records, sponsor background and market comps'), R('Underwriter', B, 'calc', 'Rebuilds the underwriting from the source documents and checks every formula'), R('Outreach', I, 'env', 'Drafts lender emails and follow-ups, and tracks every reply'), R('Closer', B, 'stamp', 'Runs diligence, deposits and closing to the date')],
-      steps: ['Researching the property and the sponsor', 'Underwriting from the source documents', 'Reaching the right lenders', 'Tracking replies through to closing', 'Deal on schedule. Package delivered.'] },
+      me: 'We are the Deal Desk: four agents doing the work of eight roles behind every commercial real estate financing and acquisition. We research the deal, underwrite it from the source documents, take it to the right lenders and keep it on schedule to closing. You keep every decision and every relationship.',
+      bots: [R('Researcher', S, 'mag', 'I learn the deal before anyone else does: property records, county assessor data, public filings, the sponsor\'s background and the competitive set. I also research lenders, their programs and size ranges, and find the right originator at each one.'),
+        R('Underwriter', B, 'calc', 'I read the seller\'s financials, rent rolls, operating statements and capex history, and recalculate trailing performance from the source documents. I size the debt on coverage, leverage and debt yield, build the model in Excel in your house style, and check every formula before you see it.'),
+        R('Outreach', I, 'env', 'I build your lender target list from your own email history, your lender database and market research. I write the offering memorandum or loan request, draft every first-contact email and follow-up, check for prior contact before each one, and record every lender\'s status and terms as replies come in.'),
+        R('Closer', B, 'stamp', 'I abstract term sheets, commitment letters, letters of intent and loan documents, and put every lender\'s terms side by side. Then I send diligence requests, keep the open-item list by responsible party, and track diligence expiration, hard deposit dates and closing.')],
+      d: ['Property, sponsor, market and lender research', 'Underwriting and pro forma models in Excel, in your house style, with every formula checked', 'Term sheets, commitment letters and loan documents abstracted: rate, term, prepayment, fees, recourse, covenants, reserves and deadlines', 'Offering memorandums, loan request memos, sponsor profiles and lender-ready models, in PDF, Excel, Word and PowerPoint', 'Lender outreach and a lender status tracker that is always current', 'Diligence, deposits and closing tracked to the date', 'After closing: lease-up planning, budget review and absorption schedules'],
+      how: ['We connect to your email, your cloud storage and your lender database.', 'Every email is a draft. You review it and send it.', 'We never name one lender to another, and never go back to a lender that passed without your approval.', 'We keep sponsor financial statements out of shared folders.', 'Document abstraction is a summary, not legal review. Your counsel reviews before anyone signs.', 'We never sign, move money or accept terms.'],
+      steps: [[0, 'I\'m pulling the property records, the sponsor\'s background and the lenders who fit this deal.'], [1, 'I\'m rebuilding the underwriting from the rent roll and the operating statements.'], [2, 'The loan request is written. I\'m drafting emails to twelve lenders for your review.'], [2, 'Three lenders replied with terms. Their status is updated.'], [3, 'I put the three term sheets side by side and I\'m tracking the deposit date.'], [3, 'Done. The deal is on schedule to close.']] },
     { n: 'Healthcare SurveyPass', c: B, p: 149, ind: [HC], t: 'Specialist', f: ['Compliance', 'Operations'], l: 'A live daily mock survey for assisted living and memory care.', prop: 'board',
-      bots: [R('SurveyPass', B, 'stamp', 'Runs the daily mock survey')], d: ['Daily department checklists on a phone, with a deadline', 'Every finding gets a fix, an owner and a due date', 'Live leadership dashboard and readiness score', 'One-click surveyor binder for any date range'],
-      steps: ['Department heads complete today\'s checklist', 'Late or failed items are flagged automatically', 'Each finding gets a fix, an owner and a due date', 'Surveyor binder ready for any date range'] },
+      me: 'I am SurveyPass, a live daily mock survey for assisted living and memory care. Every day your department heads walk the floor and check off their compliance items on their phones. By the afternoon you know who did their rounds, what is wrong and what is being fixed. When the surveyors arrive, the paper trail is already done.',
+      bots: [R('SurveyPass', B, 'stamp', 'I run your daily mock survey.')],
+      d: ['I give every department its own daily checklist, built around your state\'s rules, with a deadline and a live countdown.', 'I flag late submissions automatically.', 'I give every deficiency an immediate fix, a permanent fix, an owner and a due date, and verify the fix before it closes.', 'I keep resident-safety findings in red on every screen until they are resolved.', 'I keep a live leadership dashboard: readiness score, who has submitted, a 14-day history and the repeat findings that feed your QAPI program.', 'I email leadership the day\'s results every afternoon.', 'I print the surveyor binder for any date range in one click: every checklist, signature, finding and fix.', 'I schedule your audits: shift medication checks, weekly clinical reviews, monthly QAPI, fire drills and license audits.'],
+      how: ['I open like an app from the home screen. Nothing to install from an app store.', 'Every person has their own login and can change only their own department.', 'Former staff can be shut off instantly.', 'Every check, finding and fix is time-stamped with who and when, for surveyors, insurers and lenders.', 'I am up and running in days: we load your checklist, your departments and your deadline.'],
+      steps: [[0, 'Good morning. Today\'s checklists are on every department head\'s phone. They are due at 2:30.'], [0, 'Maintenance found a fire door propped open. I flagged it in red for everyone.'], [0, 'The door is fixed. The owner signed off, and I verified it.'], [0, 'Your readiness score is 94%, up 3 points this week.'], [0, 'Your surveyor binder is ready for any date range.']] },
     { n: 'Chief Marketing Officer', c: B, p: 249, ind: IND, t: 'Executive', f: ['Marketing', 'Sales'], l: 'Takes over marketing, from the back office to the executive level.',
-      bots: [R('Strategist', B, 'bars', 'Sets the strategy, budget and brand'), R('Creator', S, 'pen', 'Writes the content, posts and emails'), R('Promoter', I, 'mega', 'Runs campaigns and ad spend, and reports the results')],
-      steps: ['Setting strategy and budget', 'Creating the content and posts', 'Running campaigns and tracking results', 'Marketing running. Report ready.'] },
+      me: 'We are your marketing department: a strategist, a creator and a promoter. We plan the month\'s campaigns, write your posts, emails and ads in your voice, watch every dollar of ad spend, and report your leads and cost per lead every Monday. Marketing, from the back office to the executive level.',
+      bots: [R('Strategist', B, 'bars', 'I set your marketing strategy, budget and brand, and plan each month\'s campaigns and content calendar around your goals.'),
+        R('Creator', S, 'pen', 'I write your social posts, emails, ads and website content in your voice, and build the lead lists your campaigns go to.'),
+        R('Promoter', I, 'mega', 'I launch the campaigns, watch the ad spend, cut what doesn\'t work, and report your leads and cost per lead every Monday.')],
+      d: ['Marketing strategy, budget and brand', 'A monthly campaign and content plan', 'Social posts, emails and ads, written in your voice', 'Lead lists for your campaigns', 'Ad spend watched daily, with what doesn\'t work cut', 'A Monday report: leads, cost per lead and what\'s next'],
+      how: HOW_WE,
+      steps: [[0, 'I\'m planning this month\'s campaigns and the content calendar.'], [1, 'I\'m writing this week\'s posts, emails and ads in your voice.'], [2, 'The campaign is live. I\'m watching the ad spend.'], [2, 'One ad wasn\'t working, so I moved its budget to the one that was.'], [0, 'Done. Your Monday report: leads, cost per lead and next month\'s plan.']] },
     { n: 'Chief Financial Officer', c: I, p: 249, ind: IND, t: 'Executive', f: ['Finance'], l: 'Takes over finance, from the back office to the executive level.',
-      bots: [R('Bookkeeper', I, 'coin', 'Keeps the books reconciled and controlled'), R('Planner', B, 'bars', 'Builds forecasts, budgets and cash strategy'), R('Payables', S, 'inv', 'Handles payables, receivables, billing and payroll prep')],
-      steps: ['Keeping the books reconciled', 'Forecasting cash and budgets', 'Paying and billing on time', 'Books closed. Board report ready.'] },
+      me: 'We are your finance office: a bookkeeper, a planner and a payables clerk. Every morning we pull your bank, billing and payroll data. We keep the books reconciled, update your cash flow and 13-week forecast, pay and bill on time, and send you the monthly P&L with a short summary.',
+      bots: [R('Bookkeeper', I, 'coin', 'I capture your bills and receipts, categorize every transaction, reconcile your bank and vendor accounts, and find missing or duplicate charges. Month-end is ready for your accountant.'),
+        R('Planner', B, 'bars', 'I build your forecasts and budgets, update your cash flow and 13-week forecast, flag overspending, and prepare the monthly P&L and board reports.'),
+        R('Payables', S, 'inv', 'I handle payables and receivables: invoices out on schedule, payments tracked, polite reminders to late payers, and payroll prepared for your approval.')],
+      d: ['Bank, billing and payroll data pulled every morning', 'Books reconciled, with controls and approvals', 'Cash flow and the 13-week forecast kept current', 'Budgets, with overspending flagged', 'Payables, receivables, billing and late-payer reminders', 'Payroll prepared for your approval', 'The monthly P&L with a short summary, and board reports'],
+      how: HOW_WE,
+      steps: [[0, 'I pulled this morning\'s bank, billing and payroll data. Every account is reconciled.'], [1, 'I updated the 13-week cash forecast. Marketing is 8% over budget, so I flagged it.'], [2, 'Invoices are out, and I sent reminders to two late payers.'], [2, 'Payroll is prepared and waiting for your approval.'], [1, 'Done. The month is closed and your P&L summary is ready.']] },
     { n: 'CRE Acquisitions Director', c: S, p: 249, ind: [CRE], t: 'Specialist', f: ['Acquisitions', 'Finance'], l: 'Finds, screens and underwrites deals for you.', prop: 'sky',
-      bots: [R('Acquisitions', S, 'mag', 'Finds and screens deals')], d: ['Sources and screens new opportunities', 'First-pass underwriting and offers', 'Due-diligence checklists to closing'],
-      steps: ['Scanning new opportunities', 'Screening against your criteria', 'First-pass underwriting and offer', 'Deal ready for your review'] },
+      me: 'I am your acquisitions director. Every day I source new opportunities and screen them against your buy box: location, asset class, size and returns. I underwrite the ones that fit, draft the offer for your review, and run the due-diligence checklist all the way to closing.',
+      bots: [R('Acquisitions director', S, 'mag', 'I find and screen deals for you.')],
+      d: ['I source new opportunities every day.', 'I screen each one against your criteria and set aside what doesn\'t fit.', 'I build the first-pass underwriting on the deals that do.', 'I draft the offer and the letter of intent for your review.', 'I run the due-diligence checklist through closing.'],
+      how: HOW_I,
+      steps: [[0, 'I\'m scanning today\'s new listings and off-market leads.'], [0, 'Three of them fit your buy box. I set the rest aside.'], [0, 'I underwrote the best one. The numbers work.'], [0, 'I drafted the letter of intent for your review.'], [0, 'The deal is ready for your decision.']] },
     { n: 'CRE Asset Manager', c: B, p: 249, ind: [CRE], t: 'Specialist', f: ['Asset management', 'Finance'], l: 'Tracks every property and loan, so you review instead of compile.', prop: 'tower',
-      bots: [R('Asset manager', B, 'bars', 'Tracks every property and loan')], d: ['Collects operating statements and rent rolls', 'Compares results to budget and loan covenants', 'Drafts the investor report for your review'],
-      steps: ['Collecting operating statements and rent rolls', 'Comparing results to budget and covenants', 'Drafting the investor report', 'Report ready for your review'] },
+      me: 'I am your asset manager. An asset manager can spend most of the week compiling reports and chasing numbers. I do that part. I collect the operating statements and rent rolls, compare the results to budget and your loan covenants, flag early warning signs, and draft the investor report, so you review and decide instead of compile.',
+      bots: [R('Asset manager', B, 'bars', 'I track every property and loan.')],
+      d: ['I collect operating statements and rent rolls from every property.', 'I compare results to budget and to your loan covenants.', 'I flag early warning signs before they become problems.', 'I track occupancy and leases.', 'I draft the investor report for your review.'],
+      how: HOW_I,
+      steps: [[0, 'I\'m collecting this month\'s operating statements and rent rolls.'], [0, 'I\'m comparing the results to budget and your loan covenants.'], [0, 'One property\'s debt coverage is slipping. I flagged it early.'], [0, 'I\'m drafting the investor report.'], [0, 'Your report is ready to review.']] },
     { n: 'Assisted Living Facility Asset Manager', c: I, p: 249, ind: [HC, CRE], t: 'Specialist', f: ['Asset management', 'Finance'], l: 'Runs your senior housing portfolio\'s numbers, occupancy and reporting.', prop: 'house',
-      bots: [R('Asset manager', I, 'clip', 'Runs the portfolio\'s numbers')], d: ['Census and occupancy tracked', 'Operating results against budget', 'Reports ready for owners and lenders'],
-      steps: ['Tracking census and occupancy', 'Comparing operating results to budget', 'Preparing owner and lender reports', 'Reports ready'] },
+      me: 'I am your senior housing asset manager. I track census and occupancy every day, building by building. I compare operating results to budget, watch staffing and payroll, follow up on billing and collections, and prepare the reports your owners and lenders expect.',
+      bots: [R('Asset manager', I, 'clip', 'I run your senior housing portfolio\'s numbers.')],
+      d: ['I track census and occupancy every day, building by building.', 'I compare operating results to budget.', 'I watch staffing schedules and prepare payroll stats.', 'I follow up on billing and collections.', 'I prepare monthly reports for your owners and lenders.'],
+      how: HOW_I,
+      steps: [[0, 'I\'m updating census and occupancy for every building.'], [0, 'I\'m comparing this month\'s results to budget.'], [0, 'Overtime is up in one building. I flagged it with the payroll stats.'], [0, 'I\'m preparing the owner and lender reports.'], [0, 'Your reports are ready.']] },
     { n: 'AbraKadabra Proposals', c: S, p: 59, ind: IND, t: 'Tool', f: ['Sales', 'Marketing'], l: 'From idea to proposal, with a full video presentation.', prop: 'paper', hat: true,
-      bots: [R('AbraKadabra', S, 'wand', 'Turns an idea into a proposal')], d: ['Researches the business', 'Writes a branded proposal', 'Designs a website concept and a narrated video'],
-      steps: ['Researching the business', 'Writing a branded proposal', 'Designing a website concept and a narrated video', 'Proposal ready to send'] },
+      me: 'I am AbraKadabra. Tell me which business you want to win. I research it, write a branded proposal that shows the savings against hiring, design a website concept, and present it all in a narrated video. From idea to proposal, like magic.',
+      bots: [R('AbraKadabra', S, 'wand', 'I turn an idea into a proposal.')],
+      d: ['I research the business you are pitching.', 'I write a branded proposal, with the savings against hiring.', 'I design a website concept for them.', 'I produce a narrated video presentation.'],
+      how: HOW_I,
+      steps: [[0, 'I\'m researching the business you want to win.'], [0, 'I\'m writing your branded proposal and the savings against hiring.'], [0, 'I\'m designing their website concept.'], [0, 'I\'m recording the narrated video.'], [0, 'Abracadabra. Your proposal is ready to send.']] },
     { n: 'Human Resources', c: B, p: 0, ind: IND, t: 'Executive', f: ['Human resources', 'Operations'], l: 'Hiring, onboarding and policies, handled.',
-      bots: [R('Recruiter', B, 'id', 'Posts jobs and prepares interviews'), R('Onboarder', S, 'clip', 'Runs onboarding checklists and paperwork'), R('Policy keeper', I, 'book', 'Keeps policies current and easy to find')],
-      steps: ['Posting jobs and screening candidates', 'Onboarding the new hire', 'Keeping policies current', 'Team hired and onboarded.'] }
+      me: 'We are your HR department: a recruiter, an onboarder and a policy keeper. We write your job posts, screen the applicants and schedule the interviews. We send the onboarding paperwork and track it until it\'s done, check timecards for overtime and missed punches, and keep your policies current.',
+      bots: [R('Recruiter', B, 'id', 'I write your job posts, screen the applicants and schedule the interviews.'),
+        R('Onboarder', S, 'clip', 'I send the onboarding paperwork, track it until every form is in, and check timecards for overtime and missed punches.'),
+        R('Policy keeper', I, 'book', 'I keep your handbook and policies current and easy for your team to find.')],
+      d: ['Job posts written and published', 'Applicants screened and interviews scheduled', 'Onboarding paperwork sent and tracked', 'Timecards checked for overtime and missed punches', 'Handbook and policies kept current'],
+      how: HOW_WE,
+      steps: [[0, 'I posted the job and I\'m screening the applicants.'], [0, 'Four candidates fit. Interviews are on your calendar.'], [1, 'Your new hire\'s onboarding paperwork is out. I\'m tracking every form.'], [2, 'I updated the handbook with the new time-off policy.'], [1, 'Done. Your new hire is ready on day one.']] }
   ];
   const PR = [['u', 'Under $100', a => a.p > 0 && a.p < 100], ['m', '$100 to $199', a => a.p >= 100 && a.p < 200], ['h', '$200 and up', a => a.p >= 200]];
   const GROUPS = [
@@ -281,6 +333,13 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
   const ST = { ind: new Set(), fn: new Set(), ty: new Set(), pr: new Set() };
   const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const vis = a => `<div class="vis" style="--ac:${a.c}"><span class="bd">${esc(label(a))}</span>${scene(a)}</div>`;
+  const tail = a => a.bots.length > 1 ? 50 : 33;
+  const typed = new Set();
+  const speech = (a, i) => `<p class="say" style="--tx:${tail(a)}%"${typed.has(i) || calm ? '' : ` data-i="${i}"`}><span>${esc(a.me)}</span></p>`;
+  /* each card's line types itself out the first time it comes into view */
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); const el = e.target, k0 = +el.dataset.i; if (typed.has(k0)) return; typed.add(k0);
+    const t = A[k0].me; let k = 0; el.innerHTML = '<span><b></b><i></i></span>'; const bb = el.querySelector('b'), ii = el.querySelector('i');
+    const step = () => { k = Math.min(t.length, k + 2); bb.textContent = t.slice(0, k); ii.textContent = t.slice(k); if (k < t.length) setTimeout(step, 18); }; step(); }), { threshold: .5 }) : null;
   const doing = a => a.bots.length > 1 ? a.bots.map(b => b.does) : a.d;
   /* the little document that travels from agent to agent, and each agent lighting up as it arrives */
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -312,9 +371,9 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
     $('#fn').textContent = active.length ? `(${active.length})` : '';
     $('#chips').innerHTML = active.map(([k, v]) => `<button type="button" data-k="${k}" data-v="${esc(v)}">${esc(v)} <span aria-hidden="true">×</span></button>`).join('') + (active.length ? '<button type="button" class="clr" data-clear>Clear all</button>' : '');
     $('#grid').innerHTML = L.length ? L.map(a => { const i = A.indexOf(a), shown = a.ind.length === IND.length ? ['Any industry'] : a.ind;
-      return `<div class="card" tabindex="0" role="button" data-i="${i}" aria-label="${esc(a.n)}, details">${vis(a)}<div class="cb"><h3>${esc(a.n)}</h3><p class="by">By Moses Agentic</p><p class="ln">${esc(a.l)}</p><div class="tg">${shown.map(x => `<span>${esc(x)}</span>`).join('')}</div><div class="cf">${price(a)}<button class="btn" type="button" data-buy="${i}">${a.p ? 'Subscribe' : 'Request a demo'}</button></div></div></div>`; }).join('')
+      return `<div class="card" tabindex="0" role="button" data-i="${i}" aria-label="${esc(a.n)}, details">${vis(a)}${speech(a, i)}<div class="cb"><h3>${esc(a.n)}</h3><p class="by">By Moses Agentic</p><div class="tg">${shown.map(x => `<span>${esc(x)}</span>`).join('')}</div><div class="cf">${price(a)}<button class="btn" type="button" data-buy="${i}">${a.p ? 'Subscribe' : 'Request a demo'}</button></div></div></div>`; }).join('')
       : '<div class="none"><b>We don\'t have that yet.</b><p>Tell us what you need and we will build it for you.</p><button class="btn" type="button" data-build>Build it for me</button></div>';
-    motion($('#grid'));
+    motion($('#grid')); if (io) document.querySelectorAll('#grid .say[data-i]').forEach(el => io.observe(el));
   };
   $('#grid').addEventListener('pointermove', e => { const c = e.target.closest('.card'); if (!c) return; const r = c.getBoundingClientRect();
     c.style.setProperty('--px', Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / (r.width / 2))).toFixed(2)); c.style.setProperty('--py', Math.max(-1, Math.min(1, (e.clientY - r.top - 90) / 90)).toFixed(2)); });
@@ -350,27 +409,35 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
   const buy = a => ask(a.p ? `Subscribe to ${a.n} for $${a.p} a month.` : `Tell us about ${a.n}.`, a.p ? `Subscribe: ${a.n}` : `Demo: ${a.n}`);
   let wt = 0;
   const stop = () => { clearTimeout(wt); const sh = $('#sheet'); sh.classList.remove('run'); sh.querySelectorAll('.hot').forEach(x => x.classList.remove('hot')); speed(sh, 1); };
-  const close = () => { stop(); $('#ov').hidden = true; };
+  const close = () => { stop(); $('#ov').hidden = true; const bb = $('#bub'); if (bb) bb.hidden = true; };
   const open = a => {
     const n = a.bots.length, team = n > 1;
-    $('#sheet').innerHTML = `${vis(a)}<button class="x" type="button" aria-label="Close">×</button>
+    $('#sheet').innerHTML = `${vis(a)}<p class="say big" style="--tx:${tail(a)}%"><span>${esc(a.me)}</span></p><button class="x" type="button" aria-label="Close">×</button>
       <div class="sb"><h2 id="dt">${esc(a.n)}</h2><p class="by" style="margin-top:4px">By Moses Agentic</p><div class="tg">${a.ind.length === IND.length ? '<span>Any industry</span>' : a.ind.map(x => `<span>${esc(x)}</span>`).join('')}${a.f.map(x => `<span>${esc(x)}</span>`).join('')}</div>
-      <p>${esc(a.l)}</p>
-      <h3 class="sh">${team ? 'Meet the team. Tap an agent.' : 'What it does'}</h3>
+      <h3 class="sh">${team ? 'Meet the team. Tap any of us.' : 'What I do'}</h3>
       ${team ? `<ul class="ros">${a.bots.map((b, i) => `<li><button type="button" class="ri" data-r="${i}" style="--c:${b.col}"><i></i><span><b>${esc(b.role)}</b><small>${esc(b.does)}</small></span></button></li>`).join('')}</ul>` : `<ul>${a.d.map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ul>`}
-      <div class="demo"><div class="cap" id="cap" aria-live="polite">Press Watch it work to see ${team ? 'the team' : 'it'} run.</div><div class="pg"><i id="pg"></i></div></div>
-      <div class="buy">${price(a)}<button class="btn gh" type="button" data-watch>Watch it work</button><button class="btn gh" type="button" data-demo>Request a demo</button>${a.p ? '<button class="btn" type="button" data-sub>Subscribe</button>' : ''}</div></div>`;
+      <div class="demo"><div class="cap" id="cap" aria-live="polite"></div><div class="pg"><i id="pg"></i></div></div>
+      ${team ? `<h3 class="sh">What we handle</h3><ul>${a.d.map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ul>` : ''}
+      <h3 class="sh">How ${team ? 'we' : 'I'} work with you</h3><ul>${a.how.map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ul>
+      <div class="buy">${price(a)}<button class="btn gh" type="button" data-watch>${team ? 'Watch us work' : 'Watch me work'}</button><button class="btn gh" type="button" data-demo>Request a demo</button>${a.p ? '<button class="btn" type="button" data-sub>Subscribe</button>' : ''}</div></div>`;
     $('#ov').hidden = false; $('#sheet .x').focus(); motion($('#sheet'));
+    const scn = $('#sheet .scn'); scn.setAttribute('viewBox', '0 -52 300 202'); $('#sheet .vis').insertAdjacentHTML('beforeend', '<div class="bub" id="bub" aria-live="polite" hidden></div>'); $('#sheet .vis').appendChild($('#sheet .x'));
     const sh = $('#sheet'), mark = i => { sh.querySelectorAll('[data-bot]').forEach(g => g.classList.toggle('hot', +g.dataset.bot === i)); sh.querySelectorAll('.ri').forEach(r => r.classList.toggle('on', +r.dataset.r === i)); };
-    const pick = i => { stop(); mark(i); sh.querySelector('.demo').classList.add('show'); $('#cap').textContent = `${a.bots[i].role}: ${a.bots[i].does}.`; $('#pg').style.width = '0'; };
+    /* a speech bubble over whichever agent is talking */
+    const talk = (i, t) => { const v = sh.querySelector('.vis'), g = sh.querySelector(`[data-bot="${i}"]`), bb = $('#bub'); if (!g || !bb) return; bb.textContent = t; bb.hidden = false;
+      const vr = v.getBoundingClientRect(), gr = g.getBoundingClientRect(), w = bb.offsetWidth, cx = gr.left + gr.width / 2 - vr.left, left = Math.max(8, Math.min(vr.width - w - 8, cx - w / 2));
+      bb.style.left = left + 'px'; bb.style.setProperty('--tl', Math.max(14, Math.min(w - 14, cx - left)) + 'px'); bb.style.top = Math.max(6, gr.top - vr.top - bb.offsetHeight + 4) + 'px';
+      bb.classList.remove('pop'); void bb.offsetWidth; bb.classList.add('pop'); };
+    const pick = i => { stop(); mark(i); const t = team ? a.bots[i].does : a.me; talk(i, t.split(/(?<=\.)\s/)[0]); sh.querySelector('.demo').classList.add('show'); $('#cap').innerHTML = `<b>${esc(a.bots[i].role)}</b> ${esc(t)}`; $('#pg').style.width = '0'; };
+    wt = setTimeout(() => talk(0, team ? `Hi! We are the ${a.n.replace(/^The /, '')}. Tap any of us.` : 'Hi! Tap me, or press Watch me work.'), 450);
     sh.onclick = e => {
       if (e.target.closest('.x')) return close();
       if (e.target.closest('[data-sub]')) return buy(a);
       if (e.target.closest('[data-demo]')) return ask(`Tell us about ${a.n}.`, `Demo: ${a.n}`);
       const g = e.target.closest('[data-bot]'), r = e.target.closest('.ri'); if (g || r) return pick(+(g || r).dataset[g ? 'bot' : 'r']);
       if (e.target.closest('[data-watch]')) { stop(); const btn = e.target.closest('[data-watch]'); sh.classList.add('run'); speed(sh, 2.4); sh.querySelector('.demo').classList.add('show'); btn.textContent = 'Running...'; let i = 0;
-        const tick = () => { mark(team ? Math.min(i, n - 1) : 0); $('#cap').textContent = a.steps[i]; $('#pg').style.width = ((i + 1) / a.steps.length * 100) + '%'; i++;
-          wt = setTimeout(i < a.steps.length ? tick : () => { stop(); btn.textContent = 'Watch it work again'; mark(-1); }, i < a.steps.length ? 1300 : 1800); };
+        const tick = () => { const [w, t] = a.steps[i]; mark(w); talk(w, t); $('#cap').innerHTML = `<b>${esc(a.bots[w].role)}</b> ${esc(t)}`; $('#pg').style.width = ((i + 1) / a.steps.length * 100) + '%'; i++;
+          wt = setTimeout(i < a.steps.length ? tick : () => { stop(); btn.textContent = team ? 'Watch us again' : 'Watch me again'; mark(-1); }, i < a.steps.length ? 2100 : 2400); };
         tick(); }
     };
   };

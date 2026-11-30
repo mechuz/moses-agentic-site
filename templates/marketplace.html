@@ -1,0 +1,360 @@
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a store you shop in, like a listings site
+   IDEA LoopNet / Crexi / the App Store: filters on the left, listings you scan, a detail page per listing
+   PICTURE the listings themselves, each with a colored visual panel, name, seller, price
+   COLOUR the brand: white, ink #0B2545, blue #1F6FFF, lime #D9F76B, sky #4DB8FF
+   TYPE Outfit (the brand's own)
+   LAYOUT laptop: header, left filter column, search + sort, grid of cards; phone: search, Filters button opening a drawer, one column */
+:root{color-scheme:light;--ink:#0B2545;--mut:#44546B;--blue:#1F6FFF;--sky:#4DB8FF;--lime:#D9F76B;--line:#E3EAF4;--soft:#F5F9FF;--edge:#C9D6E8}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);font:400 16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
+.g{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1280px;margin:0 auto}
+.top{border-bottom:1px solid var(--line);background:#fff}
+.top .in{display:flex;align-items:center;gap:1.4rem;height:88px}
+.top img{height:50px;width:auto;display:block}
+.top nav{margin-left:auto;display:flex;align-items:center;gap:1.4rem;font-weight:500}
+.top nav .on{font-weight:700;box-shadow:inset 0 -3px 0 var(--lime);padding-bottom:2px}
+.pv{font-size:14px;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:3px 11px}
+.wrap{display:grid;grid-template-columns:272px minmax(0,1fr);gap:30px;padding-block:24px 56px}
+/* filters */
+.side{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;padding-right:6px}
+.side h2{font:600 1.05rem Outfit;margin:0 0 6px}
+.side .dh,.side .df{display:none}
+details{border-top:1px solid var(--line);padding:12px 0}
+details:last-of-type{border-bottom:1px solid var(--line)}
+summary{list-style:none;display:flex;justify-content:space-between;align-items:center;font:600 1rem Outfit;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);transition:transform .2s}
+details[open] summary::after{transform:rotate(-135deg)}
+.opts{display:grid;gap:2px;margin-top:8px}
+.opt{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 4px;border-radius:10px;cursor:pointer;font-size:.98rem}
+.opt:hover{background:var(--soft)}
+.opt input{width:18px;height:18px;margin:0;accent-color:var(--blue)}
+.opt small{color:var(--mut);font-size:.85rem}
+/* tools and results */
+.tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center}
+.srch{display:flex;align-items:center;gap:10px;height:52px;padding:0 16px;border:1px solid var(--edge);border-radius:999px;background:#fff}
+.srch:focus-within{border-color:var(--blue);box-shadow:0 0 0 4px rgba(31,111,255,.14)}
+.srch svg{width:20px;height:20px;color:var(--mut);flex:none}
+.srch input{flex:1;height:100%;border:0;outline:0;font:400 1rem Outfit;color:var(--ink);background:none}
+select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38px 0 18px;font:500 1rem Outfit;color:var(--ink);background:#fff}
+.fb{display:none;height:52px;padding:0 20px;border:1px solid var(--edge);border-radius:999px;background:#fff;font:600 1rem Outfit;color:var(--ink);cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+.chips button{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--soft);font:500 .92rem Outfit;color:var(--ink);cursor:pointer}
+.chips button.clr{background:none;border:0;color:var(--blue);text-decoration:underline}
+.count{margin:16px 0 14px;font-size:1rem;color:var(--mut)}
+.count b{color:var(--ink);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:22px;overflow:hidden;background:#fff;cursor:pointer;transition:border-color .2s,box-shadow .2s,transform .2s}
+.card:hover{border-color:var(--blue);box-shadow:0 26px 46px -34px rgba(31,111,255,.65);transform:translateY(-3px)}
+.card:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.vis .bd{position:absolute;left:12px;top:12px;background:#fff;color:var(--ink);border-radius:999px;padding:2px 10px;font:600 .8rem Outfit}
+.cb{display:flex;flex-direction:column;gap:4px;padding:14px 16px 16px;flex:1}
+.cb h3{font:600 1.1rem/1.2 Outfit;letter-spacing:-.02em;margin:0}
+.by{font-size:.88rem;color:var(--mut);margin:0}
+.ln{margin:6px 0 0;color:var(--mut);font-size:.96rem;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:4.4em}
+.tg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tg span{font-size:.78rem;font-weight:500;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:1px 9px}
+.cf{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:14px}
+.price{font:600 1.35rem Outfit;letter-spacing:-.02em;white-space:nowrap}
+.price small{font:400 .85rem Outfit;color:var(--mut)}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:42px;padding:0 18px;border-radius:999px;border:1px solid var(--blue);background:var(--blue);color:#fff;font:600 .95rem Outfit;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--ink);border-color:var(--ink)}
+.btn.gh{background:#fff;color:var(--ink);border-color:var(--edge)}
+.btn.gh:hover{border-color:var(--ink)}
+.none{grid-column:1/-1;padding:28px;border-radius:22px;background:var(--ink);color:#fff}
+.none b{display:block;font:600 1.3rem/1.2 Outfit;letter-spacing:-.02em;margin-bottom:6px}
+.none p{margin:0 0 16px;color:#C9D6E8}
+.none .btn{background:var(--lime);border-color:var(--lime);color:var(--ink)}
+.ft{display:flex;flex-wrap:wrap;gap:.3rem 1.4rem;justify-content:center;padding:20px 16px 28px;border-top:1px solid var(--line);font-size:.9rem;color:var(--mut)}
+.top nav a{color:var(--ink);text-decoration:none;font-weight:500}.top nav a.on{font-weight:600;box-shadow:inset 0 -3px 0 var(--lime)}.ft a{color:inherit;text-decoration:none}.ft a:hover{color:var(--ink)}
+.bf{display:grid;gap:10px;margin-top:6px}.bf label{display:grid;gap:3px;font-weight:500;font-size:.92rem}.bf input,.bf textarea{font:inherit;border:1px solid var(--edge);border-radius:12px;padding:10px 12px;width:100%}.bf textarea{min-height:84px}.bf .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bf .hp{position:absolute;left:-9999px}.bf .go{height:48px;border:0;border-radius:999px;background:var(--blue);color:#fff;font:600 1rem Outfit;cursor:pointer}.bf .err{color:#B3261E;margin:0}.fm{padding:22px 24px 24px}.fm h2{font:600 1.5rem/1.15 Outfit;letter-spacing:-.03em;margin:0 0 6px}.fm .thanks{padding:16px;border-radius:14px;background:var(--soft)}.fm .thanks b{display:block}@media(max-width:600px){.bf .two{grid-template-columns:1fr}}
+/* the agents */
+.vis{position:relative;height:178px;overflow:hidden;background:linear-gradient(160deg,color-mix(in srgb,var(--ac) 22%,#fff),#fff 90%)}
+.vis .bd{position:absolute;z-index:1;left:12px;top:12px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font:600 .8rem Outfit}
+.scn{display:block;width:100%;height:100%}
+.scn *{transform-box:fill-box;transform-origin:center}
+.card:hover{--sp:2.2}.sheet.run{--sp:2.4}
+.bot{transform-origin:50% 100%!important;animation:bob calc(3.2s / var(--sp,1)) ease-in-out calc(var(--i) * -.7s) infinite}
+@keyframes bob{50%{transform:translateY(-3px)}}
+.glow{opacity:0}
+.eye{animation:blink calc(4s / var(--sp,1)) calc(var(--i) * -1.1s) infinite}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96.5%{transform:scaleY(.1)}}
+.pupil{transform:translate(calc(var(--px,0) * 2.4px),calc(var(--py,0) * 1.8px));transition:transform .12s}
+.ant{animation:ant calc(1.6s / var(--sp,1)) ease-in-out infinite}
+@keyframes ant{50%{transform:scale(1.5)}}
+.dash{animation:dash calc(1.1s / var(--sp,1)) linear infinite}
+@keyframes dash{to{stroke-dashoffset:-9}}
+.sweep{animation:sweep calc(2.4s / var(--sp,1)) ease-in-out infinite}@keyframes sweep{50%{transform:translate(-4px,3px) rotate(-10deg)}}
+.float{animation:flt calc(2.6s / var(--sp,1)) ease-in-out infinite}@keyframes flt{50%{transform:translateY(-3px)}}
+.press{animation:prs calc(1.8s / var(--sp,1)) ease-in infinite}@keyframes prs{0%,55%,100%{transform:none}70%{transform:translateY(5px)}}
+.write{animation:wr calc(1.4s / var(--sp,1)) ease-in-out infinite}@keyframes wr{50%{transform:rotate(14deg) translateX(3px)}}
+.flip{animation:fl calc(2.8s / var(--sp,1)) ease-in-out infinite}@keyframes fl{50%{transform:scaleX(.25)}}
+.coin{animation:cn calc(1.8s / var(--sp,1)) ease-in-out calc(var(--k) * -.3s) infinite}@keyframes cn{50%{transform:translateY(-4px)}}
+.barg{transform-origin:50% 100%!important;animation:bg calc(2.2s / var(--sp,1)) ease-in-out calc(var(--k) * -.5s) infinite}@keyframes bg{50%{transform:scaleY(.45)}}
+.tw{animation:tw calc(1.6s / var(--sp,1)) ease-in-out infinite}@keyframes tw{50%{transform:scale(1.5) rotate(20deg);opacity:.5}}
+.heart{animation:ht calc(1.3s / var(--sp,1)) ease-in-out infinite}@keyframes ht{50%{transform:scale(1.25)}}
+.fillx{transform-origin:0 50%!important;animation:fx calc(3.4s / var(--sp,1)) ease-in-out infinite}@keyframes fx{0%{transform:scaleX(.15)}70%,100%{transform:scaleX(.9)}}
+.slide{animation:sl calc(2.6s / var(--sp,1)) ease-in-out infinite}@keyframes sl{50%{transform:translateY(-4px) rotate(2deg)}}
+.wave{animation:wv calc(1.4s / var(--sp,1)) ease-in-out calc(var(--k) * -.35s) infinite}@keyframes wv{0%,100%{opacity:.15}50%{opacity:1}}
+.key{animation:ky calc(1.6s / var(--sp,1)) ease-in-out calc(var(--k) * -.4s) infinite}@keyframes ky{0%,100%{opacity:1}50%{opacity:.25}}
+.tick{animation:tk calc(3.2s / var(--sp,1)) ease-in-out calc(var(--k) * -.7s) infinite}@keyframes tk{0%,15%{opacity:0}35%,85%{opacity:1}100%{opacity:0}}
+.win{animation:wn calc(3s / var(--sp,1)) ease-in-out calc(var(--k) * -.55s) infinite}@keyframes wn{0%,100%{opacity:1}45%{opacity:.2}}
+[data-bot]{cursor:pointer}
+[data-bot].hot{filter:drop-shadow(0 0 7px #D9F76B)}
+[data-bot].hot .bot{animation:hop calc(.6s / var(--sp,1)) ease-in-out infinite}
+@keyframes hop{50%{transform:translateY(-9px)}}
+.sh{font:600 1rem Outfit;letter-spacing:-.01em;margin:18px 0 0}
+.ros{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.ri{display:flex;width:100%;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:border-color .2s,background .2s}
+.ri:hover,.ri.on{border-color:var(--blue);background:#F2F7FF}
+.ri i{flex:none;width:14px;height:14px;border-radius:50%;background:var(--c)}
+.ri span{display:grid}.ri b{font-weight:600}.ri small{font-size:.88rem;color:var(--mut)}
+.sb .ros li::before{display:none}.sb .ros li{display:block}
+.demo{display:none;margin-top:16px;padding:14px 16px;border-radius:16px;background:var(--ink);color:#fff}
+.demo.show{display:block}
+.cap{font-weight:500;min-height:1.5em}
+.pg{height:6px;border-radius:3px;background:rgba(255,255,255,.18);margin-top:10px;overflow:hidden}
+.pg i{display:block;height:100%;width:0;background:#D9F76B;transition:width .5s}
+/* detail */
+.ov{position:fixed;inset:0;z-index:30;background:rgba(11,37,69,.45);display:grid;place-items:center;padding:16px}
+.sheet{position:relative;width:min(100%,660px);max-height:100%;overflow:auto;background:#fff;border-radius:26px}
+.sheet .vis{height:240px}
+.sheet .x{position:absolute;right:12px;top:12px;width:40px;height:40px;border-radius:50%;border:0;background:#fff;font:400 20px/1 Outfit;cursor:pointer;color:var(--ink)}
+.sb{padding:22px 24px 24px}
+.sb h2{font:600 1.7rem/1.15 Outfit;letter-spacing:-.03em;margin:0}
+.sb p{color:var(--mut);margin:12px 0 0}
+.sb ul{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.sb li{display:flex;gap:10px;align-items:baseline}
+.sb li::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--blue)}
+.buy{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+.buy .price{font-size:1.7rem;margin-right:auto}
+.toast{position:fixed;z-index:40;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:.6rem 1.1rem;font-weight:500;max-width:calc(100% - 32px);text-align:center}
+@media(max-width:1000px){.wrap{grid-template-columns:minmax(0,1fr)}.fb{display:inline-flex;align-items:center;gap:8px}
+  .tools{grid-template-columns:minmax(0,1fr) auto}.tools .srch{grid-column:1/-1}.tools select{width:100%}
+  .side{display:none;position:fixed;inset:0;z-index:25;max-height:none;background:#fff;padding:0;overflow:auto}
+  .side.open{display:block}
+  .side .dh{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#fff;padding:16px 20px;border-bottom:1px solid var(--line)}
+  .side .dh h2{margin:0;font-size:1.3rem}
+  .side .dh button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;font:400 20px/1 Outfit;cursor:pointer}
+  .side details{margin:0 20px}
+  .side .df{display:block;position:sticky;bottom:0;background:#fff;padding:14px 20px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+  .side .df .btn{width:100%;height:50px}}
+@media(max-width:600px){.top .in{height:64px}.top img{height:34px}.top nav span:not(.on){display:none}.grid{grid-template-columns:minmax(0,1fr)}.ln{min-height:0}.sheet .vis{height:200px}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}.scn *{animation:none!important}}
+</style>
+
+<header class="top g"><div class="in"><a href="/"><img src="/logo-full.png" alt="Moses Agentic"></a><nav><a class="on" href="/marketplace/">Agentic Marketplace</a><a href="/services/">Managed Services</a><a href="/marketplace/sell/">Partner with us</a></nav></div></header>
+
+<div class="g"><div class="in wrap">
+  <aside class="side" id="side" aria-label="Filters">
+    <div class="dh"><h2>Filters</h2><button type="button" id="dx" aria-label="Close filters">×</button></div>
+    <div id="groups"></div>
+    <div class="df"><button class="btn" type="button" id="dshow"></button></div>
+  </aside>
+  <main>
+    <div class="tools">
+      <label class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Search agents" aria-label="Search agents" autocomplete="off"></label>
+      <button class="fb" type="button" id="fo">Filters <span id="fn"></span></button>
+      <select id="so" aria-label="Sort"><option value="f">Featured</option><option value="lo">Price: low to high</option><option value="hi">Price: high to low</option><option value="az">Name A to Z</option></select>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="count" id="count"></div>
+    <div class="grid" id="grid"></div>
+  </main>
+</div></div>
+<div class="ft"><a href="/marketplace/sell/">Partner with us</a><a href="/academy/">Academy</a><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><span>© {{year}} Moses Agentic LLC</span></div>
+
+<div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="dt"></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+{
+  const B = '#1F6FFF', L = '#D9F76B', I = '#0B2545', S = '#4DB8FF';
+  const CRE = 'Commercial real estate', HC = 'Healthcare and senior living', IND = [CRE, HC, 'Construction', 'Legal', 'Automotive'];
+  /* what each agent holds, drawn small; every one moves on its own */
+  const ACC = {
+    mag: `<g class="sweep"><circle cx="0" cy="-3" r="8" fill="#fff" fill-opacity=".7" stroke="${I}" stroke-width="3"/><path d="M6 3l8 9" stroke="${I}" stroke-width="3.5" stroke-linecap="round"/></g>`,
+    calc: `<g class="float"><rect x="-9" y="-13" width="18" height="26" rx="4" fill="${I}"/><rect x="-6" y="-10" width="12" height="7" rx="2" fill="${L}"/>${[[-4, 3], [4, 3], [-4, 9], [4, 9]].map(([x, y], k) => `<circle class="key" style="--k:${k}" cx="${x}" cy="${y}" r="2" fill="#fff"/>`).join('')}</g>`,
+    env: `<g class="float"><rect x="-13" y="-9" width="26" height="18" rx="3" fill="#fff" stroke="${I}" stroke-width="2.5"/><path d="M-13 -9L0 2 13 -9" fill="none" stroke="${I}" stroke-width="2.5" stroke-linejoin="round"/></g>`,
+    stamp: `<g class="press"><rect x="-10" y="-2" width="20" height="9" rx="2.5" fill="${I}"/><rect x="-5" y="-14" width="10" height="12" rx="3" fill="${L}" stroke="${I}" stroke-width="2.5"/></g>`,
+    clip: `<g class="float"><rect x="-11" y="-15" width="22" height="30" rx="4" fill="#fff" stroke="${I}" stroke-width="2.5"/><rect x="-5" y="-18" width="10" height="6" rx="2" fill="${I}"/>${[0, 1, 2].map(r => `<path class="tick" style="--k:${r}" d="M-7 ${-5 + r * 9}l3 3 6-6" fill="none" stroke="${B}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}</g>`,
+    mega: `<g class="float"><path d="M-12 -4L5 -12V12L-12 4z" fill="${I}"/><rect x="-16" y="-5" width="6" height="10" rx="2" fill="${L}"/><path class="wave" style="--k:0" d="M10 -8q6 8 0 16" fill="none" stroke="${I}" stroke-width="2.6" stroke-linecap="round"/><path class="wave" style="--k:1" d="M16 -12q10 12 0 24" fill="none" stroke="${I}" stroke-width="2.6" stroke-linecap="round"/></g>`,
+    pen: `<g class="write"><path d="M-8 12L8 -12" stroke="${I}" stroke-width="7" stroke-linecap="round"/><path d="M-8 12L8 -12" stroke="${L}" stroke-width="3.4" stroke-linecap="round"/><path d="M-12 15l3-6 3 3z" fill="${I}"/></g>`,
+    coin: `<g>${[0, 1, 2].map(k => `<ellipse class="coin" style="--k:${k}" cx="0" cy="${8 - k * 7}" rx="10" ry="4.2" fill="${L}" stroke="${I}" stroke-width="2.2"/>`).join('')}</g>`,
+    bars: `<g><path d="M-12 14H12" stroke="${I}" stroke-width="2.4" stroke-linecap="round"/>${[[-9, B], [-1, S], [7, L]].map(([x, c], k) => `<rect class="barg" style="--k:${k}" x="${x}" y="-12" width="6" height="26" rx="2" fill="${c}" stroke="${I}" stroke-width="1.8"/>`).join('')}</g>`,
+    inv: `<g class="float"><rect x="-10" y="-14" width="20" height="28" rx="3" fill="#fff" stroke="${I}" stroke-width="2.5"/><path d="M-5 -6h10M-5 0h10M-5 6h6" stroke="${I}" stroke-width="2.2" stroke-linecap="round"/><circle cx="6" cy="9" r="3" fill="${L}" stroke="${I}" stroke-width="1.8"/></g>`,
+    id: `<g class="float"><rect x="-12" y="-9" width="24" height="18" rx="3.5" fill="#fff" stroke="${I}" stroke-width="2.5"/><circle cx="-5" cy="-2" r="3.2" fill="${I}"/><path d="M1 -3h8M1 3h8M-9 5h6" stroke="${I}" stroke-width="2" stroke-linecap="round"/></g>`,
+    book: `<g class="flip"><path d="M-12 -9H0V11H-12z" fill="#fff" stroke="${I}" stroke-width="2.4" stroke-linejoin="round"/><path d="M0 -9H12V11H0z" fill="${L}" stroke="${I}" stroke-width="2.4" stroke-linejoin="round"/></g>`,
+    wand: `<g class="write"><path d="M-6 12L10 -10" stroke="${I}" stroke-width="4" stroke-linecap="round"/><path class="tw" d="M10 -19l1.6 4 4 1.6-4 1.6L10 -8l-1.6-4-4-1.6 4-1.6z" fill="${L}" stroke="${I}" stroke-width="1.5"/></g>`
+  };
+  const win = (x, y, k) => `<rect class="win" style="--k:${k}" x="${x}" y="${y}" width="8" height="9" rx="2" fill="${L}"/>`;
+  const PROP = {
+    sky: `${[[176, 104, 22, 30], [202, 76, 22, 58], [228, 60, 24, 74], [256, 96, 22, 38]].map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${I}"/>`).join('')}${[[181, 112], [181, 122], [207, 84], [207, 98], [207, 112], [233, 70], [233, 86], [233, 102], [261, 104], [261, 118]].map(([x, y], k) => win(x, y, k)).join('')}`,
+    tower: `<rect x="200" y="54" width="58" height="80" rx="5" fill="${I}"/>${[0, 1, 2, 3].flatMap(r => [0, 1, 2].map(c => win(208 + c * 18, 62 + r * 18, r * 3 + c))).join('')}`,
+    house: `<path d="M194 102L228 72 262 102V134H194z" fill="${I}"/><rect x="220" y="110" width="16" height="24" rx="3" fill="${L}"/><path class="heart" d="M228 64c-5-6-14-1-9 6l9 8 9-8c5-7-4-12-9-6z" fill="${S}" stroke="${I}" stroke-width="2"/><rect x="196" y="36" width="64" height="9" rx="4.5" fill="${I}" opacity=".12"/><rect class="fillx" x="196" y="36" width="64" height="9" rx="4.5" fill="${B}"/>`,
+    paper: `<g class="slide"><rect x="200" y="40" width="58" height="80" rx="7" fill="#fff" stroke="${I}" stroke-width="3"/><rect x="207" y="48" width="30" height="7" rx="3" fill="${B}"/>${[0, 1, 2, 3].map(r => `<rect x="207" y="${62 + r * 10}" width="${44 - (r % 2) * 10}" height="4" rx="2" fill="${I}" opacity=".25"/>`).join('')}<path class="tw" d="M254 34l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="${L}" stroke="${I}" stroke-width="1.5"/></g>`,
+    board: `<rect x="188" y="38" width="82" height="88" rx="9" fill="#fff" stroke="${I}" stroke-width="3"/>${[0, 1, 2, 3].map(r => `<rect x="198" y="${50 + r * 19}" width="11" height="11" rx="3" fill="none" stroke="${I}" stroke-width="2.2"/><rect x="215" y="${53 + r * 19}" width="42" height="5" rx="2.5" fill="${I}" opacity=".25"/><path class="tick" style="--k:${r}" d="M200.5 ${55.5 + r * 19}l3 3 5-6" fill="none" stroke="${B}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}`
+  };
+  /* one little agent: feet at the origin */
+  const bot = (x, s, b, i, hat) => `<g transform="translate(${x} 134) scale(${s})" data-bot="${i}"><ellipse cx="0" cy="0" rx="17" ry="3.2" fill="${I}" opacity=".12"/><g class="bot" style="--i:${i}">
+    <ellipse class="glow" cx="0" cy="-40" rx="32" ry="44" fill="${L}"/>
+    <rect x="-15" y="-38" width="30" height="30" rx="9" fill="${b.col}" opacity=".78"/><rect x="-6" y="-30" width="12" height="9" rx="3" fill="#fff" opacity=".45"/>
+    <rect x="-18" y="-72" width="36" height="31" rx="11" fill="${b.col}"/>
+    ${hat ? `<path d="M-17 -71L0 -106 17 -71z" fill="${I}"/><circle cx="0" cy="-95" r="3" fill="${L}"/>` : `<path d="M0 -72V-82" stroke="${I}" stroke-width="3" stroke-linecap="round"/><circle class="ant" cx="0" cy="-86" r="4.5" fill="${L}" stroke="${I}" stroke-width="2.5"/>`}
+    <g class="eye"><circle cx="-8" cy="-57" r="5.6" fill="#fff"/><circle cx="8" cy="-57" r="5.6" fill="#fff"/><circle class="pupil" cx="-8" cy="-57" r="2.7" fill="${I}"/><circle class="pupil" cx="8" cy="-57" r="2.7" fill="${I}"/></g>
+    <rect x="-6" y="-48" width="12" height="3" rx="1.5" fill="#fff" opacity=".75"/>
+    <g transform="translate(27 -27)">${ACC[b.acc]}</g></g></g>`;
+  const XS = { 3: [60, 150, 240], 4: [45, 115, 185, 255] };
+  const scene = a => {
+    const n = a.bots.length;
+    let g = `<rect x="14" y="134" width="272" height="6" rx="3" fill="${I}" opacity=".08"/>`;
+    if (n > 1) { const xs = XS[n];
+      g += `<path class="dash" d="M${xs[0]} 106H${xs[n - 1]}" stroke="${I}" stroke-opacity=".3" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round" fill="none"/>` + a.bots.map((b, i) => bot(xs[i], n === 4 ? .94 : 1.04, b, i)).join('')
+        + `<g class="doc" data-xs="${xs.join(',')}" transform="translate(${xs[0]} 0)"><rect x="-7" y="94" width="14" height="18" rx="3" fill="${L}" stroke="${I}" stroke-width="2.4"/><path d="M-3 100h6M-3 105h6" stroke="${I}" stroke-width="2" stroke-linecap="round"/></g>`;
+    } else g += (a.prop ? PROP[a.prop] : '') + bot(100, 1.2, a.bots[0], 0, a.hat);
+    return `<svg class="scn" viewBox="0 0 300 150" role="img" aria-label="${esc(a.n)}">${g}</svg>`;
+  };
+  const label = a => a.bots.length > 1 ? `Team of ${a.bots.length} agents` : 'Single agent';
+  const R = (role, col, acc, does) => ({ role, col, acc, does });
+  const A = [
+    { n: 'The Deal Desk', c: I, p: 249, ind: [CRE], t: 'Specialist', f: ['Finance', 'Acquisitions', 'Operations'], l: 'Research, underwriting, lender packages, outreach and closing.',
+      bots: [R('Researcher', S, 'mag', 'Pulls property records, sponsor background and market comps'), R('Underwriter', B, 'calc', 'Rebuilds the underwriting from the source documents and checks every formula'), R('Outreach', I, 'env', 'Drafts lender emails and follow-ups, and tracks every reply'), R('Closer', B, 'stamp', 'Runs diligence, deposits and closing to the date')],
+      steps: ['Researching the property and the sponsor', 'Underwriting from the source documents', 'Reaching the right lenders', 'Tracking replies through to closing', 'Deal on schedule. Package delivered.'] },
+    { n: 'Healthcare SurveyPass', c: B, p: 149, ind: [HC], t: 'Specialist', f: ['Compliance', 'Operations'], l: 'A live daily mock survey for assisted living and memory care.', prop: 'board',
+      bots: [R('SurveyPass', B, 'stamp', 'Runs the daily mock survey')], d: ['Daily department checklists on a phone, with a deadline', 'Every finding gets a fix, an owner and a due date', 'Live leadership dashboard and readiness score', 'One-click surveyor binder for any date range'],
+      steps: ['Department heads complete today\'s checklist', 'Late or failed items are flagged automatically', 'Each finding gets a fix, an owner and a due date', 'Surveyor binder ready for any date range'] },
+    { n: 'Chief Marketing Officer', c: B, p: 249, ind: IND, t: 'Executive', f: ['Marketing', 'Sales'], l: 'Takes over marketing, from the back office to the executive level.',
+      bots: [R('Strategist', B, 'bars', 'Sets the strategy, budget and brand'), R('Creator', S, 'pen', 'Writes the content, posts and emails'), R('Promoter', I, 'mega', 'Runs campaigns and ad spend, and reports the results')],
+      steps: ['Setting strategy and budget', 'Creating the content and posts', 'Running campaigns and tracking results', 'Marketing running. Report ready.'] },
+    { n: 'Chief Financial Officer', c: I, p: 249, ind: IND, t: 'Executive', f: ['Finance'], l: 'Takes over finance, from the back office to the executive level.',
+      bots: [R('Bookkeeper', I, 'coin', 'Keeps the books reconciled and controlled'), R('Planner', B, 'bars', 'Builds forecasts, budgets and cash strategy'), R('Payables', S, 'inv', 'Handles payables, receivables, billing and payroll prep')],
+      steps: ['Keeping the books reconciled', 'Forecasting cash and budgets', 'Paying and billing on time', 'Books closed. Board report ready.'] },
+    { n: 'CRE Acquisitions Director', c: S, p: 249, ind: [CRE], t: 'Specialist', f: ['Acquisitions', 'Finance'], l: 'Finds, screens and underwrites deals for you.', prop: 'sky',
+      bots: [R('Acquisitions', S, 'mag', 'Finds and screens deals')], d: ['Sources and screens new opportunities', 'First-pass underwriting and offers', 'Due-diligence checklists to closing'],
+      steps: ['Scanning new opportunities', 'Screening against your criteria', 'First-pass underwriting and offer', 'Deal ready for your review'] },
+    { n: 'CRE Asset Manager', c: B, p: 249, ind: [CRE], t: 'Specialist', f: ['Asset management', 'Finance'], l: 'Tracks every property and loan, so you review instead of compile.', prop: 'tower',
+      bots: [R('Asset manager', B, 'bars', 'Tracks every property and loan')], d: ['Collects operating statements and rent rolls', 'Compares results to budget and loan covenants', 'Drafts the investor report for your review'],
+      steps: ['Collecting operating statements and rent rolls', 'Comparing results to budget and covenants', 'Drafting the investor report', 'Report ready for your review'] },
+    { n: 'Assisted Living Facility Asset Manager', c: I, p: 249, ind: [HC, CRE], t: 'Specialist', f: ['Asset management', 'Finance'], l: 'Runs your senior housing portfolio\'s numbers, occupancy and reporting.', prop: 'house',
+      bots: [R('Asset manager', I, 'clip', 'Runs the portfolio\'s numbers')], d: ['Census and occupancy tracked', 'Operating results against budget', 'Reports ready for owners and lenders'],
+      steps: ['Tracking census and occupancy', 'Comparing operating results to budget', 'Preparing owner and lender reports', 'Reports ready'] },
+    { n: 'AbraKadabra Proposals', c: S, p: 59, ind: IND, t: 'Tool', f: ['Sales', 'Marketing'], l: 'From idea to proposal, with a full video presentation.', prop: 'paper', hat: true,
+      bots: [R('AbraKadabra', S, 'wand', 'Turns an idea into a proposal')], d: ['Researches the business', 'Writes a branded proposal', 'Designs a website concept and a narrated video'],
+      steps: ['Researching the business', 'Writing a branded proposal', 'Designing a website concept and a narrated video', 'Proposal ready to send'] },
+    { n: 'Human Resources', c: B, p: 0, ind: IND, t: 'Executive', f: ['Human resources', 'Operations'], l: 'Hiring, onboarding and policies, handled.',
+      bots: [R('Recruiter', B, 'id', 'Posts jobs and prepares interviews'), R('Onboarder', S, 'clip', 'Runs onboarding checklists and paperwork'), R('Policy keeper', I, 'book', 'Keeps policies current and easy to find')],
+      steps: ['Posting jobs and screening candidates', 'Onboarding the new hire', 'Keeping policies current', 'Team hired and onboarded.'] }
+  ];
+  const PR = [['u', 'Under $100', a => a.p > 0 && a.p < 100], ['m', '$100 to $199', a => a.p >= 100 && a.p < 200], ['h', '$200 and up', a => a.p >= 200]];
+  const GROUPS = [
+    ['ind', 'Industry', IND, a => a.ind, true], ['fn', 'Function', [...new Set(A.flatMap(a => a.f))].sort(), a => a.f, true],
+    ['ty', 'Type', ['Executive', 'Specialist', 'Tool'], a => [a.t], false], ['pr', 'Price per month', PR.map(x => x[1]), a => PR.filter(x => x[2](a)).map(x => x[1]), false]
+  ];
+  const ST = { ind: new Set(), fn: new Set(), ty: new Set(), pr: new Set() };
+  const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const vis = a => `<div class="vis" style="--ac:${a.c}"><span class="bd">${esc(label(a))}</span>${scene(a)}</div>`;
+  const doing = a => a.bots.length > 1 ? a.bots.map(b => b.does) : a.d;
+  /* the little document that travels from agent to agent, and each agent lighting up as it arrives */
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const motion = root => root.querySelectorAll('.vis').forEach(v => {
+    v._an = []; if (calm) return;
+    const doc = v.querySelector('.doc'); if (!doc) return;
+    const xs = doc.dataset.xs.split(',').map(Number), n = xs.length, T = 900, P = (n - 1) * T + 1800, at = k => (.08 * P + k * T) / P;
+    v._an.push(doc.animate([{ transform: `translate(${xs[0]}px,0)`, opacity: 0, offset: 0 }, ...xs.map((x, k) => ({ transform: `translate(${x}px,0)`, opacity: 1, offset: at(k) })), { transform: `translate(${xs[n - 1]}px,0)`, opacity: 0, offset: 1 }], { duration: P, iterations: Infinity, easing: 'ease-in-out' }));
+    v.querySelectorAll('.glow').forEach((g, k) => v._an.push(g.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: Math.max(0, at(k) - .05) }, { opacity: .6, offset: at(k) }, { opacity: 0, offset: Math.min(1, at(k) + .14) }, { opacity: 0, offset: 1 }], { duration: P, iterations: Infinity })));
+  });
+  const speed = (root, r) => root.querySelectorAll('.vis').forEach(v => (v._an || []).forEach(x => x.playbackRate = r));
+  const price = a => a.p ? `<span class="price">$${a.p}<small> a month</small></span>` : '<span class="price"><small>Price on request</small></span>';
+  $('#groups').innerHTML = GROUPS.map(([k, label, vals, get, open]) => `<details${open ? ' open' : ''}><summary>${label}</summary><div class="opts">${vals.map(v => `<label class="opt"><input type="checkbox" data-k="${k}" value="${esc(v)}"><span>${esc(v)}</span><small>${A.filter(a => get(a).includes(v)).length}</small></label>`).join('')}</div></details>`).join('');
+
+  const result = () => {
+    const q = $('#q').value.trim().toLowerCase(), so = $('#so').value;
+    let L = A.filter(a => GROUPS.every(([k, , , get]) => !ST[k].size || get(a).some(v => ST[k].has(v))) && (!q || (a.n + ' ' + a.l + ' ' + a.f.join(' ') + ' ' + a.ind.join(' ')).toLowerCase().includes(q)));
+    if (so === 'f' && ST.ind.size) L = L.slice().sort((x, y) => x.ind.length - y.ind.length);
+    if (so === 'lo') L = L.slice().sort((x, y) => (x.p || 1e9) - (y.p || 1e9));
+    if (so === 'hi') L = L.slice().sort((x, y) => y.p - x.p);
+    if (so === 'az') L = L.slice().sort((x, y) => x.n.localeCompare(y.n));
+    return L;
+  };
+  const draw = () => {
+    const L = result(), active = GROUPS.flatMap(([k]) => [...ST[k]].map(v => [k, v]));
+    $('#count').innerHTML = `<b>${L.length}</b> ${L.length === 1 ? 'agent' : 'agents'}`;
+    $('#dshow').textContent = `Show ${L.length} ${L.length === 1 ? 'agent' : 'agents'}`;
+    $('#fn').textContent = active.length ? `(${active.length})` : '';
+    $('#chips').innerHTML = active.map(([k, v]) => `<button type="button" data-k="${k}" data-v="${esc(v)}">${esc(v)} <span aria-hidden="true">×</span></button>`).join('') + (active.length ? '<button type="button" class="clr" data-clear>Clear all</button>' : '');
+    $('#grid').innerHTML = L.length ? L.map(a => { const i = A.indexOf(a), shown = a.ind.length === IND.length ? ['Any industry'] : a.ind;
+      return `<div class="card" tabindex="0" role="button" data-i="${i}" aria-label="${esc(a.n)}, details">${vis(a)}<div class="cb"><h3>${esc(a.n)}</h3><p class="by">By Moses Agentic</p><p class="ln">${esc(a.l)}</p><div class="tg">${shown.map(x => `<span>${esc(x)}</span>`).join('')}</div><div class="cf">${price(a)}<button class="btn" type="button" data-buy="${i}">${a.p ? 'Subscribe' : 'Request a demo'}</button></div></div></div>`; }).join('')
+      : '<div class="none"><b>We don\'t have that yet.</b><p>Tell us what you need and we will build it for you.</p><button class="btn" type="button" data-build>Build it for me</button></div>';
+    motion($('#grid'));
+  };
+  $('#grid').addEventListener('pointermove', e => { const c = e.target.closest('.card'); if (!c) return; const r = c.getBoundingClientRect();
+    c.style.setProperty('--px', Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / (r.width / 2))).toFixed(2)); c.style.setProperty('--py', Math.max(-1, Math.min(1, (e.clientY - r.top - 90) / 90)).toFixed(2)); });
+  $('#grid').addEventListener('pointerover', e => { const c = e.target.closest('.card'); if (c && !c.contains(e.relatedTarget)) speed(c, 2.2); });
+  $('#grid').addEventListener('pointerout', e => { const c = e.target.closest('.card'); if (c && !c.contains(e.relatedTarget)) speed(c, 1); });
+  document.addEventListener('change', e => { const c = e.target.closest('input[data-k]'); if (!c) return; c.checked ? ST[c.dataset.k].add(c.value) : ST[c.dataset.k].delete(c.value); draw(); });
+  $('#q').addEventListener('input', draw); $('#so').addEventListener('input', draw);
+  $('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-clear')) GROUPS.forEach(([k]) => ST[k].clear()); else ST[b.dataset.k].delete(b.dataset.v);
+    document.querySelectorAll('input[data-k]').forEach(c => c.checked = ST[c.dataset.k].has(c.value)); draw(); });
+  $('#fo').addEventListener('click', () => $('#side').classList.add('open'));
+  ['#dx', '#dshow'].forEach(s => $(s).addEventListener('click', () => $('#side').classList.remove('open')));
+
+  let tt = 0;
+  const say = m => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 2800); };
+  const ENDPOINT = 'https://hooks.zapier.com/hooks/catch/27563206/tHNY93KrYmljtGhD/';
+  const ask = (what, label) => {
+    stop(); $('#sheet').innerHTML = `<button class="x" type="button" aria-label="Close">×</button><div class="fm"><h2 id="dt">${esc(label)}</h2><p style="margin:0 0 12px;color:var(--mut)">${esc(what)} We will come back within one business day.</p>
+      <form class="bf" novalidate><label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+      <div class="two"><label>Name<input name="name" autocomplete="name" required></label><label>Company<input name="company" autocomplete="organization"></label></div>
+      <div class="two"><label>Email<input name="email" type="email" autocomplete="email"></label><label>Phone<input name="phone" type="tel" autocomplete="tel"></label></div>
+      <label>Anything we should know?<textarea name="message"></textarea></label><p class="err" role="alert" hidden></p><button class="go" type="submit">Send request</button></form></div>`;
+    $('#ov').hidden = false;
+    $('#sheet').onclick = e => { if (e.target.closest('.x')) close(); };
+    $('#sheet .bf').addEventListener('submit', ev => { ev.preventDefault(); const f = ev.target, v = n => String(f.elements[n].value || '').trim(), err = f.querySelector('.err'), btn = f.querySelector('.go');
+      if (v('website')) return; if (!v('name') || (!v('email') && !v('phone'))) { err.textContent = 'Please add your name and an email or phone number.'; err.hidden = false; return; }
+      err.hidden = true; btn.disabled = true;
+      const data = { name: v('name'), company: v('company'), phone: v('phone'), email: v('email'), message: ['Request: ' + label, v('message')].filter(Boolean).join('\n'), language: 'en', source: location.hostname || 'mosesagentic.com', page: location.pathname, sentAt: new Date().toISOString() };
+      fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(data) })
+        .then(r => { if (!r.ok) throw 0; f.outerHTML = '<div class="thanks" role="status"><b>Thank you.</b>We have your request and will be in touch within one business day.</div>'; })
+        .catch(() => { btn.disabled = false; err.textContent = 'That did not go through. Please try again, or email welcome@mosesagentic.com.'; err.hidden = false; }); });
+    $('#sheet .bf input[name=name]').focus(); };
+  const buy = a => ask(a.p ? `Subscribe to ${a.n} for $${a.p} a month.` : `Tell us about ${a.n}.`, a.p ? `Subscribe: ${a.n}` : `Demo: ${a.n}`);
+  let wt = 0;
+  const stop = () => { clearTimeout(wt); const sh = $('#sheet'); sh.classList.remove('run'); sh.querySelectorAll('.hot').forEach(x => x.classList.remove('hot')); speed(sh, 1); };
+  const close = () => { stop(); $('#ov').hidden = true; };
+  const open = a => {
+    const n = a.bots.length, team = n > 1;
+    $('#sheet').innerHTML = `${vis(a)}<button class="x" type="button" aria-label="Close">×</button>
+      <div class="sb"><h2 id="dt">${esc(a.n)}</h2><p class="by" style="margin-top:4px">By Moses Agentic</p><div class="tg">${a.ind.length === IND.length ? '<span>Any industry</span>' : a.ind.map(x => `<span>${esc(x)}</span>`).join('')}${a.f.map(x => `<span>${esc(x)}</span>`).join('')}</div>
+      <p>${esc(a.l)}</p>
+      <h3 class="sh">${team ? 'Meet the team. Tap an agent.' : 'What it does'}</h3>
+      ${team ? `<ul class="ros">${a.bots.map((b, i) => `<li><button type="button" class="ri" data-r="${i}" style="--c:${b.col}"><i></i><span><b>${esc(b.role)}</b><small>${esc(b.does)}</small></span></button></li>`).join('')}</ul>` : `<ul>${a.d.map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ul>`}
+      <div class="demo"><div class="cap" id="cap" aria-live="polite">Press Watch it work to see ${team ? 'the team' : 'it'} run.</div><div class="pg"><i id="pg"></i></div></div>
+      <div class="buy">${price(a)}<button class="btn gh" type="button" data-watch>Watch it work</button><button class="btn gh" type="button" data-demo>Request a demo</button>${a.p ? '<button class="btn" type="button" data-sub>Subscribe</button>' : ''}</div></div>`;
+    $('#ov').hidden = false; $('#sheet .x').focus(); motion($('#sheet'));
+    const sh = $('#sheet'), mark = i => { sh.querySelectorAll('[data-bot]').forEach(g => g.classList.toggle('hot', +g.dataset.bot === i)); sh.querySelectorAll('.ri').forEach(r => r.classList.toggle('on', +r.dataset.r === i)); };
+    const pick = i => { stop(); mark(i); sh.querySelector('.demo').classList.add('show'); $('#cap').textContent = `${a.bots[i].role}: ${a.bots[i].does}.`; $('#pg').style.width = '0'; };
+    sh.onclick = e => {
+      if (e.target.closest('.x')) return close();
+      if (e.target.closest('[data-sub]')) return buy(a);
+      if (e.target.closest('[data-demo]')) return ask(`Tell us about ${a.n}.`, `Demo: ${a.n}`);
+      const g = e.target.closest('[data-bot]'), r = e.target.closest('.ri'); if (g || r) return pick(+(g || r).dataset[g ? 'bot' : 'r']);
+      if (e.target.closest('[data-watch]')) { stop(); const btn = e.target.closest('[data-watch]'); sh.classList.add('run'); speed(sh, 2.4); sh.querySelector('.demo').classList.add('show'); btn.textContent = 'Running...'; let i = 0;
+        const tick = () => { mark(team ? Math.min(i, n - 1) : 0); $('#cap').textContent = a.steps[i]; $('#pg').style.width = ((i + 1) / a.steps.length * 100) + '%'; i++;
+          wt = setTimeout(i < a.steps.length ? tick : () => { stop(); btn.textContent = 'Watch it work again'; mark(-1); }, i < a.steps.length ? 1300 : 1800); };
+        tick(); }
+    };
+  };
+  $('#grid').addEventListener('click', e => { if (e.target.closest('[data-build]')) { ask('Tell us what you do and what you need, and we will build it for you.', 'Build it for me'); return; }
+    const b = e.target.closest('[data-buy]'), c = e.target.closest('.card'); if (b) { e.stopPropagation(); buy(A[+b.dataset.buy]); } else if (c) open(A[+c.dataset.i]); });
+  $('#grid').addEventListener('keydown', e => { const c = e.target.closest('.card'); if (c && e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(A[+c.dataset.i]); } });
+  $('#ov').addEventListener('click', e => { if (e.target === $('#ov')) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); $('#side').classList.remove('open'); } });
+  draw();
+}
+</script>

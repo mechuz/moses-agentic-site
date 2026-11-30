@@ -144,40 +144,23 @@ def home():
 
 # ----------------------------------------------------------------------------------------------------- marketplace
 def marketplace():
-    catname = dict(CATS)
-    cards = '<div class="filt" role="group" aria-label="Filter agents">' + "".join(
-        '<button type="button" data-cat="%s" aria-pressed="%s">%s</button>' % (k, "true" if k == "all" else "false", E(n)) for k, n in CATS) + "</div>"
-    cards += '<div class="cards">' + "".join(
-        '<article class="card" data-cats="%s"><span class="tag">%s</span><h3 class="pg-h3">%s</h3><p class="by">By Moses Agentic</p><p>%s</p>%s%s</article>'
-        % (cats, E(catname[cats.split()[0]]), E(name), E(line), ul(pts), btn("Request a demo", "#contact", False, name))
-        for key, name, cats, line, pts in AGENTS) + "</div>"
-    price = ('<div class="band"><div><div class="big">$99 to $599 <em>a month</em></div>'
-             '<p>Each agent is a monthly subscription. The price depends on the agent.</p></div>'
-             '<div><h3 class="pg-h3">Bundle three, save 15%% on each.</h3>'
-             '<p>Pick three agents for your workflow or your industry, from any seller, and each one is 15%% off.</p>'
-             '<div class="ms-btns" style="justify-content:flex-start">%s</div></div></div>' % btn("Ask about a bundle", "#contact", False, "A bundle of three agents"))
-    bundles = '<div class="cards">' + "".join(
-        '<article class="card"><span class="tag lime">Bundle · 15%% off each</span><h3 class="pg-h3">%s</h3>%s%s</article>'
-        % (E(n), ul(a), btn("Request this bundle", "#contact", True, "Bundle: " + ", ".join(a))) for n, a in BUNDLES) + "</div>"
-    steps = ('<ol class="steps three"><li><b>Choose</b><span>Pick an agent or a bundle of three.</span></li>'
-             '<li><b>See it work</b><span>We show it to you on your kind of work.</span></li>'
-             '<li><b>Subscribe</b><span>Pay by the month at checkout.</span></li></ol>')
-    sell = ('<div class="band"><div><div class="big">Built an agent? <em>List it.</em></div>'
-            '<p>Enterprises that know their trade sell their agents here. Build it yourself, or have us build it with you.</p></div>'
-            '<div class="ms-btns" style="justify-content:flex-start">%s</div></div>' % btn("Sell on the Marketplace", "/marketplace/sell/"))
-    body = (
-        hero("Marketplace · for enterprises", "Agents for your business, *by subscription*",
-             "Every agent is tested and approved by Moses Agentic before it is listed. Businesses and nonprofits subscribe to the ones they need.",
-             [btn("Browse the agents", "#agents"), btn("Sell your agent", "/marketplace/sell/", True)])
-        + sec(head("The agents", "Pick the work you want <em>taken off your desk.</em>") + cards, "", "agents")
-        + sec(price + '<div style="height:28px"></div>' + head("Ready-made bundles", "Three agents that <em>work together.</em>") + bundles, "soft", "bundles")
-        + sec(head("How buying works", "Three steps.") + steps
-              + '<p class="note">Agents can make mistakes. Review anything important before you rely on it or send it.</p>')
-        + sec(sell)
-        + form("Marketplace demo", "Request a demo.", "Tell us which agent or bundle you want to see.", interest="Agent or bundle")
-    )
-    page("/marketplace/", "Agentic Marketplace: business agents by subscription | Moses Agentic",
-         "Tested, approved business agents for enterprises and nonprofits, $99 to $599 a month. Bundle three and save 15% on each.", body, "/marketplace/")
+    """The Marketplace ownership approved on November 30, 2026: a store with filters and an animated agent on every listing.
+    Its markup, styles and script are in templates/marketplace.html."""
+    title = "Agentic Marketplace: business agents by subscription | Moses Agentic"
+    desc = "Tested, approved business agents and agent teams for enterprises. Filter by industry, function and price, and watch each one work."
+    inner = open(os.path.join(PUB, "..", "templates", "marketplace.html"), encoding="utf-8").read().replace("{{year}}", str(YEAR))
+    out = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+           '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+           '<title>%s</title>\n<meta name="description" content="%s">\n<link rel="canonical" href="%s/marketplace/">\n'
+           '<meta name="robots" content="index, follow">\n<meta property="og:type" content="website">\n'
+           '<meta property="og:site_name" content="Moses Agentic">\n<meta property="og:title" content="%s">\n'
+           '<meta property="og:description" content="%s">\n<meta property="og:url" content="%s/marketplace/">\n'
+           '<meta property="og:image" content="%s/og.png">\n<meta name="theme-color" content="#FFFFFF">\n'
+           '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n</head>\n<body>\n%s\n</body>\n</html>\n'
+           % (E(title), E(desc, True), BASE, E(title, True), E(desc, True), BASE, BASE, inner))
+    d = os.path.join(PUB, "marketplace"); os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
+        f.write(out)
 
 
 def sell():

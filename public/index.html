@@ -19,6 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 </head>
 <body>
+<script>try{if(sessionStorage.getItem("msIntro"))document.documentElement.classList.add("seen");else sessionStorage.setItem("msIntro","1")}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <style>
@@ -34,14 +35,14 @@ html,body{height:100%}
 body{margin:0;background:#fff;color:var(--ink);font:400 17px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
 .pg{position:relative;min-height:100%;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
 canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0}
-.top{position:relative;z-index:1;display:flex;align-items:center;height:68px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-.top img{height:32px;width:auto;display:block}
+.top{position:relative;z-index:1;display:flex;align-items:center;height:104px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.top img{height:60px;width:auto;display:block}
 .mid{position:relative;z-index:1;display:grid;align-content:center;justify-items:center;gap:clamp(18px,3.5vh,40px);padding:12px max(5vw,16px) 24px;text-align:center}
 h1{font:600 clamp(1.7rem,3.6vw,2.9rem)/1.08 Outfit,sans-serif;letter-spacing:-.035em;margin:0;text-wrap:balance}
 h1 em{font:italic 400 1.1em/1.1 "Instrument Serif",Georgia,serif;letter-spacing:-.01em;padding:0 .22em;border-radius:4px;background:linear-gradient(transparent 12%,var(--lime) 12%,var(--lime) 92%,transparent 92%)}
-.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,2vw,22px);width:min(100%,1040px)}
-.b{position:relative;display:grid;text-decoration:none;justify-items:center;gap:6px;padding:clamp(14px,2.2vw,26px) 12px clamp(16px,2vw,24px);border:1px solid var(--line);border-radius:28px;background:#fff;color:var(--ink);font:600 clamp(1.35rem,2.4vw,1.9rem)/1.1 Outfit,sans-serif;letter-spacing:-.03em;cursor:pointer;box-shadow:0 18px 40px -30px rgba(11,37,69,.55);transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,border-color .25s;-webkit-tap-highlight-color:transparent}
-.b svg{width:min(100%,200px);height:auto;aspect-ratio:1;display:block;overflow:visible}
+.three{display:flex;justify-content:center;gap:clamp(14px,2.4vw,30px);--sq:min(40vw,50svh,430px)}
+.b{position:relative;display:grid;text-decoration:none;justify-items:center;align-content:center;gap:4px;width:var(--sq);aspect-ratio:1;padding:12px;border:1px solid var(--line);border-radius:clamp(28px,4vw,48px);background:#fff;color:var(--ink);font:600 clamp(1.35rem,2.4vw,1.9rem)/1.1 Outfit,sans-serif;letter-spacing:-.03em;cursor:pointer;box-shadow:0 18px 40px -30px rgba(11,37,69,.55);transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,border-color .25s;-webkit-tap-highlight-color:transparent}
+.b svg{width:62%;height:auto;aspect-ratio:1;display:block;overflow:visible}
 .b:hover{transform:translateY(-6px);border-color:var(--blue);box-shadow:0 34px 60px -34px rgba(31,111,255,.6)}
 .b:active{transform:translateY(-2px) scale(.98)}
 .b:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
@@ -49,32 +50,27 @@ h1 em{font:italic 400 1.1em/1.1 "Instrument Serif",Georgia,serif;letter-spacing:
 @keyframes pop{0%{transform:scale(1)}18%{transform:scale(.96)}45%{transform:scale(1.05)}100%{transform:scale(1)}}
 .b svg *{transform-box:fill-box;transform-origin:center}
 
-/* Marketplace: the gate rolls up, the doors open */
-.gate{transition:transform .55s cubic-bezier(.3,.7,.2,1)}
-.b:hover .gate{transform:translateY(-14%)}
-.b.go .gate{transform:translateY(-100%)}
-.dl,.dr{transition:transform .45s ease .22s}
-.dl{transform-origin:left center!important}.dr{transform-origin:right center!important}
-.b.go .dl,.b.go .dr{transform:scaleX(.12)}
-.glow{opacity:0;transition:opacity .4s ease .3s}
-.b.go .glow{opacity:1}
-.awn{transform-origin:top center!important}
-.b:hover .awn{animation:sway 1.2s ease-in-out infinite}
-@keyframes sway{50%{transform:skewX(-3deg)}}
+/* Marketplace: agents on display; they take turns popping up with their eyes lit, and all jump when pressed */
+.bot{animation:nod 3.6s ease-in-out var(--d) infinite}
+@keyframes nod{0%,30%,100%{transform:none}10%{transform:translateY(-10px) rotate(-5deg)}20%{transform:translateY(-10px) rotate(5deg)}}
+.eye{animation:eye 3.6s ease-in-out var(--d) infinite}
+@keyframes eye{0%,30%,100%{fill:#fff}10%,22%{fill:#D9F76B}}
+.ant{animation:ant 3.6s ease-in-out var(--d) infinite}
+@keyframes ant{0%,30%,100%{transform:scale(1)}15%{transform:scale(1.7)}}
+.b:hover .bot,.b:hover .eye,.b:hover .ant{animation-duration:1.8s}
+.b.go .bot{animation:hop .65s cubic-bezier(.3,.7,.2,1)}
+.b.go .eye{animation:none;fill:#D9F76B}
+@keyframes hop{35%{transform:translateY(-22px)}70%{transform:translateY(0)}85%{transform:translateY(-6px)}}
 
-/* Services: the hands meet and shake, the gear turns */
-.hl,.hr{transition:transform .35s ease}
-.hl{transform:translateX(-9px)}.hr{transform:translateX(9px)}
-.b:hover .hl{transform:translateX(-3px)}.b:hover .hr{transform:translateX(3px)}
-.b.go .hl,.b.go .hr{transform:none}
-.b.go .hands{animation:shake .6s ease .15s}
-@keyframes shake{20%{transform:translateY(-7px)}40%{transform:translateY(6px)}60%{transform:translateY(-5px)}80%{transform:translateY(3px)}}
-.gear{animation:spin 9s linear infinite}
-.b:hover .gear{animation-duration:2.4s}
-.b.go .gear{animation-duration:.7s}
+/* Services: working mechanisms; the gears turn, faster on hover, fastest when pressed */
+.gear{animation:spin 10s linear infinite}
+.gear.g2,.gear.g3{animation-direction:reverse;animation-duration:5.2s}
+.gear.g3{animation-duration:3.9s}
+.b:hover .gear{animation-duration:2.6s}.b:hover .gear.g2{animation-duration:1.35s}.b:hover .gear.g3{animation-duration:1s}
+.b.go .gear{animation-duration:.8s}.b.go .gear.g2{animation-duration:.42s}.b.go .gear.g3{animation-duration:.31s}
 @keyframes spin{to{transform:rotate(360deg)}}
 .spark{opacity:0;transform:scale(.3)}
-.b.go .spark{animation:burst .6s ease .3s}
+.b.go .spark{animation:burst .6s ease .2s}
 @keyframes burst{30%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(1.5)}}
 
 /* Academy: the cap is thrown and spins, confetti flies */
@@ -95,17 +91,29 @@ h1 em{font:italic 400 1.1em/1.1 "Instrument Serif",Georgia,serif;letter-spacing:
 .ft{position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem 1.4rem;padding:14px max(5vw,16px) calc(14px + env(safe-area-inset-bottom,0px));font-size:.9rem;color:var(--mut)}
 .ft a{color:var(--mut);text-decoration:none}
 .ft a:hover{color:var(--blue)}
+.ft a:first-child{color:var(--ink);font-weight:600}
+.intro{position:absolute;inset:0;z-index:9;display:grid;place-items:center;background:#fff;animation:introOut .7s ease 1.5s forwards}
+.intro img{width:min(62vw,62svh,460px);height:auto;opacity:0;animation:logoIn 1.5s ease forwards}
+@keyframes logoIn{0%{opacity:0;transform:scale(.94)}35%{opacity:1;transform:scale(1)}80%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.03)}}
+@keyframes introOut{to{opacity:0;visibility:hidden}}
+.top,.mid,.ft{animation:pageIn .8s ease 1.5s both}
+@keyframes pageIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.intro{display:none}.top,.mid,.ft{animation:none}}
+html.seen .intro{display:none}
+html.seen .top,html.seen .mid,html.seen .ft{animation:none}
+[hidden]{display:none!important}
 @media(max-width:640px){
-  .three{grid-template-columns:minmax(0,1fr);gap:10px;width:min(100%,420px)}
-  .b{grid-template-columns:96px minmax(0,1fr);justify-items:start;align-items:center;text-align:start;padding:8px 18px 8px 10px;border-radius:22px;gap:14px}
-  .b svg{width:96px}
-  .mid{gap:16px;padding-bottom:14px}
-  .top{height:56px}.top img{height:24px}
+  .three{flex-direction:column;align-items:center;gap:12px;--sq:min(66vw,29svh)}
+  .b{border-radius:30px;font-size:1.3rem}
+  .b svg{width:58%}
+  .mid{gap:14px;padding-bottom:10px}
+  .top{height:64px}.top img{height:34px}
   }
 @media(prefers-reduced-motion:reduce){.b,.b *{animation:none!important;transition:none!important}}
 </style>
 
 <div class="pg">
+  <div class="intro" aria-hidden="true"><img src="/logo-mark.svg" alt="" width="360" height="348"></div>
   <canvas aria-hidden="true"></canvas>
   <div class="top"><a href="/" aria-label="Moses Agentic home"><img src="/logo-full.png" alt="Moses Agentic" width="1088" height="216"></a></div>
 
@@ -115,58 +123,28 @@ h1 em{font:italic 400 1.1em/1.1 "Instrument Serif",Georgia,serif;letter-spacing:
 
       <a class="b" href="/marketplace/">
         <svg viewBox="0 0 200 200" aria-hidden="true">
-          <rect x="34" y="78" width="132" height="96" rx="10" fill="#0B2545"/>
-          <rect class="glow" x="52" y="92" width="96" height="82" rx="4" fill="#D9F76B"/>
-          <g><rect class="dl" x="52" y="92" width="48" height="82" fill="#4DB8FF"/><rect class="dr" x="100" y="92" width="48" height="82" fill="#4DB8FF"/>
-             <rect x="99" y="92" width="2" height="82" fill="#0B2545" opacity=".35"/></g>
-          <clipPath id="gc"><rect x="52" y="92" width="96" height="82"/></clipPath>
-          <g clip-path="url(#gc)"><g class="gate"><rect x="52" y="92" width="96" height="82" fill="#C9D6E8"/>
-            <path d="M52 104h96M52 116h96M52 128h96M52 140h96M52 152h96M52 164h96" stroke="#8FA3BF" stroke-width="2"/>
-            <rect x="92" y="166" width="16" height="5" rx="2.5" fill="#0B2545"/></g></g>
-          <g class="awn"><path d="M26 50h148l10 28a12.5 12.5 0 0 1-25 0 12.5 12.5 0 0 1-25 0 12.5 12.5 0 0 1-25 0 12.5 12.5 0 0 1-25 0 12.5 12.5 0 0 1-25 0 12.5 12.5 0 0 1-25 0 12.5 12.5 0 0 1-18 0z" fill="#1F6FFF"/>
-            <path d="M51 50h25l-1 28a12.5 12.5 0 0 1-25 0zM101 50h25l1 28a12.5 12.5 0 0 1-25 0zM151 50h23l10 28a12.5 12.5 0 0 1-25 0z" fill="#D9F76B"/></g>
-          <rect x="26" y="174" width="148" height="6" rx="3" fill="#C9D6E8"/>
+          <g class="bot" style="--d:0s"><path d="M44 74V60" stroke="#0B2545" stroke-width="4"/><circle class="ant" style="--d:0s" cx="44" cy="58" r="5" fill="#D9F76B" stroke="#0B2545" stroke-width="3"/><rect x="22" y="74" width="44" height="40" rx="12" fill="#1F6FFF"/><circle class="eye" style="--d:0s" cx="36" cy="92" r="5" fill="#fff"/><circle class="eye" style="--d:0s" cx="52" cy="92" r="5" fill="#fff"/><rect x="35" y="103" width="18" height="4" rx="2" fill="#fff" opacity=".7"/><rect x="30" y="116" width="28" height="18" rx="6" fill="#1F6FFF" opacity=".75"/></g><g class="bot" style="--d:1.2s"><path d="M100 74V60" stroke="#0B2545" stroke-width="4"/><circle class="ant" style="--d:1.2s" cx="100" cy="58" r="5" fill="#D9F76B" stroke="#0B2545" stroke-width="3"/><rect x="78" y="74" width="44" height="40" rx="12" fill="#0B2545"/><circle class="eye" style="--d:1.2s" cx="92" cy="92" r="5" fill="#fff"/><circle class="eye" style="--d:1.2s" cx="108" cy="92" r="5" fill="#fff"/><rect x="91" y="103" width="18" height="4" rx="2" fill="#fff" opacity=".7"/><rect x="86" y="116" width="28" height="18" rx="6" fill="#0B2545" opacity=".75"/></g><g class="bot" style="--d:2.4s"><path d="M156 74V60" stroke="#0B2545" stroke-width="4"/><circle class="ant" style="--d:2.4s" cx="156" cy="58" r="5" fill="#D9F76B" stroke="#0B2545" stroke-width="3"/><rect x="134" y="74" width="44" height="40" rx="12" fill="#4DB8FF"/><circle class="eye" style="--d:2.4s" cx="148" cy="92" r="5" fill="#fff"/><circle class="eye" style="--d:2.4s" cx="164" cy="92" r="5" fill="#fff"/><rect x="147" y="103" width="18" height="4" rx="2" fill="#fff" opacity=".7"/><rect x="142" y="116" width="28" height="18" rx="6" fill="#4DB8FF" opacity=".75"/></g>
+          <rect x="14" y="138" width="172" height="10" rx="5" fill="#0B2545"/><path d="M30 148v26M170 148v26" stroke="#C9D6E8" stroke-width="8" stroke-linecap="round"/>
         </svg>
-        Marketplace
+        Agentic Marketplace
       </a>
 
       <a class="b" href="/services/">
         <svg viewBox="0 0 200 200" aria-hidden="true">
-          <g class="gear"><path fill="#D9F76B" d="M100 26l8 4 10-6 12 8-2 12 7 7 12-2 8 12-6 10 4 8-4 8 6 10-8 12-12-2-7 7 2 12-12 8-10-6-8 4-8-4-10 6-12-8 2-12-7-7-12 2-8-12 6-10-4-8 4-8-6-10 8-12 12 2 7-7-2-12 12-8 10 6z" transform="translate(0 -6) scale(.62) translate(61 30)"/>
-            <circle cx="100" cy="52" r="12" fill="#fff"/></g>
-          <g class="spark"><path d="M100 84v-14M78 92l-10-10M122 92l10-10" stroke="#1F6FFF" stroke-width="5" stroke-linecap="round"/></g>
-          <g class="hands">
-            <g class="hl"><rect x="8" y="112" width="74" height="34" rx="10" fill="#0B2545"/><rect x="8" y="112" width="20" height="34" rx="6" fill="#D9F76B"/>
-              <path d="M70 108h26a16 16 0 0 1 16 16v6a16 16 0 0 1-16 16H70z" fill="#1F6FFF"/></g>
-            <g class="hr"><rect x="118" y="112" width="74" height="34" rx="10" fill="#0B2545"/><rect x="172" y="112" width="20" height="34" rx="6" fill="#D9F76B"/>
-              <path d="M130 108h-22a16 16 0 0 0-16 16v6a16 16 0 0 0 16 16h22z" fill="#4DB8FF"/>
-              <path d="M96 118h14M96 127h14M96 136h14" stroke="#0B2545" stroke-width="3" stroke-linecap="round" opacity=".45"/></g>
-          </g>
-          <rect x="50" y="170" width="100" height="6" rx="3" fill="#C9D6E8"/>
+          <g class="gear g1"><circle cx="78" cy="98" r="50" fill="none" stroke="#1F6FFF" stroke-width="13.799999999999999" stroke-dasharray="13.09 13.09"/><circle cx="78" cy="98" r="46" fill="#1F6FFF"/><circle cx="78" cy="98" r="16.56" fill="#fff"/></g>
+          <g class="gear g2"><circle cx="142" cy="62" r="28" fill="none" stroke="#D9F76B" stroke-width="8" stroke-dasharray="11.00 11.00"/><circle cx="142" cy="62" r="24" fill="#D9F76B"/><circle cx="142" cy="62" r="8.64" fill="#0B2545"/></g>
+          <g class="gear g3"><circle cx="138" cy="138" r="22" fill="none" stroke="#0B2545" stroke-width="8" stroke-dasharray="11.52 11.52"/><circle cx="138" cy="138" r="18" fill="#0B2545"/><circle cx="138" cy="138" r="6.4799999999999995" fill="#D9F76B"/></g>
+          <g class="spark"><path d="M152 150l14 10M160 132h18M150 114l14-10" stroke="#1F6FFF" stroke-width="5" stroke-linecap="round"/></g>
+          <rect x="40" y="178" width="120" height="6" rx="3" fill="#C9D6E8"/>
         </svg>
-        Services
+        Managed Services
       </a>
 
-      <a class="b" href="/academy/">
-        <svg viewBox="0 0 200 200" aria-hidden="true">
-          <g><circle class="cf" cx="100" cy="96" r="6" fill="#1F6FFF" style="--x:-62px;--y:-58px"/><circle class="cf" cx="100" cy="96" r="5" fill="#D9F76B" style="--x:58px;--y:-66px"/>
-             <rect class="cf" x="96" y="92" width="9" height="9" rx="2" fill="#4DB8FF" style="--x:-30px;--y:-84px"/><rect class="cf" x="96" y="92" width="8" height="8" rx="2" fill="#0B2545" style="--x:74px;--y:-22px"/>
-             <circle class="cf" cx="100" cy="96" r="5" fill="#D9F76B" style="--x:-80px;--y:-14px"/></g>
-          <g class="cap">
-            <path d="M58 104v30c10 16 74 16 84 0v-30l-42 20z" fill="#1F6FFF"/>
-            <path d="M100 56l84 36-84 38-84-38z" fill="#0B2545"/>
-            <circle cx="100" cy="92" r="6" fill="#D9F76B"/>
-            <g class="tas"><path d="M100 92l62 8v34" fill="none" stroke="#D9F76B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="155" y="132" width="14" height="22" rx="5" fill="#D9F76B"/></g>
-          </g>
-          <rect x="60" y="172" width="80" height="6" rx="3" fill="#C9D6E8"/>
-        </svg>
-        Academy
-      </a>
 
     </div>
   </div>
 
-  <footer class="ft"><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a><span>© 2026 Moses Agentic LLC</span></footer>
+  <footer class="ft"><a href="/academy/">Academy</a><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a><span>© 2026 Moses Agentic LLC</span></footer>
 </div>
 
 <script>

@@ -1,0 +1,98 @@
+-- BizziLaw database (Supabase). Kept outside public/ so it is never served.
+-- Run once in the firm's own Supabase project, then put the project URL and the public anon key
+-- into public/levkovich/app/config.js. Every person sees only their own firm's records.
+
+create extension if not exists pgcrypto;
+
+create table if not exists public.firms (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  created_at timestamptz not null default now()
+);
+
+-- who belongs to which firm, and in what role: owner (the attorney), staff, admin (Moses Agentic)
+create table if not exists public.members (
+  firm_id uuid not null references public.firms(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  name text not null,
+  email text not null,
+  role text not null check (role in ('owner','staff','admin')),
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  primary key (firm_id, user_id)
+);
+
+-- every record the app keeps (clients, cases, court dates, front desk items, documents, papers,
+-- charges, payments, settings), one row each, with its fields in "data"
+create table if not exists public.records (
+  id uuid primary key default gen_random_uuid(),
+  firm_id uuid not null references public.firms(id) on delete cascade,
+  kind text not null check (kind in ('client','case','event','inbox','document','draft','charge','payment','settings')),
+  data jsonb not null default '{}'::jsonb,
+  created_by uuid default auth.uid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists records_firm_kind on public.records (firm_id, kind);
+
+-- a history of every change, so nothing is ever lost or changed without a trace
+create table if not exists public.record_history (
+  id bigserial primary key,
+  record_id uuid not null,
+  firm_id uuid not null,
+  action text not null,
+  data jsonb,
+  changed_by uuid default auth.uid(),
+  changed_at timestamptz not null default now()
+);
+
+create or replace function public.is_member(f uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.members m where m.firm_id = f and m.user_id = auth.uid() and m.active)
+$$;
+create or replace function public.my_role(f uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select role from public.members m where m.firm_id = f and m.user_id = auth.uid() and m.active limit 1
+$$;
+
+create or replace function public.touch_and_log() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'DELETE' then
+    insert into public.record_history(record_id, firm_id, action, data) values (old.id, old.firm_id, 'delete', old.data);
+    return old;
+  end if;
+  new.updated_at := now();
+  insert into public.record_history(record_id, firm_id, action, data) values (new.id, new.firm_id, lower(tg_op), new.data);
+  return new;
+end $$;
+drop trigger if exists records_log on public.records;
+create trigger records_log before insert or update or delete on public.records for each row execute function public.touch_and_log();
+
+alter table public.firms enable row level security;
+alter table public.members enable row level security;
+alter table public.records enable row level security;
+alter table public.record_history enable row level security;
+
+create policy firms_read on public.firms for select using (public.is_member(id));
+create policy members_read on public.members for select using (public.is_member(firm_id));
+create policy records_read on public.records for select using (public.is_member(firm_id));
+create policy records_insert on public.records for insert with check (public.is_member(firm_id));
+create policy records_update on public.records for update using (public.is_member(firm_id)) with check (public.is_member(firm_id));
+-- staff can add and edit; only the attorney and Moses Agentic can delete
+create policy records_delete on public.records for delete using (public.my_role(firm_id) in ('owner','admin'));
+-- money records are visible to the attorney and Moses Agentic only
+create policy records_money_guard on public.records as restrictive for select
+  using (kind not in ('charge','payment') or public.my_role(firm_id) in ('owner','admin'));
+create policy history_read on public.record_history for select using (public.my_role(firm_id) in ('owner','admin'));
+
+-- private file storage: one folder per firm
+insert into storage.buckets (id, name, public) values ('files', 'files', false) on conflict (id) do nothing;
+create policy files_read on storage.objects for select using (bucket_id = 'files' and public.is_member((storage.foldername(name))[1]::uuid));
+create policy files_write on storage.objects for insert with check (bucket_id = 'files' and public.is_member((storage.foldername(name))[1]::uuid));
+create policy files_delete on storage.objects for delete using (bucket_id = 'files' and public.my_role((storage.foldername(name))[1]::uuid) in ('owner','admin'));
+
+-- Setting up a firm (run by Moses Agentic after the people have been invited in Supabase Auth):
+--   insert into public.firms(name) values ('Levkovich Law') returning id;
+--   insert into public.members(firm_id, user_id, name, email, role) values (<firm id>, <auth user id>, 'Alex', '<email>', 'owner');
+--   insert into public.records(firm_id, kind, data) values (<firm id>, 'settings', '<settings json from sample.js>');

@@ -111,6 +111,11 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
 .bub.pop{animation:pop .28s ease-out}@keyframes pop{from{transform:translateY(6px) scale(.92);opacity:0}}
 .cap b{color:var(--lime);font-weight:600;margin-right:6px}
 .sheet>.vis{position:sticky;top:0;z-index:3}.sheet .vis .x{z-index:4}
+.lane{position:relative;height:132px;overflow:hidden;background:linear-gradient(180deg,#F5F9FF,#fff);border-bottom:1px solid var(--line)}
+.lane svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.lane .lb{transition:none}
+@media(max-width:600px){.lane{height:96px}}
+.scn [data-bot],.scn .doc,.scn .carry,.scn .sb{transform-box:view-box!important;transform-origin:0 0!important}
 /* the agents */
 .vis{position:relative;height:178px;overflow:hidden;background:linear-gradient(160deg,color-mix(in srgb,var(--ac) 22%,#fff),#fff 90%)}
 .vis .bd{position:absolute;z-index:1;left:12px;top:12px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font:600 .8rem Outfit}
@@ -204,6 +209,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
 
 <header class="top g"><div class="in"><a href="/"><img src="/logo-full.png" alt="Moses Agentic"></a><button class="mb" type="button" aria-label="Menu" aria-expanded="false" onclick="var t=this.closest('.top'),o=t.classList.toggle('open');this.setAttribute('aria-expanded',o)"><svg class="x1" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x2" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><nav><a class="on" href="/marketplace/">Agentic Marketplace</a><a href="/services/">Managed Services</a><a href="/marketplace/sell/">Partner with us</a></nav></div></header>
 
+<div class="lane" id="lane" aria-hidden="true"></div>
 <div class="g"><div class="in wrap">
   <aside class="side" id="side" aria-label="Filters">
     <div class="dh"><h2>Filters</h2><button type="button" id="dx" aria-label="Close filters">×</button></div>
@@ -269,8 +275,9 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
     let g = `<rect x="14" y="134" width="272" height="6" rx="3" fill="${I}" opacity=".08"/>`;
     if (n > 1) { const xs = XS[n];
       g += `<path class="dash" d="M${xs[0]} 106H${xs[n - 1]}" stroke="${I}" stroke-opacity=".3" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round" fill="none"/>` + a.bots.map((b, i) => bot(xs[i], n === 4 ? .94 : 1.04, b, i)).join('')
+        + [0, 1, 2].map(j => `<g class="sb" data-j="${j}" style="opacity:0"><rect x="${xs[n - 1] + 26}" y="${118 - j * 13}" width="15" height="12" rx="3" fill="${[L, S, '#fff'][j]}" stroke="${I}" stroke-width="2"/></g>`).join('')
         + `<g class="doc" data-xs="${xs.join(',')}" transform="translate(${xs[0]} 0)"><rect x="-7" y="94" width="14" height="18" rx="3" fill="${L}" stroke="${I}" stroke-width="2.4"/><path d="M-3 100h6M-3 105h6" stroke="${I}" stroke-width="2" stroke-linecap="round"/></g>`;
-    } else g += (a.prop ? PROP[a.prop] : '') + bot(100, 1.2, a.bots[0], 0, a.hat);
+    } else g += (a.prop ? PROP[a.prop] : '') + bot(100, 1.2, a.bots[0], 0, a.hat) + `<g class="carry" style="opacity:0"><rect x="-8" y="-8" width="16" height="16" rx="4" fill="${L}" stroke="${I}" stroke-width="2.2"/><path d="M-4 -2h8M-4 3h5" stroke="${I}" stroke-width="1.8" stroke-linecap="round"/></g>`;
     return `<svg class="scn" viewBox="0 0 300 150" role="img" aria-label="${esc(a.n)}">${g}</svg>`;
   };
   const label = a => a.bots.length > 1 ? `Team of ${a.bots.length} agents` : 'Single agent';
@@ -383,11 +390,182 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const motion = root => root.querySelectorAll('.vis').forEach(v => {
     v._an = []; if (calm) return;
-    const doc = v.querySelector('.doc'); if (!doc) return;
-    const xs = doc.dataset.xs.split(',').map(Number), n = xs.length, T = 900, P = (n - 1) * T + 1800, at = k => (.08 * P + k * T) / P;
-    v._an.push(doc.animate([{ transform: `translate(${xs[0]}px,0)`, opacity: 0, offset: 0 }, ...xs.map((x, k) => ({ transform: `translate(${x}px,0)`, opacity: 1, offset: at(k) })), { transform: `translate(${xs[n - 1]}px,0)`, opacity: 0, offset: 1 }], { duration: P, iterations: Infinity, easing: 'ease-in-out' }));
-    v.querySelectorAll('.glow').forEach((g, k) => v._an.push(g.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: Math.max(0, at(k) - .05) }, { opacity: .6, offset: at(k) }, { opacity: 0, offset: Math.min(1, at(k) + .14) }, { opacity: 0, offset: 1 }], { duration: P, iterations: Infinity })));
+    const A = (el, kf, d) => v._an.push(el.animate(kf, { duration: d, iterations: Infinity, easing: 'ease-in-out' }));
+    const pos = g => { const m = (g.getAttribute('transform') || '').match(/translate\(([-\d.]+)[ ,]+([-\d.]+)\)\s*scale\(([-\d.]+)\)/); return m ? [+m[1], +m[2], +m[3]] : [0, 0, 1]; };
+    const doc = v.querySelector('.doc'), bots = [...v.querySelectorAll('[data-bot]')];
+    if (doc) {
+      /* a team: each agent carries the document over, tosses it to the next, and walks back; the last one stacks it */
+      const xs = doc.dataset.xs.split(',').map(Number), n = xs.length, T = 1300, P = n * T + 900, o = ms => Math.max(0, Math.min(1, ms / P)), step = (xs[1] - xs[0]) * .38;
+      bots.forEach((g, k) => { const [x, y, sc] = pos(g), tf = dx => `translate(${x + dx}px,${y}px) scale(${sc})`, s0 = 250 + k * T;
+        A(g, [{ transform: tf(0), offset: 0 }, { transform: tf(0), offset: o(s0) }, { transform: tf(step), offset: o(s0 + .5 * T) }, { transform: tf(step), offset: o(s0 + .72 * T) }, { transform: tf(0), offset: o(s0 + T) }, { transform: tf(0), offset: 1 }], P); });
+      const kf = [{ transform: `translate(${xs[0]}px,0px) rotate(0deg)`, opacity: 0, offset: 0 }, { transform: `translate(${xs[0]}px,0px)`, opacity: 1, offset: o(200) }];
+      xs.forEach((x, k) => { const s0 = 250 + k * T, last = k === n - 1, nx = last ? xs[n - 1] + 33 + step * .4 : xs[k + 1], ny = last ? 14 : 0;
+        kf.push({ transform: `translate(${x}px,0px)`, opacity: 1, offset: o(s0) }, { transform: `translate(${x + step}px,0px)`, opacity: 1, offset: o(s0 + .5 * T) },
+          { transform: `translate(${(x + step + nx) / 2}px,-22px)`, opacity: 1, offset: o(s0 + .62 * T) }, { transform: `translate(${nx}px,${ny}px)`, opacity: last ? 0 : 1, offset: o(s0 + .74 * T) }); });
+      kf.push({ transform: `translate(${xs[n - 1] + 33}px,14px)`, opacity: 0, offset: 1 });
+      A(doc, kf.sort((p, q) => p.offset - q.offset), P);
+      const built = 250 + (n - 1) * T + .74 * T;
+      v.querySelectorAll('.sb').forEach(b => { const j = +b.dataset.j, D = 3 * P, at = (j * P + built) / D;
+        A(b, [{ opacity: 0, transform: 'translate(0px,-10px)', offset: 0 }, { opacity: 0, transform: 'translate(0px,-10px)', offset: Math.max(0, at - .01) }, { opacity: 1, transform: 'translate(0px,0px)', offset: at }, { opacity: 1, transform: 'translate(0px,0px)', offset: .97 }, { opacity: 0, transform: 'translate(0px,0px)', offset: 1 }], D); });
+      v.querySelectorAll('.glow').forEach((g, k) => { const s0 = 250 + k * T; A(g, [{ opacity: 0, offset: 0 }, { opacity: 0, offset: o(s0 - 120) }, { opacity: .6, offset: o(s0) }, { opacity: 0, offset: o(s0 + .6 * T) }, { opacity: 0, offset: 1 }], P); });
+    } else if (bots[0]) {
+      /* a single agent: walks a block of work over to the job, drops it in, and goes back for the next */
+      const g = bots[0], [x, y, sc] = pos(g), c = v.querySelector('.carry'), P = 3800, tf = dx => `translate(${x + dx}px,${y}px) scale(${sc})`, gx = v.querySelector('.scn').getAttribute('viewBox') ? 0 : 0;
+      A(g, [{ transform: tf(0), offset: 0 }, { transform: tf(0), offset: .08 }, { transform: tf(48), offset: .42 }, { transform: tf(48), offset: .6 }, { transform: tf(0), offset: .92 }, { transform: tf(0), offset: 1 }], P);
+      if (c) A(c, [{ transform: `translate(${x + 30}px,96px) rotate(0deg)`, opacity: 0, offset: 0 }, { transform: `translate(${x + 30}px,96px)`, opacity: 1, offset: .06 }, { transform: `translate(${x + 78}px,96px)`, opacity: 1, offset: .42 },
+        { transform: `translate(${x + 104 + gx}px,58px) rotate(90deg)`, opacity: 1, offset: .52 }, { transform: `translate(${x + 128}px,84px) rotate(180deg)`, opacity: 0, offset: .62 }, { transform: `translate(${x + 128}px,84px)`, opacity: 0, offset: 1 }], P);
+      const gl = v.querySelector('.glow'); if (gl) A(gl, [{ opacity: 0, offset: 0 }, { opacity: 0, offset: .48 }, { opacity: .6, offset: .56 }, { opacity: 0, offset: .8 }, { opacity: 0, offset: 1 }], P);
+    }
   });
+  /* ---------- the agents at work: a small workshop across the page ----------
+     Every bot has a job: sorting the inbox onto a belt, fixing a machine with a wrench, lifting a crate
+     together (one jumps over to help the other), checking blocks with a magnifier, stamping papers and
+     building a tower. They watch the pointer and hop when tapped. */
+  const lane = el => {
+    if (!el) return;
+    const NS = 'http://www.w3.org/2000/svg', I = '#0B2545', L = '#D9F76B', B = '#1F6FFF', S = '#4DB8FF', FONT = 'Outfit,system-ui,sans-serif';
+    const svgEl = document.createElementNS(NS, 'svg'); el.appendChild(svgEl);
+    let W = 0, H = 0, G = 0, ST = [], BOTS = [], px = -1, py = -1, raf = 0, on = true, base = 0, K = 1;
+    const t0 = performance.now();
+    const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2;
+    const seg = (p, a, b) => ease((p - a) / (b - a));
+    const lerp = (a, b, k) => a + (b - a) * k;
+    const node = (parent, html, cls) => { const g = document.createElementNS(NS, 'g'); if (cls) g.setAttribute('class', cls); g.innerHTML = html; parent.appendChild(g); return g; };
+    const tf = (g, s) => g.setAttribute('transform', s);
+    const blk = c => `<rect x="-9" y="-9" width="18" height="18" rx="4.5" fill="${c}" stroke="${I}" stroke-width="2.2"/><path d="M-4 -3h8M-4 2h6" stroke="${I}" stroke-width="1.8" stroke-linecap="round"/>`;
+    const TOOLS = {
+      wrench: `<g transform="translate(0 2) rotate(90)"><rect x="-2.5" y="-2" width="5" height="16" rx="2.5" fill="#8A97A8" stroke="${I}" stroke-width="1.4"/><path d="M-6 14a6 6 0 1 0 12 0l-3 0-1 3h-4l-1-3z" fill="#8A97A8" stroke="${I}" stroke-width="1.4"/></g>`,
+      mag: `<g transform="translate(0 4)"><path d="M0 0v6" stroke="${I}" stroke-width="3" stroke-linecap="round"/><circle cx="0" cy="13" r="7" fill="#fff" fill-opacity=".75" stroke="${I}" stroke-width="2.4"/></g>`,
+      stamp: `<g transform="translate(0 2)"><rect x="-3" y="0" width="6" height="8" rx="2" fill="${L}" stroke="${I}" stroke-width="1.6"/><rect x="-7" y="8" width="14" height="6" rx="2" fill="${I}"/></g>`
+    };
+    /* one little bot with legs and two arms that can point anywhere; feet at (0,0) */
+    const makeBot = (parent, col, tool) => {
+      const g = node(parent, `<ellipse cx="0" cy="0" rx="15" ry="3" fill="${I}" opacity=".12"/><g class="b">
+        <rect class="l1" x="-8" y="-15" width="6" height="15" rx="3" fill="${I}"/><rect class="l2" x="2" y="-15" width="6" height="15" rx="3" fill="${I}"/>
+        <g class="aL"><rect x="-3" y="0" width="6" height="16" rx="3" fill="${col}" stroke="${I}" stroke-width="1.4"/></g>
+        <rect x="-13" y="-41" width="26" height="27" rx="8" fill="${col}"/><rect x="-5" y="-34" width="10" height="7" rx="2.5" fill="#fff" opacity=".45"/>
+        <g class="hd"><rect x="-15" y="-70" width="30" height="27" rx="9" fill="${col}"/><path d="M0 -70V-78" stroke="${I}" stroke-width="2.6" stroke-linecap="round"/><circle cx="0" cy="-81" r="4" fill="${L}" stroke="${I}" stroke-width="2.2"/>
+        <circle cx="-6.5" cy="-57" r="4.8" fill="#fff"/><circle cx="6.5" cy="-57" r="4.8" fill="#fff"/><g class="pp"><circle cx="-6.5" cy="-57" r="2.3" fill="${I}"/><circle cx="6.5" cy="-57" r="2.3" fill="${I}"/></g>
+        <rect x="-5" y="-49" width="10" height="2.6" rx="1.3" fill="#fff" opacity=".8"/></g>
+        <g class="aR"><rect x="-3" y="0" width="6" height="16" rx="3" fill="${col}" stroke="${I}" stroke-width="1.4"/><g transform="translate(0 16)">${tool ? TOOLS[tool] : ''}</g></g></g>`, 'lb');
+      const b = { g, l1: g.querySelector('.l1'), l2: g.querySelector('.l2'), aL: g.querySelector('.aL'), aR: g.querySelector('.aR'), pp: g.querySelector('.pp'), hop: -1e9, x: 0, y: 0, dir: 1 };
+      g.style.cursor = 'pointer'; g._bot = b; BOTS.push(b); return b;
+    };
+    /* pose: arm angles in degrees (0 = hanging down, -90 = straight ahead, -180 = straight up) */
+    const pose = (b, o, now, ox) => {
+      const walk = o.walk ? Math.sin(now / 85) * 24 : 0, hop = Math.max(0, 1 - (now - b.hop) / 450);
+      b.x = ox + o.x; b.dir = o.dir || 1; b.y = G - (o.lift || 0) - Math.sin(hop * Math.PI) * 16 - (o.walk ? Math.abs(Math.sin(now / 85)) * 2 : 0);
+      tf(b.g, `translate(${(b.x + (o.shake ? Math.sin(now / 25) * 1.6 : 0)).toFixed(1)} ${b.y.toFixed(1)}) scale(${b.dir} 1)`);
+      tf(b.l1, `rotate(${walk.toFixed(1)} -5 -15)`); tf(b.l2, `rotate(${(-walk).toFixed(1)} 5 -15)`);
+      tf(b.aL, `translate(-12 -36) rotate(${(o.aL == null ? 8 : o.aL).toFixed(1)})`); tf(b.aR, `translate(12 -36) rotate(${(o.aR == null ? -8 : o.aR).toFixed(1)})`);
+      let lx = 0, ly = 0; if (px >= 0) { lx = Math.max(-1.6, Math.min(1.6, (px - base - b.x) / 60)) * b.dir; ly = Math.max(-1.2, Math.min(1.4, (py - (b.y - 57)) / 60)); }
+      tf(b.pp, `translate(${lx.toFixed(2)} ${ly.toFixed(2)})`);
+    };
+    const hand = (b, ang, arm) => { const a = ang * Math.PI / 180, sx = b.x + (arm === 'L' ? -12 : 12) * b.dir, sy = b.y - 36; return [sx + -Math.sin(a) * 18 * b.dir, sy + Math.cos(a) * 18]; };
+    const label = (g, x, text) => node(g, `<text x="${x}" y="${G + 13}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#44546B" font-family="${FONT}">${text}</text>`);
+
+    /* ---- the stations ---- */
+    const STATIONS = {
+      sort: { w: 230, make(g) {
+          node(g, `<rect x="6" y="${G - 30}" width="46" height="30" rx="6" fill="#fff" stroke="${I}" stroke-width="2.2"/><rect x="12" y="${G - 38}" width="16" height="12" rx="3" fill="${S}" stroke="${I}" stroke-width="1.6"/><rect x="26" y="${G - 41}" width="16" height="12" rx="3" fill="${L}" stroke="${I}" stroke-width="1.6"/>`);
+          node(g, `<rect x="104" y="${G - 26}" width="122" height="9" rx="4.5" fill="${I}" opacity=".85"/><path class="beltline" d="M108 ${G - 21.5}H222" stroke="#fff" stroke-width="2" stroke-dasharray="4 8" stroke-linecap="round"/><circle cx="110" cy="${G - 9}" r="5" fill="#8A97A8"/><circle cx="220" cy="${G - 9}" r="5" fill="#8A97A8"/><path d="M110 ${G - 17}V${G}M220 ${G - 17}V${G}" stroke="#8A97A8" stroke-width="3"/>`);
+          this.belt = g.querySelector('.beltline'); this.bot = makeBot(g, B); this.held = node(g, blk(L)); this.items = [0, 1, 2].map(j => node(g, blk([S, '#fff', L][j])));
+          label(g, 115, 'Sorting the inbox');
+        }, tick(now, ox) { const P = 2600, p = (now / P) % 1, b = this.bot;
+          this.belt.setAttribute('stroke-dashoffset', (-(now / 40) % 12).toFixed(1));
+          const face = p < .3 ? -1 : 1, aR = p < .2 ? lerp(-10, -55, seg(p, 0, .2)) : p < .3 ? -55 : p < .5 ? lerp(-55, -160, seg(p, .3, .5)) : p < .62 ? lerp(-160, -100, seg(p, .5, .62)) : lerp(-100, -10, seg(p, .62, 1));
+          pose(b, { x: 72, dir: face, aR, aL: p < .3 ? -40 : 10 }, now, ox);
+          const [hx, hy] = hand(b, aR, 'R'); tf(this.held, `translate(${hx.toFixed(1)} ${hy.toFixed(1)})`); this.held.style.opacity = p > .18 && p < .62 ? 1 : 0;
+          this.items.forEach((it, j) => { const q = ((now / 2600 + j / 3) % 1), bx = 114 + q * 106; tf(it, `translate(${bx.toFixed(1)} ${G - 35})`); it.style.opacity = q < .05 || q > .95 ? 0 : 1; }); } },
+      fix: { w: 220, make(g) {
+          node(g, `<rect x="110" y="${G - 58}" width="78" height="58" rx="8" fill="#fff" stroke="${I}" stroke-width="2.4"/><rect x="120" y="${G - 48}" width="22" height="8" rx="3" fill="${S}"/><circle class="lamp" cx="176" cy="${G - 46}" r="4.5" fill="${L}" stroke="${I}" stroke-width="1.6"/><path d="M118 ${G - 14}h60" stroke="${I}" stroke-width="2" opacity=".25"/>`);
+          this.gear = node(g, `<circle r="13" fill="${B}" stroke="${I}" stroke-width="2"/>${[...Array(8)].map((_, k) => `<rect x="-3" y="-18" width="6" height="7" rx="1.5" fill="${B}" stroke="${I}" stroke-width="1.4" transform="rotate(${k * 45})"/>`).join('')}<circle r="4" fill="#fff" stroke="${I}" stroke-width="1.6"/>`);
+          this.sparks = node(g, `<path d="M0 0l-9 -7M0 0l-10 3M0 0l-4 -11" stroke="${L}" stroke-width="2.6" stroke-linecap="round"/><path d="M0 0l-9 -7M0 0l-10 3M0 0l-4 -11" stroke="${I}" stroke-width=".8" stroke-linecap="round" opacity=".4"/>`);
+          this.lamp = g.querySelector('.lamp'); this.bot = makeBot(g, I, 'wrench'); label(g, 120, 'Fixing the machine');
+        }, tick(now, ox) { const P = 5200, p = (now / P) % 1, b = this.bot, working = p < .78;
+          const turn = working ? Math.sin(now / 120) : 0, aR = working ? -96 + turn * 22 : -20, aL = working ? -70 : p < .9 ? -165 : 10;
+          pose(b, { x: 82, aR, aL, shake: working && Math.abs(turn) > .9 }, now, ox);
+          tf(this.gear, `translate(${ox + 149} ${G - 25}) rotate(${(now / (working ? 9 : 3)) % 360})`);
+          const [hx, hy] = hand(b, aR, 'R'); tf(this.sparks, `translate(${(hx + 16).toFixed(1)} ${(hy + 6).toFixed(1)}) scale(${0.7 + Math.random() * .5})`);
+          this.sparks.style.opacity = working && Math.abs(turn) > .8 ? 1 : 0; this.lamp.setAttribute('fill', working ? (Math.floor(now / 300) % 2 ? L : '#fff') : '#34C759'); } },
+      lift: { w: 270, make(g) {
+          this.crate = node(g, `<rect x="-30" y="-44" width="60" height="44" rx="6" fill="#F1D9A8" stroke="${I}" stroke-width="2.4"/><path d="M-30 -22h60M-12 -44v44M12 -44v44" stroke="${I}" stroke-width="1.6" opacity=".45"/><text x="0" y="-26" text-anchor="middle" font-size="9" font-weight="700" fill="${I}" font-family="${FONT}">FILES</text>`);
+          this.bang = node(g, `<circle r="9" fill="#fff" stroke="${I}" stroke-width="1.8"/><text x="0" y="4.5" text-anchor="middle" font-size="13" font-weight="800" fill="${I}" font-family="${FONT}">!</text>`);
+          this.a = makeBot(g, S); this.b = makeBot(g, B); label(g, 135, 'Lifting together');
+        }, tick(now, ox) { const P = 6400, p = (now / P) % 1, cx0 = 112, carry = seg(p, .45, .7) * 44, up = p < .35 ? 0 : p < .45 ? seg(p, .35, .45) * 16 : p < .7 ? 16 : p < .78 ? 16 * (1 - seg(p, .7, .78)) : 0;
+          const cx = cx0 + (p < .78 ? carry : p < .86 ? 44 : 44), fade = p < .84 ? 1 : p < .9 ? 1 - seg(p, .84, .9) : seg(p, .92, .99);
+          const crateX = p < .9 ? cx : cx0;
+          tf(this.crate, `translate(${(ox + crateX + (p < .2 ? Math.sin(now / 30) * .8 : 0)).toFixed(1)} ${(G - up).toFixed(1)})`); this.crate.style.opacity = fade;
+          const ax = p < .78 ? crateX - 44 : lerp(cx0 + 44 - 44, cx0 - 44, seg(p, .8, .95)), struggle = p < .22;
+          pose(this.a, { x: p < .78 ? crateX - 44 : ax, aR: p < .35 ? -78 : -118, aL: p < .35 ? -70 : -112, shake: struggle, walk: (p > .45 && p < .7) || (p > .8 && p < .95), dir: p > .8 && p < .95 ? -1 : 1 }, now, ox);
+          const home = 236, jump = p > .2 && p < .35 ? seg(p, .2, .35) : p >= .35 && p < .78 ? 1 : p >= .78 && p < .9 ? 1 - seg(p, .78, .9) : 0;
+          const bx = p >= .35 && p < .78 ? crateX + 44 : lerp(home, cx0 + 44 + (p > .78 ? 44 : 0), jump), arc = (p > .2 && p < .35) || (p > .78 && p < .9) ? Math.sin(jump * Math.PI) * 34 : 0;
+          pose(this.b, { x: bx, dir: p > .78 && p < .9 ? 1 : -1, lift: arc, aR: jump > .9 ? -118 : p > .12 && p < .2 ? -170 : -10, aL: jump > .9 ? -112 : -10, walk: p > .45 && p < .7 }, now, ox);
+          this.bang.style.opacity = p > .06 && p < .24 ? 1 : 0; tf(this.bang, `translate(${(ox + crateX - 44).toFixed(1)} ${(G - 98).toFixed(1)})`); } },
+      check: { w: 230, make(g) {
+          node(g, `<rect x="40" y="${G - 22}" width="170" height="22" rx="5" fill="#fff" stroke="${I}" stroke-width="2.2"/>`);
+          this.items = [70, 125, 180].map((x, j) => ({ x, b: node(g, `<g transform="translate(${x} ${G - 33})">${blk([L, S, '#fff'][j])}</g>`), ok: node(g, `<g transform="translate(${x} ${G - 58})"><circle r="9" fill="#34C759"/><path d="M-4 0l3 3 5-6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>`) }));
+          this.bot = makeBot(g, S, 'mag'); label(g, 125, 'Checking every detail');
+        }, tick(now, ox) { const P = 6000, p = (now / P) % 1, b = this.bot, stops = [.08, .36, .64];
+          let x = 22, walk = false, look = false;
+          if (p < .08) x = lerp(22, 48, seg(p, 0, .08)), walk = true;
+          else if (p < .9) { const k = Math.min(2, Math.floor((p - .08) / .28)), q = (p - .08 - k * .28) / .28; x = 48 + k * 55 + (q > .7 ? seg(q, .7, 1) * 55 * (k < 2 ? 1 : 0) : 0); walk = q > .7 && k < 2; look = q < .7; }
+          else x = lerp(158, 22, seg(p, .9, 1)), walk = true;
+          pose(b, { x, dir: p >= .9 ? -1 : 1, aR: look ? -125 + Math.sin(now / 200) * 8 : -40, walk }, now, ox);
+          this.items.forEach((it, j) => { it.ok.style.opacity = p > stops[j] + .16 && p < .97 ? 1 : 0; }); void stops; } },
+      stamp: { w: 210, make(g) {
+          node(g, `<rect x="88" y="${G - 34}" width="78" height="10" rx="3" fill="${I}"/><path d="M96 ${G - 24}V${G}M158 ${G - 24}V${G}" stroke="${I}" stroke-width="4" stroke-linecap="round"/>`);
+          this.paper = node(g, `<rect x="-12" y="-4" width="24" height="5" rx="1.5" fill="#fff" stroke="${I}" stroke-width="1.4"/><circle class="mk" cx="2" cy="-1.5" r="2.4" fill="#E5484D" opacity="0"/>`);
+          this.pile = [0, 1, 2, 3].map(j => node(g, `<rect x="160" y="${G - 40 - j * 5}" width="26" height="5" rx="1.5" fill="#fff" stroke="${I}" stroke-width="1.4"/><circle cx="175" cy="${G - 37.5 - j * 5}" r="2.2" fill="#E5484D"/>`));
+          this.bot = makeBot(g, B, 'stamp'); label(g, 120, 'Stamping the papers');
+        }, tick(now, ox) { const P = 1500, t = now / P, p = t % 1, b = this.bot, down = p > .35 && p < .5;
+          const aR = p < .3 ? lerp(-95, -165, seg(p, 0, .3)) : p < .4 ? lerp(-165, -78, seg(p, .3, .4)) : p < .55 ? -78 : lerp(-78, -95, seg(p, .55, 1));
+          pose(b, { x: 72, aR, aL: -20 }, now, ox);
+          const slide = p > .6 ? seg(p, .6, .95) : 0; tf(this.paper, `translate(${(ox + 118 + slide * 56).toFixed(1)} ${(G - 34 - slide * 8).toFixed(1)})`);
+          this.paper.querySelector('.mk').setAttribute('opacity', p > .4 ? 1 : 0); this.paper.style.opacity = p > .95 ? 0 : 1;
+          const n = Math.floor(t) % 5; this.pile.forEach((s, j) => { s.style.opacity = j < n ? 1 : 0; }); void down; } },
+      build: { w: 220, make(g) {
+          node(g, `<rect x="8" y="${G - 14}" width="40" height="14" rx="4" fill="#fff" stroke="${I}" stroke-width="2"/>`);
+          this.tower = [0, 1, 2, 3, 4].map(j => node(g, `<g transform="translate(170 ${G - 9 - j * 18})">${blk([L, B, S, '#fff', L][j])}</g>`));
+          this.held = node(g, blk(S)); this.bot = makeBot(g, I); label(g, 110, 'Building it');
+        }, tick(now, ox) { const P = 2600, t = now / P, p = t % 1, n = Math.floor(t) % 6, b = this.bot, h = Math.min(n, 5);
+          if (n === 5) { const q = p; pose(b, { x: 120, lift: Math.abs(Math.sin(q * Math.PI * 3)) * 14, aL: -170, aR: -170 }, now, ox); this.held.style.opacity = 0; this.tower.forEach(s => s.style.opacity = 1); return; }
+          let x = 52, dir = -1, aR = -20, walk = false;
+          if (p < .15) { aR = lerp(-20, -40, seg(p, 0, .15)); }
+          else if (p < .55) { x = lerp(52, 138, seg(p, .15, .55)); dir = 1; aR = -95; walk = true; }
+          else if (p < .72) { x = 138; dir = 1; aR = lerp(-95, -150 + h * 4, seg(p, .55, .65)); }
+          else { x = lerp(138, 52, seg(p, .72, 1)); dir = -1; walk = true; }
+          pose(b, { x, dir, aR, walk, aL: walk ? -10 : 10 }, now, ox);
+          const [hx, hy] = hand(b, aR, 'R'); tf(this.held, `translate(${hx.toFixed(1)} ${hy.toFixed(1)})`); this.held.style.opacity = p > .08 && p < .66 ? 1 : 0;
+          this.tower.forEach((s, j) => { s.style.opacity = j < h || (j === h && p >= .66) ? 1 : 0; }); } }
+    };
+    const ORDER = ['sort', 'fix', 'lift', 'check', 'stamp', 'build'];
+    const build = () => {
+      W = el.clientWidth; H = el.clientHeight; G = H - 18; if (!W) return;
+      svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`); svgEl.innerHTML = ''; BOTS = [];
+      K = W < 600 ? .7 : 1; const VW = W / K, root = node(svgEl, '', 'root'); tf(root, `translate(0 ${(H * (1 - K)).toFixed(1)}) scale(${K})`); G = (H - 18 * K) / K - H * (1 - K) / K + (H - (H - 18)) * 0;
+      G = H - 18;
+      node(root, `<rect x="0" y="${G}" width="${VW}" height="3" rx="1.5" fill="${I}" opacity=".1"/>`);
+      let pick = VW < 600 ? ['lift', 'build'] : VW < 820 ? ['fix', 'lift', 'build'] : VW < 1100 ? ['sort', 'fix', 'lift', 'build'] : VW < 1360 ? ['sort', 'fix', 'lift', 'check', 'build'] : ORDER;
+      const need = pick.reduce((s, k) => s + STATIONS[k].w, 0), gap = Math.max(0, (VW - need) / (pick.length + 1));
+      let x = gap; ST = pick.map(k => { const st = Object.create(STATIONS[k]), g = node(root, '', 'st'); tf(g, `translate(${x.toFixed(1)} 0)`); st.ox = 0; st.base = x; st.make(g); x += STATIONS[k].w + gap; return st; });
+    };
+    const frame = now => {
+      raf = 0; if (!on || !ST.length) return;
+      ST.forEach(st => { base = st.base; st.tick(now - t0, 0); });
+      raf = requestAnimationFrame(frame);
+    };
+    /* bots draw in their station's own coordinates; pointer positions are converted to match */
+    const start = () => { if (!raf && on) raf = requestAnimationFrame(frame); };
+    build();
+    if (calm) { ST.forEach(st => st.tick(1200, 0)); return; }
+    new ResizeObserver(() => { build(); start(); }).observe(el);
+    new IntersectionObserver(es => { on = es[0].isIntersecting; start(); }).observe(el);
+    el.addEventListener('pointermove', e => { const r = el.getBoundingClientRect(); px = (e.clientX - r.left) / K; py = (e.clientY - r.top - H * (1 - K)) / K; });
+    el.addEventListener('pointerleave', () => { px = py = -1; });
+    el.addEventListener('click', e => { const g = e.target.closest('.lb'); if (g && g._bot) g._bot.hop = performance.now(); });
+    start();
+  };
   const speed = (root, r) => root.querySelectorAll('.vis').forEach(v => (v._an || []).forEach(x => x.playbackRate = r));
   const price = a => a.p ? `<span class="price">$${a.p}<small> a month</small></span>` : '<span class="price"><small>Price on request</small></span>';
   $('#groups').innerHTML = GROUPS.map(([k, label, vals, get, open]) => `<details${open ? ' open' : ''}><summary>${label}</summary><div class="opts${k === 'ind' ? ' more' : ''}">${vals.map(v => `<label class="opt"><input type="checkbox" data-k="${k}" value="${esc(v)}"><span>${esc(v)}</span><small>${A.filter(a => get(a).includes(v)).length}</small></label>`).join('')}</div>${k === 'ind' ? `<button type="button" class="showall" data-all>Show all ${vals.length} industries</button>` : ''}</details>`).join('');
@@ -492,6 +670,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
   $('#ov').addEventListener('click', e => { if (e.target === $('#ov')) close(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); $('#side').classList.remove('open'); document.documentElement.classList.remove('lock'); } });
   draw();
+  lane(document.getElementById('lane'));
 }
 </script>
 

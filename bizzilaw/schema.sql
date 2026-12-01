@@ -96,3 +96,84 @@ create policy files_delete on storage.objects for delete using (bucket_id = 'fil
 --   insert into public.firms(name) values ('Levkovich Law') returning id;
 --   insert into public.members(firm_id, user_id, name, email, role) values (<firm id>, <auth user id>, 'Alex', '<email>', 'owner');
 --   insert into public.records(firm_id, kind, data) values (<firm id>, 'settings', '<settings json from sample.js>');
+
+-- ===================== Client portal =====================
+-- Clients sign in with a one-time email link. A client is linked to one client record of one firm
+-- and can only ever read what the portal functions below hand them: their own cases, upcoming
+-- court dates, the firm's posted updates, documents the firm shared, and their balance.
+alter table public.records drop constraint if exists records_kind_check;
+alter table public.records add constraint records_kind_check check (kind in ('client','case','event','inbox','document','draft','charge','payment','settings','update'));
+
+create table if not exists public.portal_users (
+  firm_id uuid not null references public.firms(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  client_id uuid not null references public.records(id) on delete cascade,
+  active boolean not null default true,
+  primary key (user_id)
+);
+alter table public.portal_users enable row level security;
+create policy portal_self on public.portal_users for select using (user_id = auth.uid());
+
+create or replace function public.portal_me() returns public.portal_users
+language sql stable security definer set search_path = public as $$
+  select * from public.portal_users where user_id = auth.uid() and active limit 1
+$$;
+
+create or replace function public.portal_feed() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare me public.portal_users; ids uuid[]; res jsonb;
+begin
+  me := public.portal_me(); if me.user_id is null then return null; end if;
+  select array_agg(id) into ids from public.records where firm_id = me.firm_id and kind = 'case' and (data->>'client_id')::uuid = me.client_id;
+  ids := coalesce(ids, '{}');
+  select jsonb_build_object(
+    'firm_id', me.firm_id,
+    'client', (select jsonb_build_object('id', id, 'name', data->>'name') from public.records where id = me.client_id),
+    'mainLine', (select data->>'mainLine' from public.records where firm_id = me.firm_id and kind = 'settings' limit 1),
+    'payLink', (select data->>'payLink' from public.records where firm_id = me.firm_id and kind = 'settings' limit 1),
+    'cases', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'address', data->>'address', 'index_no', data->>'index_no', 'court', data->>'court', 'stage', data->>'stage', 'step', (data->>'step')::int)) from public.records where id = any(ids)), '[]'),
+    'events', coalesce((select jsonb_agg(jsonb_build_object('case_id', data->>'case_id', 'date', data->>'date', 'time', data->>'time', 'title', data->>'title', 'attend', data->>'attend') order by data->>'date') from public.records where kind = 'event' and (data->>'case_id')::uuid = any(ids) and data->>'etype' = 'court' and data->>'date' >= to_char(now(), 'YYYY-MM-DD')), '[]'),
+    'updates', coalesce((select jsonb_agg(jsonb_build_object('case_id', data->>'case_id', 'text', data->>'text', 'at', data->>'at', 'by', data->>'by') order by data->>'at' desc) from public.records where kind = 'update' and (data->>'case_id')::uuid = any(ids)), '[]'),
+    'documents', coalesce((select jsonb_agg(jsonb_build_object('case_id', data->>'case_id', 'name', data->>'name', 'path', data->>'path', 'status', data->>'status', 'from_portal', coalesce((data->>'from_portal')::boolean, false))) from public.records where kind = 'document' and (data->>'case_id')::uuid = any(ids) and (coalesce((data->>'shared')::boolean, false) or coalesce((data->>'from_portal')::boolean, false))), '[]'),
+    'balance', coalesce((select sum((data->>'amount')::numeric) from public.records where kind = 'charge' and (data->>'case_id')::uuid = any(ids) and data->>'status' = 'billed'), 0)
+  ) into res;
+  return res;
+end $$;
+
+create or replace function public.portal_owns_case(c uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.records r, public.portal_users p
+                 where p.user_id = auth.uid() and p.active and r.id = c and r.firm_id = p.firm_id and r.kind = 'case' and (r.data->>'client_id')::uuid = p.client_id)
+$$;
+
+create or replace function public.portal_message(p_case uuid, p_text text) returns void
+language plpgsql security definer set search_path = public as $$
+declare me public.portal_users;
+begin
+  me := public.portal_me(); if me.user_id is null or not public.portal_owns_case(p_case) then raise exception 'not allowed'; end if;
+  insert into public.records(firm_id, kind, data) values (me.firm_id, 'inbox', jsonb_build_object(
+    'group', 'client', 'channel', 'portal', 'who', (select data->>'name' from public.records where id = me.client_id), 'label', 'Client',
+    'at', to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), 'summary', left(p_text, 4000), 'case_id', p_case, 'urgent', false, 'done', false,
+    'facts', jsonb_build_array(jsonb_build_array('Sent from', 'The client portal'))));
+end $$;
+
+create or replace function public.portal_document(p_case uuid, p_name text, p_path text, p_note text) returns void
+language plpgsql security definer set search_path = public as $$
+declare me public.portal_users; who text;
+begin
+  me := public.portal_me(); if me.user_id is null or not public.portal_owns_case(p_case) then raise exception 'not allowed'; end if;
+  if split_part(p_path, '/', 1) <> me.firm_id::text or split_part(p_path, '/', 2) <> p_case::text then raise exception 'bad path'; end if;
+  select data->>'name' into who from public.records where id = me.client_id;
+  insert into public.records(firm_id, kind, data) values (me.firm_id, 'document', jsonb_build_object('case_id', p_case, 'name', left(p_name, 300), 'source', 'client', 'status', 'review', 'date', to_char(now(), 'YYYY-MM-DD'), 'path', p_path, 'from_portal', true, 'note', left(p_note, 1000)));
+  insert into public.records(firm_id, kind, data) values (me.firm_id, 'inbox', jsonb_build_object('group', 'client', 'channel', 'portal', 'who', who, 'label', 'Client',
+    'at', to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), 'summary', 'Sent a document in the portal: ' || left(p_name, 300), 'case_id', p_case, 'urgent', false, 'done', false));
+end $$;
+
+revoke all on function public.portal_feed(), public.portal_message(uuid, text), public.portal_document(uuid, text, text, text) from public, anon;
+grant execute on function public.portal_feed(), public.portal_message(uuid, text), public.portal_document(uuid, text, text, text) to authenticated;
+
+-- clients may upload into their own case folder, and read files their firm shared with them
+create policy files_portal_write on storage.objects for insert with check (bucket_id = 'files' and public.portal_owns_case((storage.foldername(name))[2]::uuid) and (storage.foldername(name))[1]::uuid = (public.portal_me()).firm_id);
+create policy files_portal_read on storage.objects for select using (bucket_id = 'files' and exists (
+  select 1 from public.records r where r.kind = 'document' and r.data->>'path' = name and public.portal_owns_case((r.data->>'case_id')::uuid)
+    and (coalesce((r.data->>'shared')::boolean, false) or coalesce((r.data->>'from_portal')::boolean, false))));

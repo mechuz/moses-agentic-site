@@ -1,7 +1,7 @@
 /* BizziLaw sample data: a made-up practice for trying the app. Dates are set relative to today,
    so the sample always looks like a normal week. Every name, address and index number is invented. */
 window.BZ_SAMPLE = {
-  v: 5,
+  v: 7,
   build() {
     const D = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
     const T = (n, h, m) => { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(h, m, 0, 0); return d.toISOString(); };
@@ -91,6 +91,17 @@ window.BZ_SAMPLE = {
     P('lin', 3750, 'Card', 'trust', -3, 'Retainer, first half'); P('amato', 500, 'ACH', 'operating', -2, 'Appearance'); P('park', 1250, 'Zelle', 'operating', -1, 'Payment plan');
     P('chen', 4000, 'Wire', 'trust', -30, 'Retainer'); P('murphy', 6000, 'Check', 'trust', -60, 'Retainer'); P('brooks', 20000, 'Wire', 'trust', -90, 'Retainer'); P('gomez', 0, 'Card', 'trust', 0, '');
     R.splice(R.findIndex(r => r.kind === 'payment' && r.amount === 0), 1);
+    const ATT = { chen: 'no', amato: 'yes', brooks: 'no' };
+    R.filter(r => r.kind === 'event' && r.etype === 'court').forEach(e => { const key = Object.keys(cs).find(k => cs[k].id === e.case_id); e.attend = ATT[key] || ''; });
+    R.filter(r => r.kind === 'document' && r.source === 'court').forEach(d => { d.shared = /Summons|Default judgment|Motion for a receiver/.test(d.name); });
+    const U = (key, days, text) => add('update', { case_id: cs[key].id, client_id: cl[key].id, text, at: T(days, 10, 15), by: 'Alex' });
+    U('chen', -1, 'The judge signed the temporary order. The sale is on hold for now. Your next court date is Thursday at 11:00 AM. You do not need to come; I will update you right after.');
+    U('chen', -20, 'We filed papers asking the court to stop the sale. The court will set a date to hear them.');
+    U('brooks', -6, 'We are preparing our answer to the bank\'s motion. Please upload any letters you get from the bank right away.');
+    U('murphy', -2, 'I asked the bank\'s lawyer to move tomorrow\'s court date to January. I will confirm here once they agree.');
+    U('lin', -5, 'Thank you for the first half of the retainer. The second half is due this month.');
+    U('park', -150, 'Nothing new from the court. Your case is quiet for now, and we check on it every few months.');
+    U('amato', -3, 'The conference moved to 10:30 AM in courtroom 25. Please come with your ID; I will meet you outside the courtroom.');
     return { v: this.v, records: R };
   }
 };

@@ -28,15 +28,16 @@
       },
       async signOut() { user = null; try { sessionStorage.removeItem(KEY + '-user'); } catch (e) {} },
       async resetPassword() { return true; },
-      async all() { return db.records.slice(); },
+      async all() { load(); return db.records.slice(); },
       async put(rec) {
+        load();
         const i = db.records.findIndex(r => r.id === rec.id);
         const r = Object.assign({}, rec, { updated_at: now() });
         if (!r.id) { r.id = uid(); r.created_at = now(); }
         if (i >= 0) db.records[i] = r; else db.records.push(r);
         save(); return r;
       },
-      async remove(id) { db.records = db.records.filter(r => r.id !== id); save(); },
+      async remove(id) { load(); db.records = db.records.filter(r => r.id !== id); save(); },
       async upload(file) { return { path: 'sample/' + file.name, size: file.size }; },
       async fileUrl() { return null; },
       async reset() { db = window.BZ_SAMPLE.build(); save(); }

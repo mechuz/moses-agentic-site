@@ -1,0 +1,13 @@
+{
+ "slug": "2026-11-30-openai-shuts-down-agent-builder-evals-and-reusable",
+ "title": "OpenAI shuts down Agent Builder, Evals and reusable prompts on November 30, 2026",
+ "source": "OpenAI developer documentation",
+ "source_url": "https://developers.openai.com/api/docs/deprecations",
+ "date": "2026-11-30",
+ "article_date": "",
+ "category_name": "Agents & tools",
+ "summary": "OpenAI's deprecations page lists November 30, 2026 as the shutdown date for three developer tools: Agent Builder, the Evals dashboard and API, and reusable prompt objects. The notice first went out in early June. OpenAI points teams that built workflows in Agent Builder to its Agents SDK, where workflows live as code, or to agents inside ChatGPT for simpler, plain-language setups. Reusable prompt text is meant to move into a company's own application code, and existing evals became read-only at the end of October.",
+ "why": "If any of your automations were built in Agent Builder, check today whether they still run, and keep your own copy of every workflow you depend on.",
+ "status": "published",
+ "airtable_id": "recF0M5fq7X6knDIe"
+}

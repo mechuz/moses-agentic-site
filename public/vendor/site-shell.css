@@ -11,7 +11,8 @@ a { color: var(--ms-blue); }
 :focus-visible { outline: 3px solid var(--ms-ink); outline-offset: 3px; }
 
 /* ---------------------------------------------------------------- hero layout (its dots: site-header.css) */
-.ms-hero { position: relative; overflow: hidden; margin-top: -76px; padding: calc(76px + clamp(2.6rem, 7vw, 5.5rem)) 0 clamp(2.6rem, 6vw, 4.5rem); text-align: center; }
+.ms-hero { position: relative; overflow: hidden; margin-top: -88px; padding: calc(88px + clamp(2.6rem, 7vw, 5.5rem)) 0 clamp(2.6rem, 6vw, 4.5rem); text-align: center; }
+@media (max-width: 860px) { .ms-hero { margin-top: -72px; padding-top: calc(72px + clamp(2.6rem, 7vw, 5.5rem)); } }
 .ms-in { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 0 clamp(18px, 5vw, 40px); }
 
 /* the front page's type */

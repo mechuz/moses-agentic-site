@@ -176,7 +176,7 @@ def marketplace():
            '<meta property="og:site_name" content="Moses Agentic">\n<meta property="og:title" content="%s">\n'
            '<meta property="og:description" content="%s">\n<meta property="og:url" content="%s/marketplace/">\n'
            '<meta property="og:image" content="%s/og.png">\n<meta name="theme-color" content="#FFFFFF">\n'
-           '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n</head>\n<body>\n%s\n</body>\n</html>\n'
+           '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n<script src="/vendor/cart.js" defer></script>\n</head>\n<body>\n%s\n</body>\n</html>\n'
            % (E(title), E(desc, True), BASE, E(title, True), E(desc, True), BASE, BASE, inner))
     d = os.path.join(PUB, "marketplace"); os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
@@ -218,28 +218,52 @@ def services():
         ("Social", ["We set up your pages and profiles.", "We schedule and publish your posts.", "We manage your pages every month."]),
         ("Agentic", ["We build an agent around how your business works.", "We connect it to your tools and put it to work.", "We run it and watch it for you."]),
     ]
-    stages = ["Build", "Deploy", "Operate"]
-    grid = '<div class="sg"><div class="h"></div>' + "".join('<div class="h">%s</div>' % s for s in stages)
-    for name, cells in rows:
-        grid += '<div class="r">%s</div>' % name + "".join(
-            '<button type="button" aria-pressed="false" data-row="%s" data-stage="%s"><b>%s</b><span>%s</span></button>' % (name, st, st, E(c))
-            for st, c in zip(stages, cells))
-    grid += ('</div><div class="sgbar"><span id="sgsum"></span>'
-             '<a class="ms-btn" id="sggo" href="#contact" data-ask="">Request a quote</a></div>'
-             '<p class="note">Social content: you send the photos, videos and copy, or we refer you to trusted content creators.</p>')
+    # Plans with prices and a Stripe checkout per term (Max, December 2, 2026: click and go straight to Stripe).
+    SB = "https://buy.stripe.com/"
+    def plan(tag, name, lead, items, terms, note=""):
+        pills = "".join('<button type="button" role="radio" aria-checked="%s" data-price="%s" data-per="%s" data-link="%s" data-code="%s">%s</button>'
+                        % ("true" if i == 0 else "false", pr, E(per, True), SB + lk, code, E(lb)) for i, (lb, pr, per, lk, code) in enumerate(terms))
+        first = terms[0]
+        return ('<article class="card plan"><span class="tag lime">%s</span><h3 class="pg-h3">%s</h3><p>%s</p>%s'
+                '<div class="terms" role="radiogroup" aria-label="Plan length">%s</div>'
+                '<p class="pp"><b>$%s</b> a month<small>%s</small></p>'
+                '<a class="ms-btn go" href="%s" data-cart="%s">Add to cart</a>'
+                '<a class="ms-btn ghost go2" href="#contact" data-ask="%s">Questions first? Talk to us</a></article>'
+                % (E(tag), E(name), E(lead), ul(items + ([note] if note else [])), pills, first[1], E(first[2]), SB + first[3], first[4], E(name, True)))
+    web = plan("Web", "Website, built and managed",
+               "We design and build your website, launch it on your domain, then host, update and manage it every month.",
+               ["Build: designed and built for your business", "Deploy: launched on your domain", "Operate: hosting, updates and support"],
+               [("24 months", 149, "24-month plan. Build included.", "7sY14m79x4n1gmv1uL0co06", "website-24"),
+                ("12 months", 199, "12-month plan. Build included.", "fZu3cufG3bPt1rB7T90co07", "website-12"),
+                ("Monthly", 199, "Month to month, plus a one-time $1,999 build.", "bJe7sK0L9g5J6LVehx0co08", "website-m2m")],
+               "You own your domain name and your content")
+    social = plan("Social", "Social media, run for you",
+                  "We set up your pages, then schedule, publish and manage your posts every month.",
+                  ["Up to 4 channels you choose", "2 posts a week on each channel", "You send the photos, videos and copy, or we refer you to trusted creators"],
+                  [("24 months", 499, "24-month plan.", "5kQ8wO9hF7zdfir6P50co0d", "smm-24"),
+                   ("12 months", 549, "12-month plan.", "6oUbJ0ctR6v99Y75L10co0e", "smm-12"),
+                   ("Monthly", 599, "Month to month. Cancel any time.", "9B6eVc65t9Hl8U33CT0co0f", "smm-m2m")])
+    agentic = ('<article class="card plan"><span class="tag lime">Agentic</span><h3 class="pg-h3">Agents and digital executives</h3>'
+               '<p>Ready-made agents for your industry, subscribed by the month, or a custom agent built around how your business works.</p>'
+               + ul(["Build: an agent shaped around your work", "Deploy: connected to the tools you use", "Operate: we run it and watch it for you"]) +
+               '<p class="pp"><b>From $59</b> a month<small>Ready-made agents on the Marketplace.</small></p>'
+               '<a class="ms-btn go" href="/marketplace/">Browse agents</a>'
+               '<a class="ms-btn ghost go2" href="#contact" data-ask="Custom agent">Custom agent? Get a quote</a></article>')
+    grid = '<div class="cards plans">' + web + social + agentic + '</div><p class="note">Add a plan and any agents to your cart, then check out securely with Stripe. Questions first? <a href="#contact" data-ask="">Talk to us</a>.</p>'
     three = ('<ol class="steps three"><li><b>Build</b><span>We make it: the website, the pages, the agent.</span></li>'
              '<li><b>Deploy</b><span>We put it live in your business, connected to what you already use.</span></li>'
              '<li><b>Operate</b><span>We keep running it month after month, so your team does not have to.</span></li></ol>')
     body = (
         hero("Services · done for you", "We build it, deploy it and *operate it*",
              "Web, social and agentic. Take one stage, two, or all three.",
-             [btn("Pick your services", "#grid"), btn("Talk to us", "#contact", True, "")])
-        + sec(head("Three services, three stages", "Choose <em>exactly what you need.</em>", "Tap the boxes to build your request.") + grid, "", "grid")
+             [btn("See plans and prices", "#grid"), btn("Talk to us", "#contact", True, "")])
+        + sec(head("Plans and prices", "Choose <em>exactly what you need.</em>", "Pick a plan and check out. We start as soon as you subscribe.") + grid, "", "grid")
         + sec(head("The stages", "Build. Deploy. <em>Operate.</em>") + three, "soft")
-        + form("Services quote", "Request a quote.", "Your picks from the grid are carried into the form.", interest="Services you want")
+        + form("Services quote", "Questions or a custom quote?", "Tell us what you need and we will come back within one business day.", interest="Services you want")
     )
     page("/services/", "Services: web, social and agentic, built, deployed and operated | Moses Agentic",
-         "Moses Agentic builds, deploys and operates websites, social media and business agents. Take one stage or all three.", body, "/services/")
+         "Moses Agentic builds, deploys and operates websites, social media and business agents. Take one stage or all three.",
+         body + '<script src="/vendor/cart.js" defer></script>', "/services/")
 
 
 # --------------------------------------------------------------------------------------------------------- academy

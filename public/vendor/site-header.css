@@ -11,11 +11,11 @@
 /* ---------------------------------------------------------------- header: logo, EN and globe, Team */
 .ms-wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
 .ms-top, .ms-top *, .ms-langmenu * { box-sizing: border-box; }
-.ms-top { position: sticky; top: 0; z-index: 30; height: 76px; background: #FFFFFF; border-bottom: 1px solid var(--ms-line); transition: background-color .25s ease, border-color .25s ease; }
+.ms-top { position: sticky; top: 0; z-index: 30; height: 88px; background: #FFFFFF; border-bottom: 1px solid var(--ms-line); transition: background-color .25s ease, border-color .25s ease; }
 html:not(.ms-scrolled) .ms-top { background: transparent; border-bottom-color: transparent; }
-.ms-top .ms-wrap { display: flex; align-items: center; gap: 1.2rem; height: 64px; }
+.ms-top .ms-wrap { display: flex; align-items: center; gap: 1.2rem; height: 88px; }
 .ms-brand { display: flex; align-items: center; text-decoration: none; flex: none; }
-.ms-brand img { display: block; height: 34px; width: auto; }
+.ms-brand img { display: block; height: 50px; width: auto; }
 .ms-langs { position: relative; display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--ms-pill); margin-inline-start: auto; flex: none; }
 .ms-langs button { border: 0; background: none; color: #3D5170; font: 600 .85rem/1 var(--ms-f); padding: .55rem .7rem; border-radius: 999px; cursor: pointer; transition: background .15s, color .15s; }
 .ms-langs button[aria-pressed="true"] { background: #FFFFFF; color: var(--ms-ink); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
@@ -35,8 +35,8 @@ html:not(.ms-scrolled) .ms-top { background: transparent; border-bottom-color: t
   .ms-team svg { width: 20px; height: 20px; }
   .ms-team span { display: none; }
 }
-@media (max-width: 860px) { .ms-brand img { height: 28px; } }
-@media (max-width: 420px) { .ms-brand img { height: 19px; } .ms-top .ms-wrap { gap: .5rem; } .ms-langs button { padding: .55rem; } }
+@media (max-width: 860px) { .ms-brand img { height: 34px; } .ms-top, .ms-top .ms-wrap { height: 72px; } }
+@media (max-width: 420px) { .ms-brand img { height: 26px; } .ms-top .ms-wrap { gap: .5rem; } .ms-langs button { padding: .55rem; } }
 
 /* ---------------------------------------------------------------- the front page's moving dots (a canvas.ms-fx inside
    a positioned box) and the soft glow that follows the pointer */

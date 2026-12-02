@@ -124,5 +124,9 @@
   addEventListener("storage", function (e) { if (e.key === KEY) { try { items = JSON.parse(e.newValue || "[]").filter(function (c) { return C[c]; }); } catch (x) {} render(); } });
 
   window.MACart = { add: add, open: open, has: function (c) { return items.indexOf(c) > -1; }, catalog: C };
-  if (document.body) mount(); else document.addEventListener("DOMContentLoaded", mount);
+  /* back from a paid Stripe checkout (?paid=1): empty the cart and say thank you */
+  var paid = /[?&]paid=1\b/.test(location.search);
+  if (paid) { items = []; save(); try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} }
+  function start() { mount(); if (paid) { toast.textContent = "Thank you! Your subscription is active. We'll email you to get started."; toast.hidden = false; setTimeout(function () { toast.hidden = true; }, 7000); } }
+  if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();

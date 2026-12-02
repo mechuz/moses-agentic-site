@@ -8,7 +8,7 @@
    Pages call window.MACart.add(code). Buttons with data-cart="<code>" add themselves. */
 (function () {
   "use strict";
-  var CHECKOUT_API = "";   /* set to the deployed function URL to turn on one checkout for several items */
+  var CHECKOUT_API = "https://fmavsakerfzfgibusmmi.supabase.co/functions/v1/checkout";   /* Moses Supabase project (never Kirby) */
   var SB = "https://buy.stripe.com/";
   var C = {
     "agent-dealdesk": ["The Deal Desk", 249, "7sYeVc79x4n1een4GX0co00", "agent"],

@@ -1,8 +1,8 @@
 // Moses Agentic cart checkout: one Stripe Checkout for everything in the cart (public/vendor/cart.js).
-// NOT DEPLOYED YET. It goes in the separate Moses Agentic Supabase project (never the Kirby organization).
+// Deployed as "checkout" in the Moses Supabase project (organization Moses; never the Kirby organization).
 // Secrets (set in that project's dashboard, never in this file):
 //   STRIPE_SECRET_KEY  a restricted key that can only write Checkout Sessions
-//   BUNDLE_COUPON      the id of a 15%-off coupon limited to the agent products (three or more agents)
+//   BUNDLE_COUPON      optional; defaults to AGENTBUNDLE15, the live 15%-off coupon limited to the agent products
 // Then set CHECKOUT_API in public/vendor/cart.js to this function's URL.
 
 const PRICES: Record<string, { price: string; kind: "agent" | "website" | "smm"; build?: string }> = {
@@ -28,6 +28,7 @@ const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (req.method !== "POST") return json({ error: "method" }, 405);
+  if (!Deno.env.get("STRIPE_SECRET_KEY")) return json({ error: "not configured" }, 503);
   let codes: string[] = [];
   try { codes = ((await req.json()).items || []).filter((c: string) => PRICES[c]); } catch { return json({ error: "bad request" }, 400); }
   codes = [...new Set(codes)].slice(0, 20);
@@ -45,16 +46,17 @@ Deno.serve(async (req) => {
   const f = new URLSearchParams();
   f.set("mode", "subscription");
   lines.forEach((l, i) => { f.set(`line_items[${i}][price]`, l.price); f.set(`line_items[${i}][quantity]`, "1"); });
-  f.set("success_url", ORIGIN + "/subscribe/?paid=1");
+  f.set("success_url", ORIGIN + "/marketplace/?paid=1");
   f.set("cancel_url", ORIGIN + "/marketplace/");
   f.set("automatic_tax[enabled]", "true");
   f.set("billing_address_collection", "required");
   f.set("phone_number_collection[enabled]", "true");
+  f.set("name_collection[business][enabled]", "true");
   f.set("consent_collection[terms_of_service]", "required");
   f.set("subscription_data[metadata][cart]", codes.join(","));
   f.set("metadata[cart]", codes.join(","));
   if (cmo && website.length) f.set("subscription_data[metadata][website]", "included with the CMO");
-  const coupon = Deno.env.get("BUNDLE_COUPON");
+  const coupon = Deno.env.get("BUNDLE_COUPON") || "AGENTBUNDLE15";
   if (agents.length >= 3 && coupon) f.set("discounts[0][coupon]", coupon); else f.set("allow_promotion_codes", "true");
 
   const r = await fetch("https://api.stripe.com/v1/checkout/sessions", {

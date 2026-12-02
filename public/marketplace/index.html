@@ -663,7 +663,10 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
         .then(r => { if (!r.ok) throw 0; f.outerHTML = '<div class="thanks" role="status"><b>Thank you.</b>We have your request and will be in touch within one business day.</div>'; })
         .catch(() => { btn.disabled = false; err.textContent = 'That did not go through. Please try again, or email welcome@mosesagentic.com.'; err.hidden = false; }); });
     $('#sheet .bf input[name=name]').focus(); };
-  const buy = a => ask(a.p ? `Subscribe to ${a.n} for $${a.p} a month.` : `Tell us about ${a.n}.`, a.p ? `Subscribe: ${a.n}` : `Demo: ${a.n}`);
+  /* Stripe checkout links, one per agent (Max, December 2, 2026). Agents without a link open the request form. */
+  const PAY = { 'The Deal Desk': '7sYeVc79x4n1een4GX0co00', 'Healthcare SurveyPass': '6oU28q79xaLpfir6P50co0b', 'Chief Marketing Officer': 'eVq4gy2Th06L9Y73CT0co01', 'Chief Financial Officer': 'aFaaEW51pf1F3zJ3CT0co02', 'CRE Acquisitions Director': '3cI6oGbpNaLp1rB1uL0co04', 'CRE Asset Manager': '4gM28q8dBdXB5HR7T90co03', 'Assisted Living Facility Asset Manager': '14A5kC8dBdXBeen0qH0co05', 'AbraKadabra Proposals': '28E7sKbpNaLp0nx5L10co0c' };
+  const buy = a => { const k = a.p && PAY[a.n]; if (k) { say('Opening secure checkout…'); location.href = 'https://buy.stripe.com/' + k; return; }
+    ask(a.p ? `Subscribe to ${a.n} for $${a.p} a month.` : `Tell us about ${a.n}.`, a.p ? `Subscribe: ${a.n}` : `Demo: ${a.n}`); };
   let wt = 0;
   const stop = () => { clearTimeout(wt); const sh = $('#sheet'); sh.classList.remove('run'); sh.querySelectorAll('.hot').forEach(x => x.classList.remove('hot')); speed(sh, 1); };
   const close = () => { stop(); $('#ov').hidden = true; const bb = $('#bub'); if (bb) bb.hidden = true; };

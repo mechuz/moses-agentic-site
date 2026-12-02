@@ -45,6 +45,7 @@ Deno.serve(async (req) => {
 
   const f = new URLSearchParams();
   f.set("mode", "subscription");
+  f.set("managed_payments[enabled]", "false");   // Moses Agentic is the seller, as on every payment link
   lines.forEach((l, i) => { f.set(`line_items[${i}][price]`, l.price); f.set(`line_items[${i}][quantity]`, "1"); });
   f.set("success_url", ORIGIN + "/marketplace/?paid=1");
   f.set("cancel_url", ORIGIN + "/marketplace/");

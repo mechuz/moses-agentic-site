@@ -200,7 +200,6 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
 
 <header class="top g"><div class="in"><a href="/"><img src="/logo-full.png" alt="Moses Agentic"></a><button class="mb" type="button" aria-label="Menu" aria-expanded="false" onclick="var t=this.closest('.top'),o=t.classList.toggle('open');this.setAttribute('aria-expanded',o)"><svg class="x1" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x2" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><nav><a class="on" href="/marketplace/">Agentic Marketplace</a><a href="/services/">Managed Services</a><a href="/marketplace/sell/">Partner with us</a></nav></div></header>
 
-<div class="lane" id="lane" aria-hidden="true"></div>
 <div class="g"><div class="in wrap">
   <aside class="side" id="side" aria-label="Filters">
     <div class="dh"><h2>Filters</h2><button type="button" id="dx" aria-label="Close filters">×</button></div>
@@ -685,6 +684,5 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
   $('#ov').addEventListener('click', e => { if (e.target === $('#ov')) close(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); $('#side').classList.remove('open'); document.documentElement.classList.remove('lock'); } });
   draw();
-  lane(document.getElementById('lane'));
 }
 </script>

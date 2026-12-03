@@ -34,8 +34,8 @@ html { scroll-behavior:smooth; }
 input:focus-visible { outline:3px solid var(--ms-ink); outline-offset:3px; }
 .stats { display:flex; flex-wrap:wrap; justify-content:center; gap:.5rem 2.4rem; margin:1.6rem 0 0; padding:0; list-style:none; color:var(--ms-mut); font-size:1rem; }
 .stats b { display:block; font:500 clamp(1.9rem, 3.4vw, 3rem)/1.05 var(--ms-f); letter-spacing:-.035em; color:var(--ms-blue); }
-.bar { position:sticky; top:76px; z-index:15; background:#FFFFFF; border-top:1px solid var(--ms-line); border-bottom:1px solid var(--ms-line); }
-html.has-ticker .bar { top:123px; }
+.bar { position:sticky; top:88px; z-index:15; background:#FFFFFF; border-top:1px solid var(--ms-line); border-bottom:1px solid var(--ms-line); } @media (max-width:860px) { .bar { top:72px; } }
+html.has-ticker .bar { top:135px; } @media (max-width:860px) { html.has-ticker .bar { top:119px; } }
 .bar .ms-wrap { padding-top:.75rem; padding-bottom:.75rem; display:grid; gap:.65rem; }
 .chips { display:flex; gap:.5rem; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; }
 .chips::-webkit-scrollbar { display:none; }

@@ -133,6 +133,11 @@ html.seen .top,html.seen .mid,html.seen .ft{animation:none}
   }
 @media(max-width:360px){.find{padding-left:14px}.find input{font-size:.86rem}.find button{font-size:.88rem;padding:0 11px}}
 @media(prefers-reduced-motion:reduce){.b,.b *{animation:none!important;transition:none!important}}
+/* Hover: the picture spins around once (Max, December 2, 2026). It plays even when the computer asks for less motion,
+   because it only runs when the visitor points at the button; the idle loops above stay still in that case. */
+.b:hover svg{animation:twirl .9s cubic-bezier(.3,.7,.2,1)}
+@keyframes twirl{from{transform:perspective(700px) rotateY(0)}to{transform:perspective(700px) rotateY(360deg)}}
+@media(prefers-reduced-motion:reduce){.b:hover svg{animation:twirl .9s cubic-bezier(.3,.7,.2,1)!important}.b:hover .gear{animation:spin 2.6s linear infinite!important}.b:hover .gear.g2{animation:spin 1.35s linear infinite reverse!important}.b:hover .gear.g3{animation:spin 1s linear infinite reverse!important}.b:hover .bot{animation:nod 1.8s ease-in-out var(--d) infinite!important}.b:hover .ant{animation:ant 1.8s ease-in-out var(--d) infinite!important}}
 .sheet .lead{margin:-4px 0 12px;color:#44546B}
 </style>
 

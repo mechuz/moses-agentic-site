@@ -607,7 +607,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
     $('#fn').textContent = active.length ? `(${active.length})` : '';
     $('#chips').innerHTML = active.map(([k, v]) => `<button type="button" data-k="${k}" data-v="${esc(v)}">${esc(v)} <span aria-hidden="true">×</span></button>`).join('') + (active.length ? '<button type="button" class="clr" data-clear>Clear all</button>' : '');
     $('#grid').innerHTML = L.length ? L.map(a => { const i = A.indexOf(a), shown = a.ind.length === IND.length ? ['Any industry'] : a.ind.length > 2 ? [...a.ind.slice(0, 2), `+${a.ind.length - 2} more`] : a.ind;
-      return `<div class="card" style="--ac:${a.c}" tabindex="0" role="button" data-i="${i}" aria-label="${esc(a.n)}, details"><h3 class="nm" style="--ac:${a.c}">${esc(a.n)}</h3>${vis(a)}${speech(a, i)}<div class="cb"><p class="by">By Moses Agentic</p><div class="tg">${shown.map(x => `<span>${esc(x)}</span>`).join('')}</div><div class="cf">${price(a)}<button class="btn" type="button" data-buy="${i}">${a.p ? 'Subscribe' : 'Request a demo'}</button></div></div></div>`; }).join('')
+      return `<div class="card" style="--ac:${a.c}" tabindex="0" role="button" data-i="${i}" aria-label="${esc(a.n)}, details"><h3 class="nm" style="--ac:${a.c}">${esc(a.n)}</h3>${vis(a)}${speech(a, i)}<div class="cb"><p class="by">By Moses Agentic</p><div class="tg">${shown.map(x => `<span>${esc(x)}</span>`).join('')}</div><div class="cf">${price(a)}<button class="btn" type="button" data-buy="${i}">${a.p ? 'Add to cart' : 'Request a demo'}</button></div></div></div>`; }).join('')
       : '<div class="none"><b>We don\'t have that yet.</b><p>Tell us what you need and we will build it for you.</p><button class="btn" type="button" data-build>Build it for me</button></div>';
     if (fallback && L.length) $('#grid').insertAdjacentHTML('beforeend', `<div class="none"><b>Want an agent made just for your business?</b><p>Tell us what you do and we will build it for you.</p><button class="btn" type="button" data-build>Build it for me</button></div>`);
     shop(); motion($('#grid')); if (io) document.querySelectorAll('#grid .say[data-i]').forEach(el => io.observe(el));
@@ -643,9 +643,9 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
         .then(r => { if (!r.ok) throw 0; f.outerHTML = '<div class="thanks" role="status"><b>Thank you.</b>We have your request and will be in touch within one business day.</div>'; })
         .catch(() => { btn.disabled = false; err.textContent = 'That did not go through. Please try again, or email welcome@mosesagentic.com.'; err.hidden = false; }); });
     $('#sheet .bf input[name=name]').focus(); };
-  /* Stripe checkout links, one per agent (Max, December 2, 2026). Agents without a link open the request form. */
-  const PAY = { 'The Deal Desk': '7sYeVc79x4n1een4GX0co00', 'Healthcare SurveyPass': '6oU28q79xaLpfir6P50co0b', 'Chief Marketing Officer': 'eVq4gy2Th06L9Y73CT0co01', 'Chief Financial Officer': 'aFaaEW51pf1F3zJ3CT0co02', 'CRE Acquisitions Director': '3cI6oGbpNaLp1rB1uL0co04', 'CRE Asset Manager': '4gM28q8dBdXB5HR7T90co03', 'Assisted Living Facility Asset Manager': '14A5kC8dBdXBeen0qH0co05', 'AbraKadabra Proposals': '28E7sKbpNaLp0nx5L10co0c' };
-  const buy = a => { const k = a.p && PAY[a.n]; if (k) { say('Opening secure checkout…'); location.href = 'https://buy.stripe.com/' + k; return; }
+  /* Add to cart, then check out with Stripe (/vendor/cart.js; Max, December 2, 2026). Agents without a price open the request form. */
+  const CODE = { 'The Deal Desk': 'agent-dealdesk', 'Healthcare SurveyPass': 'agent-surveypass', 'Chief Marketing Officer': 'agent-cmo', 'Chief Financial Officer': 'agent-cfo', 'CRE Acquisitions Director': 'agent-acq', 'CRE Asset Manager': 'agent-cre', 'Assisted Living Facility Asset Manager': 'agent-senior', 'AbraKadabra Proposals': 'agent-abk' };
+  const buy = a => { const k = a.p && CODE[a.n]; if (k && window.MACart) { close(); window.MACart.add(k); return; }
     ask(a.p ? `Subscribe to ${a.n} for $${a.p} a month.` : `Tell us about ${a.n}.`, a.p ? `Subscribe: ${a.n}` : `Demo: ${a.n}`); };
   let wt = 0;
   const stop = () => { clearTimeout(wt); const sh = $('#sheet'); sh.classList.remove('run'); sh.querySelectorAll('.hot').forEach(x => x.classList.remove('hot')); speed(sh, 1); };
@@ -659,7 +659,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
       <div class="demo"><div class="cap" id="cap" aria-live="polite"></div><div class="pg"><i id="pg"></i></div></div>
       ${team ? `<h3 class="sh">What we handle</h3><ul>${a.d.map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ul>` : ''}
       <h3 class="sh">How ${team ? 'we' : 'I'} work with you</h3><ul>${a.how.map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ul>
-      <div class="buy">${price(a)}<button class="btn gh" type="button" data-watch>${team ? 'Watch us work' : 'Watch me work'}</button><button class="btn gh" type="button" data-demo>Request a demo</button>${a.p ? '<button class="btn" type="button" data-sub>Subscribe</button>' : ''}</div></div>`;
+      <div class="buy">${price(a)}<button class="btn gh" type="button" data-watch>${team ? 'Watch us work' : 'Watch me work'}</button><button class="btn gh" type="button" data-demo>Request a demo</button>${a.p ? '<button class="btn" type="button" data-sub>Add to cart</button>' : ''}</div></div>`;
     $('#ov').hidden = false; $('#sheet .x').focus(); motion($('#sheet'));
     const scn = $('#sheet .scn'); scn.setAttribute('viewBox', '0 -52 300 202'); $('#sheet .vis').insertAdjacentHTML('beforeend', '<div class="bub" id="bub" aria-live="polite" hidden></div>'); 
     const sh = $('#sheet'), mark = i => { sh.querySelectorAll('[data-bot]').forEach(g => g.classList.toggle('hot', +g.dataset.bot === i)); sh.querySelectorAll('.ri').forEach(r => r.classList.toggle('on', +r.dataset.r === i)); };

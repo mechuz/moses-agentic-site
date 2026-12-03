@@ -67,4 +67,13 @@
     });
     sync();
   }
+  /* Services plans: the plan length sets the price and the Stripe link */
+  $$(".plan .terms").forEach(function (g) {
+    g.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      $$("button", g).forEach(function (x) { x.setAttribute("aria-checked", String(x === b)); });
+      var c = g.closest(".plan"), pp = $(".pp", c), go = $(".go", c);
+      $("b", pp).textContent = "$" + b.dataset.price; $("small", pp).textContent = b.dataset.per; go.href = b.dataset.link; go.dataset.cart = b.dataset.code;
+    });
+  });
 })();

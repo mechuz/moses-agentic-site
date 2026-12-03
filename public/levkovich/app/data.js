@@ -4,7 +4,7 @@
    - Live store: the firm's own Supabase database, one row per record, protected by row-level security
      so a person only ever sees their own firm's records (see bizzilaw/schema.sql). */
 (function () {
-  const C = window.BIZZILAW, KINDS = ['client', 'case', 'event', 'inbox', 'document', 'draft', 'charge', 'payment', 'person', 'settings'];
+  const C = window.BIZZILAW, KINDS = ['client', 'case', 'event', 'inbox', 'document', 'draft', 'charge', 'payment', 'person', 'settings', 'update', 'task', 'contact', 'outgoing', 'payable'];
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id' + Date.now().toString(36) + Math.random().toString(36).slice(2));
   const now = () => new Date().toISOString();
 
@@ -57,10 +57,10 @@
         return this._me(data.session.user);
       },
       async _me(u) {
-        const { data, error } = await sb.from('members').select('firm_id, role, name, email').eq('user_id', u.id).eq('active', true).limit(1);
+        const { data, error } = await sb.from('members').select('firm_id, role, name, email, sees_money').eq('user_id', u.id).eq('active', true).limit(1);
         if (error || !data || !data.length) { await sb.auth.signOut(); throw new Error('This login is not part of a firm yet.'); }
         firm = data[0].firm_id;
-        user = { id: u.id, kind: 'person', name: data[0].name, email: data[0].email, role: data[0].role };
+        user = { id: u.id, kind: 'person', name: data[0].name, email: data[0].email, role: data[0].role, money: data[0].role === 'owner' || !!data[0].sees_money };
         return user;
       },
       people: () => [],

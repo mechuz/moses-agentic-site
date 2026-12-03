@@ -1,7 +1,7 @@
 /* BizziLaw sample data: a made-up practice for trying the app. Dates are set relative to today,
    so the sample always looks like a normal week. Every name, address and index number is invented. */
 window.BZ_SAMPLE = {
-  v: 7,
+  v: 8,
   build() {
     const D = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
     const T = (n, h, m) => { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(h, m, 0, 0); return d.toISOString(); };
@@ -9,17 +9,27 @@ window.BZ_SAMPLE = {
     const R = [];
     const add = (kind, o) => { const r = Object.assign({ id: id(kind), kind, created_at: T(-30, 9, 0) }, o); R.push(r); return r; };
 
-    add('person', { id: 'p-alex', name: 'Alex', email: 'alex@sample.bizzilaw', role: 'owner', title: 'Attorney' });
-    add('person', { id: 'p-lucy', name: 'Lucy', email: 'lucy@sample.bizzilaw', role: 'staff', title: 'Front desk' });
-    add('person', { id: 'p-max', name: 'Max', email: 'max@sample.bizzilaw', role: 'admin', title: 'Moses Agentic' });
-    add('person', { id: 'p-eddie', name: 'Eddie', email: 'eddie@sample.bizzilaw', role: 'admin', title: 'Moses Agentic' });
+    add('person', { id: 'p-alex', name: 'Alex', email: 'alex@sample.bizzilaw', role: 'owner', title: 'Attorney', money: true, nda: true });
+    add('person', { id: 'p-lucy', name: 'Lucy', email: 'lucy@sample.bizzilaw', role: 'staff', title: 'Front desk', money: false, nda: true });
+    add('person', { id: 'p-max', name: 'Max', email: 'max@sample.bizzilaw', role: 'admin', title: 'Moses Agentic', money: false, nda: false });
+    add('person', { id: 'p-eddie', name: 'Eddie', email: 'eddie@sample.bizzilaw', role: 'admin', title: 'Moses Agentic', money: false, nda: false });
 
     add('settings', { id: 'settings', firm: 'Levkovich Law', mainLine: '(347) 464-0831',
       stages: { B: ['Beginning', 'Intake and evaluation'], A: ['Active', 'Retained, where the work lives'], S: ['Sleep', 'Waiting on the other side'], I: ['Idle', 'Check in every 3 to 6 months'], C: ['Closed', 'Done'] },
       fees: [['Hourly rate', 450], ['Motion to vacate (flat)', 7500], ['Court appearance', 500], ['Appeal (from)', 12000], ['Order to show cause (flat)', 5000]],
       contingency: '10% of the savings',
       menu: [['1', 'Courts, attorneys and opposing counsel', 'Rings Lucy right away', true], ['2', 'Existing clients', 'Finds the case by address and texts a secure update link', true], ['3', 'New case review', 'Takes the details and checks the court records', true], ['4', 'Billing and payments', 'Texts a secure payment link', true], ['0', 'Speak to someone', 'Rings Lucy', true], ['9', 'Español', 'The whole call in Spanish', true]],
-      steps: ['Intake', 'Retained', 'Papers', 'Filed', 'Decision', 'Resolved'] });
+      steps: ['Intake', 'Retained', 'Papers', 'Filed', 'Decision', 'Resolved'],
+      agentEmail: 'assistant@ (the firm\'s domain, to be set up)',
+      rules: { noe: true, noeDays: 30, newlead: true, clientask: true, retainer: true, docket: true },
+      mtypes: {
+        'Foreclosure defense': [['Intake and conflict check', 'Retainer agreement, client questionnaire'], ['Pull the record', 'Full NYSCEF docket, ACRIS deed and mortgage history'], ['Appearance and answer', 'Notice of appearance, answer with defenses or motion to dismiss'], ['Settlement conferences', 'Hardship letter, financial disclosure, loss-mitigation package'], ['Summary judgment and referee', 'Opposition to summary judgment, objections to the referee\'s report'], ['Judgment and sale', 'Motion to vacate, order to show cause to stop the sale'], ['After the sale', 'Notice of appeal, surplus money claim']],
+        'Motion to vacate a default': [['Intake', 'Retainer agreement, client questionnaire'], ['Record review', 'Full docket, affidavit of service, default papers'], ['Papers', 'Notice of motion, attorney affirmation, memorandum of law, client affidavit'], ['Filed and served', 'Affidavit of service'], ['Decision', 'Notice of entry; appeal within 30 days if needed']],
+        'Appeal': [['Notice of appeal', 'Notice of appeal within 30 days of service of the notice of entry'], ['Record on appeal', 'Record or appendix'], ['Briefs', 'Appellant\'s brief, reply brief'], ['Argument and decision', 'Notice of entry of the decision']],
+        'Uncontested divorce': [['Intake', 'Retainer agreement, questionnaire'], ['Papers', 'Summons with notice, affidavits, settlement agreement'], ['Filing', 'Note of issue, proposed judgment'], ['Judgment', 'Judgment of divorce']],
+        'Will': [['Intake', 'Questionnaire'], ['Draft', 'Will, health care proxy, power of attorney'], ['Signing', 'Execution with two witnesses and a notary']]
+      },
+      connections: [['RingCentral phone line', 'The main line plus the other office numbers, forwarded. Needs the RingCentral login.', 'Waiting'], ['Assistant email', 'A third email for the firm\'s assistant. Drafts go to the Outbox for review.', 'Waiting'], ['Google Calendar', 'Brings in every court date and appointment.', 'Waiting'], ['Google Drive (or SharePoint)', 'Case folders, opened from each case.', 'Waiting'], ['NYSCEF', 'Download the full docket when a case becomes Active.', 'Waiting'], ['LexisNexis', 'Research and citation checks for drafting.', 'Waiting'], ['Houdini contacts', 'Export to Excel, then import into Contacts.', 'Waiting'], ['Matter ID spreadsheet', 'Each matter ID sets the documents the case needs.', 'Waiting'], ['Stripe', 'Client payments and payment plans.', 'Waiting'], ['Claude account for the firm', 'The firm\'s own assistant account, with Perplexity know-how loaded.', 'Waiting']] });
 
     const cl = {};
     [['gomez', 'Maria Gomez', '(718) 555-0142', 'none'], ['chen', 'Robert Chen', '(718) 555-0118', 'using'], ['murphy', 'Grace Murphy', '(516) 555-0151', 'using'], ['brooks', 'Angela Brooks', '(516) 555-0190', 'using'],
@@ -28,14 +38,14 @@ window.BZ_SAMPLE = {
 
     const cs = {};
     const C = (key, o) => { cs[key] = add('case', Object.assign({ client_id: cl[key].id, opened: D(-120) }, o)); return cs[key]; };
-    C('gomez', { address: '88-14 Linden Ave, Queens', county: 'Queens', index_no: '718203/2023', court: 'Queens Supreme Court', part: 'Part 14', judge: 'Hon. R. Alvarez', plaintiff: 'Northbank Mortgage Trust', stage: 'B', step: 0, urgent: true, plan: 'Keep the property', next_step: 'Default judgment entered. File a motion to vacate before the receiver motion returns.', fee: 'Motion to vacate $7,500 flat, plus $500 per appearance', opened: D(0) });
-    C('chen', { address: '402 Pine St, Brooklyn', county: 'Kings', index_no: '512990/2024', court: 'Kings Supreme Court', part: 'Part 9', judge: 'Hon. S. Okoye', plaintiff: 'Ridgeway Bank, N.A.', stage: 'A', step: 3, plan: 'Keep the property', next_step: 'Order to show cause: Alex to read the papers before Thursday.', fee: 'Order to show cause $5,000 flat' });
-    C('murphy', { address: '27 Orchard Lane, Valley Stream', county: 'Nassau', index_no: '604112/2024', court: 'Nassau Supreme Court', part: 'IAS Part 31', judge: 'Hon. M. Feld', plaintiff: 'Coastline Loan Servicing', stage: 'A', step: 2, plan: 'Loan modification', next_step: 'Adjournment of the receiver motion to a Tuesday in January requested. Cross-motion to follow.', fee: 'Hourly $450' });
-    C('brooks', { address: '15 Willow Ct, Hempstead', county: 'Nassau', index_no: '601457/2022', court: 'Nassau Supreme Court', part: 'IAS Part 12', judge: 'Hon. L. Brandt', plaintiff: 'First Harbor Bank', stage: 'A', step: 2, plan: 'Keep the property', next_step: 'Review the new bank letter the client uploaded. Opposition papers due this week.', fee: 'Opposition $5,000 flat' });
-    C('lin', { address: '9 Harbor View, Long Beach', county: 'Nassau', index_no: '607733/2024', court: 'Nassau Supreme Court', part: 'IAS Part 22', judge: 'Hon. M. Feld', plaintiff: 'Bayside Mortgage LLC', stage: 'A', step: 1, plan: 'Sell the property', next_step: 'Collect the second half of the retainer.', fee: 'Retainer $7,500' });
-    C('walsh', { address: '61 Elm Ave, Yonkers', county: 'Westchester', index_no: '55213/2023', court: 'Westchester Supreme Court', part: 'Part 4', judge: 'Hon. D. Ruiz-Hall', plaintiff: 'Hudson Valley Savings', stage: 'S', step: 3, plan: 'Considering a sale', next_step: 'Waiting on the bank\'s motion. Client wants to talk about selling.', fee: 'Hourly $450' });
-    C('amato', { address: '1140 Beach 9th St, Far Rockaway', county: 'Queens', index_no: '712845/2023', court: 'Queens Supreme Court', part: 'Part 14', judge: 'Hon. R. Alvarez', plaintiff: 'Atlas Home Loans', stage: 'A', step: 3, plan: 'Keep the property', next_step: 'Conference moved to 10:30 AM, courtroom 25.', fee: 'Motion to vacate $7,500 flat' });
-    C('park', { address: '77 Cedar Rd, Freeport', county: 'Nassau', index_no: '600981/2021', court: 'Nassau Supreme Court', part: 'IAS Part 8', judge: 'Hon. L. Brandt', plaintiff: 'Granite Trust Bank', stage: 'I', step: 4, plan: 'Keep the property', next_step: 'Six-month check-in is due.', fee: 'Hourly $450' });
+    C('gomez', { mtype: 'Motion to vacate a default', matter_id: 'MV-0142', mt_step: 1, files_link: 'https://drive.google.com/', address: '88-14 Linden Ave, Queens', county: 'Queens', index_no: '718203/2023', court: 'Queens Supreme Court', part: 'Part 14', judge: 'Hon. R. Alvarez', plaintiff: 'Northbank Mortgage Trust', stage: 'B', step: 0, urgent: true, plan: 'Keep the property', next_step: 'Default judgment entered. File a motion to vacate before the receiver motion returns.', fee: 'Motion to vacate $7,500 flat, plus $500 per appearance', opened: D(0) });
+    C('chen', { mtype: 'Foreclosure defense', matter_id: 'FC-0118', mt_step: 3, files_link: 'https://drive.google.com/', files_shared: true, address: '402 Pine St, Brooklyn', county: 'Kings', index_no: '512990/2024', court: 'Kings Supreme Court', part: 'Part 9', judge: 'Hon. S. Okoye', plaintiff: 'Ridgeway Bank, N.A.', stage: 'A', step: 3, plan: 'Keep the property', next_step: 'Order to show cause: Alex to read the papers before Thursday.', fee: 'Order to show cause $5,000 flat' });
+    C('murphy', { mtype: 'Foreclosure defense', matter_id: 'FC-0151', mt_step: 3, files_link: 'https://drive.google.com/', address: '27 Orchard Lane, Valley Stream', county: 'Nassau', index_no: '604112/2024', court: 'Nassau Supreme Court', part: 'IAS Part 31', judge: 'Hon. M. Feld', plaintiff: 'Coastline Loan Servicing', stage: 'A', step: 2, plan: 'Loan modification', next_step: 'Adjournment of the receiver motion to a Tuesday in January requested. Cross-motion to follow.', fee: 'Hourly $450' });
+    C('brooks', { mtype: 'Foreclosure defense', matter_id: 'FC-0190', mt_step: 4, files_link: 'https://drive.google.com/', address: '15 Willow Ct, Hempstead', county: 'Nassau', index_no: '601457/2022', court: 'Nassau Supreme Court', part: 'IAS Part 12', judge: 'Hon. L. Brandt', plaintiff: 'First Harbor Bank', stage: 'A', step: 2, plan: 'Keep the property', next_step: 'Review the new bank letter the client uploaded. Opposition papers due this week.', fee: 'Opposition $5,000 flat' });
+    C('lin', { mtype: 'Foreclosure defense', matter_id: 'FC-0163', mt_step: 2, files_link: 'https://drive.google.com/', address: '9 Harbor View, Long Beach', county: 'Nassau', index_no: '607733/2024', court: 'Nassau Supreme Court', part: 'IAS Part 22', judge: 'Hon. M. Feld', plaintiff: 'Bayside Mortgage LLC', stage: 'A', step: 1, plan: 'Sell the property', next_step: 'Collect the second half of the retainer.', fee: 'Retainer $7,500' });
+    C('walsh', { mtype: 'Foreclosure defense', matter_id: 'FC-0127', mt_step: 3, files_link: 'https://drive.google.com/', address: '61 Elm Ave, Yonkers', county: 'Westchester', index_no: '55213/2023', court: 'Westchester Supreme Court', part: 'Part 4', judge: 'Hon. D. Ruiz-Hall', plaintiff: 'Hudson Valley Savings', stage: 'S', step: 3, plan: 'Considering a sale', next_step: 'Waiting on the bank\'s motion. Client wants to talk about selling.', fee: 'Hourly $450' });
+    C('amato', { mtype: 'Motion to vacate a default', matter_id: 'MV-0109', mt_step: 2, files_link: 'https://drive.google.com/', address: '1140 Beach 9th St, Far Rockaway', county: 'Queens', index_no: '712845/2023', court: 'Queens Supreme Court', part: 'Part 14', judge: 'Hon. R. Alvarez', plaintiff: 'Atlas Home Loans', stage: 'A', step: 3, plan: 'Keep the property', next_step: 'Conference moved to 10:30 AM, courtroom 25.', fee: 'Motion to vacate $7,500 flat' });
+    C('park', { mtype: 'Foreclosure defense', matter_id: 'FC-0175', mt_step: 3, files_link: 'https://drive.google.com/', address: '77 Cedar Rd, Freeport', county: 'Nassau', index_no: '600981/2021', court: 'Nassau Supreme Court', part: 'IAS Part 8', judge: 'Hon. L. Brandt', plaintiff: 'Granite Trust Bank', stage: 'I', step: 4, plan: 'Keep the property', next_step: 'Six-month check-in is due.', fee: 'Hourly $450' });
 
     const E = (key, date, etype, title, detail, time) => add('event', { case_id: cs[key].id, date, etype, title, detail: detail || '', time: time || '' });
     E('gomez', '2023-03-14', 'filing', 'Summons and complaint filed');
@@ -102,6 +112,46 @@ window.BZ_SAMPLE = {
     U('lin', -5, 'Thank you for the first half of the retainer. The second half is due this month.');
     U('park', -150, 'Nothing new from the court. Your case is quiet for now, and we check on it every few months.');
     U('amato', -3, 'The conference moved to 10:30 AM in courtroom 25. Please come with your ID; I will meet you outside the courtroom.');
+    /* a decision came in on Chen with a notice of entry: the 30-day appeal rule made the to-do and the deadline */
+    Doc('chen', 'Decision and order, with notice of entry.pdf', 'court', 'filed', 0);
+    add('event', { case_id: cs.chen.id, date: D(30), etype: 'deadline', title: 'Notice of appeal due (30 days from the notice of entry)', detail: 'Made by the notice-of-entry rule', time: '' });
+
+    const Tk = (title, due, who, key, rule, o) => add('task', Object.assign({ title, due: D(due), who, case_id: key ? cs[key].id : null, done: false, rule: rule || '' }, o || {}));
+    Tk('File the notice of appeal', 30, 'Alex', 'chen', 'noe', { detail: 'A notice of entry came in today. The appeal must be filed within 30 days.' });
+    Tk('Review the new potential client and send a proposal', 1, 'Alex', 'gomez', 'newlead', { detail: 'Maria Gomez called the main line (press 3).' });
+    Tk('Review the new potential client and send a proposal', 0, 'Alex', null, 'newlead', { detail: 'Samuel Okafor: auction notice for January (website form).' });
+    Tk('Prepare a report for Alex to get back to the client', 0, 'Lucy', 'walsh', 'clientask', { detail: 'Kevin Walsh asked about selling. Pull the case status and the latest court papers.' });
+    Tk('Download the full NYSCEF docket and save it to the case folder', 0, 'Lucy', 'lin', 'docket', { detail: 'Teresa Lin is now Active. This runs by itself once NYSCEF and Google Drive are connected.' });
+    Tk('Read the Chen order to show cause papers', -1, 'Alex', 'chen', '', {});
+    Tk('Call the Part 14 clerk to confirm the courtroom', 2, 'Lucy', 'amato', '', {});
+    Tk('Six-month check-in call with the client', 9, 'Lucy', 'park', '', {});
+    Tk('Send the October invoice reminder', -3, 'Alex', 'walsh', '', { done: true });
+
+    const Ct = (name, cat, org, phone, email, world) => add('contact', { name, cat, org: org || '', phone: phone || '', email: email || '', world: world || '' });
+    Ct('Part 14 clerk', 'Court', 'Queens Supreme Court', '(718) 555-0300', '', 'Courts');
+    Ct('IAS Part 31 clerk', 'Court', 'Nassau Supreme Court', '(516) 555-0310', '', 'Courts');
+    Ct('Hon. R. Alvarez', 'Judge', 'Queens Supreme Court, Part 14', '', '', 'Courts');
+    Ct('Hon. M. Feld', 'Judge', 'Nassau Supreme Court', '', '', 'Courts');
+    Ct('Daniel Ruiz, Esq.', 'Opposing counsel', 'Ruiz & Pratt LLP (for Coastline Loan Servicing)', '(212) 555-0177', 'druiz@example.com', 'Lawyers');
+    Ct('Priya Nair, Esq.', 'Lawyer', 'Per diem appearances', '(917) 555-0144', 'pnair@example.com', 'Lawyers');
+    Ct('Northbank Mortgage Trust', 'Adverse party', 'Plaintiff in Gomez', '', '', '');
+    Ct('Courthouse Copy Services', 'Vendor', 'Filing and copies', '(718) 555-0199', 'orders@example.com', '');
+    Ct('Metro Process Serving', 'Process server', '', '(646) 555-0122', 'dispatch@example.com', '');
+    Ct('J. Ortiz Investigations', 'Investigator', '', '(347) 555-0166', '', '');
+    Ct('Harbor Appraisals', 'Expert', 'Residential appraisals', '(516) 555-0133', '', '');
+    Ct('Mark (EOM)', 'Real estate', 'EOM, leasing', '', '', 'Brokerage');
+    Ct('Law school classmate', 'Personal', '', '', '', 'Law school');
+
+    const Out = (to, channel, subject, body, key, o) => add('outgoing', Object.assign({ to, channel, subject, body, case_id: key ? cs[key].id : null, status: 'review', drafted_by: 'Assistant', at: T(0, 9, 40) }, o || {}));
+    Out('Samuel Okafor', 'email', 'Your foreclosure review', 'Dear Mr. Okafor,\n\nThank you for reaching out about the auction notice for 330 Hill Rd. We can review your case right away. Our fee for an emergency order to show cause to stop the sale is $5,000 flat. Please reply with a good time to talk today or tomorrow.\n\nLevkovich Law', null);
+    Out('Daniel Ruiz, Esq.', 'email', 'Murphy: adjournment of the receiver motion', 'Dear Mr. Ruiz,\n\nWe consent to adjourn the motion for a receiver in the Murphy matter to a Tuesday in January, on consent of both sides. Please send the stipulation for signature.\n\nLevkovich Law', 'murphy');
+    Out('Teresa Lin', 'text', '', 'Hi Teresa, a reminder that the second half of your retainer ($3,750) is due this month. You can pay with this secure link: (payment link). Levkovich Law', 'lin');
+
+    const Pay = (payee, what, amount, paid, due, key) => add('payable', { payee, what, amount, paid, due: D(due), case_id: key ? cs[key].id : null });
+    Pay('Priya Nair, Esq.', 'Per diem court appearances, November', 2000, 1000, 5, 'amato');
+    Pay('Office rent', 'December rent', 4500, 0, 2, null);
+    Pay('Con Edison', 'Electric, November', 310, 0, 9, null);
+    Pay('Courthouse Copy Services', 'Filing and copies', 240, 240, -4, 'chen');
     return { v: this.v, records: R };
   }
 };

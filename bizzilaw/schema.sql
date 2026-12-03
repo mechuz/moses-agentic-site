@@ -131,7 +131,7 @@ begin
     'client', (select jsonb_build_object('id', id, 'name', data->>'name') from public.records where id = me.client_id),
     'mainLine', (select data->>'mainLine' from public.records where firm_id = me.firm_id and kind = 'settings' limit 1),
     'payLink', (select data->>'payLink' from public.records where firm_id = me.firm_id and kind = 'settings' limit 1),
-    'cases', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'address', data->>'address', 'index_no', data->>'index_no', 'court', data->>'court', 'stage', data->>'stage', 'step', (data->>'step')::int)) from public.records where id = any(ids)), '[]'),
+    'cases', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'address', data->>'address', 'index_no', data->>'index_no', 'court', data->>'court', 'stage', data->>'stage', 'step', (data->>'step')::int, 'files_link', case when (data->>'files_shared')::boolean then data->>'files_link' end)) from public.records where id = any(ids)), '[]'),
     'events', coalesce((select jsonb_agg(jsonb_build_object('case_id', data->>'case_id', 'date', data->>'date', 'time', data->>'time', 'title', data->>'title', 'attend', data->>'attend') order by data->>'date') from public.records where kind = 'event' and (data->>'case_id')::uuid = any(ids) and data->>'etype' = 'court' and data->>'date' >= to_char(now(), 'YYYY-MM-DD')), '[]'),
     'updates', coalesce((select jsonb_agg(jsonb_build_object('case_id', data->>'case_id', 'text', data->>'text', 'at', data->>'at', 'by', data->>'by') order by data->>'at' desc) from public.records where kind = 'update' and (data->>'case_id')::uuid = any(ids)), '[]'),
     'documents', coalesce((select jsonb_agg(jsonb_build_object('case_id', data->>'case_id', 'name', data->>'name', 'path', data->>'path', 'status', data->>'status', 'from_portal', coalesce((data->>'from_portal')::boolean, false))) from public.records where kind = 'document' and (data->>'case_id')::uuid = any(ids) and (coalesce((data->>'shared')::boolean, false) or coalesce((data->>'from_portal')::boolean, false))), '[]'),
@@ -177,3 +177,26 @@ create policy files_portal_write on storage.objects for insert with check (bucke
 create policy files_portal_read on storage.objects for select using (bucket_id = 'files' and exists (
   select 1 from public.records r where r.kind = 'document' and r.data->>'path' = name and public.portal_owns_case((r.data->>'case_id')::uuid)
     and (coalesce((r.data->>'shared')::boolean, false) or coalesce((r.data->>'from_portal')::boolean, false))));
+
+-- ===================== December 2, 2026 meeting with Alex =====================
+-- New record kinds: to-dos, contacts (courts, judges, lawyers, vendors, process servers, investigators...),
+-- the outbox (messages the assistant drafts; nothing is sent until a person approves it) and bills to pay.
+alter table public.records drop constraint if exists records_kind_check;
+alter table public.records add constraint records_kind_check check (kind in ('client','case','event','inbox','document','draft','charge','payment','settings','update','task','contact','outgoing','payable'));
+-- Who sees money is the attorney's choice, person by person ("what is for your eyes, what is not").
+-- The attorney always sees it; Moses Agentic does not, unless the attorney turns it on.
+alter table public.members add column if not exists sees_money boolean not null default false;
+alter table public.members drop constraint if exists members_role_check;
+alter table public.members add constraint members_role_check check (role in ('owner','lawyer','staff','admin'));
+alter table public.members add column if not exists nda_signed boolean not null default false;
+create or replace function public.sees_money(f uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.members where firm_id = f and user_id = auth.uid() and active and (role = 'owner' or sees_money))
+$$;
+drop policy if exists records_money_guard on public.records;
+create policy records_money_guard on public.records as restrictive for select
+  using (kind not in ('charge','payment','payable') or public.sees_money(firm_id));
+drop policy if exists history_read on public.record_history;
+create policy history_read on public.record_history for select using (public.my_role(firm_id) = 'owner');
+-- The client portal also gets the case's files folder link, but only when the firm shares it.
+-- (portal_feed above returns 'files_link' for a case only when files_shared is on.)

@@ -19,7 +19,7 @@
   const STG = k => (SET().stages || {})[k] || [k, ''];
   const caseName = c => { const cl = c && get(c.client_id); return cl ? cl.name : (c ? c.address : ''); };
   const caseOf = r => r && r.case_id ? get(r.case_id) : null;
-  const can = what => ME && (what === 'money' ? ME.role !== 'staff' : what === 'team' ? ME.role !== 'staff' : true);
+  const can = what => ME && (what === 'money' ? (ME.role === 'owner' || !!ME.money) : what === 'team' ? ME.role !== 'staff' : what === 'access' ? ME.role === 'owner' : true);
   const initials = n => String(n || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
   const IC = {
     home: '<path d="M4 11l8-7 8 7v9H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 20v-5h4v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
@@ -32,16 +32,50 @@
     bill: '<rect x="3" y="6" width="18" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 10h18M7 15h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
     gear: '<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
     more: '<circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/>',
+    tasks: '<path d="M9 6h11M9 12h11M9 18h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M3.5 6l1.3 1.3L7 5M3.5 12l1.3 1.3L7 11M3.5 18l1.3 1.3L7 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    outbox: '<path d="M4 12l16-8-6 17-3-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M11 14l9-10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    book: '<path d="M6 3h12v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 17c.6-2 2.1-3 4-3s3.4 1 4 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
     search: '<circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
   };
   const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
   const toast = m => { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); };
 
   /* ---------- saving ---------- */
-  async function save(rec, msg) {
-    try { const r = await S.put(rec); const i = R.findIndex(x => x.id === r.id); if (i >= 0) R[i] = r; else R.push(r); if (msg) toast(msg); render(); return r; }
-    catch (e) { toast('That did not save. Please try again.'); throw e; }
+  async function save(rec, msg, quiet) {
+    let r;
+    try { const prev = rec.id ? get(rec.id) : null; r = await S.put(rec); const i = R.findIndex(x => x.id === r.id); if (i >= 0) R[i] = r; else R.push(r); if (!quiet) await rules(r, prev); if (msg) toast(msg); render(); return r; }
+    catch (e) { if (r) return r; toast('That did not save. Please try again.'); throw e; }
   }
+
+  /* ---------- to-do rules ----------
+     The firm's rules, on and off in Settings. Each one makes a to-do (and, for deadlines, a calendar date) once. */
+  const RULES = [
+    ['noe', 'A notice of entry comes in', 'To-do for Alex: file the notice of appeal, due in {days} days, plus the deadline on the calendar'],
+    ['newlead', 'A new case call, text, email or website request', 'To-do for Alex: review the new potential client and send a proposal, due the next day'],
+    ['clientask', 'A client calls or writes asking about the case', 'To-do for Lucy: prepare a report so Alex has everything in front of him to get back to the client, due the same day'],
+    ['retainer', 'A signed retainer comes in', 'To-do: move the case to A (Active) and start the Active checklist'],
+    ['docket', 'A case becomes A (Active)', 'To-do for Lucy: download the full NYSCEF docket and save it to the case folder (automatic once NYSCEF and Google Drive are connected)']
+  ];
+  const ruleOn = k => { const r = SET().rules || {}; return r[k] !== false; };
+  async function rules(r, prev) {
+    const mk = async (rule, src, title, due, who, case_id, detail) => {
+      if (!ruleOn(rule) || by('task').some(t => t.rule === rule && t.src === src)) return;
+      await save({ kind: 'task', title, due, who, case_id: case_id || null, done: false, rule, src, detail: detail || '' }, '', true);
+      toast('Added to the to-do list: ' + title);
+    };
+    const isNew = !prev, txt = [r.name, r.title, r.summary, r.detail].filter(Boolean).join(' ');
+    if (isNew && (r.kind === 'document' || r.kind === 'event' || r.kind === 'inbox') && /notice of entry/i.test(txt)) {
+      const days = Number((SET().rules || {}).noeDays) || 30, from = r.date || today(), due = addDays(from, days);
+      if (ruleOn('noe') && !by('task').some(t => t.rule === 'noe' && t.src === r.id)) await save({ kind: 'event', case_id: r.case_id, date: due, etype: 'deadline', title: `Notice of appeal due (${days} days from the notice of entry)`, detail: 'Made by the notice-of-entry rule', time: '' }, '', true);
+      await mk('noe', r.id, 'File the notice of appeal', due, 'Alex', r.case_id, `A notice of entry came in on ${fmtD(from)}. File within ${days} days.`);
+    }
+    if (isNew && r.kind === 'inbox' && r.group === 'new') await mk('newlead', r.id, 'Review the new potential client and send a proposal', addDays(today(), 1), 'Alex', r.case_id, r.who + ': ' + (r.summary || ''));
+    if (isNew && r.kind === 'inbox' && r.group === 'client') await mk('clientask', r.id, 'Prepare a report for Alex to get back to the client', today(), 'Lucy', r.case_id, r.who + ': ' + (r.summary || ''));
+    if (isNew && (r.kind === 'document' || r.kind === 'inbox') && /retainer/i.test(txt) && /sign/i.test(txt)) await mk('retainer', r.id, 'Signed retainer: move the case to A and start the Active checklist', today(), 'Alex', r.case_id, txt.slice(0, 140));
+    if (r.kind === 'case' && r.stage === 'A' && (!prev || prev.stage !== 'A')) await mk('docket', r.id + ':A', 'Download the full NYSCEF docket and save it to the case folder', today(), 'Lucy', r.id, 'Index ' + (r.index_no || '—') + '. This runs by itself once NYSCEF and Google Drive are connected.');
+  }
+  const openTasks = () => by('task').filter(t => !t.done).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
   async function del(id, msg) { try { await S.remove(id); R = R.filter(r => r.id !== id); if (msg) toast(msg); render(); } catch (e) { toast('That did not delete. Please try again.'); } }
 
   /* ---------- the form sheet ---------- */
@@ -82,6 +116,7 @@
     by('inbox').filter(i => !i.done && i.urgent).forEach(i => out.push({ r: 1, t: i.group === 'court' ? 'Call back ' + i.who : i.who, s: i.summary, at: fmtAt(i.at), go: '#/desk/' + i.id }));
     by('case').filter(c => c.urgent && c.stage !== 'C').forEach(c => out.push({ r: 1, t: 'Act now: ' + caseName(c), s: c.next_step, at: '', go: '#/cases/' + c.id }));
     by('document').filter(d => d.status === 'review').forEach(d => out.push({ r: 0, t: 'Review an upload', s: caseName(caseOf(d)) + ' · ' + d.name, at: fmtD(d.date), go: '#/cases/' + d.case_id }));
+    by('outgoing').filter(o => o.status === 'review').forEach(o => out.push({ r: 0, t: 'Read before it goes out: ' + (o.channel === 'text' ? 'text' : 'email') + ' to ' + o.to, s: o.subject || o.body.slice(0, 80), at: '', go: '#/outbox' }));
     by('draft').filter(d => d.step === 3 || d.step === 7).forEach(d => out.push({ r: 0, t: d.step === 3 ? 'Review the issues' : 'Final read', s: d.title + ' · ' + caseName(caseOf(d)), at: '', go: '#/drafting/' + d.id }));
     return out;
   };
@@ -96,14 +131,42 @@
     by('event').forEach(e => I.push(['cal', fmtDay(e.date) + (e.time ? ' ' + e.time : '') + ' · ' + e.title, caseName(caseOf(e)), '#/cases/' + e.case_id, 'Court dates and history', [e.title, e.detail, e.date, fmtDay(e.date), caseName(caseOf(e))].join(' ')]));
     by('update').forEach(u => I.push(['people', 'Update for ' + caseName(caseOf(u)), u.text, '#/cases/' + u.case_id, 'Client updates', [u.text, caseName(caseOf(u))].join(' ')]));
     by('draft').forEach(d => I.push(['draft', d.title, caseName(caseOf(d)), '#/drafting/' + d.id, 'Drafting', [d.title, caseName(caseOf(d))].join(' ')]));
+    by('task').forEach(t => I.push(['tasks', t.title, (t.done ? 'Done · ' : 'Due ' + fmtD(t.due) + ' · ') + (t.who || '') + (t.case_id ? ' · ' + caseName(caseOf(t)) : ''), '#/todo', 'To-do', [t.title, t.detail, t.who, caseName(caseOf(t))].join(' ')]));
+    by('contact').forEach(c => I.push(['book', c.name, [c.cat, c.org, c.phone].filter(Boolean).join(' · '), '#/contacts/' + c.id, 'Contacts', [c.name, c.cat, c.org, c.phone, c.email, c.world].join(' ')]));
+    by('outgoing').forEach(o => I.push(['outbox', (o.channel === 'text' ? 'Text' : 'Email') + ' to ' + o.to, o.subject || o.body.slice(0, 70), '#/outbox', 'Outbox', [o.to, o.subject, o.body].join(' ')]));
     return I;
+  }
+  /* Ask anything: "Gomez phone", "what's the phone number for Daniel Ruiz", "deadline Chen", "next court date Amato", "judge Murphy", "Lin balance" */
+  const ASK = { phone: /\b(phone|number|call|cell|tel)\b/, email: /\b(e-?mail)\b/, date: /\b(deadline|due|court|hearing|date|when|next|conference|appearance)\b/, judge: /\b(judge|part|courtroom)\b/, index: /\b(index|docket)\b/, money: /\b(owe|owes|owed|balance|paid|bill)\b/, address: /\b(address|property|where)\b/ };
+  const STOP = /^(what|what's|whats|is|the|for|of|a|an|to|on|in|at|my|our|their|his|her|case|client|matter|tell|me|show|find|get|does|do|when|where|who|please|and|number|phone|email|deadline|due|court|hearing|date|next|judge|part|index|docket|owe|owes|owed|balance|paid|bill|address|property|call|cell|tel|conference|appearance|courtroom|s)$/;
+  function answer(q) {
+    const t = q.toLowerCase(), want = Object.keys(ASK).filter(k => ASK[k].test(t)); if (!want.length) return '';
+    const words = t.replace(/[^a-z0-9\/\-\s']/g, ' ').split(/\s+/).map(w => w.replace(/'s$/, '')).filter(w => w.length > 1 && !STOP.test(w)); if (!words.length) return '';
+    const rx = (w, whole) => new RegExp('(^|[^a-z0-9])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (whole ? '($|[^a-z0-9])' : ''));
+    const pick = (list, text) => { for (const whole of [true, false]) { const f = list.find(x => words.every(w => rx(w, whole).test(String(text(x) || '').toLowerCase()))); if (f) return f; } return null; };
+    const cs = pick(by('case'), c => [caseName(c), c.address, c.index_no, c.matter_id].join(' '));
+    const person = pick(by('client'), c => c.name) || pick(by('contact'), c => [c.name, c.org].join(' '));
+    const out = [];
+    const A1 = (label, val, go) => out.push(`<a class="ans" href="${go}"><small>${esc(label)}</small><b>${esc(val)}</b></a>`);
+    if (want.includes('phone') && person) A1(person.name + ' · phone', person.phone || 'No phone on file', person.kind === 'client' ? '#/clients/' + person.id : '#/contacts/' + person.id);
+    if (want.includes('email') && person) A1(person.name + ' · email', person.email || 'No email on file', person.kind === 'client' ? '#/clients/' + person.id : '#/contacts/' + person.id);
+    const c = cs || (person && person.kind === 'client' && by('case').find(x => x.client_id === person.id));
+    if (c) {
+      if (want.includes('date')) { const u = upcoming(c); A1(caseName(c) + ' · next date', u[0] ? `${fmtDay(u[0].date)}${u[0].time ? ' at ' + u[0].time : ''} · ${u[0].title}` : 'Nothing scheduled', '#/cases/' + c.id); const tk = openTasks().find(x => x.case_id === c.id); if (tk) A1(caseName(c) + ' · next to-do', `${tk.title} · due ${fmtD(tk.due)}`, '#/todo'); }
+      if (want.includes('judge')) A1(caseName(c) + ' · judge', [c.judge, c.court, c.part].filter(Boolean).join(' · ') || 'Not on file', '#/cases/' + c.id);
+      if (want.includes('index')) A1(caseName(c) + ' · index number', (c.index_no || '—') + (c.court ? ' · ' + c.court : ''), '#/cases/' + c.id);
+      if (want.includes('address')) A1(caseName(c) + ' · property', c.address, '#/cases/' + c.id);
+      if (want.includes('money') && can('money')) { const ow = by('charge').filter(x => x.case_id === c.id && x.status === 'billed').reduce((s, x) => s + x.amount, 0); A1(caseName(c) + ' · owes the firm', money(ow), '#/cases/' + c.id); }
+    }
+    return out.length ? `<h5>Answer</h5>${out.join('')}` : '';
   }
   function find(q) {
     const box = $('#res'); if (!box) return;
     if (!q.trim()) { box.hidden = true; return; }
+    const ans = answer(q);
     const w = q.toLowerCase().split(/\s+/).filter(Boolean), hit = searchIndex().filter(r => w.every(x => r[5].toLowerCase().includes(x)));
     const groups = [...new Set(hit.map(r => r[4]))];
-    box.innerHTML = hit.length ? groups.map(g => `<h5>${esc(g)}</h5>` + hit.filter(r => r[4] === g).slice(0, 5).map(r => `<a href="${r[3]}">${svg(r[0])}<span><b>${esc(r[1])}</b><small>${esc(r[2])}</small></span></a>`).join('')).join('') : `<div class="none">Nothing found for “${esc(q)}”. Try a name, an address, an index number or a date.</div>`;
+    box.innerHTML = ans + (hit.length || !ans ? (hit.length ? groups.map(g => `<h5>${esc(g)}</h5>` + hit.filter(r => r[4] === g).slice(0, 5).map(r => `<a href="${r[3]}">${svg(r[0])}<span><b>${esc(r[1])}</b><small>${esc(r[2])}</small></span></a>`).join('')).join('') : `<div class="none">Nothing found for “${esc(q)}”. Try a name, an address, an index number or a question like “Gomez phone”.</div>`) : '');
     box.hidden = false;
   }
 
@@ -121,19 +184,19 @@
   }
 
   /* ---------- shell ---------- */
-  const NAV = [['home', 'Home', '#/home'], ['desk', 'Front Desk', '#/desk'], ['cases', 'Cases', '#/cases'], ['cal', 'Court Calendar', '#/calendar'], ['rec', 'Court Records', '#/records'], ['draft', 'Drafting', '#/drafting'], ['people', 'Clients', '#/clients'], ['bill', 'Billing', '#/billing'], ['gear', 'Settings', '#/settings']];
-  const TABS = [['home', 'Home', '#/home'], ['desk', 'Front Desk', '#/desk'], ['cases', 'Cases', '#/cases'], ['cal', 'Calendar', '#/calendar'], ['more', 'More', '#/more']];
+  const NAV = [['home', 'Home', '#/home'], ['tasks', 'To-do', '#/todo'], ['desk', 'Front Desk', '#/desk'], ['outbox', 'Outbox', '#/outbox'], ['cases', 'Cases', '#/cases'], ['cal', 'Court Calendar', '#/calendar'], ['rec', 'Court Records', '#/records'], ['draft', 'Drafting', '#/drafting'], ['people', 'Clients', '#/clients'], ['book', 'Contacts', '#/contacts'], ['bill', 'Billing', '#/billing'], ['gear', 'Settings', '#/settings']];
+  const TABS = [['home', 'Home', '#/home'], ['tasks', 'To-do', '#/todo'], ['desk', 'Front Desk', '#/desk'], ['cases', 'Cases', '#/cases'], ['more', 'More', '#/more']];
   function shell(active, body) {
     const open = by('inbox').filter(i => !i.done), urg = open.filter(i => i.urgent).length;
-    const counts = { desk: open.length, cases: by('case').filter(c => c.stage !== 'C').length, cal: by('event').filter(e => (e.etype === 'court' || e.etype === 'deadline') && e.date >= today() && e.date <= addDays(today(), 7)).length, draft: by('draft').length, bill: by('charge').filter(c => c.status === 'unbilled').length };
+    const counts = { tasks: openTasks().filter(t => t.due <= today()).length, outbox: by('outgoing').filter(o => o.status === 'review').length, desk: open.length, cases: by('case').filter(c => c.stage !== 'C').length, cal: by('event').filter(e => (e.etype === 'court' || e.etype === 'deadline') && e.date >= today() && e.date <= addDays(today(), 7)).length, draft: by('draft').length, bill: by('charge').filter(c => c.status === 'unbilled').length };
     const sec = TABS.some(t => t[0] === active) ? active : 'more';
-    app.innerHTML = `<div class="shell"><header class="tool"><div class="q" id="qbox">${svg('search')}<input id="q" type="search" placeholder="Search anything: a name, address, index number, document, date" aria-label="Search anything" autocomplete="off" value="${esc(ui.q)}"><kbd>⌘K</kbd><div class="res" id="res" hidden></div></div></header>
+    app.innerHTML = `<div class="shell"><header class="tool"><div class="q" id="qbox">${svg('search')}<input id="q" type="search" placeholder="Ask or search anything: “Gomez phone”, “next date Chen”, an index number" aria-label="Ask or search anything" autocomplete="off" value="${esc(ui.q)}"><button type="button" class="mic" data-act="voice" aria-label="Speak an update" title="Speak an update">${svg('mic')}</button><kbd>⌘K</kbd><div class="res" id="res" hidden></div></div></header>
       <nav class="side" aria-label="Sections"><div class="firm"><b>B</b><div><strong>BizziLaw</strong><small>${esc(C.firm)}</small></div></div>
       ${NAV.filter(n => n[0] !== 'bill' || can('money')).map(([k, n, h]) => `<a class="nav${k === active ? ' on' : ''}" href="${h}">${svg(k)}${n}${counts[k] ? `<em class="${k === 'desk' && urg ? 'r' : ''}">${counts[k]}</em>` : ''}</a>`).join('')}
       <span class="gap"></span><div class="me"><b>${esc(initials(ME.name))}</b><span>${esc(ME.name)}<br><span style="color:var(--mut)">${esc(ME.title || ME.role)}</span></span><button type="button" id="out">Sign out</button></div></nav>
       <main class="main" id="main" tabindex="-1">${S.mode === 'sample' ? '<div class="sample">Sample practice · not connected yet</div>' : ''}${body}</main>
       <nav class="tabs" aria-label="Sections">${TABS.map(([k, n, h]) => `<a class="${k === sec ? 'on' : ''}" href="${h}">${svg(k)}${n}</a>`).join('')}</nav></div>`;
-    const q = $('#q'); if (innerWidth < 720) q.placeholder = 'Search anything'; q.addEventListener('input', () => { ui.q = q.value; find(q.value); }); q.addEventListener('focus', () => find(q.value));
+    const q = $('#q'); if (innerWidth < 720) q.placeholder = 'Ask or search anything'; q.addEventListener('input', () => { ui.q = q.value; find(q.value); }); q.addEventListener('focus', () => find(q.value));
     $('#out').addEventListener('click', async () => { await S.signOut(); ME = null; login(); });
   }
 
@@ -149,12 +212,13 @@
     return `<h2>${hi}, ${esc(ME.name)}</h2><div class="sub">${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} · Here is everything going on at ${esc(C.firm)}.</div>
       <div class="kpis"><a class="kpi" href="#/desk"><b>${callsToday.length}</b><span>Calls and messages today · ${open.length} open</span></a><a class="kpi r" href="#needs"><b>${nd.length}</b><span>Need you now</span></a>
       <a class="kpi" href="#/calendar"><b>${court.filter(e => e.date === td).length}</b><span>In court or due today</span></a>${can('money') ? `<a class="kpi" href="#/billing"><b>${money(owed().reduce((s, c) => s + c.amount, 0))}</b><span>Owed to the firm</span></a>` : `<a class="kpi" href="#/cases"><b>${by('case').filter(c => c.stage === 'A').length}</b><span>Active cases</span></a>`}</div>
-      <div class="hg"><div class="pane" id="needs"><h4>Needs you now</h4>${nd.length ? nd.slice(0, 6).map(n => L(0, n.r, n.t, n.s, n.at, n.go)).join('') : '<p class="note">Nothing waiting. Nice.</p>'}</div>
+      <div class="hg"><div class="pane"><h4>Today's to-do <a href="#/todo">All</a></h4>${(() => { const mine = openTasks().filter(t => t.due <= td); return mine.length ? mine.slice(0, 6).map(t => `<div class="li tk"><button class="chk" data-act="taskdone" data-id="${t.id}" aria-label="Mark done"></button><span><b>${esc(t.title)}</b><small>${esc((t.who ? t.who + ' · ' : '') + (t.case_id ? caseName(caseOf(t)) + ' · ' : '') + (t.due < td ? 'Late, was due ' + fmtD(t.due) : 'Due today'))}</small></span><time>${t.rule ? 'Auto' : ''}</time></div>`).join('') : '<p class="note">Nothing due today.</p>'; })()}</div>
+      <div class="pane" id="needs"><h4>Needs you now</h4>${nd.length ? nd.slice(0, 6).map(n => L(0, n.r, n.t, n.s, n.at, n.go)).join('') : '<p class="note">Nothing waiting. Nice.</p>'}</div>
       <div class="pane"><h4>Front Desk <a href="#/desk">Open</a></h4>${open.slice(0, 5).map(i => L(0, i.urgent, i.who, i.label + ' · ' + i.summary, fmtAt(i.at), '#/desk/' + i.id)).join('') || '<p class="note">All caught up.</p>'}</div>
       <div class="pane"><h4>Court and deadlines <a href="#/calendar">Calendar</a></h4>${court.slice(0, 5).map(e => L(0, e.etype === 'deadline', `${e.date === td ? 'Today' : fmtDay(e.date)}${e.time ? ' ' + e.time : ''} · ${e.title}`, caseName(caseOf(e)) + (e.detail ? ' · ' + e.detail : ''), '', '#/cases/' + e.case_id)).join('') || '<p class="note">Nothing this week.</p>'}</div>
       <div class="pane"><h4>Cases <a href="#/cases">Open</a></h4><div class="mini">${stages.map(([k, n]) => `<a href="#/cases?stage=${k}"><b>${k}</b><span>${esc(STG(k)[0])}</span><em>${n}</em></a>`).join('')}</div></div>
       <div class="pane"><h4>Drafting <a href="#/drafting">Open</a></h4>${by('draft').map(d => L(0, 0, d.title + ' · ' + caseName(caseOf(d)), `Step ${d.step} of 8 · ${DSTEPS[d.step - 1]}`, '', '#/drafting/' + d.id)).join('') || '<p class="note">No papers in progress.</p>'}</div>
-      ${can('money') ? `<div class="pane"><h4>Money <a href="#/billing">Billing</a></h4>${L(0, 0, money(wk.reduce((s, p) => s + p.amount, 0)) + ' paid this week', wk.length + ' payments', '', '#/billing')}${L(0, 0, money(unb.reduce((s, c) => s + c.amount, 0)) + ' not billed yet', unb.length + ' items waiting for a yes or no', '', '#/billing')}${L(0, late().length, money(late().reduce((s, c) => s + c.amount, 0)) + ' late', late().length + ' invoices past due', '', '#/billing')}</div>` : ''}</div>`;
+      ${can('money') ? `<div class="pane"><h4>Money <a href="#/billing">Billing</a></h4>${L(0, 0, money(wk.reduce((s, p) => s + p.amount, 0)) + ' paid this week', wk.length + ' payments', '', '#/billing')}${(() => { const pb = by('payable').filter(x => x.paid < x.amount); return pb.length ? L(0, pb.some(x => x.due < td), money(pb.reduce((s, x) => s + x.amount - x.paid, 0)) + ' in bills to pay', pb.length + ' bills · next due ' + fmtD(pb.sort((a, b) => a.due.localeCompare(b.due))[0].due), '', '#/billing') : ''; })()}${L(0, 0, money(unb.reduce((s, c) => s + c.amount, 0)) + ' not billed yet', unb.length + ' items waiting for a yes or no', '', '#/billing')}${L(0, late().length, money(late().reduce((s, c) => s + c.amount, 0)) + ' late', late().length + ' invoices past due', '', '#/billing')}</div>` : ''}</div>`;
   };
 
   const GROUPS = [['all', 'All'], ['court', 'Courts'], ['client', 'Clients'], ['new', 'New cases'], ['bill', 'Billing'], ['msg', 'Messages']];
@@ -197,10 +261,13 @@
       <div class="stgpick" style="margin-bottom:14px">${'BASIC'.split('').map(k => `<button type="button" data-act="setstage" data-id="${id}" data-k="${k}" aria-pressed="${c.stage === k}"><i>${k}</i>${esc(STG(k)[0])}</button>`).join('')}</div>
       <div class="steps">${steps.map((s, i) => `<button type="button" data-act="setstep" data-id="${id}" data-i="${i}" class="${i < (c.step || 0) ? 'd' : i === (c.step || 0) ? 'n' : ''}">${esc(s)}</button>`).join('')}</div>
       <div class="grid2"><div>
+        ${(() => { const mt = (SET().mtypes || {})[c.mtype]; return `<div class="card w"><h4>${esc(c.mtype || 'Matter type not set')}${c.matter_id ? ' · Matter ID ' + esc(c.matter_id) : ''}<button data-act="editcase" data-id="${id}">Change</button></h4>${mt ? `<div class="mtl">${mt.map(([n, forms], i) => `<button type="button" data-act="mtstep" data-id="${id}" data-i="${i}" class="${i < (c.mt_step || 0) ? 'd' : i === (c.mt_step || 0) ? 'n' : ''}"><i>${i < (c.mt_step || 0) ? '✓' : i + 1}</i><span><b>${esc(n)}</b><small>${esc(forms)}</small></span></button>`).join('')}</div><p class="note">Tap a step to mark where the case is. The forms list comes from Settings › Matter types, and will follow Alex's matter ID spreadsheet.</p>` : '<p class="note" style="margin:0">Pick a matter type to see its timeline and the forms each step needs.</p>'}</div>`; })()}
+        ${openTasks().filter(t => t.case_id === id).length ? `<div class="card"><h4>To-do on this case<button data-act="addtask" data-id="${id}">Add</button></h4>${openTasks().filter(t => t.case_id === id).map(t => `<div class="li tk"><button class="chk" data-act="taskdone" data-id="${t.id}" aria-label="Mark done"></button><span><b>${esc(t.title)}</b><small>${esc((t.who || '') + ' · due ' + fmtD(t.due))}</small></span><time></time></div>`).join('')}</div>` : ''}
         ${c.next_step ? `<div class="card${c.urgent ? ' alert' : ''}"><h4>${c.urgent ? 'Act now' : 'Next step'}<button data-act="editcase" data-id="${id}">Change</button></h4><p>${esc(c.next_step)}</p></div>` : ''}
         <div class="card w"><h4>The story of the case<button data-act="addevent" data-id="${id}">Add</button></h4><div class="tl">${ev.length ? ev.map(e => `<div><time>${fmtD(e.date)}</time><span>${esc(e.title)}${e.detail ? ' <span style="color:var(--mut)">· ' + esc(e.detail) + '</span>' : ''}</span><button class="x" data-act="editevent" data-id="${e.id}" aria-label="Edit">›</button></div>`).join('') : '<p class="note">Nothing yet. Add the filings, court dates and calls as they happen.</p>'}</div></div>
         <div class="card w"><h4>Documents<button data-act="upload" data-id="${id}">Add a document</button></h4><div class="docs">${docs.length ? docs.map(d => `<div><span><b>${esc(d.name)}</b><small style="display:block;color:var(--mut);font-size:13px">${esc({ court: 'From the court', acris: 'From ACRIS', client: 'From the client', firm: 'From the firm' }[d.source] || '')} · ${fmtD(d.date)}</small></span>${d.status === 'review' ? `<button class="btn sm go" data-act="reviewed" data-id="${d.id}">Reviewed, file it</button>` : `<span style="display:flex;gap:6px;align-items:center">${d.path && S.mode === 'live' ? `<button class="btn sm" data-act="opendoc" data-id="${d.id}">Open</button>` : ''}<button class="btn sm${d.shared ? ' go' : ''}" data-act="sharedoc" data-id="${d.id}">${d.shared ? 'Shared with client' : 'Share with client'}</button></span>`}</div>`).join('') : '<p class="note">No documents yet.</p>'}</div></div>
       </div><div>
+        <div class="card"><h4>Case files<button data-act="editfiles" data-id="${id}">${c.files_link ? 'Change' : 'Add the folder link'}</button></h4>${c.files_link ? `<a class="btn go big" href="${esc(c.files_link)}" target="_blank" rel="noopener">Open the case folder</a><div style="display:flex;align-items:center;gap:10px;margin-top:10px"><button class="sw" data-act="sharefiles" data-id="${id}" aria-pressed="${!!c.files_shared}" aria-label="Share the folder with the client"></button><span>${c.files_shared ? 'The client can open this folder from the portal' : 'Not shared with the client'}</span></div>` : '<p class="note" style="margin:0">Link the Google Drive or SharePoint folder for this case.</p>'}</div>
         <div class="card"><h4>Client${cl ? `<a href="#/clients/${cl.id}">Open</a>` : ''}</h4><dl class="facts"><dt>Name</dt><dd>${esc(cl ? cl.name : '—')}</dd><dt>Phone</dt><dd>${esc(cl ? cl.phone : '—')}</dd><dt>Plan</dt><dd>${esc(c.plan || '—')}</dd><dt>Language</dt><dd>${esc(cl ? cl.language || 'English' : '—')}</dd></dl></div>
         <div class="card"><h4>Client portal<button data-act="postupdate" data-id="${id}">Post an update</button></h4>${(() => { const ups = by('update').filter(u => u.case_id === id).sort((x, y) => y.at.localeCompare(x.at)); return `<p style="margin-bottom:6px">${esc(cl ? ({ none: 'Not invited to the portal yet.', invited: 'Invited to the portal.', using: cl.name.split(' ')[0] + ' uses the portal.' }[cl.app || 'none']) : '')}</p>${ups[0] ? `<p><b>Latest update · ${fmtAt(ups[0].at)}</b><br>${esc(ups[0].text)}</p>` : '<p class="note" style="margin:0">No updates posted yet.</p>'}<p class="note">The client sees the stage in plain words, upcoming court dates, your updates, shared documents and their balance.</p>`; })()}</div>
         <div class="card"><h4>Coming up<button data-act="addevent" data-id="${id}" data-kind="court">Add a date</button></h4>${up.length ? `<dl class="facts">${up.map(e => `<dt>${fmtDay(e.date)}</dt><dd>${esc(e.title)}${e.time ? ' · ' + esc(e.time) : ''}</dd>`).join('')}</dl>` : '<p class="note" style="margin:0">No dates coming up.</p>'}</div>
@@ -273,6 +340,7 @@
       <div class="kpis"><div class="kpi"><b>${money(trust)}</b><span>Received into trust (IOLA)</span></div><div class="kpi"><b>${money(oper)}</b><span>Received into operating</span></div><div class="kpi"><b>${money(ow.reduce((s, c) => s + c.amount, 0))}</b><span>Owed to the firm · ${ow.length} invoices</span></div><div class="kpi"><b>${money(unb.reduce((s, c) => s + c.amount, 0))}</b><span>Work done, not billed yet</span></div></div>
       <div class="grid2"><div><div class="card w"><h4>Not billed yet: yes to bill it, no to skip it</h4>${unb.length ? `<table><tbody>${unb.map(x => `<tr><td><b>${esc(x.desc)} · ${esc(caseName(caseOf(x)))}</b><small>${fmtD(x.date)}</small></td><td style="white-space:nowrap">${money(x.amount)}</td><td><div class="yn"><button data-act="bill" data-id="${x.id}" data-k="y">Yes</button><button data-act="bill" data-id="${x.id}" data-k="n">No</button></div></td></tr>`).join('')}</tbody></table>` : '<p class="note">Everything is billed.</p>'}</div>
         <div class="card w"><h4>Owed to the firm</h4>${ow.length ? `<table><tbody>${ow.map(x => `<tr><td><b>${esc(caseName(caseOf(x)))}</b><small>${esc(x.desc)} · due ${fmtD(x.due)}</small></td><td style="white-space:nowrap">${money(x.amount)}${x.due < today() ? ' <span class="tag r">Late</span>' : ''}</td><td><button class="btn sm" data-act="paid" data-id="${x.id}">Mark paid</button></td></tr>`).join('')}</tbody></table>` : '<p class="note">Nothing owed.</p>'}<p class="note">Reminders go out only when Alex says so.</p></div></div>
+      <div class="card"><h4>Bills to pay<button data-act="addpayable">Add a bill</button></h4>${by('payable').sort((a, b) => ((a.paid >= a.amount) - (b.paid >= b.amount)) || a.due.localeCompare(b.due)).map(x => { const left = x.amount - (x.paid || 0); return `<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line)"><span><b>${esc(x.payee)}</b><small style="display:block;color:var(--mut)">${esc(x.what)}${x.case_id ? ' · ' + esc(caseName(caseOf(x))) : ''} · ${left > 0 ? 'due ' + fmtD(x.due) : 'paid'}${x.paid && left > 0 ? ' · ' + money(x.paid) + ' of ' + money(x.amount) + ' paid' : ''}</small></span><span style="text-align:right">${left > 0 ? `<b>${money(left)}</b>${x.due < today() ? ' <span class="tag r">Late</span>' : ''}<br><button class="btn sm" data-act="paypayable" data-id="${x.id}">Record a payment</button>` : '<span class="tag g">Paid</span>'}</span></div>`; }).join('') || '<p class="note">No bills. Add rent, utilities and payments to attorneys you hire.</p>'}<p class="note">Bills that arrive by email will land here once the email is connected.</p></div>
       <div class="card"><h4>Payments received</h4>${pay.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12).map(p => `<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line)"><span><b>${esc(caseName(caseOf(p)))}</b><small style="display:block;color:var(--mut)">${fmtD(p.date)} · ${esc(p.method)} · ${p.account === 'trust' ? 'Trust' : 'Operating'}${p.note ? ' · ' + esc(p.note) : ''}</small></span><b>${money(p.amount)}</b></div>`).join('') || '<p class="note">No payments yet.</p>'}</div></div>`;
   };
 
@@ -280,16 +348,59 @@
     const s = SET(), people = by('person');
     return `<h2>Settings</h2><div class="sub">Everything that makes this firm's BizziLaw its own.</div>
       <div class="grid2" style="grid-template-columns:1fr 1fr"><div>
-        <div class="card w"><h4>Team and logins</h4>${people.map(p => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--line)"><span><b>${esc(p.name)}</b><small style="display:block;color:var(--mut)">${esc(p.email)}</small></span><span class="tag ${p.role === 'owner' ? 'b' : ''}">${{ owner: 'Attorney · sees everything', staff: 'Staff', admin: 'Moses Agentic' }[p.role] || esc(p.role)}</span></div>`).join('')}<p class="note">New logins are added by Moses Agentic.</p></div>
+        <div class="card w"><h4>Team, logins and who sees what${can('access') ? '<button data-act="addperson">Add a person</button>' : ''}</h4>${people.map(p => `<div class="acc"><span><b>${esc(p.name)}</b><small>${esc(p.email)}</small></span><span class="tag ${p.role === 'owner' ? 'b' : ''}">${{ owner: 'Attorney · sees everything', lawyer: 'Lawyer', staff: 'Staff', admin: 'Moses Agentic' }[p.role] || esc(p.role)}</span>${p.role === 'owner' ? '' : `<label class="tg"><button class="sw" data-act="seemoney" data-id="${p.id}" aria-pressed="${!!p.money}" aria-label="${esc(p.name)} sees money"${can('access') ? '' : ' disabled'}></button>Sees money</label><label class="tg"><button class="sw" data-act="nda" data-id="${p.id}" aria-pressed="${!!p.nda}" aria-label="${esc(p.name)} signed the confidentiality agreement"${can('access') ? '' : ' disabled'}></button>Confidentiality signed</label>`}</div>`).join('')}<p class="note">Only the attorney decides who sees money (billing, trust, payments and bills). Everyone who sees firm records signs a confidentiality agreement.</p></div>
+        <div class="card w"><h4>To-do rules${can('access') ? '<button data-act="editrules">Days</button>' : ''}</h4>${RULES.map(([k, when, then]) => `<div class="acc"><span><b>When: ${esc(when)}</b><small>${esc(then.replace('{days}', (SET().rules || {}).noeDays || 30))}</small></span><button class="sw" data-act="rule" data-k="${k}" aria-pressed="${ruleOn(k)}" aria-label="${esc(when)}"${can('access') ? '' : ' disabled'}></button></div>`).join('')}<p class="note">More rules follow Alex's workflow list and the matter ID spreadsheet.</p></div>
         <div class="card w"><h4>Case stages: BASIC${can('team') ? '<button data-act="editstages">Edit</button>' : ''}</h4>${'BASIC'.split('').map(k => `<div style="display:flex;align-items:center;gap:12px;padding:6px 0"><span class="stg ${k}"><i>${k}</i>${esc(STG(k)[0])}</span><span style="color:var(--mut);font-size:14px">${esc(STG(k)[1])}</span></div>`).join('')}</div>
       </div><div>
         <div class="card w"><h4>Phone line ${esc(s.mainLine || C.mainLine)}</h4>${(s.menu || []).map(([k, n, d, on], i) => `<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)"><span class="stg"><i>${esc(k)}</i></span><span style="flex:1"><b>${esc(n)}</b><small style="display:block;color:var(--mut)">${esc(d)}</small></span><button class="sw" data-act="menu" data-i="${i}" aria-pressed="${!!on}" aria-label="${esc(n)}"></button></div>`).join('')}<p class="note">The menu goes live when the phone line is connected.</p></div>
-        <div class="card w"><h4>Fees${can('money') ? '<button data-act="editfees">Edit</button>' : ''}</h4><dl class="facts">${(s.fees || []).map(([n, a]) => `<dt>${esc(n)}</dt><dd>${money(a)}</dd>`).join('')}<dt>Contingency</dt><dd>${esc(s.contingency || '—')}</dd></dl></div>
+        <div class="card w"><h4>Connections</h4>${(s.connections || []).map(([n, d, st]) => `<div class="acc"><span><b>${esc(n)}</b><small>${esc(d)}</small></span><span class="tag ${st === 'Connected' ? 'g' : 'a'}">${esc(st === 'Waiting' ? 'Not connected yet' : st)}</span></div>`).join('')}<p class="note">Assistant email: ${esc(s.agentEmail || 'not set up yet')}${can('team') ? ' · <a href="#" data-act="agentemail">Change</a>' : ''}</p></div>
+        <div class="card w"><h4>Matter types</h4>${Object.entries(s.mtypes || {}).map(([n, st]) => `<details class="mt"><summary><b>${esc(n)}</b> · ${st.length} steps</summary><ol>${st.map(([a, f]) => `<li><b>${esc(a)}</b><small>${esc(f)}</small></li>`).join('')}</ol></details>`).join('')}<p class="note">Each case picks a matter type. Its steps and forms will follow Alex's matter ID spreadsheet once it arrives.</p></div>
+        ${can('money') ? `<div class="card w"><h4>Fees${'<button data-act="editfees">Edit</button>'}</h4>` : '<div hidden><h4>'}<dl class="facts">${(s.fees || []).map(([n, a]) => `<dt>${esc(n)}</dt><dd>${money(a)}</dd>`).join('')}<dt>Contingency</dt><dd>${esc(s.contingency || '—')}</dd></dl></div>
         ${S.mode === 'sample' ? '<div class="card"><h4>Sample practice</h4><p>This copy runs on made-up sample data kept only in this browser.</p><div style="margin-top:10px"><button class="btn" data-act="resetsample">Start the sample over</button></div></div>' : ''}
       </div></div>`;
   };
 
-  V.more = () => `<h2>More</h2><div class="sub">Everything that isn't in the bottom bar.</div><div class="card w">${NAV.slice(4).filter(n => n[0] !== 'bill' || can('money')).map(([k, n, h]) => `<a class="li" href="${h}"><span class="d" style="background:none">${''}</span><span><b>${n}</b></span><time>›</time></a>`).join('')}</div>`;
+
+  /* ---------- To-do: the daily list, made by hand or by the firm's rules ---------- */
+  V.tasks = () => {
+    const td = today(), all = by('task'), open = openTasks(), done = all.filter(t => t.done).sort((a, b) => (b.done_at || '').localeCompare(a.done_at || ''));
+    const who = ui.taskWho || 'all', mine = open.filter(t => who === 'all' || t.who === who);
+    const grp = [['Late', t => t.due < td], ['Today', t => t.due === td], ['This week', t => t.due > td && t.due <= addDays(td, 6)], ['Later', t => t.due > addDays(td, 6)]];
+    const row = t => `<div class="li tk${t.done ? ' done' : ''}"><button class="chk${t.done ? ' on' : ''}" data-act="taskdone" data-id="${t.id}" aria-label="${t.done ? 'Mark not done' : 'Mark done'}"></button><span><b>${esc(t.title)}</b><small>${esc([t.who, t.case_id ? caseName(caseOf(t)) : '', t.done ? 'Done' : 'Due ' + fmtD(t.due), t.detail].filter(Boolean).join(' · '))}</small>${t.rule ? `<span class="tag">Made by a rule</span>` : ''}</span><button class="x" data-act="edittask" data-id="${t.id}" aria-label="Edit">›</button></div>`;
+    const people = [...new Set(by('person').map(p => p.name))];
+    return `<div class="hrow"><div class="grow"><h2>To-do</h2><div class="sub">Everyone's daily list. Some to-dos are made automatically by the firm's rules (Settings › To-do rules).</div></div><button class="btn go" data-act="addtask">Add a to-do</button></div>
+      <div class="chips"><button type="button" data-act="taskwho" data-k="all" aria-pressed="${who === 'all'}">Everyone <b>${open.length}</b></button>${people.map(n => `<button type="button" data-act="taskwho" data-k="${esc(n)}" aria-pressed="${who === n}">${esc(n)} <b>${open.filter(t => t.who === n).length}</b></button>`).join('')}</div>
+      ${grp.map(([n, f]) => { const L = mine.filter(f); return L.length ? `<div class="card w"><h4>${n}${n === 'Late' ? ' <span class="tag r">' + L.length + '</span>' : ''}</h4>${L.map(row).join('')}</div>` : ''; }).join('') || '<div class="empty">Nothing to do. Add a to-do, or let the rules add them as things come in.</div>'}
+      ${done.length ? `<details class="card w"><summary><b>Done (${done.length})</b></summary>${done.slice(0, 20).map(row).join('')}</details>` : ''}`;
+  };
+
+  /* ---------- Outbox: the assistant drafts, a person approves. Nothing is sent on its own. ---------- */
+  V.outbox = () => {
+    const L = by('outgoing').sort((a, b) => (a.status === 'review' ? 0 : 1) - (b.status === 'review' ? 0 : 1) || (b.at || '').localeCompare(a.at || '')), wait = L.filter(o => o.status === 'review');
+    const st = { review: ['Waiting for your OK', 'a'], approved: ['Approved · sends when the email and phone are connected', 'b'], sent: ['Sent', 'g'], discarded: ['Discarded', ''] };
+    return `<div class="hrow"><div class="grow"><h2>Outbox</h2><div class="sub">Emails and texts the assistant drafted. Nothing goes out until you read it and say yes. Assistant email: ${esc(SET().agentEmail || 'not set up yet')}</div></div><button class="btn go" data-act="newout">Write a message</button></div>
+      ${L.length ? L.map(o => `<div class="card w out${o.status !== 'review' ? ' dim' : ''}"><h4>${o.channel === 'text' ? 'Text' : 'Email'} to ${esc(o.to)}<span class="tag ${st[o.status][1]}">${st[o.status][0]}</span></h4>${o.case_id ? `<div class="who">${esc(caseName(caseOf(o)))} · ${esc((caseOf(o) || {}).address || '')}</div>` : ''}${o.subject ? `<p><b>${esc(o.subject)}</b></p>` : ''}<pre class="body">${esc(o.body)}</pre><small class="note">Drafted by ${esc(o.drafted_by || 'the assistant')}${o.at ? ' · ' + fmtAt(o.at) : ''}${o.approved_by ? ' · approved by ' + esc(o.approved_by) : ''}</small>
+        ${o.status === 'review' ? `<div class="btns"><button class="btn go" data-act="outok" data-id="${o.id}">Yes, send it</button><button class="btn" data-act="outedit" data-id="${o.id}">Edit</button><button class="btn red" data-act="outno" data-id="${o.id}">Discard</button></div>` : ''}</div>`).join('') : '<div class="empty">Nothing waiting. Drafts from the assistant show up here for your OK.</div>'}
+      ${wait.length ? '' : ''}`;
+  };
+
+  /* ---------- Contacts: everyone the firm deals with, not just clients ---------- */
+  const CATS = ['Client', 'Court', 'Judge', 'Lawyer', 'Opposing counsel', 'Adverse party', 'Vendor', 'Process server', 'Investigator', 'Expert', 'Real estate', 'Lender', 'Personal', 'Other'];
+  V.contacts = id => {
+    const clients = by('client').map(c => Object.assign({}, c, { cat: 'Client', org: by('case').filter(x => x.client_id === c.id).map(x => x.address).join(', ') }));
+    const all = by('contact').concat(clients).sort((a, b) => a.name.localeCompare(b.name));
+    if (id) {
+      const c = get(id); if (!c) return '<div class="empty">That contact was not found.</div>';
+      return `<div class="crumb"><a href="#/contacts">Contacts</a> › ${esc(c.cat || 'Other')}</div><div class="hrow"><div class="grow"><h2>${esc(c.name)}</h2><div class="sub">${esc([c.cat, c.org, c.world].filter(Boolean).join(' · '))}</div></div><button class="btn" data-act="editcontact" data-id="${id}">Edit</button></div>
+        <div class="card w"><dl class="facts"><dt>Phone</dt><dd>${c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}">${esc(c.phone)}</a>` : '—'}</dd><dt>Email</dt><dd>${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : '—'}</dd><dt>Organization</dt><dd>${esc(c.org || '—')}</dd><dt>Category</dt><dd>${esc(c.cat || '—')}</dd><dt>Group</dt><dd>${esc(c.world || '—')}</dd><dt>Notes</dt><dd>${esc(c.notes || '—')}</dd></dl></div>`;
+    }
+    const cat = ui.cat || 'all', L = all.filter(c => cat === 'all' || c.cat === cat), used = CATS.filter(k => all.some(c => c.cat === k));
+    return `<div class="hrow"><div class="grow"><h2>Contacts</h2><div class="sub">${all.length} contacts: clients, courts, judges, lawyers, vendors, process servers, investigators and more.</div></div><button class="btn" data-act="importcontacts">Import from Houdini or Google (CSV)</button><button class="btn go" data-act="addcontact">Add a contact</button></div>
+      <div class="chips"><button type="button" data-act="cat" data-k="all" aria-pressed="${cat === 'all'}">All <b>${all.length}</b></button>${used.map(k => `<button type="button" data-act="cat" data-k="${esc(k)}" aria-pressed="${cat === k}">${esc(k)} <b>${all.filter(c => c.cat === k).length}</b></button>`).join('')}</div>
+      <div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Category</th><th>Organization</th><th>Phone</th><th>Email</th></tr></thead><tbody>${L.map(c => `<tr class="link" data-href="${c.kind === 'client' ? '#/clients/' : '#/contacts/'}${c.id}"><td><b>${esc(c.name)}</b>${c.world ? `<small>${esc(c.world)}</small>` : ''}</td><td><span class="tag">${esc(c.cat || 'Other')}</span></td><td>${esc(c.org || '')}</td><td style="white-space:nowrap">${esc(c.phone || '')}</td><td>${esc(c.email || '')}</td></tr>`).join('')}</tbody></table></div>`;
+  };
+
+  V.more = () => `<h2>More</h2><div class="sub">Everything that isn't in the bottom bar.</div><div class="card w">${NAV.filter(n => !TABS.some(t => t[0] === n[0])).filter(n => n[0] !== 'bill' || can('money')).map(([k, n, h]) => `<a class="li" href="${h}"><span class="d" style="background:none">${''}</span><span><b>${n}</b></span><time>›</time></a>`).join('')}</div>`;
 
   /* ---------- actions ---------- */
   const A = {
@@ -307,22 +418,22 @@
       const from = el.dataset.from && get(el.dataset.from);
       sheet('New case', [{ k: 'client', label: 'Client name', req: true }, { k: 'phone', label: 'Client phone', half: true }, { k: 'language', label: 'Language', type: 'select', options: ['English', 'Spanish', 'Other'], half: true },
         { k: 'address', label: 'Property address', req: true }, { k: 'index_no', label: 'Index number', half: true, ph: '718203/2023' }, { k: 'county', label: 'County', type: 'select', options: ['Queens', 'Kings', 'New York', 'Bronx', 'Richmond', 'Nassau', 'Suffolk', 'Westchester', 'Other'], half: true },
-        { k: 'stage', label: 'Stage', type: 'select', options: 'BASIC'.split('').map(k => [k, k + ' · ' + STG(k)[0]]), def: 'B' }, { k: 'next_step', label: 'Next step', type: 'textarea' }],
+        { k: 'stage', label: 'Stage', type: 'select', options: 'BASIC'.split('').map(k => [k, k + ' · ' + STG(k)[0]]), def: 'B', half: true }, { k: 'mtype', label: 'Matter type', type: 'select', options: Object.keys(SET().mtypes || {}), half: true }, { k: 'next_step', label: 'Next step', type: 'textarea' }],
         from ? { client: from.who, phone: from.phone || '' } : {}, async v => {
           let cl = by('client').find(x => x.name.toLowerCase() === v.client.trim().toLowerCase());
           if (!cl) cl = await save({ kind: 'client', name: v.client.trim(), phone: v.phone, language: v.language, app: 'none' });
-          const c = await save({ kind: 'case', client_id: cl.id, address: v.address, index_no: v.index_no, county: v.county, court: v.county ? v.county + ' Supreme Court' : '', stage: v.stage, step: 0, next_step: v.next_step, urgent: false, opened: today() }, 'Case started');
+          const c = await save({ kind: 'case', client_id: cl.id, address: v.address, index_no: v.index_no, county: v.county, court: v.county ? v.county + ' Supreme Court' : '', stage: v.stage, step: 0, mtype: v.mtype, mt_step: 0, next_step: v.next_step, urgent: false, opened: today() }, 'Case started');
           if (from) await save(Object.assign({}, from, { case_id: c.id }));
           location.hash = '#/cases/' + c.id;
         });
     },
-    editcase: el => { const c = get(el.dataset.id); sheet('Edit case', [{ k: 'address', label: 'Property address', req: true }, { k: 'index_no', label: 'Index number', half: true }, { k: 'county', label: 'County', half: true }, { k: 'court', label: 'Court', half: true }, { k: 'part', label: 'Part', half: true }, { k: 'judge', label: 'Judge', half: true }, { k: 'plaintiff', label: 'Plaintiff', half: true }, { k: 'plan', label: 'Client\'s plan', half: true }, { k: 'fee', label: 'Fee', half: true }, { k: 'next_step', label: 'Next step', type: 'textarea' }, { k: 'urgent', label: 'Act now?', type: 'select', options: [['', 'No'], ['1', 'Yes, urgent']] }],
+    editcase: el => { const c = get(el.dataset.id); sheet('Edit case', [{ k: 'mtype', label: 'Matter type', type: 'select', options: [['', 'Not set'], ...Object.keys(SET().mtypes || {})], half: true }, { k: 'matter_id', label: 'Matter ID', half: true, ph: 'FC-0118' }, { k: 'address', label: 'Property address', req: true }, { k: 'index_no', label: 'Index number', half: true }, { k: 'county', label: 'County', half: true }, { k: 'court', label: 'Court', half: true }, { k: 'part', label: 'Part', half: true }, { k: 'judge', label: 'Judge', half: true }, { k: 'plaintiff', label: 'Plaintiff', half: true }, { k: 'plan', label: 'Client\'s plan', half: true }, { k: 'fee', label: 'Fee', half: true }, { k: 'next_step', label: 'Next step', type: 'textarea' }, { k: 'urgent', label: 'Act now?', type: 'select', options: [['', 'No'], ['1', 'Yes, urgent']] }],
       Object.assign({}, c, { urgent: c.urgent ? '1' : '' }), v => save(Object.assign({}, c, v, { urgent: !!v.urgent }), 'Saved'), { del: () => confirmDel('this case', c.id, '#/cases') }); },
     setstage: el => { const c = get(el.dataset.id); save(Object.assign({}, c, { stage: el.dataset.k }), 'Moved to ' + STG(el.dataset.k)[0]); },
     setstep: el => { const c = get(el.dataset.id); save(Object.assign({}, c, { step: +el.dataset.i })); },
     update: el => { const c = get(el.dataset.id), cl = get(c.client_id), u = upcoming(c)[0];
       sheet('Text ' + (cl ? cl.name : 'the client') + ' an update', [{ k: 'msg', label: 'Message', type: 'textarea' }], { msg: `Hi ${cl ? cl.name.split(' ')[0] : ''}, an update on ${c.address}: your case is ${STG(c.stage)[0].toLowerCase()}.${u ? ` Next date: ${fmtDay(u.date)}${u.time ? ' at ' + u.time : ''}.` : ''} Call us with any questions. ${C.firm}` },
-        v => save({ kind: 'event', case_id: c.id, date: today(), etype: 'note', title: 'Update for the client written', detail: v.msg.slice(0, 140) }, 'Saved to the case. Texting turns on when the phone line is connected.'), { ok: 'Save', intro: 'Texting turns on when the phone line is connected. For now this saves the message to the case so you can send it from your phone.' }); },
+        v => save({ kind: 'outgoing', to: cl ? cl.name : 'the client', channel: 'text', subject: '', body: v.msg, case_id: c.id, status: 'review', drafted_by: ME.name, at: new Date().toISOString() }, 'In the Outbox for a final read'), { ok: 'Put in the Outbox', intro: 'Nothing is sent until it is approved in the Outbox.' }); },
     addevent: el => { const c = el.dataset.id && get(el.dataset.id);
       sheet('Add to ' + (c ? 'the case' : 'the calendar'), [...(c ? [] : [{ k: 'case_id', label: 'Case', type: 'select', options: caseOptions(), req: true }]), { k: 'kind', label: 'Type', type: 'select', options: [['court', 'Court date'], ['deadline', 'Deadline'], ['filing', 'Filing or document'], ['call', 'Call or meeting'], ['note', 'Note']], def: el.dataset.kind || 'filing' },
         { k: 'date', label: 'Date', type: 'date', def: today(), half: true, req: true }, { k: 'time', label: 'Time', half: true, ph: '9:30 AM' }, { k: 'title', label: 'What', req: true }, { k: 'detail', label: 'Details' }, { k: 'attend', label: 'For court dates: does the client need to come?', type: 'select', options: [['', 'Alex will let them know'], ['yes', 'Yes, the client should come'], ['no', 'No, the client does not need to come']] }],
@@ -368,17 +479,98 @@
     menu: el => { const s = SET(), m = (s.menu || []).map(x => x.slice()); m[+el.dataset.i][3] = !m[+el.dataset.i][3]; save(Object.assign({}, s, { menu: m })); },
     editfees: () => { const s = SET(); sheet('Fees', (s.fees || []).map(([n], i) => ({ k: 'f' + i, label: n + ' ($)', type: 'number' })).concat([{ k: 'contingency', label: 'Contingency' }]), Object.assign({ contingency: s.contingency }, ...(s.fees || []).map(([, a], i) => ({ ['f' + i]: a }))), v => save(Object.assign({}, s, { fees: s.fees.map(([n], i) => [n, v['f' + i] || 0]), contingency: v.contingency }), 'Saved')); },
     editstages: () => { const s = SET(); sheet('Case stages: BASIC', 'BASIC'.split('').flatMap(k => [{ k: k + 'n', label: k + ' · name', half: true }, { k: k + 'd', label: k + ' · meaning', half: true }]), Object.assign({}, ...'BASIC'.split('').map(k => ({ [k + 'n']: STG(k)[0], [k + 'd']: STG(k)[1] }))), v => save(Object.assign({}, s, { stages: Object.fromEntries('BASIC'.split('').map(k => [k, [v[k + 'n'], v[k + 'd']]])) }), 'Saved')); },
+
+    /* to-do */
+    taskdone: el => { const t = get(el.dataset.id); save(Object.assign({}, t, { done: !t.done, done_at: t.done ? '' : new Date().toISOString(), done_by: ME.name }), t.done ? 'Back on the list' : 'Done'); },
+    taskwho: el => { ui.taskWho = el.dataset.k; render(); },
+    addtask: el => sheet('Add a to-do', [{ k: 'title', label: 'What needs to be done', req: true }, { k: 'due', label: 'Due', type: 'date', def: today(), half: true }, { k: 'who', label: 'Who', type: 'select', options: by('person').map(p => p.name), def: ME.name, half: true }, ...(el.dataset.id ? [] : [{ k: 'case_id', label: 'Case', type: 'select', options: caseOptions('No case') }]), { k: 'detail', label: 'Details', type: 'textarea' }],
+      {}, v => save({ kind: 'task', title: v.title, due: v.due || today(), who: v.who, case_id: el.dataset.id || v.case_id || null, detail: v.detail, done: false, rule: '', by: ME.name }, 'Added to the to-do list')),
+    edittask: el => { const t = get(el.dataset.id); sheet('Edit to-do', [{ k: 'title', label: 'What needs to be done', req: true }, { k: 'due', label: 'Due', type: 'date', half: true }, { k: 'who', label: 'Who', type: 'select', options: by('person').map(p => p.name), half: true }, { k: 'case_id', label: 'Case', type: 'select', options: caseOptions('No case') }, { k: 'detail', label: 'Details', type: 'textarea' }],
+      t, v => save(Object.assign({}, t, v, { case_id: v.case_id || null }), 'Saved'), { del: () => del(t.id, 'Deleted') }); },
+    rule: el => { const s = SET(), r = Object.assign({}, s.rules || {}); r[el.dataset.k] = !ruleOn(el.dataset.k); save(Object.assign({}, s, { rules: r }), r[el.dataset.k] ? 'Rule on' : 'Rule off'); },
+    editrules: () => { const s = SET(); sheet('Notice of entry rule', [{ k: 'noeDays', label: 'Days to file the notice of appeal', type: 'number' }], { noeDays: (s.rules || {}).noeDays || 30 }, v => save(Object.assign({}, s, { rules: Object.assign({}, s.rules || {}, { noeDays: v.noeDays || 30 }) }), 'Saved')); },
+    /* outbox */
+    outok: el => { const o = get(el.dataset.id); save(Object.assign({}, o, { status: 'approved', approved_by: ME.name, approved_at: new Date().toISOString() }), S.mode === 'sample' ? 'Approved. In sample mode nothing is sent.' : 'Approved. It goes out as soon as the email and phone are connected.'); },
+    outno: el => { const o = get(el.dataset.id); save(Object.assign({}, o, { status: 'discarded' }), 'Discarded'); },
+    outedit: el => { const o = get(el.dataset.id); sheet('Edit before it goes out', [...(o.channel === 'text' ? [] : [{ k: 'subject', label: 'Subject' }]), { k: 'body', label: 'Message', type: 'textarea', req: true }], o, v => save(Object.assign({}, o, v), 'Saved. Still waiting for your OK.')); },
+    newout: () => sheet('Write a message', [{ k: 'to', label: 'To', req: true }, { k: 'channel', label: 'How', type: 'select', options: [['email', 'Email'], ['text', 'Text']], half: true }, { k: 'case_id', label: 'Case', type: 'select', options: caseOptions('No case'), half: true }, { k: 'subject', label: 'Subject (email)' }, { k: 'body', label: 'Message', type: 'textarea', req: true }],
+      {}, v => save({ kind: 'outgoing', to: v.to, channel: v.channel, subject: v.subject, body: v.body, case_id: v.case_id || null, status: 'review', drafted_by: ME.name, at: new Date().toISOString() }, 'In the Outbox for a final read')),
+    /* contacts */
+    cat: el => { ui.cat = el.dataset.k; render(); },
+    addcontact: () => sheet('Add a contact', [{ k: 'name', label: 'Name', req: true }, { k: 'cat', label: 'Category', type: 'select', options: CATS.filter(c => c !== 'Client'), half: true }, { k: 'world', label: 'Group (optional)', half: true, ph: 'Law school, NYLAG, Courts…' }, { k: 'org', label: 'Organization' }, { k: 'phone', label: 'Phone', half: true }, { k: 'email', label: 'Email', half: true }, { k: 'notes', label: 'Notes', type: 'textarea' }],
+      {}, async v => { const c = await save(Object.assign({ kind: 'contact' }, v), 'Contact added'); location.hash = '#/contacts/' + c.id; }),
+    editcontact: el => { const c = get(el.dataset.id); sheet('Edit contact', [{ k: 'name', label: 'Name', req: true }, { k: 'cat', label: 'Category', type: 'select', options: CATS.filter(x => x !== 'Client'), half: true }, { k: 'world', label: 'Group (optional)', half: true }, { k: 'org', label: 'Organization' }, { k: 'phone', label: 'Phone', half: true }, { k: 'email', label: 'Email', half: true }, { k: 'notes', label: 'Notes', type: 'textarea' }],
+      c, v => save(Object.assign({}, c, v), 'Saved'), { del: () => confirmDel('this contact', c.id, '#/contacts') }); },
+    importcontacts: () => sheet('Import contacts', [{ k: 'file', label: 'CSV file exported from Houdini, Google Contacts or Excel', type: 'file', accept: '.csv,text/csv' }, { k: 'cat', label: 'Category for everyone in this file (you can change each one later)', type: 'select', options: CATS.filter(c => c !== 'Client') }, { k: 'world', label: 'Group for this file (optional)', ph: 'Houdini, Google, Law school…' }],
+      {}, async v => {
+        const inp = document.querySelector('.ov input[type=file]'), file = inp && inp.files[0]; if (!file) throw new Error('Choose the CSV file.');
+        const rows = csv(await file.text()); if (rows.length < 2) throw new Error('That file has no rows.');
+        const h = rows[0].map(x => x.toLowerCase().trim()), col = (...names) => h.findIndex(x => names.some(n => x === n || x.includes(n)));
+        const exact = (...names) => h.findIndex(x => names.includes(x)), iName = exact('name', 'full name', 'display name', 'contact name'), iFirst = col('first name', 'given name'), iLast = col('last name', 'family name'), iPhone = col('phone', 'mobile', 'cell'), iEmail = col('e-mail', 'email'), iOrg = col('company', 'organization', 'firm'), iCat = col('category', 'type', 'role');
+        const have = new Set(by('contact').map(c => (c.name + '|' + c.email).toLowerCase())); let n = 0, skip = 0;
+        for (const r of rows.slice(1, 5001)) {
+          const name = (iName >= 0 && r[iName]) || [iFirst >= 0 ? r[iFirst] : '', iLast >= 0 ? r[iLast] : ''].join(' ').trim(); if (!name) { skip++; continue; }
+          const email = iEmail >= 0 ? (r[iEmail] || '').trim() : '', key = (name + '|' + email).toLowerCase(); if (have.has(key)) { skip++; continue; } have.add(key);
+          const cat = iCat >= 0 && CATS.find(c => c.toLowerCase() === String(r[iCat] || '').trim().toLowerCase()) || v.cat;
+          await save({ kind: 'contact', name, email, phone: iPhone >= 0 ? (r[iPhone] || '').trim() : '', org: iOrg >= 0 ? (r[iOrg] || '').trim() : '', cat, world: v.world || '' }, '', true); n++;
+        }
+        toast(`Imported ${n} contacts${skip ? ', skipped ' + skip + ' (blank or already here)' : ''}`);
+      }, { ok: 'Import', intro: 'Export the contacts from Houdini or Google as a CSV file. Names, phones, emails and companies come in; duplicates are skipped.' }),
+    /* case files and matter steps */
+    editfiles: el => { const c = get(el.dataset.id); sheet('Case folder', [{ k: 'files_link', label: 'Link to the Google Drive or SharePoint folder', type: 'url', ph: 'https://drive.google.com/…' }], c, v => { const u = String(v.files_link || '').trim(); if (u && !/^https:\/\//i.test(u)) throw new Error('Paste the full link, starting with https://'); return save(Object.assign({}, c, { files_link: u, files_shared: u ? c.files_shared : false }), 'Saved'); }); },
+    sharefiles: el => { const c = get(el.dataset.id); save(Object.assign({}, c, { files_shared: !c.files_shared }), c.files_shared ? 'The client no longer sees the folder' : 'The client can open the folder from the portal'); },
+    mtstep: el => { const c = get(el.dataset.id), i = +el.dataset.i; save(Object.assign({}, c, { mt_step: (c.mt_step || 0) === i + 1 ? i : i + 1 })); },
+    /* bills to pay */
+    addpayable: () => sheet('Add a bill to pay', [{ k: 'payee', label: 'Pay to', req: true }, { k: 'what', label: 'For', req: true, ph: 'Per diem appearance, rent, utilities' }, { k: 'amount', label: 'Amount ($)', type: 'number', req: true, half: true }, { k: 'due', label: 'Due', type: 'date', def: addDays(today(), 7), half: true }, { k: 'case_id', label: 'Case (for attorneys you hire)', type: 'select', options: caseOptions('Not a case') }],
+      {}, v => save({ kind: 'payable', payee: v.payee, what: v.what, amount: v.amount, paid: 0, due: v.due, case_id: v.case_id || null }, 'Added to bills to pay')),
+    paypayable: el => { const x = get(el.dataset.id), left = x.amount - (x.paid || 0); sheet('Record a payment to ' + x.payee, [{ k: 'amt', label: `Amount paid ($) · ${money(left)} left`, type: 'number', req: true }], { amt: left }, v => save(Object.assign({}, x, { paid: Math.min(x.amount, (x.paid || 0) + (v.amt || 0)) }), 'Payment recorded')); },
+    /* access */
+    seemoney: el => { if (!can('access')) return; const p = get(el.dataset.id); save(Object.assign({}, p, { money: !p.money }), p.money ? p.name + ' no longer sees money' : p.name + ' now sees money'); },
+    nda: el => { if (!can('access')) return; const p = get(el.dataset.id); save(Object.assign({}, p, { nda: !p.nda })); },
+    addperson: () => sheet('Add a person', [{ k: 'name', label: 'Name', req: true }, { k: 'email', label: 'Email', type: 'email', req: true }, { k: 'role', label: 'Role', type: 'select', options: [['lawyer', 'Lawyer'], ['staff', 'Staff']], half: true }, { k: 'title', label: 'Title', half: true }],
+      {}, v => save({ kind: 'person', name: v.name, email: v.email, role: v.role, title: v.title, money: false, nda: false }, S.mode === 'sample' ? 'Added. In sample mode no login is created.' : 'Added. Moses Agentic creates the login.')),
+    agentemail: () => { const s = SET(); sheet('Assistant email', [{ k: 'agentEmail', label: 'The firm\'s assistant email address' }], s, v => save(Object.assign({}, s, { agentEmail: v.agentEmail }), 'Saved')); },
+    /* speak an update: "Atkins case, I just got out of court, ..." goes into the case story */
+    voice: () => voice(),
     resetsample: async () => { await S.reset(); R = await S.all(); toast('Sample started over'); render(); }
   };
   const evKind = e => e.etype || 'filing';
   function confirmDel(what, id, back) { sheet('Delete ' + what + '?', [], {}, async () => { await del(id, 'Deleted'); location.hash = back; }, { ok: 'Delete', intro: 'This cannot be undone.' }); }
+
+
+  /* CSV reader for contact imports (quotes, commas and new lines inside quotes) */
+  function csv(t) { const out = []; let row = [], f = '', q = false; for (let i = 0; i < t.length; i++) { const ch = t[i]; if (q) { if (ch === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; } else if (ch === '"') q = true; else if (ch === ',') { row.push(f); f = ''; } else if (ch === '\n' || ch === '\r') { if (ch === '\r' && t[i + 1] === '\n') i++; row.push(f); out.push(row); row = []; f = ''; } else f += ch; } if (f || row.length) { row.push(f); out.push(row); } return out.filter(r => r.some(x => String(x).trim())); }
+
+  /* Speak an update. The phone or computer turns speech into text; the case is found from the words. */
+  function voice() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const guess = txt => { const t = txt.toLowerCase(); return by('case').find(c => { const n = caseName(c).toLowerCase().split(/\s+/); return n.some(w => w.length > 2 && new RegExp('\\b' + w + '\\b').test(t)) || (c.address && t.includes(c.address.toLowerCase().split(',')[0])); }); };
+    const open = txt => { const c = guess(txt || '');
+      sheet('Speak an update', [{ k: 'text', label: 'What happened', type: 'textarea', req: true }, { k: 'case_id', label: 'Case', type: 'select', options: caseOptions('Pick the case'), req: true }, { k: 'next', label: 'Also add a to-do (optional)', ph: 'e.g. send the client the stipulation' }],
+        { text: txt || '', case_id: c ? c.id : '' }, async v => {
+          await save({ kind: 'event', case_id: v.case_id, date: today(), etype: 'note', title: 'Update from ' + ME.name, detail: v.text.trim(), by: ME.name });
+          if (v.next && v.next.trim()) await save({ kind: 'task', title: v.next.trim(), due: addDays(today(), 1), who: ME.name, case_id: v.case_id, done: false, rule: '' });
+          toast('Saved to the case');
+        }, { ok: 'Save to the case', intro: SR ? 'Check the words, pick the case if it is not right, and save.' : 'Tap the microphone on your keyboard to speak, or type. Say the client\'s name and what happened.' });
+      const ta = document.querySelector('.ov [name=text]'), sel = document.querySelector('.ov [name=case_id]');
+      if (ta && sel) { ta.addEventListener('input', () => { const g = guess(ta.value); if (g && !sel.dataset.picked) sel.value = g.id; }); sel.addEventListener('change', () => { sel.dataset.picked = '1'; }); } };
+    if (!SR) return open('');
+    const r = new SR(); r.lang = 'en-US'; r.interimResults = false; r.maxAlternatives = 1;
+    const ov = document.createElement('div'); ov.className = 'ov'; ov.innerHTML = `<div class="sheet listen" role="dialog" aria-modal="true" aria-label="Listening"><div class="pulse">${svg('mic')}</div><h3>Listening…</h3><p class="note">Say the client's name and what happened. For example: “Chen case. I just got out of court; the judge adjourned to January 14.”</p><button class="btn" type="button" data-stop>Done talking</button></div>`;
+    document.body.appendChild(ov); let said = '';
+    r.onresult = e => { said = [...e.results].map(x => x[0].transcript).join(' '); };
+    r.onerror = () => { ov.remove(); open(said); };
+    r.onend = () => { if (document.body.contains(ov)) { ov.remove(); open(said); } };
+    ov.querySelector('[data-stop]').addEventListener('click', () => r.stop());
+    try { r.start(); } catch (e) { ov.remove(); open(''); }
+  }
 
   /* ---------- router ---------- */
   function render() {
     if (!ME) return;
     const [path, qs] = (location.hash || '#/home').slice(2).split('?'), [p, id] = path.split('/');
     if (qs && p === 'cases') { const m = qs.match(/stage=([BASIC])/); if (m) ui.stage = m[1]; }
-    const map = { home: ['home', V.home], desk: ['desk', () => V.desk(id)], cases: ['cases', () => id ? V.casepage(id) : V.cases()], calendar: ['cal', V.calendar], records: ['rec', V.records], drafting: ['draft', () => V.drafting(id)], clients: ['people', () => V.clients(id)], billing: ['bill', V.billing], settings: ['gear', V.settings], more: ['more', V.more] };
+    const map = { todo: ['tasks', V.tasks], outbox: ['outbox', V.outbox], contacts: ['book', () => V.contacts(id)], home: ['home', V.home], desk: ['desk', () => V.desk(id)], cases: ['cases', () => id ? V.casepage(id) : V.cases()], calendar: ['cal', V.calendar], records: ['rec', V.records], drafting: ['draft', () => V.drafting(id)], clients: ['people', () => V.clients(id)], billing: ['bill', V.billing], settings: ['gear', V.settings], more: ['more', V.more] };
     const [act, fn] = map[p] || map.home;
     const scroll = ($('#main') || {}).scrollTop || 0, same = render.last === location.hash;
     shell(act, fn());
@@ -428,7 +620,7 @@
   /* another window (or the client portal) saved something: show it right away */
   window.addEventListener('storage', async e => { if (S.mode === 'sample' && ME && /bizzilaw-sample/.test(e.key || '') && !document.querySelector('.ov')) { R = await S.all(); render(); } });
   if (S.mode === 'live') setInterval(async () => { if (ME && !document.hidden && !document.querySelector('.ov')) { try { R = await S.all(); render(); } catch (e) {} } }, 60000);
-  async function boot() { R = await S.all(); if (!location.hash || location.hash === '#') location.hash = '#/home'; render(); }
+  async function boot() { R = await S.all(); { const p = R.find(r => r.kind === 'person' && (r.id === ME.id || (r.email || '').toLowerCase() === (ME.email || '').toLowerCase())); if (p && S.mode === 'sample') ME = p; } if (!location.hash || location.hash === '#') location.hash = '#/home'; render(); }
   (async () => { try { ME = await S.init(); if (ME) await boot(); else login(); } catch (e) { login(e.message); } })();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register(C.home + 'sw.js').catch(() => {});
 })();

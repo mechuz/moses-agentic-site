@@ -196,6 +196,21 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
   .top nav a:last-child{border-bottom:0}
   .top nav a.on{font-weight:600}.top nav a.on::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--lime);border:2px solid var(--ink);margin-right:10px}
 }
+/* the level bar (Marketplace ladder) */
+.lvbar{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 14px;margin-bottom:2px}
+@media(max-width:760px){.lvbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}}
+.price .per{display:block;font-size:.78rem;line-height:1.2;margin-top:2px}
+.lvbar::-webkit-scrollbar{display:none}
+.lvbar button{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line,#D9E2EE);background:#fff;color:#0B2545;font:600 .95rem Outfit,sans-serif;cursor:pointer;transition:border-color .2s,background .2s,box-shadow .2s}
+.lvbar button b{font-weight:600;font-size:.8rem;min-width:22px;padding:2px 7px;border-radius:999px;background:#EEF4FF;color:#1F6FFF}
+.lvbar button:hover{border-color:#1F6FFF}
+.lvbar button[aria-pressed="true"]{background:#0B2545;border-color:#0B2545;color:#fff}
+.lvbar button[aria-pressed="true"] b{background:rgba(255,255,255,.18);color:#fff}
+.lvbar button.os{border-color:#1F6FFF}
+.lvbar button.os:not([aria-pressed="true"]){background:linear-gradient(135deg,#fff,#EEF4FF)}
+.lvbar button.soon{border-style:dashed;color:#44546B;font-weight:500}
+.lvbar button.soon i{font-style:normal;font-size:.78rem;font-weight:600;color:#0B2545;background:#D9F76B;border-radius:999px;padding:3px 8px}
+.soonc{border:1px dashed #C9D6E8;background:linear-gradient(135deg,#fff,#F7FFE0)}
 </style>
 
 <header class="top g"><div class="in"><a href="/"><img src="/logo-full.png" alt="Moses Agentic"></a><button class="mb" type="button" aria-label="Menu" aria-expanded="false" onclick="var t=this.closest('.top'),o=t.classList.toggle('open');this.setAttribute('aria-expanded',o)"><svg class="x1" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x2" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><nav><a class="on" href="/marketplace/">Agentic Marketplace</a><a href="/services/">Managed Services</a><a href="/marketplace/sell/">Partner with us</a></nav></div></header>
@@ -208,11 +223,12 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
   </aside>
   <main>
     <div class="tools">
-      <label class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Search agents" aria-label="Search agents" autocomplete="off"></label>
+      <label class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Search products" aria-label="Search products" autocomplete="off"></label>
       <button class="fb" type="button" id="fo">Filters <span id="fn"></span></button>
       <select id="so" aria-label="Sort"><option value="f">Featured</option><option value="lo">Price: low to high</option><option value="hi">Price: high to low</option><option value="az">Name A to Z</option></select>
     </div>
     <div class="chips" id="chips"></div>
+    <div class="lvbar" id="lvbar" role="group" aria-label="Choose a level"></div>
     <div class="count" id="count"></div>
     <div class="grid" id="grid"></div>
   </main>
@@ -270,7 +286,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
     } else g += (a.prop ? PROP[a.prop] : '') + bot(100, 1.2, a.bots[0], 0, a.hat) + `<g class="carry" style="opacity:0"><rect x="-8" y="-8" width="16" height="16" rx="4" fill="${L}" stroke="${I}" stroke-width="2.2"/><path d="M-4 -2h8M-4 3h5" stroke="${I}" stroke-width="1.8" stroke-linecap="round"/></g>`;
     return `<svg class="scn" viewBox="0 0 300 150" role="img" aria-label="${esc(a.n)}">${g}</svg>`;
   };
-  const label = a => a.bots.length > 1 ? `Team of ${a.bots.length} agents` : 'Single agent';
+  const label = a => a.lv && a.lv !== 'Agent' ? a.lv : a.bots.length > 1 ? `Team of ${a.bots.length} agents` : 'Single agent';
   const R = (role, col, acc, does) => ({ role, col, acc, does });
   /* every agent speaks for itself.
      me = its introduction on the card; does = each team member's own words; d = what it handles; how = how it works with you;
@@ -278,6 +294,15 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
   const HOW_I = ['I connect to the tools you already use: your email, your cloud storage and your systems.', 'I prepare everything as a draft. You review it, decide and send.', 'I learn your rules on style, tone and confidentiality, and get more consistent with every correction.', 'I never sign anything, move money or accept terms on your behalf.'];
   const HOW_WE = HOW_I.map(x => x.replace(/^I /, 'We ').replace(/ I /g, ' we '));
   const A = [
+    { n: 'BizziLaw', c: I, p: 1200, per: 'for law firms', lv: 'Operating system', ind: ['Legal'], t: 'Executive', f: ['Operations', 'Finance', 'Compliance'], l: 'The whole law office on one platform: front desk, cases, deadlines, drafting, billing and a client portal.', prop: 'board',
+      me: 'We are BizziLaw, the operating system for a law firm. One secure platform runs the office: we answer and sort every call, text and email, keep every matter moving by stage, turn court papers into deadlines and to-dos, prepare the drafts, keep trust and operating money apart, and give your clients a portal so they call less. The attorney approves everything before it goes out.',
+      bots: [R('Front desk', B, 'env', 'I answer the main line and sort every call, text, email and website request. Urgent calls go straight to your staff, and new cases come with the court record already pulled.'),
+        R('Docket keeper', S, 'clip', 'I turn notices and court dates into deadlines and to-dos. A notice of entry comes in, and the notice of appeal is on the list with its 30-day deadline.'),
+        R('Drafter', I, 'book', 'I prepare papers from the record and check every citation: the case exists, it is cited correctly and it supports the point. The attorney reads every word before filing.'),
+        R('Billing', B, 'calc', 'I keep trust and operating money apart, track work not billed yet and bills to pay, and give each client a portal with their balance.')],
+      d: ['A front desk for every call, text, email and website request, with a phone menu and an AI receptionist', 'Cases by stage, with matter types, matter IDs and the forms each step needs', 'A daily to-do list for everyone, with rules that create deadlines automatically', 'Court calendar and property records', 'Drafting from the record, with a citation check', 'Billing: trust and operating kept apart, bills to pay, payment plans', 'A client portal with the next court date, updates, documents and the balance', 'Ask anything, and speak an update right after court'],
+      how: ['Everyone signs in with a password and two-step verification.', 'The attorney decides who sees money.', 'Every email and text the assistant drafts waits in an outbox for approval.', 'The firm\'s data stays in the firm\'s own accounts.', 'We never file, sign or send anything on our own.'],
+      steps: [[0, 'A new case call came in. I took the details and found the case in the court records.'], [1, 'A notice of entry arrived. I added the 30-day appeal deadline and a to-do for the attorney.'], [2, 'The motion papers are drafted and every citation is checked. Ready for your read.'], [3, 'A client paid through the portal. Trust and operating are reconciled.'], [0, 'Done. Every matter is up to date.']] },
     { n: 'The Deal Desk', c: I, p: 249, ind: [CRE, 'Residential real estate', 'Private equity and venture capital', 'Investment banking and M&A', 'Banking and lending', 'Accounting and finance'], t: 'Specialist', f: ['Finance', 'Acquisitions', 'Operations'], l: 'Research, underwriting, packages, outreach and closing, for any deal.',
       me: 'We are the Deal Desk: four agents doing the work of eight roles behind every deal you work on, whether it is a real estate financing or acquisition, a private equity investment, an M&A transaction or a loan. We research the deal, underwrite it from the source documents, take it to the right lenders and investors, and keep it on schedule to closing. You keep every decision and every relationship.',
       bots: [R('Researcher', S, 'mag', 'I learn the deal before anyone else does: the property or the company, public records and filings, the sponsor\'s or management team\'s background, and the market and competitors. I also research lenders and investors, what they fund and in what size, and find the right person at each one.'),
@@ -342,9 +367,16 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
       how: HOW_WE,
       steps: [[0, 'I posted the job and I\'m screening the applicants.'], [0, 'Four candidates fit. Interviews are on your calendar.'], [1, 'Your new hire\'s onboarding paperwork is out. I\'m tracking every form.'], [2, 'I updated the handbook with the new time-off policy.'], [1, 'Done. Your new hire is ready on day one.']] }
   ];
+  /* the Marketplace ladder (Max, December 3, 2026): operating systems at the top, then applications, workflows, agents and assistants */
+  const LEVELS = ['Operating system', 'Application', 'Workflow', 'Agent'];
+  const LVN = { 'Operating system': 'Operating systems', Application: 'Applications', Workflow: 'Workflows', Agent: 'Agents' };
+  const LV = { 'The Deal Desk': 'Workflow', 'Healthcare SurveyPass': 'Application', 'AbraKadabra Proposals': 'Application' };
+  A.forEach(a => { a.lv = a.lv || LV[a.n] || 'Agent'; });
+  const isOS = a => a.lv === 'Operating system';
   /* what people type: a task ("payroll", "proposals") or a kind of business ("dental office", "piping", "trees").
      Tasks and deal or real estate words point at the agents made for them; any other business gets the agents that work for every business. */
   const KW = [
+    [['law', 'lawyer', 'attorney', 'legal', 'law firm', 'foreclosure', 'litigation', 'court', 'docket', 'paralegal'], ['BizziLaw']],
     [['deal', 'financing', 'loan', 'lend', 'underwrit', 'private equity', 'venture', 'equity', 'm&a', 'merger', 'acquisition', 'investor', 'investment bank', 'capital', 'term sheet', 'closing', 'mortgage', 'bank', 'fund', 'family office', 'syndicat'], ['The Deal Desk']],
     [['real estate', 'cre', 'commercial', 'property', 'properties', 'multifamily', 'apartment', 'landlord', 'off-market', 'developer', 'realtor', 'broker'], ['The Deal Desk', 'CRE Acquisitions Director', 'CRE Asset Manager']],
     [['asset manag', 'rent roll', 'covenant', 'portfolio', 'investor report'], ['CRE Asset Manager', 'Assisted Living Facility Asset Manager']],
@@ -360,12 +392,12 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
   const KWR = KW.map(([ws, names]) => [ws.map(kwRe), names]);
   /* the agents made for what was typed, by name */
   const kwHits = q => { const s = new Set(); KWR.forEach(([rs, names]) => { if (rs.some(r => r.test(q))) names.forEach(n => s.add(n)); }); return s; };
-  const PR = [['u', 'Under $100', a => a.p > 0 && a.p < 100], ['m', '$100 to $199', a => a.p >= 100 && a.p < 200], ['h', '$200 and up', a => a.p >= 200]];
+  const PR = [['l', 'Low · under $100', a => a.p > 0 && a.p < 100], ['m', 'Mid · $100 to $299', a => a.p >= 100 && a.p < 300], ['h', 'High · $300 to $599', a => a.p >= 300 && a.p < 600], ['p', 'Premium · $600 and up', a => a.p >= 600]];
   const GROUPS = [
     ['ind', 'Industry', IND, a => a.ind, true], ['fn', 'Function', [...new Set(A.flatMap(a => a.f))].sort(), a => a.f, true],
-    ['ty', 'Type', ['Executive', 'Specialist', 'Tool'], a => [a.t], false], ['pr', 'Price per month', PR.map(x => x[1]), a => PR.filter(x => x[2](a)).map(x => x[1]), false]
+    ['lv', 'Level', LEVELS, a => [a.lv], false], ['pr', 'Price', PR.map(x => x[1]), a => PR.filter(x => x[2](a)).map(x => x[1]), false]
   ];
-  const ST = { ind: new Set(), fn: new Set(), ty: new Set(), pr: new Set() };
+  const ST = { ind: new Set(), fn: new Set(), lv: new Set(), pr: new Set() };
   const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const vis = a => `<div class="vis" style="--ac:${a.c}"><span class="bd">${esc(label(a))}</span>${scene(a)}</div>`;
   const tail = a => a.bots.length > 1 ? 50 : 33;
@@ -557,7 +589,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
     start();
   };
   const speed = (root, r) => root.querySelectorAll('.vis').forEach(v => (v._an || []).forEach(x => x.playbackRate = r));
-  const price = a => a.p ? `<span class="price">$${a.p}<small> a month</small></span>` : '<span class="price"><small>Price on request</small></span>';
+  const price = a => a.p ? `<span class="price">$${a.p.toLocaleString('en-US')}<small> a month</small>${a.per ? `<small class="per">${esc(a.per)}</small>` : ''}</span>` : '<span class="price"><small>Price on request</small></span>';
   $('#groups').innerHTML = GROUPS.map(([k, label, vals, get, open]) => `<details${open ? ' open' : ''}><summary>${label}</summary><div class="opts${k === 'ind' ? ' more' : ''}">${vals.map(v => `<label class="opt"><input type="checkbox" data-k="${k}" value="${esc(v)}"><span>${esc(v)}</span><small>${A.filter(a => get(a).includes(v)).length}</small></label>`).join('')}</div>${k === 'ind' ? `<button type="button" class="showall" data-all>Show all ${vals.length} industries</button>` : ''}</details>`).join('');
   $('#groups').addEventListener('click', e => { const b = e.target.closest('[data-all]'); if (!b) return; const o = b.previousElementSibling.classList.toggle('all'); b.textContent = o ? 'Show fewer' : `Show all ${IND.length} industries`; });
 
@@ -570,7 +602,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
     let L = A.filter(a => pass(a) && (!q || names.has(a.n) || hay(a).includes(q)));
     /* nothing made for what was typed: show what works for any business, and offer to build it */
     fallback = !!q && !L.length; if (fallback) L = A.filter(a => pass(a) && a.ind.length === IND.length);
-    if (so === 'f' && ST.ind.size) L = L.slice().sort((x, y) => x.ind.length - y.ind.length);
+    if (so === 'f') L = L.slice().sort((x, y) => (LEVELS.indexOf(x.lv) - LEVELS.indexOf(y.lv)) || (ST.ind.size ? x.ind.length - y.ind.length : 0));
     if (so === 'lo') L = L.slice().sort((x, y) => (x.p || 1e9) - (y.p || 1e9));
     if (so === 'hi') L = L.slice().sort((x, y) => y.p - x.p);
     if (so === 'az') L = L.slice().sort((x, y) => x.n.localeCompare(y.n));
@@ -602,13 +634,16 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
   addEventListener('resize', () => { const b = document.querySelector('.shopper'); if (b) b.remove(); shop(); });
   const draw = () => {
     const L = result(), active = GROUPS.flatMap(([k]) => [...ST[k]].map(v => [k, v]));
-    $('#count').innerHTML = fallback ? `Nothing is made just for <b>${esc($('#q').value.trim())}</b> yet. These agents work for any business, including yours:` : `<b>${L.length}</b> ${L.length === 1 ? 'agent' : 'agents'}`;
-    $('#dshow').textContent = `Show ${L.length} ${L.length === 1 ? 'agent' : 'agents'}`;
+    { const base = A.filter(a => GROUPS.every(([k, , , get]) => k === 'lv' || !ST[k].size || get(a).some(v => ST[k].has(v))));
+      $('#lvbar').innerHTML = `<button type="button" data-lv="" aria-pressed="${!ST.lv.size}">Everything <b>${base.length}</b></button>` + LEVELS.map(l => `<button type="button" data-lv="${l}" aria-pressed="${ST.lv.size === 1 && ST.lv.has(l)}"${l === 'Operating system' ? ' class="os"' : ''}>${LVN[l]} <b>${base.filter(a => a.lv === l).length}</b></button>`).join('') + '<button type="button" class="soon" data-notify>Assistants <i>Free · coming soon</i></button>'; }
+    $('#count').innerHTML = fallback ? `Nothing is made just for <b>${esc($('#q').value.trim())}</b> yet. These agents work for any business, including yours:` : `<b>${L.length}</b> ${L.length === 1 ? 'product' : 'products'}`;
+    $('#dshow').textContent = `Show ${L.length} ${L.length === 1 ? 'product' : 'products'}`;
     $('#fn').textContent = active.length ? `(${active.length})` : '';
     $('#chips').innerHTML = active.map(([k, v]) => `<button type="button" data-k="${k}" data-v="${esc(v)}">${esc(v)} <span aria-hidden="true">×</span></button>`).join('') + (active.length ? '<button type="button" class="clr" data-clear>Clear all</button>' : '');
     $('#grid').innerHTML = L.length ? L.map(a => { const i = A.indexOf(a), shown = a.ind.length === IND.length ? ['Any industry'] : a.ind.length > 2 ? [...a.ind.slice(0, 2), `+${a.ind.length - 2} more`] : a.ind;
-      return `<div class="card" style="--ac:${a.c}" tabindex="0" role="button" data-i="${i}" aria-label="${esc(a.n)}, details"><h3 class="nm" style="--ac:${a.c}">${esc(a.n)}</h3>${vis(a)}${speech(a, i)}<div class="cb"><p class="by">By Moses Agentic</p><div class="tg">${shown.map(x => `<span>${esc(x)}</span>`).join('')}</div><div class="cf">${price(a)}<button class="btn" type="button" data-buy="${i}">${a.p ? 'Add to cart' : 'Request a demo'}</button></div></div></div>`; }).join('')
+      return `<div class="card" style="--ac:${a.c}" tabindex="0" role="button" data-i="${i}" aria-label="${esc(a.n)}, details"><h3 class="nm" style="--ac:${a.c}">${esc(a.n)}</h3>${vis(a)}${speech(a, i)}<div class="cb"><p class="by">By Moses Agentic</p><div class="tg">${shown.map(x => `<span>${esc(x)}</span>`).join('')}</div><div class="cf">${price(a)}<button class="btn" type="button" data-buy="${i}">${isOS(a) ? 'Book a demo' : a.p ? 'Add to cart' : 'Request a demo'}</button></div></div></div>`; }).join('')
       : '<div class="none"><b>We don\'t have that yet.</b><p>Tell us what you need and we will build it for you.</p><button class="btn" type="button" data-build>Build it for me</button></div>';
+    if (!fallback && L.length && !$('#q').value.trim()) $('#grid').insertAdjacentHTML('beforeend', '<div class="none soonc"><b>Free assistants and free agents are coming soon.</b><p>Simple helpers for one task each, free to use. Leave your email and we will tell you the day they launch.</p><button class="btn" type="button" data-notify>Notify me</button></div>');
     if (fallback && L.length) $('#grid').insertAdjacentHTML('beforeend', `<div class="none"><b>Want an agent made just for your business?</b><p>Tell us what you do and we will build it for you.</p><button class="btn" type="button" data-build>Build it for me</button></div>`);
     shop(); motion($('#grid')); if (io) document.querySelectorAll('#grid .say[data-i]').forEach(el => io.observe(el));
   };
@@ -616,6 +651,9 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
     c.style.setProperty('--px', Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / (r.width / 2))).toFixed(2)); c.style.setProperty('--py', Math.max(-1, Math.min(1, (e.clientY - r.top - 90) / 90)).toFixed(2)); });
   $('#grid').addEventListener('pointerover', e => { const c = e.target.closest('.card'); if (c && !c.contains(e.relatedTarget)) speed(c, 2.2); });
   $('#grid').addEventListener('pointerout', e => { const c = e.target.closest('.card'); if (c && !c.contains(e.relatedTarget)) speed(c, 1); });
+  document.addEventListener('click', e => {
+    const lv = e.target.closest('[data-lv]'); if (lv) { ST.lv.clear(); if (lv.dataset.lv) ST.lv.add(lv.dataset.lv); document.querySelectorAll('input[data-k="lv"]').forEach(c => c.checked = ST.lv.has(c.value)); draw(); return; }
+    if (e.target.closest('[data-notify]')) { e.stopPropagation(); ask('Tell me the day the free assistants and free agents launch.', 'Notify me: free assistants and agents'); } });
   document.addEventListener('change', e => { const c = e.target.closest('input[data-k]'); if (!c) return; c.checked ? ST[c.dataset.k].add(c.value) : ST[c.dataset.k].delete(c.value); draw(); });
   $('#q').addEventListener('input', draw); $('#so').addEventListener('input', draw);
   $('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
@@ -645,7 +683,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
     $('#sheet .bf input[name=name]').focus(); };
   /* Add to cart, then check out with Stripe (/vendor/cart.js; Max, December 2, 2026). Agents without a price open the request form. */
   const CODE = { 'The Deal Desk': 'agent-dealdesk', 'Healthcare SurveyPass': 'agent-surveypass', 'Chief Marketing Officer': 'agent-cmo', 'Chief Financial Officer': 'agent-cfo', 'CRE Acquisitions Director': 'agent-acq', 'CRE Asset Manager': 'agent-cre', 'Assisted Living Facility Asset Manager': 'agent-senior', 'AbraKadabra Proposals': 'agent-abk' };
-  const buy = a => { const k = a.p && CODE[a.n]; if (k && window.MACart) { close(); window.MACart.add(k); return; }
+  const buy = a => { if (isOS(a)) return ask(`Book a demo of ${a.n} (${a.lv.toLowerCase()}, $${a.p.toLocaleString('en-US')} a month ${a.per || ''}).`, `Demo: ${a.n}`); const k = a.p && CODE[a.n]; if (k && window.MACart) { close(); window.MACart.add(k); return; }
     ask(a.p ? `Subscribe to ${a.n} for $${a.p} a month.` : `Tell us about ${a.n}.`, a.p ? `Subscribe: ${a.n}` : `Demo: ${a.n}`); };
   let wt = 0;
   const stop = () => { clearTimeout(wt); const sh = $('#sheet'); sh.classList.remove('run'); sh.querySelectorAll('.hot').forEach(x => x.classList.remove('hot')); speed(sh, 1); };
@@ -659,7 +697,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
       <div class="demo"><div class="cap" id="cap" aria-live="polite"></div><div class="pg"><i id="pg"></i></div></div>
       ${team ? `<h3 class="sh">What we handle</h3><ul>${a.d.map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ul>` : ''}
       <h3 class="sh">How ${team ? 'we' : 'I'} work with you</h3><ul>${a.how.map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ul>
-      <div class="buy">${price(a)}<button class="btn gh" type="button" data-watch>${team ? 'Watch us work' : 'Watch me work'}</button><button class="btn gh" type="button" data-demo>Request a demo</button>${a.p ? '<button class="btn" type="button" data-sub>Add to cart</button>' : ''}</div></div>`;
+      <div class="buy">${price(a)}<button class="btn gh" type="button" data-watch>${team ? 'Watch us work' : 'Watch me work'}</button><button class="btn gh" type="button" data-demo>Request a demo</button>${a.p && !isOS(a) ? '<button class="btn" type="button" data-sub>Add to cart</button>' : ''}</div></div>`;
     $('#ov').hidden = false; $('#sheet .x').focus(); motion($('#sheet'));
     const scn = $('#sheet .scn'); scn.setAttribute('viewBox', '0 -52 300 202'); $('#sheet .vis').insertAdjacentHTML('beforeend', '<div class="bub" id="bub" aria-live="polite" hidden></div>'); 
     const sh = $('#sheet'), mark = i => { sh.querySelectorAll('[data-bot]').forEach(g => g.classList.toggle('hot', +g.dataset.bot === i)); sh.querySelectorAll('.ri').forEach(r => r.classList.toggle('on', +r.dataset.r === i)); };

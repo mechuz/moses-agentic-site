@@ -211,6 +211,23 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
 .lvbar button.soon{border-style:dashed;color:#44546B;font-weight:500}
 .lvbar button.soon i{font-style:normal;font-size:.78rem;font-weight:600;color:#0B2545;background:#D9F76B;border-radius:999px;padding:3px 8px}
 .soonc{border:1px dashed #C9D6E8;background:linear-gradient(135deg,#fff,#F7FFE0)}
+/* where you use it */
+.plat{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
+.plat span{display:inline-flex;align-items:center;gap:5px;font:500 .74rem Outfit,sans-serif;color:#7A889C;background:#F3F6FA;border-radius:999px;padding:3px 9px}
+.plat span.on{color:#0B2545;background:#EEF4FF}
+.plat em{font-style:normal;font-size:.68rem;opacity:.8}
+.plat i,.plats i{width:12px;height:12px;flex:none;border-radius:3px;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.plats i{width:20px;height:20px;color:#1F6FFF}
+.pi-web{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18'/%3E%3C/svg%3E")}
+.pi-chrome{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M9 3h6v4h4v6h-4v4H9v-4H5V7h4z'/%3E%3C/svg%3E")}
+.pi-desk{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Crect x='3' y='4' width='18' height='12' rx='2'/%3E%3Cpath d='M8 20h8M12 16v4'/%3E%3C/svg%3E")}
+.plats{list-style:none;padding:0;margin:0 0 8px}
+.sb .plats li::before{display:none}.sb .plats li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #E6ECF4;margin:0}.plats b{display:block;line-height:1.25}
+.plats li>span{flex:1;min-width:0;display:flex;flex-direction:column}
+.plats small{color:#5B6B82;font-size:.85rem}
+.plats .ok{font-style:normal;font:600 .8rem Outfit,sans-serif;color:#137A3F;background:#E7F6EC;border-radius:999px;padding:5px 10px;white-space:nowrap}
+.plats .cs{font:600 .7rem Outfit,sans-serif;font-style:normal;color:#0B2545;background:#D9F76B;border-radius:999px;padding:2px 8px;margin-left:4px;vertical-align:2px;white-space:nowrap}
+.soonb{flex:none;font:600 .8rem Outfit,sans-serif;color:#1F6FFF;background:#fff;border:1px solid #1F6FFF;border-radius:999px;padding:7px 14px;min-height:36px;cursor:pointer;white-space:nowrap}
 </style>
 
 <header class="top g"><div class="in"><a href="/"><img src="/logo-full.png" alt="Moses Agentic"></a><button class="mb" type="button" aria-label="Menu" aria-expanded="false" onclick="var t=this.closest('.top'),o=t.classList.toggle('open');this.setAttribute('aria-expanded',o)"><svg class="x1" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x2" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><nav><a class="on" href="/marketplace/">Agentic Marketplace</a><a href="/services/">Managed Services</a><a href="/marketplace/sell/">Partner with us</a></nav></div></header>
@@ -373,6 +390,10 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
   const LV = { 'The Deal Desk': 'Workflow', 'Healthcare SurveyPass': 'Application', 'AbraKadabra Proposals': 'Application' };
   A.forEach(a => { a.lv = a.lv || LV[a.n] || 'Agent'; });
   const isOS = a => a.lv === 'Operating system';
+  /* where you use it (Max, December 4, 2026): online now; the Chrome plugin and the desktop download are coming soon */
+  const PLAT = [['web', 'Online', 'In your browser, nothing to install', 1], ['chrome', 'Chrome plugin', 'Works inside Chrome, beside your email and your apps', 0], ['desk', 'Desktop app', 'A download for Mac and Windows', 0]];
+  const platRow = () => `<div class="plat">${PLAT.map(([k, n, , on]) => `<span class="${on ? 'on' : ''}"><i class="pi-${k}"></i>${n}${on ? '' : ' <em>soon</em>'}</span>`).join('')}</div>`;
+  const platSheet = a => `<h3 class="sh">Where you use it</h3><ul class="plats">${PLAT.map(([k, n, d, on]) => `<li><i class="pi-${k}"></i><span><b>${n}${on ? '' : ' <em class="cs">Coming soon</em>'}</b><small>${d}</small></span>${on ? '<em class="ok">Available now</em>' : `<button type="button" class="soonb" data-plat="${n}">Notify me</button>`}</li>`).join('')}</ul>`;
   /* what people type: a task ("payroll", "proposals") or a kind of business ("dental office", "piping", "trees").
      Tasks and deal or real estate words point at the agents made for them; any other business gets the agents that work for every business. */
   const KW = [
@@ -641,7 +662,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
     $('#fn').textContent = active.length ? `(${active.length})` : '';
     $('#chips').innerHTML = active.map(([k, v]) => `<button type="button" data-k="${k}" data-v="${esc(v)}">${esc(v)} <span aria-hidden="true">×</span></button>`).join('') + (active.length ? '<button type="button" class="clr" data-clear>Clear all</button>' : '');
     $('#grid').innerHTML = L.length ? L.map(a => { const i = A.indexOf(a), shown = a.ind.length === IND.length ? ['Any industry'] : a.ind.length > 2 ? [...a.ind.slice(0, 2), `+${a.ind.length - 2} more`] : a.ind;
-      return `<div class="card" style="--ac:${a.c}" tabindex="0" role="button" data-i="${i}" aria-label="${esc(a.n)}, details"><h3 class="nm" style="--ac:${a.c}">${esc(a.n)}</h3>${vis(a)}${speech(a, i)}<div class="cb"><p class="by">By Moses Agentic</p><div class="tg">${shown.map(x => `<span>${esc(x)}</span>`).join('')}</div><div class="cf">${price(a)}<button class="btn" type="button" data-buy="${i}">${isOS(a) ? 'Book a demo' : a.p ? 'Add to cart' : 'Request a demo'}</button></div></div></div>`; }).join('')
+      return `<div class="card" style="--ac:${a.c}" tabindex="0" role="button" data-i="${i}" aria-label="${esc(a.n)}, details"><h3 class="nm" style="--ac:${a.c}">${esc(a.n)}</h3>${vis(a)}${speech(a, i)}<div class="cb"><p class="by">By Moses Agentic</p>${platRow()}<div class="tg">${shown.map(x => `<span>${esc(x)}</span>`).join('')}</div><div class="cf">${price(a)}<button class="btn" type="button" data-buy="${i}">${isOS(a) ? 'Book a demo' : a.p ? 'Add to cart' : 'Request a demo'}</button></div></div></div>`; }).join('')
       : '<div class="none"><b>We don\'t have that yet.</b><p>Tell us what you need and we will build it for you.</p><button class="btn" type="button" data-build>Build it for me</button></div>';
     if (!fallback && L.length && !$('#q').value.trim()) $('#grid').insertAdjacentHTML('beforeend', '<div class="none soonc"><b>Free assistants and free agents are coming soon.</b><p>Simple helpers for one task each, free to use. Leave your email and we will tell you the day they launch.</p><button class="btn" type="button" data-notify>Notify me</button></div>');
     if (fallback && L.length) $('#grid').insertAdjacentHTML('beforeend', `<div class="none"><b>Want an agent made just for your business?</b><p>Tell us what you do and we will build it for you.</p><button class="btn" type="button" data-build>Build it for me</button></div>`);
@@ -653,6 +674,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
   $('#grid').addEventListener('pointerout', e => { const c = e.target.closest('.card'); if (c && !c.contains(e.relatedTarget)) speed(c, 1); });
   document.addEventListener('click', e => {
     const lv = e.target.closest('[data-lv]'); if (lv) { ST.lv.clear(); if (lv.dataset.lv) ST.lv.add(lv.dataset.lv); document.querySelectorAll('input[data-k="lv"]').forEach(c => c.checked = ST.lv.has(c.value)); draw(); return; }
+    const pl = e.target.closest('[data-plat]'); if (pl) { e.stopPropagation(); ask(`Tell me when the ${pl.dataset.plat.toLowerCase()} is ready to download.`, `Notify me: ${pl.dataset.plat}`); return; }
     if (e.target.closest('[data-notify]')) { e.stopPropagation(); ask('Tell me the day the free assistants and free agents launch.', 'Notify me: free assistants and agents'); } });
   document.addEventListener('change', e => { const c = e.target.closest('input[data-k]'); if (!c) return; c.checked ? ST[c.dataset.k].add(c.value) : ST[c.dataset.k].delete(c.value); draw(); });
   $('#q').addEventListener('input', draw); $('#so').addEventListener('input', draw);
@@ -696,6 +718,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
       ${team ? `<ul class="ros">${a.bots.map((b, i) => `<li><button type="button" class="ri" data-r="${i}" style="--c:${b.col}"><i></i><span><b>${esc(b.role)}</b><small>${esc(b.does)}</small></span></button></li>`).join('')}</ul>` : `<ul>${a.d.map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ul>`}
       <div class="demo"><div class="cap" id="cap" aria-live="polite"></div><div class="pg"><i id="pg"></i></div></div>
       ${team ? `<h3 class="sh">What we handle</h3><ul>${a.d.map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ul>` : ''}
+      ${platSheet(a)}
       <h3 class="sh">How ${team ? 'we' : 'I'} work with you</h3><ul>${a.how.map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ul>
       <div class="buy">${price(a)}<button class="btn gh" type="button" data-watch>${team ? 'Watch us work' : 'Watch me work'}</button><button class="btn gh" type="button" data-demo>Request a demo</button>${a.p && !isOS(a) ? '<button class="btn" type="button" data-sub>Add to cart</button>' : ''}</div></div>`;
     $('#ov').hidden = false; $('#sheet .x').focus(); motion($('#sheet'));

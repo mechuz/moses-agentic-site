@@ -252,3 +252,11 @@ details.mt ol{margin:8px 0 0;padding-left:20px}details.mt li{padding:3px 0}detai
 @keyframes bzp{50%{box-shadow:0 0 0 16px color-mix(in srgb,var(--acc) 18%,transparent)}}
 @media(prefers-reduced-motion:reduce){.listen .pulse{animation:none}}
 @media(max-width:720px){.q input{padding-right:52px}.q .mic{right:8px}}
+
+/* file audit */
+details.aud{border-top:1px solid var(--line);padding:8px 0}details.aud summary{cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+details.aud summary small{color:var(--mut);font-size:12.5px;white-space:nowrap}
+.ai{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0 6px 12px;font-size:14px}
+.ai .tag{border:0;cursor:pointer;min-height:30px}
+.ai>span{flex:1;min-width:0}.ai .tag{flex:none;white-space:nowrap}
+.card h4:has(+details.aud),.card h4:has(.tag){flex-wrap:wrap;row-gap:8px}

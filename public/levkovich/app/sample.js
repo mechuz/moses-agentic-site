@@ -1,7 +1,7 @@
 /* BizziLaw sample data: a made-up practice for trying the app. Dates are set relative to today,
    so the sample always looks like a normal week. Every name, address and index number is invented. */
 window.BZ_SAMPLE = {
-  v: 8,
+  v: 9,
   build() {
     const D = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
     const T = (n, h, m) => { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(h, m, 0, 0); return d.toISOString(); };
@@ -23,12 +23,43 @@ window.BZ_SAMPLE = {
       agentEmail: 'assistant@ (the firm\'s domain, to be set up)',
       rules: { noe: true, noeDays: 30, newlead: true, clientask: true, retainer: true, docket: true },
       mtypes: {
-        'Foreclosure defense': [['Intake and conflict check', 'Retainer agreement, client questionnaire'], ['Pull the record', 'Full NYSCEF docket, ACRIS deed and mortgage history'], ['Appearance and answer', 'Notice of appearance, answer with defenses or motion to dismiss'], ['Settlement conferences', 'Hardship letter, financial disclosure, loss-mitigation package'], ['Summary judgment and referee', 'Opposition to summary judgment, objections to the referee\'s report'], ['Judgment and sale', 'Motion to vacate, order to show cause to stop the sale'], ['After the sale', 'Notice of appeal, surplus money claim']],
+        'Foreclosure defense': [['Intake and pre-commencement audit', 'Engagement letter, full docket index, recording history, client documents'], ['Party defendants and plaintiff capacity', 'Standing, capacity, necessary parties'], ['Notice of pendency', 'Filing, service, 3-year life'], ['Summons, complaint and service', 'Pre-foreclosure notices, affidavits of service, 120-day service'], ['Answer, settlement conference and default', 'Answer and defenses, settlement conference, default'], ['Summary judgment, default motion and order of reference', 'Opposition, cross-motion, appeal of the order'], ["Referee's computation", 'Objections to the computation'], ['Confirmation and judgment of foreclosure and sale', 'Opposition, appeal of the judgment'], ['Notice of sale, auction and deed', 'Notice of sale, motion to set aside the sale'], ['Post-sale: report, surplus, deficiency, possession', 'Report of sale, surplus claim, deficiency defense'], ['Defense appeals', 'Notice of appeal, cross-appeal, perfecting the appeal']],
         'Motion to vacate a default': [['Intake', 'Retainer agreement, client questionnaire'], ['Record review', 'Full docket, affidavit of service, default papers'], ['Papers', 'Notice of motion, attorney affirmation, memorandum of law, client affidavit'], ['Filed and served', 'Affidavit of service'], ['Decision', 'Notice of entry; appeal within 30 days if needed']],
         'Appeal': [['Notice of appeal', 'Notice of appeal within 30 days of service of the notice of entry'], ['Record on appeal', 'Record or appendix'], ['Briefs', 'Appellant\'s brief, reply brief'], ['Argument and decision', 'Notice of entry of the decision']],
         'Uncontested divorce': [['Intake', 'Retainer agreement, questionnaire'], ['Papers', 'Summons with notice, affidavits, settlement agreement'], ['Filing', 'Note of issue, proposed judgment'], ['Judgment', 'Judgment of divorce']],
         'Will': [['Intake', 'Questionnaire'], ['Draft', 'Will, health care proxy, power of attorney'], ['Signing', 'Execution with two witnesses and a notary']]
       },
+      /* from the firm's tracker (December 3, 2026): practice areas, urgency tiers, the defendant's deadline rules and the file audit */
+      areas: ['State court', 'Federal court', 'Bankruptcy', 'Appellate', 'Closings and deals', 'Pre-litigation and negotiation', 'Prospects and retainers'],
+      tiers: ['Critical', 'High', 'Medium', 'Low'],
+      deadlines: [
+        ['answer-pd', 'Answer due (personal delivery)', 'Service complete (personal delivery)', 20, 0, 0],
+        ['answer', 'Answer due', 'Service complete (other methods)', 30, 0, 0],
+        ['juris', 'Move on personal jurisdiction (CPLR 3211(e))', 'Answer served', 60, 0, 0],
+        ['conf', 'Residential settlement conference', 'Proof of service filed', 60, 0, 0],
+        ['svc120', '120-day service deadline', 'Action commenced', 120, 0, 0],
+        ['nop30', 'Service within 30 days of the notice of pendency', 'Notice of pendency filed', 30, 0, 0],
+        ['nop3y', 'Notice of pendency expires (3 years)', 'Notice of pendency filed', 0, 36, 0],
+        ['deflt', "Plaintiff's 1-year clock after default", 'Default', 0, 12, 0],
+        ['appeal', 'Notice of appeal', 'Order served with notice of entry', 30, 0, 1],
+        ['vacate', 'Motion to vacate (CPLR 5015(a))', 'Order served with notice of entry', 0, 12, 0],
+        ['xappeal', 'Cross-appeal', 'Adverse notice of appeal served', 10, 0, 1],
+        ['perfect', 'Perfect the appeal', 'Notice of appeal filed', 0, 6, 0],
+        ['setaside', 'Motion to set aside the sale', 'Sale held', 0, 12, 0],
+        ['report', 'Report of sale', 'Deed delivered', 30, 0, 0],
+        ['deficiency', "Plaintiff's deficiency motion deadline", 'Deed delivered', 90, 0, 0]],
+      audit: [
+        ['1', 'Intake', [['1.1', 'Conflict check and engagement letter'], ['1.2', 'Full court docket downloaded and indexed'], ['1.3', 'Recording history pulled: mortgage, assignments, deed'], ['1.4', "Client's documents and mail collected"]]],
+        ['2', 'Parties and capacity', [['2.1', "Plaintiff's standing when the case started"], ['2.2', 'Every necessary defendant named']]],
+        ['3', 'Notice of pendency', [['3.1', 'Filed and served on time'], ['3.2', 'Still in effect']]],
+        ['4', 'Summons, complaint and service', [['4.1', 'Pre-foreclosure notices mailed properly'], ['4.2', 'Affidavits of service valid']]],
+        ['5', 'Answer and settlement conference', [['5.1', 'Answer served on time, defenses preserved'], ['5.2', 'Settlement conference held']]],
+        ['6', 'Summary judgment and order of reference', [['6.1', "Plaintiff's business-records affidavit"], ['6.2', 'Order of reference served with notice of entry']]],
+        ['7', "Referee's computation", [['7.1', 'Computation and notice to the defendant']]],
+        ['8', 'Judgment of foreclosure and sale', [['8.1', 'Motion to confirm and the judgment']]],
+        ['9', 'Sale and deed', [['9.1', 'Notice of sale published and served']]],
+        ['10', 'After the sale', [['10.1', 'Report of sale and surplus']]],
+        ['A', 'Appeals', [['A.1', 'Notice of appeal filed on time'], ['A.2', 'Appeal perfected on time']]]],
       connections: [['RingCentral phone line', 'The main line plus the other office numbers, forwarded. Needs the RingCentral login.', 'Waiting'], ['Assistant email', 'A third email for the firm\'s assistant. Drafts go to the Outbox for review.', 'Waiting'], ['Google Calendar', 'Brings in every court date and appointment.', 'Waiting'], ['Google Drive (or SharePoint)', 'Case folders, opened from each case.', 'Waiting'], ['NYSCEF', 'Download the full docket when a case becomes Active.', 'Waiting'], ['LexisNexis', 'Research and citation checks for drafting.', 'Waiting'], ['Houdini contacts', 'Export to Excel, then import into Contacts.', 'Waiting'], ['Matter ID spreadsheet', 'Each matter ID sets the documents the case needs.', 'Waiting'], ['Stripe', 'Client payments and payment plans.', 'Waiting'], ['Claude account for the firm', 'The firm\'s own assistant account, with Perplexity know-how loaded.', 'Waiting']] });
 
     const cl = {};
@@ -47,6 +78,9 @@ window.BZ_SAMPLE = {
     C('amato', { mtype: 'Motion to vacate a default', matter_id: 'MV-0109', mt_step: 2, files_link: 'https://drive.google.com/', address: '1140 Beach 9th St, Far Rockaway', county: 'Queens', index_no: '712845/2023', court: 'Queens Supreme Court', part: 'Part 14', judge: 'Hon. R. Alvarez', plaintiff: 'Atlas Home Loans', stage: 'A', step: 3, plan: 'Keep the property', next_step: 'Conference moved to 10:30 AM, courtroom 25.', fee: 'Motion to vacate $7,500 flat' });
     C('park', { mtype: 'Foreclosure defense', matter_id: 'FC-0175', mt_step: 3, files_link: 'https://drive.google.com/', address: '77 Cedar Rd, Freeport', county: 'Nassau', index_no: '600981/2021', court: 'Nassau Supreme Court', part: 'IAS Part 8', judge: 'Hon. L. Brandt', plaintiff: 'Granite Trust Bank', stage: 'I', step: 4, plan: 'Keep the property', next_step: 'Six-month check-in is due.', fee: 'Hourly $450' });
 
+    /* practice area and urgency tier for each sample case */
+    [['gomez', 'State court', 'Critical'], ['chen', 'State court', 'High'], ['murphy', 'State court', 'Critical'], ['brooks', 'State court', 'High'], ['lin', 'State court', 'Medium'], ['walsh', 'Pre-litigation and negotiation', 'Low'], ['amato', 'State court', 'Medium'], ['park', 'State court', 'Low']].forEach(([k, area, tier]) => Object.assign(cs[k], { area, tier }));
+    cs.chen.audit = { '1.1': 'ok', '1.2': 'ok', '1.3': 'ok', '1.4': 'unknown', '2.1': 'defect', '2.2': 'ok', '3.1': 'ok', '3.2': 'ok', '4.1': 'unknown', '4.2': 'defect' };
     const E = (key, date, etype, title, detail, time) => add('event', { case_id: cs[key].id, date, etype, title, detail: detail || '', time: time || '' });
     E('gomez', '2023-03-14', 'filing', 'Summons and complaint filed');
     E('gomez', '2023-04-02', 'filing', 'Affidavit of service (substituted service)');

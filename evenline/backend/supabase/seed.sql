@@ -1,5 +1,6 @@
 -- =============================================================================
--- Evenline demo seed — ONE FICTIONAL ORG, THREE FACILITIES.
+-- Evenline demo seed — ONE FICTIONAL ORG, SEVEN FACILITIES: the same "Northbrook Senior Living"
+-- portfolio the app, the site and the browser extension show (one building per care pack).
 -- Every name, phone number (555-01xx fictional range), email (example.com) and
 -- address below is invented. No real residents, families or staff.
 -- Runs after the migrations on `supabase db reset` (as postgres, bypassing RLS).
@@ -10,29 +11,30 @@
 --   cases 6000…, leads 7000…, referral partners 8000…, call-offs 9000…
 
 insert into public.orgs (id, name, plan, settings) values
-  ('10000000-0000-4000-8000-000000000001', 'Harborlight Senior Living (demo)', 'growth',
-   '{"overnight_team": false, "support_email": "support@harborlight.example.com"}');
+  ('10000000-0000-4000-8000-000000000001', 'Northbrook Senior Living (demo)', 'portfolio',
+   '{"overnight_team": false, "support_email": "support@northbrook.example.com"}');
 
 -- -----------------------------------------------------------------------------
--- Facilities: SNF (Eastern), Assisted Living (Central), Memory Care (Mountain/AZ)
+-- Facilities (Tennessee, Central time). The SNF, ALF and memory care buildings carry the full fixtures;
+-- the CCRC, home care, hospice and adult day buildings are minimal so every care pack is exercised.
 -- -----------------------------------------------------------------------------
 insert into public.facilities (id, org_id, name, care_type, beds, units, timezone, phone, address, settings) values
 ('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001',
- 'Harborlight Bayview Rehab & Nursing', 'snf', 120,
+ 'Cedar Glen Health & Rehab', 'snf', 120,
  '[{"name": "East Wing (rehab)", "beds": 40}, {"name": "West Wing (long-term)", "beds": 60}, {"name": "North Wing", "beds": 20}]',
- 'America/New_York', '+12025550101', '100 Example Harbor Rd, Bayview, MD 20000',
+ 'America/Chicago', '+16155550177', '100 Example Glen Rd, Nashville, TN 37000',
  $json${
    "console_url": "https://evenline.example.com/app",
    "business_hours": {"mon": ["08:00", "17:00"], "tue": ["08:00", "17:00"], "wed": ["08:00", "17:00"],
                       "thu": ["08:00", "17:00"], "fri": ["08:00", "17:00"], "sat": null, "sun": null},
    "oncall": {
-     "charge_nurse":  {"name": "Charge Nurse on duty", "role": "charge_nurse", "phone": "+12025550111"},
-     "administrator": {"name": "Avery Quinlan", "role": "administrator", "phone": "+12025550112", "email": "administrator@bayview.example.com"},
-     "transfer_number": "+12025550111",
+     "charge_nurse":  {"name": "Charge Nurse on duty", "role": "charge_nurse", "phone": "+16155550111"},
+     "administrator": {"name": "Avery Quinlan", "role": "administrator", "phone": "+16155550112", "email": "administrator@cedarglen.example.com"},
+     "transfer_number": "+16155550111",
      "ladder": [
-       {"name": "Charge Nurse on duty", "role": "charge_nurse", "phone": "+12025550111"},
-       {"name": "Morgan Achterberg", "role": "don", "phone": "+12025550113", "email": "don@bayview.example.com"},
-       {"name": "Avery Quinlan", "role": "administrator", "phone": "+12025550112", "email": "administrator@bayview.example.com"}
+       {"name": "Charge Nurse on duty", "role": "charge_nurse", "phone": "+16155550111"},
+       {"name": "Morgan Achterberg", "role": "don", "phone": "+16155550113", "email": "don@cedarglen.example.com"},
+       {"name": "Avery Quinlan", "role": "administrator", "phone": "+16155550112", "email": "administrator@cedarglen.example.com"}
      ],
      "escalation_minutes": {"P1": 5, "P2": 15, "P3": 60, "P4": 240}
    },
@@ -40,78 +42,127 @@ insert into public.facilities (id, org_id, name, care_type, beds, units, timezon
    "ai": {"share_pricing": false, "languages": ["en", "es"], "voice": "Polly.Joanna-Neural",
           "confidence_threshold": 0.7, "sentiment_handoff_threshold": -0.6},
    "department_contacts": {
-     "Nursing":         [{"name": "Charge Nurse on duty", "phone": "+12025550111"}],
-     "Admissions":      [{"name": "Admissions desk", "phone": "+12025550114", "email": "admissions@bayview.example.com"}],
-     "Social Services": [{"name": "Social Services", "email": "socialservices@bayview.example.com"}],
-     "Housekeeping":    [{"name": "Environmental Services", "email": "evs@bayview.example.com"}]
+     "Nursing":         [{"name": "Charge Nurse on duty", "phone": "+16155550111"}],
+     "Admissions":      [{"name": "Admissions desk", "phone": "+16155550114", "email": "admissions@cedarglen.example.com"}],
+     "Social Services": [{"name": "Social Services", "email": "socialservices@cedarglen.example.com"}],
+     "Housekeeping":    [{"name": "Environmental Services", "email": "evs@cedarglen.example.com"}]
    },
    "staffing": {
-     "scheduler": {"name": "Staffing coordinator", "phone": "+12025550115", "email": "staffing@bayview.example.com"},
+     "scheduler": {"name": "Staffing coordinator", "phone": "+16155550115", "email": "staffing@cedarglen.example.com"},
      "wave_size": 2, "wave_minutes": 10,
      "replacement_lists": {"CNA": ["40000000-0000-4000-8000-000000000022", "40000000-0000-4000-8000-000000000023",
                                    "40000000-0000-4000-8000-000000000024", "40000000-0000-4000-8000-000000000025"]}
    },
    "tours": {"days": ["mon", "tue", "wed", "thu", "fri"], "start": "10:00", "end": "16:00",
              "slot_minutes": 60, "max_concurrent": 1, "virtual": true},
-   "reputation": {"review_url": "https://reviews.example.com/harborlight-bayview", "min_rating": 4}
+   "reputation": {"review_url": "https://reviews.example.com/northbrook-cedar-glen", "min_rating": 4}
  }$json$),
 
 ('20000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001',
- 'Harborlight Willow Court Assisted Living', 'alf', 84,
+ 'The Laurel at Brookhaven', 'alf', 84,
  '[{"type": "Studio", "count": 30}, {"type": "One bedroom", "count": 44}, {"type": "Two bedroom", "count": 10}]',
- 'America/Chicago', '+13125550102', '200 Example Willow Ct, Lakeview, IL 60000',
+ 'America/Chicago', '+19015550142', '200 Example Laurel Ln, Memphis, TN 38100',
  $json${
    "console_url": "https://evenline.example.com/app",
    "business_hours": {"mon": ["08:30", "17:30"], "tue": ["08:30", "17:30"], "wed": ["08:30", "17:30"],
                       "thu": ["08:30", "17:30"], "fri": ["08:30", "17:30"], "sat": ["10:00", "14:00"], "sun": null},
    "oncall": {
-     "charge_nurse":  {"name": "Wellness nurse on duty", "role": "charge_nurse", "phone": "+13125550121"},
-     "administrator": {"name": "Jesse Halvorsen", "role": "administrator", "phone": "+13125550122", "email": "ed@willowcourt.example.com"},
-     "transfer_number": "+13125550121",
+     "charge_nurse":  {"name": "Wellness nurse on duty", "role": "charge_nurse", "phone": "+19015550121"},
+     "administrator": {"name": "Jesse Halvorsen", "role": "administrator", "phone": "+19015550122", "email": "ed@thelaurel.example.com"},
+     "transfer_number": "+19015550121",
      "ladder": [
-       {"name": "Wellness nurse on duty", "role": "charge_nurse", "phone": "+13125550121"},
-       {"name": "Jesse Halvorsen", "role": "administrator", "phone": "+13125550122", "email": "ed@willowcourt.example.com"}
+       {"name": "Wellness nurse on duty", "role": "charge_nurse", "phone": "+19015550121"},
+       {"name": "Jesse Halvorsen", "role": "administrator", "phone": "+19015550122", "email": "ed@thelaurel.example.com"}
      ]
    },
-   "overnight_partner": {"enabled": true, "phone": "+13125550129", "start": "19:00", "end": "07:00"},
+   "overnight_partner": {"enabled": true, "phone": "+19015550128", "start": "19:00", "end": "07:00"},
    "ai": {"share_pricing": true, "languages": ["en", "es"], "voice": "Polly.Joanna-Neural"},
    "department_contacts": {
-     "Sales":    [{"name": "Community relations", "phone": "+13125550124", "email": "sales@willowcourt.example.com"}],
-     "Wellness": [{"name": "Wellness nurse on duty", "phone": "+13125550121"}],
-     "Business Office": [{"name": "Business office", "email": "office@willowcourt.example.com"}]
+     "Sales":    [{"name": "Community relations", "phone": "+19015550124", "email": "sales@thelaurel.example.com"}],
+     "Wellness": [{"name": "Wellness nurse on duty", "phone": "+19015550121"}],
+     "Business Office": [{"name": "Business office", "email": "office@thelaurel.example.com"}]
    },
-   "staffing": {"scheduler": {"name": "Scheduler", "phone": "+13125550125"}, "wave_size": 3, "wave_minutes": 10},
+   "staffing": {"scheduler": {"name": "Scheduler", "phone": "+19015550125"}, "wave_size": 3, "wave_minutes": 10},
    "tours": {"days": ["mon", "tue", "wed", "thu", "fri", "sat"], "start": "10:00", "end": "15:00",
              "slot_minutes": 60, "max_concurrent": 2, "virtual": true},
-   "reputation": {"review_url": "https://reviews.example.com/harborlight-willow-court", "min_rating": 4}
+   "reputation": {"review_url": "https://reviews.example.com/northbrook-the-laurel", "min_rating": 4}
  }$json$),
 
 ('20000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000001',
- 'Harborlight Juniper House Memory Care', 'mc', 36,
+ 'Juniper House Memory Care', 'mc', 36,
  '[{"name": "Juniper neighborhood", "suites": 18}, {"name": "Sage neighborhood", "suites": 18}]',
- 'America/Phoenix', '+16025550103', '300 Example Juniper Way, Mesa Verde, AZ 85000',
+ 'America/Chicago', '+19015550163', '300 Example Juniper Way, Germantown, TN 38130',
  $json${
    "console_url": "https://evenline.example.com/app",
    "business_hours": {"mon": ["09:00", "17:00"], "tue": ["09:00", "17:00"], "wed": ["09:00", "17:00"],
                       "thu": ["09:00", "17:00"], "fri": ["09:00", "17:00"], "sat": null, "sun": null},
    "oncall": {
-     "charge_nurse":  {"name": "Nurse on duty", "role": "charge_nurse", "phone": "+16025550131"},
-     "administrator": {"name": "Rowan Castellanos", "role": "administrator", "phone": "+16025550132", "email": "ed@juniperhouse.example.com"},
-     "transfer_number": "+16025550131",
+     "charge_nurse":  {"name": "Nurse on duty", "role": "charge_nurse", "phone": "+19015550131"},
+     "administrator": {"name": "Rowan Castellanos", "role": "administrator", "phone": "+19015550132", "email": "ed@juniperhouse.example.com"},
+     "transfer_number": "+19015550131",
      "ladder": [
-       {"name": "Nurse on duty", "role": "charge_nurse", "phone": "+16025550131"},
-       {"name": "Rowan Castellanos", "role": "administrator", "phone": "+16025550132", "email": "ed@juniperhouse.example.com"}
+       {"name": "Nurse on duty", "role": "charge_nurse", "phone": "+19015550131"},
+       {"name": "Rowan Castellanos", "role": "administrator", "phone": "+19015550132", "email": "ed@juniperhouse.example.com"}
      ]
    },
    "ai": {"share_pricing": false, "languages": ["en", "es"], "voice": "Polly.Joanna-Neural"},
    "department_contacts": {
-     "Sales": [{"name": "Memory care advisor", "phone": "+16025550134", "email": "advisor@juniperhouse.example.com"}],
+     "Sales": [{"name": "Memory care advisor", "phone": "+19015550134", "email": "advisor@juniperhouse.example.com"}],
      "Memory Care Program": [{"name": "Program director", "email": "program@juniperhouse.example.com"}]
    },
-   "staffing": {"scheduler": {"name": "Scheduler", "phone": "+16025550135"}},
+   "staffing": {"scheduler": {"name": "Scheduler", "phone": "+19015550135"}},
    "tours": {"days": ["tue", "wed", "thu", "sat"], "start": "10:00", "end": "14:00",
              "slot_minutes": 60, "max_concurrent": 1, "virtual": false},
-   "reputation": {"review_url": "https://reviews.example.com/harborlight-juniper-house", "min_rating": 4}
+   "reputation": {"review_url": "https://reviews.example.com/northbrook-juniper-house", "min_rating": 4}
+ }$json$);
+
+-- Minimal buildings for the other four care packs (no residents or cases; settings just enough for the line).
+insert into public.facilities (id, org_id, name, care_type, beds, timezone, phone, address, settings) values
+('20000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-000000000001',
+ 'Willow Ridge Life Plan Community', 'ccrc', 310, 'America/Chicago', '+16155550119', '400 Example Ridge Pkwy, Franklin, TN 37060',
+ $json${
+   "console_url": "https://evenline.example.com/app",
+   "oncall": {
+     "charge_nurse":  {"name": "Health Center nurse on duty", "role": "charge_nurse", "phone": "+16155550171"},
+     "administrator": {"name": "Executive director on call", "role": "administrator", "phone": "+16155550172", "email": "ed@willowridge.example.com"},
+     "ladder": [{"role": "charge_nurse", "phone": "+16155550171"}, {"role": "administrator", "phone": "+16155550172", "email": "ed@willowridge.example.com"}]
+   },
+   "ai": {"share_pricing": false, "languages": ["en", "es"]}
+ }$json$),
+('20000000-0000-4000-8000-000000000005', '10000000-0000-4000-8000-000000000001',
+ 'Northbrook Home Care', 'home', null, 'America/Chicago', '+19015550188', '500 Example Commerce Dr, Memphis, TN 38120',
+ $json${
+   "console_url": "https://evenline.example.com/app",
+   "business_hours": {"mon": ["08:00", "17:00"], "tue": ["08:00", "17:00"], "wed": ["08:00", "17:00"], "thu": ["08:00", "17:00"], "fri": ["08:00", "17:00"], "sat": null, "sun": null},
+   "oncall": {
+     "charge_nurse":  {"name": "On-call RN care manager", "role": "charge_nurse", "phone": "+19015550181"},
+     "administrator": {"name": "Agency director on call", "role": "administrator", "phone": "+19015550182", "email": "director@nbhomecare.example.com"},
+     "ladder": [{"role": "charge_nurse", "phone": "+19015550181"}, {"role": "administrator", "phone": "+19015550182", "email": "director@nbhomecare.example.com"}]
+   },
+   "ai": {"share_pricing": false, "languages": ["en", "es"]}
+ }$json$),
+('20000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000001',
+ 'Northbrook Hospice', 'hospice', null, 'America/Chicago', '+19015550151', '600 Example Commerce Dr, Memphis, TN 38120',
+ $json${
+   "console_url": "https://evenline.example.com/app",
+   "oncall": {
+     "charge_nurse":  {"name": "On-call hospice RN", "role": "charge_nurse", "phone": "+19015550191"},
+     "administrator": {"name": "Hospice administrator on call", "role": "administrator", "phone": "+19015550192", "email": "administrator@nbhospice.example.com"},
+     "ladder": [{"role": "charge_nurse", "phone": "+19015550191"}, {"role": "administrator", "phone": "+19015550192", "email": "administrator@nbhospice.example.com"}]
+   },
+   "ai": {"share_pricing": false, "languages": ["en", "es"]}
+ }$json$),
+('20000000-0000-4000-8000-000000000007', '10000000-0000-4000-8000-000000000001',
+ 'Sunpath Adult Day Center', 'adc', 45, 'America/Chicago', '+19015550129', '700 Example Poplar Ave, Collierville, TN 38017',
+ $json${
+   "console_url": "https://evenline.example.com/app",
+   "business_hours": {"mon": ["07:30", "17:30"], "tue": ["07:30", "17:30"], "wed": ["07:30", "17:30"], "thu": ["07:30", "17:30"], "fri": ["07:30", "17:30"], "sat": null, "sun": null},
+   "oncall": {
+     "charge_nurse":  {"name": "Center nurse", "role": "charge_nurse", "phone": "+19015550126"},
+     "administrator": {"name": "Center director", "role": "administrator", "phone": "+19015550127", "email": "director@sunpath.example.com"},
+     "ladder": [{"role": "charge_nurse", "phone": "+19015550126"}, {"role": "administrator", "phone": "+19015550127", "email": "director@sunpath.example.com"}]
+   },
+   "ai": {"share_pricing": false, "languages": ["en", "es"]}
  }$json$);
 
 -- -----------------------------------------------------------------------------
@@ -129,22 +180,22 @@ insert into public.residents (id, facility_id, name, unit, level_of_care, payer,
 insert into public.contacts (id, facility_id, kind, name, phone, email, relation, resident_id, staff_role,
                              consent_sms, consent_sms_at, consent_email, consent_email_at, language) values
   -- Bayview (SNF)
-  ('40000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', 'family', 'Nora Ellison', '+12025550141', 'nora.ellison@example.com', 'daughter', '30000000-0000-4000-8000-000000000001', null, true, now() - interval '300 days', true, now() - interval '300 days', 'en'),
-  ('40000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000001', 'family', 'Luis Brandtley', '+12025550142', null, 'son', '30000000-0000-4000-8000-000000000002', null, true, now() - interval '9 days', false, null, 'es'),
-  ('40000000-0000-4000-8000-000000000021', '20000000-0000-4000-8000-000000000001', 'staff', 'Jordan Pikeman', '+12025550151', null, null, null, 'CNA', true, now() - interval '100 days', false, null, 'en'),
-  ('40000000-0000-4000-8000-000000000022', '20000000-0000-4000-8000-000000000001', 'staff', 'Riley Okonjo', '+12025550152', null, null, null, 'CNA', true, now() - interval '100 days', false, null, 'en'),
-  ('40000000-0000-4000-8000-000000000023', '20000000-0000-4000-8000-000000000001', 'staff', 'Sam Delacroix-Vale', '+12025550153', null, null, null, 'CNA', true, now() - interval '100 days', false, null, 'en'),
-  ('40000000-0000-4000-8000-000000000024', '20000000-0000-4000-8000-000000000001', 'staff', 'Casey Moorfield', '+12025550154', null, null, null, 'CNA', true, now() - interval '100 days', false, null, 'es'),
-  ('40000000-0000-4000-8000-000000000025', '20000000-0000-4000-8000-000000000001', 'staff', 'Devon Ashgrove', '+12025550155', null, null, null, 'CNA', true, now() - interval '100 days', false, null, 'en'),
-  ('40000000-0000-4000-8000-000000000031', '20000000-0000-4000-8000-000000000001', 'referral_partner', 'Discharge planning (Lakemont Regional, fictional)', '+12025550161', 'discharge@lakemont.example.com', 'discharge planner', null, null, false, null, false, null, 'en'),
+  ('40000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', 'family', 'Nora Ellison', '+16155550141', 'nora.ellison@example.com', 'daughter', '30000000-0000-4000-8000-000000000001', null, true, now() - interval '300 days', true, now() - interval '300 days', 'en'),
+  ('40000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000001', 'family', 'Luis Brandtley', '+16155550142', null, 'son', '30000000-0000-4000-8000-000000000002', null, true, now() - interval '9 days', false, null, 'es'),
+  ('40000000-0000-4000-8000-000000000021', '20000000-0000-4000-8000-000000000001', 'staff', 'Jordan Pikeman', '+16155550151', null, null, null, 'CNA', true, now() - interval '100 days', false, null, 'en'),
+  ('40000000-0000-4000-8000-000000000022', '20000000-0000-4000-8000-000000000001', 'staff', 'Riley Okonjo', '+16155550152', null, null, null, 'CNA', true, now() - interval '100 days', false, null, 'en'),
+  ('40000000-0000-4000-8000-000000000023', '20000000-0000-4000-8000-000000000001', 'staff', 'Sam Delacroix-Vale', '+16155550153', null, null, null, 'CNA', true, now() - interval '100 days', false, null, 'en'),
+  ('40000000-0000-4000-8000-000000000024', '20000000-0000-4000-8000-000000000001', 'staff', 'Casey Moorfield', '+16155550154', null, null, null, 'CNA', true, now() - interval '100 days', false, null, 'es'),
+  ('40000000-0000-4000-8000-000000000025', '20000000-0000-4000-8000-000000000001', 'staff', 'Devon Ashgrove', '+16155550155', null, null, null, 'CNA', true, now() - interval '100 days', false, null, 'en'),
+  ('40000000-0000-4000-8000-000000000031', '20000000-0000-4000-8000-000000000001', 'referral_partner', 'Discharge planning (Lakemont Regional, fictional)', '+16155550161', 'discharge@lakemont.example.com', 'discharge planner', null, null, false, null, false, null, 'en'),
   -- Willow Court (ALF)
-  ('40000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000002', 'family', 'Grace Fairweather-Lin', '+13125550143', 'grace.fl@example.com', 'daughter', '30000000-0000-4000-8000-000000000003', null, true, now() - interval '200 days', true, now() - interval '200 days', 'en'),
-  ('40000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000002', 'prospect', 'Patrick Odegaard', '+13125550144', 'p.odegaard@example.com', 'son', null, null, false, null, true, now() - interval '2 days', 'en'),
-  ('40000000-0000-4000-8000-000000000026', '20000000-0000-4000-8000-000000000002', 'staff', 'Jamie Rosenquist', '+13125550156', null, null, null, 'Caregiver', true, now() - interval '50 days', false, null, 'en'),
-  ('40000000-0000-4000-8000-000000000027', '20000000-0000-4000-8000-000000000002', 'staff', 'Alex Tremaine', '+13125550157', null, null, null, 'Caregiver', true, now() - interval '50 days', false, null, 'en'),
+  ('40000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000002', 'family', 'Grace Fairweather-Lin', '+19015550143', 'grace.fl@example.com', 'daughter', '30000000-0000-4000-8000-000000000003', null, true, now() - interval '200 days', true, now() - interval '200 days', 'en'),
+  ('40000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000002', 'prospect', 'Patrick Odegaard', '+19015550144', 'p.odegaard@example.com', 'son', null, null, false, null, true, now() - interval '2 days', 'en'),
+  ('40000000-0000-4000-8000-000000000026', '20000000-0000-4000-8000-000000000002', 'staff', 'Jamie Rosenquist', '+19015550156', null, null, null, 'Caregiver', true, now() - interval '50 days', false, null, 'en'),
+  ('40000000-0000-4000-8000-000000000027', '20000000-0000-4000-8000-000000000002', 'staff', 'Alex Tremaine', '+19015550157', null, null, null, 'Caregiver', true, now() - interval '50 days', false, null, 'en'),
   -- Juniper House (MC)
-  ('40000000-0000-4000-8000-000000000005', '20000000-0000-4000-8000-000000000003', 'family', 'Ruth Penhallow', '+16025550145', 'ruth.penhallow@example.com', 'wife', '30000000-0000-4000-8000-000000000004', null, true, now() - interval '150 days', true, now() - interval '150 days', 'en'),
-  ('40000000-0000-4000-8000-000000000006', '20000000-0000-4000-8000-000000000003', 'prospect', 'Imani Westbrook', '+16025550146', 'imani.w@example.com', 'daughter', null, null, true, now() - interval '5 days', true, now() - interval '5 days', 'en');
+  ('40000000-0000-4000-8000-000000000005', '20000000-0000-4000-8000-000000000003', 'family', 'Ruth Penhallow', '+19015550145', 'ruth.penhallow@example.com', 'wife', '30000000-0000-4000-8000-000000000004', null, true, now() - interval '150 days', true, now() - interval '150 days', 'en'),
+  ('40000000-0000-4000-8000-000000000006', '20000000-0000-4000-8000-000000000003', 'prospect', 'Imani Westbrook', '+19015550146', 'imani.w@example.com', 'daughter', null, null, true, now() - interval '5 days', true, now() - interval '5 days', 'en');
 
 -- Demo passcodes (bcrypt). Fictional; rotate in any real deployment.
 select public.set_contact_passcode('40000000-0000-4000-8000-000000000001', '4821');
@@ -174,9 +225,9 @@ insert into public.knowledge (facility_id, topic, category, answer, share_with) 
 -- Admissions: partners, leads, tours
 -- -----------------------------------------------------------------------------
 insert into public.referral_partners (id, facility_id, name, kind, contact) values
-  ('80000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', 'Lakemont Regional Medical Center (fictional)', 'hospital', '{"name": "Discharge planning", "phone": "+12025550161", "email": "discharge@lakemont.example.com"}'),
-  ('80000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000002', 'Silver Path Placement (fictional)', 'placement', '{"name": "Advisor desk", "phone": "+13125550162"}'),
-  ('80000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000003', 'Desert Bloom Neurology (fictional)', 'physician', '{"name": "Office manager", "phone": "+16025550163"}');
+  ('80000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', 'Lakemont Regional Medical Center (fictional)', 'hospital', '{"name": "Discharge planning", "phone": "+16155550161", "email": "discharge@lakemont.example.com"}'),
+  ('80000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000002', 'Silver Path Placement (fictional)', 'placement', '{"name": "Advisor desk", "phone": "+19015550162"}'),
+  ('80000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000003', 'Juniper Ridge Neurology (fictional)', 'physician', '{"name": "Office manager", "phone": "+19015550167"}');
 
 insert into public.leads (id, facility_id, contact_id, name, for_whom, care_need, stage, source, partner_id, payer,
                           budget, target_move_in, first_response_seconds, next_step, next_step_at) values
@@ -192,7 +243,7 @@ insert into public.leads (id, facility_id, contact_id, name, for_whom, care_need
 
 insert into public.tours (lead_id, at, duration_minutes, type, status, notes, booked_by) values
   ('70000000-0000-4000-8000-000000000003',
-   ((current_date + 3)::timestamp + time '10:00') at time zone 'America/Phoenix', 60, 'in_person', 'scheduled',
+   ((current_date + 3)::timestamp + time '10:00') at time zone 'America/Chicago', 60, 'in_person', 'scheduled',
    'Daughter and son-in-law attending.', 'ai');
 
 -- -----------------------------------------------------------------------------

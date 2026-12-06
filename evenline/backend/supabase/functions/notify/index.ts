@@ -2,7 +2,9 @@
 //
 // POST JSON, one of:
 //   { "type": "case_alert",      "case_id": "…" }                 new-case alert to the owning department
-//   { "type": "escalation",      "case_id": "…", "level"?: 2 }    escalate one step up the on-call ladder now
+//   { "type": "escalation",      "case_id": "…", "level"?: 2 }    escalate up the on-call ladder now (level must be
+//                                                                  above the current one and within the ladder;
+//                                                                  staff below director: once per 5 minutes)
 //   { "type": "call_off_offers", "call_off_id": "…" }             text the replacement list (first YES wins)
 //   { "type": "review_request",  "case_id": "…" }                 review request / service recovery after a rating
 //
@@ -21,6 +23,9 @@ import {
   type Ctx,
   escalateCase,
   facilityWithPack,
+  ladder,
+  manualEscalationLevel,
+  nextEscalationAt,
   notifyDepartment,
   reputationFollowUp,
   startCallOffOffers,
@@ -32,6 +37,9 @@ const log = logger("notify");
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Kind = "case_alert" | "escalation" | "call_off_offers" | "review_request";
 const KINDS: Kind[] = ["case_alert", "escalation", "call_off_offers", "review_request"];
+/** Manual escalations by staff below director are limited to one per case per this many minutes. */
+const MANUAL_ESCALATION_COOLDOWN_MIN = 5;
+const SENIOR_ROLES = new Set(["owner", "admin", "director"]);
 
 function cors(req: Request): Record<string, string> {
   const allowed = (optEnv("EVENLINE_CONSOLE_ORIGINS") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -65,6 +73,7 @@ Deno.serve(async (req) => {
   // ---- who is asking? --------------------------------------------------------------------------------
   let actor = "svc:notify";
   let userId: string | null = null;
+  let role: string | null = null;
   if (!hasInternalSecret(req)) {
     const jwt = bearer(req);
     if (!jwt) return json({ error: "unauthorized" }, 401, h);
@@ -79,6 +88,8 @@ Deno.serve(async (req) => {
       if (type === "escalation" || type === "call_off_offers") {
         const staff = await uc.rpc("is_facility_staff", { p_facility: row.data.facility_id });
         if (staff.error || staff.data !== true) return json({ error: "forbidden" }, 403, h);
+        const r = await uc.rpc("facility_role", { p_facility: row.data.facility_id });
+        role = r.error ? null : (r.data as string | null);
       }
       actor = `notify.user:${userId}`;
     } catch (e) {
@@ -90,7 +101,7 @@ Deno.serve(async (req) => {
   const db = serviceClient(actor);
   const ctx: Ctx = { db, actor: userId ? `user:${userId}` : "svc:notify", log };
   try {
-    const result = await run(ctx, type, id, body);
+    const result = await run(ctx, type, id, body, userId ? role ?? "staff" : "internal");
     log.info("notify", { type, id, via: userId ? "user" : "internal", result });
     return json({ ok: true, ...result }, 200, h);
   } catch (e) {
@@ -99,7 +110,7 @@ Deno.serve(async (req) => {
   }
 });
 
-async function run(ctx: Ctx, type: Kind, id: string, body: Record<string, unknown>): Promise<Record<string, unknown>> {
+async function run(ctx: Ctx, type: Kind, id: string, body: Record<string, unknown>, role: string): Promise<Record<string, unknown>> {
   if (type === "call_off_offers") {
     const co = await ctx.db.from("call_offs").select("facility_id").eq("id", id).maybeSingle();
     if (!co.data) return { skipped: "not_found" };
@@ -124,12 +135,18 @@ async function run(ctx: Ctx, type: Kind, id: string, body: Record<string, unknow
     }
     case "escalation": {
       if (["resolved", "closed"].includes(c.status)) return { skipped: "case_closed" };
-      const requested = Number(body.level);
-      const level = Number.isInteger(requested) && requested > 0 && requested <= 10 ? requested : c.escalation_level + 1;
+      const v = manualEscalationLevel(body.level, c.escalation_level, ladder(facility).length, c.priority);
+      if ("error" in v) return { skipped: v.error, current_level: c.escalation_level };
+      const level = v.level;
+      if (role !== "internal" && !SENIOR_ROLES.has(role) && c.last_escalated_at) {
+        const wait = MANUAL_ESCALATION_COOLDOWN_MIN * 60_000 - (Date.now() - Date.parse(c.last_escalated_at));
+        if (wait > 0) return { skipped: "cooldown", retry_after_s: Math.ceil(wait / 1000) };
+      }
       // Optimistic concurrency: only one escalator (this call or the sweeper) moves the ladder.
+      const now = new Date();
       const claimed = await ctx.db
         .from("cases")
-        .update({ escalation_level: level, last_escalated_at: new Date().toISOString() })
+        .update({ escalation_level: level, last_escalated_at: now.toISOString(), next_escalation_at: nextEscalationAt(facility, c, level, now) })
         .eq("id", c.id)
         .eq("escalation_level", c.escalation_level)
         .select("id");
@@ -141,7 +158,7 @@ async function run(ctx: Ctx, type: Kind, id: string, body: Record<string, unknow
         action: "case_escalated_manual",
         entity: "cases",
         entity_id: c.id,
-        detail: { level, sent },
+        detail: { level, from_level: c.escalation_level, sent, role },
       }, ctx.log);
       return { level, sent };
     }

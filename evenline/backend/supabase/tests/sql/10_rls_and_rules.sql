@@ -74,7 +74,7 @@ insert into public.members (user_id, org_id, role, facility_ids, departments, co
 -- ---------------------------------------------------------------- visibility matrix
 \echo '--- owner'
 begin; select test.login('a0000000-0000-4000-8000-000000000001');
-select test.expect('owner facilities', (select count(*) from public.facilities), 3);
+select test.expect('owner facilities', (select count(*) from public.facilities), 7);
 select test.expect('owner cases', (select count(*) from public.cases), 4);
 select test.expect('owner grievances', (select count(*) from public.grievances), 1);
 select test.expect('owner audit rows visible', ((select count(*) from public.audit_log) > 0)::int, 1);
@@ -95,14 +95,14 @@ select test.expect_error('last owner cannot be removed',
   $$delete from public.members where user_id = 'a0000000-0000-4000-8000-000000000001'$$, '%must keep at least one owner');
 rollback;
 
-\echo '--- director (Nursing @ Bayview)'
+\echo '--- director (Nursing @ Cedar Glen)'
 begin; select test.login('a0000000-0000-4000-8000-000000000003');
 select test.expect('director facilities', (select count(*) from public.facilities), 1);
 select test.expect('director sees only Nursing cases', (select count(*) from public.cases), 1);
 select test.expect_text('director case dept', (select department from public.cases), 'Nursing');
 select test.expect('director sees grievance of own dept', (select count(*) from public.grievances), 1);
 select test.expect('director audit rows', (select count(*) from public.audit_log), 0);
-select test.expect('director bayview contacts', (select count(*) from public.contacts), 8);
+select test.expect('director cedar glen contacts', (select count(*) from public.contacts), 8);
 select test.expect('director sees leads (team)', (select count(*) from public.leads), 1);
 select test.expect_error('director cannot read passcode hashes',
   $$select passcode_hash from public.contacts limit 1$$, 'permission denied%');
@@ -116,7 +116,7 @@ select test.expect_error('cannot route a case you cannot see',
   $$select public.route_case('60000000-0000-4000-8000-000000000001', 'Nursing')$$, 'case not found');
 rollback;
 
-\echo '--- director (Housekeeping @ Bayview)'
+\echo '--- director (Housekeeping @ Cedar Glen)'
 begin; select test.login('a0000000-0000-4000-8000-000000000004');
 select test.expect('evs director cases', (select count(*) from public.cases), 1);
 select test.expect('evs director grievances (not own dept)', (select count(*) from public.grievances), 0);
@@ -129,8 +129,9 @@ rollback;
 \echo '--- staff (no departments)'
 begin; select test.login('a0000000-0000-4000-8000-000000000005');
 select test.expect('staff sees no unassigned cases', (select count(*) from public.cases), 0);
-select test.expect('staff sees conversations', (select count(*) from public.conversations), 1);
-select test.expect('staff sees messages', (select count(*) from public.messages), 2);
+-- 0003 (minimum necessary): transcripts follow case access, so staff with no departments see none.
+select test.expect('staff sees no transcripts without a case', (select count(*) from public.conversations), 0);
+select test.expect('staff sees no messages without a case', (select count(*) from public.messages), 0);
 rollback;
 begin;
 update public.cases set assignee_id = 'a0000000-0000-4000-8000-000000000005' where id = '60000000-0000-4000-8000-000000000002';
@@ -140,7 +141,7 @@ rollback;
 
 \echo '--- oncall'
 begin; select test.login('a0000000-0000-4000-8000-000000000006');
-select test.expect('oncall sees open Bayview cases', (select count(*) from public.cases), 3);
+select test.expect('oncall sees open Cedar Glen cases', (select count(*) from public.cases), 3);
 select test.expect('oncall leads (not team)', (select count(*) from public.leads), 0);
 select test.expect('oncall call-offs', (select count(*) from public.call_offs), 1);
 select test.expect('oncall grievances', (select count(*) from public.grievances), 0);
@@ -151,7 +152,7 @@ select test.login('a0000000-0000-4000-8000-000000000006');
 select test.expect('oncall loses sight of resolved case', (select count(*) from public.cases), 2);
 rollback;
 
-\echo '--- family (Nora, Bayview)'
+\echo '--- family (Nora, Cedar Glen)'
 begin; select test.login('a0000000-0000-4000-8000-000000000007');
 select test.expect('family facilities', (select count(*) from public.facilities), 1);
 select test.expect('family own cases', (select count(*) from public.cases), 2);
@@ -185,7 +186,7 @@ select test.expect_error('authenticated cannot call verify_contact_passcode',
   $$select public.verify_contact_passcode('40000000-0000-4000-8000-000000000001', '4821')$$, 'permission denied%');
 rollback;
 
-\echo '--- family (Luis, Bayview)'
+\echo '--- family (Luis, Cedar Glen)'
 begin; select test.login('a0000000-0000-4000-8000-000000000008');
 select test.expect('family2 own cases', (select count(*) from public.cases), 1);
 select test.expect('family2 conversations', (select count(*) from public.conversations), 0);
@@ -368,7 +369,7 @@ select test.expect_text('trigger actor is the function', (select actor from publ
 insert into public.case_events (case_id, facility_id, actor, kind, body, detail)
   select id, facility_id, 'svc:ai:concierge', 'notification', 'Emergency page sent', '{"sms": 2}' from public.cases where title = 'Emergency: fall with injury';
 insert into public.outbound_messages (facility_id, channel, to_address, purpose, related_entity, related_id, body, status)
-  select facility_id, 'sms', '+12025550111', 'emergency_page', 'cases', id, 'x', 'queued' from public.cases where title = 'Emergency: fall with injury';
+  select facility_id, 'sms', '+16155550111', 'emergency_page', 'cases', id, 'x', 'queued' from public.cases where title = 'Emergency: fall with injury';
 select test.expect('outbound logged with org', (select count(*) from public.outbound_messages where org_id is not null and purpose = 'emergency_page'), 1);
 with r as (update public.cases set review_requested_at = now() where id = '60000000-0000-4000-8000-000000000004' and review_requested_at is null returning 1)
   select test.expect('review claim succeeds once', (select count(*) from r), 1);

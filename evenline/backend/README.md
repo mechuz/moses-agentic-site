@@ -1,36 +1,24 @@
 # Evenline backend
 
-Supabase (Postgres, Auth, Edge Functions), Twilio (voice + SMS), Claude (the concierge) and Brevo (email) for Evenline's 24/7 line. See `../SPEC.md` §3–6 for the product rules this code implements.
+Supabase (Postgres, Auth, Edge Functions), Twilio (voice + SMS), Claude (the concierge), Brevo (email) and FCM / APNs (push) for Evenline's 24/7 line. See `../SPEC.md` §3–6 for the product rules this code implements.
 
 ```
-                                   ┌──────────────────────────── Supabase project ─────────────────────────────┐
- Caller / family / staff           │                                                                            │
-   │  voice / SMS                  │  Edge Functions (Deno)                       Postgres                      │
-   ▼                               │  ┌──────────────────────┐   service role   ┌──────────────────────────┐   │
- Twilio number (one per facility) ─┼─▶│ line-inbound         │─────────────────▶│ orgs, facilities, members │   │
-   ▲   X-Twilio-Signature (HMAC)   │  │  • signature check   │                  │ contacts, residents       │   │
-   │                               │  │  • STOP/START/HELP   │                  │ conversations, messages   │   │
-   │  TwiML <Say>/<Gather>/<Dial>  │  │  • call-off YES/NO   │                  │ cases, case_events,       │   │
-   └───────────────────────────────┼──│  • _shared/concierge │                  │   grievances              │   │
-                                   │  └─────────┬────────────┘                  │ leads, tours, partners    │   │
-                                   │            │ safety pre-checks             │ call_offs, call_off_offers│   │
-                                   │            │ (emergency, human, PHI)       │ reviews, broadcasts       │   │
-                                   │            ▼                               │ knowledge, care_packs     │   │
- Anthropic Messages API ◀──────────┼──── claude-sonnet-5-5 + tools              │ outbound_messages         │   │
-   (open_case, create_lead,        │            │                               │ audit_log (append-only)   │   │
-    log_call_off, book_tour,       │            ▼                               │                           │   │
-    handoff_to_human,              │  ┌──────────────────────┐                  │ RLS on every table        │   │
-    emergency_page)                │  │ _shared/notify-core  │─────────────────▶│ triggers: tenant fill,    │   │
-                                   │  │  pages, escalations, │                  │   SLA, grievance gate,    │   │
- Twilio REST (SMS, voice pages) ◀──┼──│  call-off waves,     │                  │   audit                   │   │
- Brevo transactional email ◀───────┼──│  review requests     │                  └──────────────────────────┘   │
-                                   │  └──────────────────────┘                        ▲            ▲            │
-                                   │  ┌──────────────────────┐   x-evenline-secret    │            │ RLS (JWT)  │
-   pg_cron + pg_net (every min) ───┼─▶│ sla-sweeper          │────────────────────────┘            │            │
-                                   │  └──────────────────────┘                                     │            │
-   Console / family app (PWA) ─────┼─▶│ notify (user JWT or secret) ──────────────────────────────────┘            │
-                                   └────────────────────────────────────────────────────────────────────────────┘
+ INBOUND                                        EDGE FUNCTIONS (Deno)                     POSTGRES (RLS on every table)
+ Phone call / text ─▶ Twilio number ─signed─▶  line-inbound   ─┐                       orgs, facilities, members
+ Website chat widget ─────────────────────▶   line-chat (anon) ├─▶ _shared/concierge ─▶  contacts, residents
+ Family app (signed in) ───── user JWT ───▶   line-chat (app)  ┘    1. deterministic      conversations, messages
+                                                                       safety checks      cases, case_events, grievances
+ Console (owner/admin/director) ─ JWT ────▶   broadcast-send          2. Claude + tools   leads, tours, partners
+ Console (staff) ──────────────── JWT ────▶   notify                                     call_offs, call_off_offers
+ pg_cron + pg_net (every minute) ─secret──▶   sla-sweeper                                reviews, broadcasts, knowledge
+                                                    │                                    device_tokens, notification prefs
+ OUTBOUND (_shared/notify-core, logged in           ▼                                    account_deletion_requests
+ outbound_messages, consent + quiet hours)   Twilio REST: SMS, voice pages               outbound_messages, chat_rate_limits
+                                             Brevo: email (no PHI)                       audit_log (append-only, 13 tables)
+                                             FCM HTTP v1 / APNs: push (no PHI)
 ```
+
+Claude is called with the model in `ANTHROPIC_MODEL` (default `claude-sonnet-5-5`). Every channel runs the same turn (`handleTurn` in `_shared/concierge.ts`): emergency, crisis, allegation and clinical detectors run before the model, then the model answers with tools (`open_case`, `create_lead`, `log_call_off`, `book_tour`, `handoff_to_human`, `emergency_page`, `report_allegation`), and the code checks its output again before anything is sent.
 
 ## What is where
 
@@ -38,16 +26,22 @@ Supabase (Postgres, Auth, Edge Functions), Twilio (voice + SMS), Claude (the con
 |---|---|
 | `supabase/migrations/0001_evenline_core.sql` | SPEC §6 schema: enums, domains, tables, FKs (tenant-safe composite keys), indexes, `updated_at` triggers, RLS, SECURITY DEFINER helpers, SLA computation, grievance close gate, append-only `audit_log` + audit triggers, passcode RPCs, `rate_case`, `route_case` |
 | `supabase/migrations/0002_care_packs.sql` | `care_packs` reference table seeded with the 7 packs (vocabulary, departments, stages, intent→department routing, payers, compliance, emergency rules); department/stage validation triggers; `route_intent()` |
-| `supabase/seed.sql` | One fictional org ("Harborlight Senior Living (demo)") with an SNF, an assisted living and a memory care building. 555-01xx numbers and example.com addresses only |
+| `supabase/migrations/0003_channels_and_hardening.sql` | Channels (web chat rate limits, push device tokens, notification preferences, broadcast channels, account deletion requests) and hardening (audit on 13 tables, family case rules, case-based transcript access, review approval, passcode lockouts, escalation scheduling, call-off confirmation, tour capacity lock, tenant-scoped helpers, allegation routing in every pack). Details below |
+| `supabase/seed.sql` | The fictional demo org used everywhere else (app, site, extension): "Northbrook Senior Living (demo)", plan portfolio, one building per care pack in Tennessee. Cedar Glen (SNF), The Laurel (ALF) and Juniper House (MC) carry the full fixtures; Willow Ridge (CCRC), Northbrook Home Care, Northbrook Hospice and Sunpath (adult day) are minimal. 555-01xx numbers and example.com addresses only |
 | `supabase/functions/line-inbound` | Twilio voice + SMS webhook |
+| `supabase/functions/line-chat` | Website chat widget (anonymous) and family-app chat (signed in) |
+| `supabase/functions/broadcast-send` | Send a family / staff broadcast by SMS, email and push, and record its stats |
 | `supabase/functions/notify` | On-demand notifications: `case_alert`, `escalation`, `call_off_offers`, `review_request` |
-| `supabase/functions/sla-sweeper` | Scheduled: escalate overdue cases up the on-call ladder, next call-off waves, review requests, housekeeping |
-| `supabase/functions/_shared/concierge.ts` | The concierge brain (Claude + tools + deterministic safety) |
-| `supabase/functions/_shared/notify-core.ts` | Outbound engine: SMS/voice/email with logging, consent, quiet hours; pages; escalations; call-off offers; reputation |
-| `supabase/functions/_shared/safety.ts` | Deterministic emergency / clinical / "human" / STOP / passcode detectors (en + es) |
-| `supabase/functions/tests` | Deno unit tests (safety, Twilio signatures vs. the official helper, time zones, escalation timing, routing) |
-| `supabase/tests/sql` | Postgres test suite: RLS visibility matrix and business rules (run against a throw-away database) |
-| `supabase/config.toml` | CLI config; `verify_jwt = false` for the three functions (they authenticate callers themselves) |
+| `supabase/functions/sla-sweeper` | Scheduled: escalations, call-off waves, reputation, scheduled broadcasts and deferred texts, passcode notices, housekeeping |
+| `supabase/functions/_shared/concierge.ts` | The concierge brain (Claude + tools + deterministic safety), shared by every channel |
+| `supabase/functions/_shared/safety.ts` | Deterministic detectors (en + es): emergencies, self-harm and threats, hospice deaths and symptom crises, abuse/neglect allegations, clinical questions, "human" requests, STOP/HELP, volunteered passcodes, shift-offer replies; scripted replies |
+| `supabase/functions/_shared/notify-core.ts` | Outbound engine: SMS / voice / email / push with logging, consent, recipient quiet hours; pages; escalations; call-off offers; reputation; security alerts |
+| `supabase/functions/_shared/push.ts` | FCM HTTP v1 (android, web) and APNs token auth (ios) senders; pluggable registry |
+| `supabase/functions/_shared/broadcast.ts` | Broadcast audience, per-channel compliance, PHI check, sending and stats |
+| `supabase/functions/_shared/chat.ts`, `line-text.ts` | Chat limits and helpers; voice greeting and SMS keyword texts |
+| `supabase/functions/tests` | Deno unit tests (safety, Twilio signatures vs. the official helper, time zones, escalation timing, routing, push signing and requests, chat, broadcasts, disclosures) |
+| `supabase/tests/sql` | Postgres test suite: RLS visibility matrix and business rules for 0001–0003 (run against a throw-away database) |
+| `supabase/config.toml` | CLI config; `verify_jwt = false` for all five functions (each authenticates its callers itself, see below) |
 
 ## Environment
 
@@ -62,26 +56,34 @@ Set with `supabase secrets set NAME=value` (never commit values). `SUPABASE_URL`
 | `TWILIO_PAGER_FROM` | no | voice pages | Caller ID for emergency voice pages when a facility has no number |
 | `ANTHROPIC_API_KEY` | yes | concierge | Sent as `x-api-key` with `anthropic-version: 2023-06-01` |
 | `ANTHROPIC_MODEL` | no | concierge | Default `claude-sonnet-5-5` |
-| `ANTHROPIC_SERVER_FALLBACK` | no | concierge | `on` (default) sends `fallbacks: "default"` with beta `server-side-fallback-2026-07-01`, so a policy decline is re-run server-side; set `off` to disable. The code also turns it off by itself if the API rejects it |
+| `ANTHROPIC_SERVER_FALLBACK` | no | concierge | `on` (default) sends `fallbacks: "default"` with beta `server-side-fallback-2026-07-01`. On the default Sonnet model this covers one case only: a request declined by the cyber or frontier-LLM safety classifiers is retried once, server-side, on Anthropic's recommended fallback model. Every other decline still comes back as `stop_reason: "refusal"`, and the concierge turns that into a hand-off to staff. Set `off` to disable; the code also turns it off by itself if the API rejects the parameter |
 | `BREVO_API_KEY` | yes (email) | outbound email | |
 | `BREVO_SENDER_EMAIL` / `BREVO_SENDER_NAME` | yes / no | outbound email | Verified sender (set up SPF/DKIM for the domain in Brevo) |
-| `EVENLINE_INTERNAL_SECRET` | yes | notify, sla-sweeper | ≥ 32 random chars; sent as `x-evenline-secret` by pg_cron and other servers |
+| `EVENLINE_INTERNAL_SECRET` | yes | notify, sla-sweeper, broadcast-send | ≥ 32 random chars; sent as `x-evenline-secret` by pg_cron and other servers |
 | `EVENLINE_CONSOLE_URL` | no | links | Fallback when `facilities.settings.console_url` is not set |
-| `EVENLINE_CONSOLE_ORIGINS` | no | notify | Comma-separated CORS allowlist for browser calls from the console |
-| `EVENLINE_UNSUBSCRIBE_EMAIL` | no | email | Mailbox for CAN-SPAM unsubscribe (`List-Unsubscribe`) on review-request email |
+| `EVENLINE_CONSOLE_ORIGINS` | no | notify, broadcast-send | Comma-separated CORS allowlist for browser calls from the console |
+| `EVENLINE_CHAT_ORIGINS` | no | line-chat | Comma-separated CORS allowlist for the website widget, added to each facility's `settings.chat.origins` |
+| `EVENLINE_UNSUBSCRIBE_EMAIL` | no | email | Mailbox for CAN-SPAM unsubscribe (`List-Unsubscribe`) on review-request and broadcast email. Default: the sender address |
+| `FCM_SERVICE_ACCOUNT_JSON` | for android / web push | push | Firebase service-account JSON (raw or base64) with `client_email`, `private_key`, `project_id`. Web tokens are FCM web registration tokens |
+| `APNS_KEY_ID`, `APNS_TEAM_ID` | for iOS push | push | From the Apple Developer account (Keys → APNs auth key) |
+| `APNS_PRIVATE_KEY` | for iOS push | push | The `.p8` contents (PKCS#8 PEM, P-256), raw or base64 |
+| `APNS_BUNDLE_ID` | for iOS push | push | `apns-topic`, the app's bundle id |
+| `APNS_ENV` | no | push | `production` (default) or `sandbox` for development builds |
+
+A push platform with no credentials reports `not_configured` and is skipped; nothing else fails.
 
 ## Deploy
 
 ```bash
 cd evenline/backend
 supabase link --project-ref <project-ref>
-supabase db push                      # applies 0001 + 0002 (seed.sql is for local/demo only)
+supabase db push                      # applies 0001 + 0002 + 0003 (seed.sql is for local/demo only)
 supabase secrets set PUBLIC_FUNCTIONS_URL=https://<project-ref>.supabase.co/functions/v1 \
   TWILIO_ACCOUNT_SID=AC… TWILIO_AUTH_TOKEN=… ANTHROPIC_API_KEY=… \
   BREVO_API_KEY=… BREVO_SENDER_EMAIL=line@yourdomain.com EVENLINE_INTERNAL_SECRET="$(openssl rand -hex 32)"
-supabase functions deploy line-inbound --no-verify-jwt
-supabase functions deploy notify --no-verify-jwt
-supabase functions deploy sla-sweeper --no-verify-jwt
+for f in line-inbound line-chat broadcast-send notify sla-sweeper; do
+  supabase functions deploy "$f" --no-verify-jwt
+done
 ```
 
 Local: `supabase start && supabase db reset` (migrations + seed), then `supabase functions serve --env-file supabase/.env.local` and expose it with a tunnel. Set `PUBLIC_FUNCTIONS_URL` to the tunnel URL (for example `https://<tunnel-host>/functions/v1`) so Twilio signatures validate.
@@ -105,12 +107,82 @@ select cron.schedule('evenline-sla-sweeper', '* * * * *', $$
 $$);
 ```
 
-### Console integration
+## Endpoints
 
-- Cases the concierge opens already alert their department. For cases staff create in the console, call `notify` with `{"type":"case_alert","case_id":…}` and the user's JWT.
-- Manual "Escalate" button: `{"type":"escalation","case_id":…}` (staff roles only).
-- Call-offs entered by hand: `{"type":"call_off_offers","call_off_id":…}`; the sweeper also starts any call-off still un-offered after 2 minutes.
-- Family ratings go through the `rate_case(case_id, rating)` RPC; the sweeper sends the review request or the service-recovery alert. A director re-routes a case to another department with the `route_case(case_id, department, note)` RPC (a plain UPDATE is blocked by RLS once the case would leave their own view).
+`verify_jwt` is off for every function (Twilio and anonymous website visitors have no Supabase JWT); each function checks its own callers.
+
+### `line-inbound` (Twilio)
+
+Every request must carry a valid `X-Twilio-Signature`.
+
+| Step (`?step=`) | What it does |
+|---|---|
+| _(none)_ | New call: the greeting (always discloses the AI assistant and says to call 9-1-1 for emergencies, even with a custom greeting) and a speech `<Gather>`. New text: STOP / START / HELP (English and Spanish; plain-language "please stop texting me" is an opt-out too), call-off confirmations and shift-offer YES/NO, then the concierge |
+| `gather` | One voice turn. If the concierge needs more than about 3.5 s (tool calls), the caller hears "One moment" and is redirected to `wait` |
+| `wait` | Picks up the reply when it is ready; after about 16 s with no reply the caller is handed to a person or offered a call-back |
+| `screen`, `screen-accept` | Call screening on live transfers: the person answering hears which line is calling and presses 1. A voicemail never presses 1, so it does not count as answered |
+| `dial-status` | After a transfer: if nobody accepted, the next number on the on-call ladder (up to 3), then a P2 call-back case |
+| `status`, `sms-status` | Call status and SMS delivery callbacks |
+
+### `line-chat` (website widget and family app)
+
+`POST {PUBLIC_FUNCTIONS_URL}/line-chat?facility=<facility uuid>`, JSON body:
+
+| Caller | Body | Notes |
+|---|---|---|
+| Website widget: no `Authorization`, or only the anon / publishable key | `{"session": "<widget token>", "message": "…", "client_msg_id"?: "…"}` | `session` is the widget's own random token, 22–128 URL-safe characters, kept in the browser. It is hashed with the facility id; the raw token is never stored |
+| Family app: `Authorization: Bearer <user JWT>` | `{"message": "…", "client_msg_id"?: "…"}` | The user's `members` row (role family) must point at a contact in this facility (`members.contact_id`). No passcode is asked: the sign-in is the verification |
+| Either | `{"poll": true, "after"?: "<ISO time>", "session"?: …}` | New AI and team replies since `after`, oldest first (for hand-offs, where a person answers later) |
+
+Response: `{conversation_id, reply, action, with_team, notice?}`. `with_team` is true once a person has the conversation (the client polls). Errors: `400 invalid_json | invalid_session | empty_message`, `401 unauthorized`, `403 origin_not_allowed | chat_disabled | not_linked`, `404 unknown_facility`, `429 rate_limited` (with a `reply` to show), `503 unavailable` (with a `reply` that gives the facility number and 9-1-1).
+
+- **Website chat is anonymous and never verified.** The model never gets resident data, the caller's cases or "verified" knowledge; call-offs are refused; the first reply says it is an automated AI assistant and how to reach a person; the AI asks for a name and phone number or email before it can open a request or lead. Emergencies, crises and allegations still page the team.
+- **Limits** (atomic, in `chat_take_turn`): 12 messages per 10 minutes and 60 per lifetime per widget session, 40 per 10 minutes per client IP (hashed), 600 per hour per facility; 30 per 10 minutes per family-app user; 1,500 characters per message. Anonymous traffic fails closed if the limit check itself fails.
+- **CORS**: browser origins must be in `EVENLINE_CHAT_ORIGINS` or the facility's `settings.chat.origins`. `settings.chat.enabled: false` turns the website widget off for a facility.
+- Family-app conversations are one thread per contact, reused while active in the last 24 hours.
+
+### `broadcast-send` (console)
+
+`POST {PUBLIC_FUNCTIONS_URL}/broadcast-send`, JSON body `{"broadcast_id": "<uuid>", "channels"?: ["sms","email","push"], "urgent"?: bool, "dry_run"?: bool, "send_now"?: bool}`.
+
+- **Auth**: the console user's JWT, and the user must be an owner, admin or director of the broadcast's facility (`is_facility_manager`), or `x-evenline-secret` for servers. Everyone else gets `403`.
+- **Channels**: from the request, else `broadcasts.channels`, else the legacy `broadcasts.channel` (`app` = push).
+- **No PHI, any channel**: title and body are checked for current residents' names (full, first + last initial, first + middle initial + last), dates of birth and record numbers (MRN, Medicare / Medicaid / SSN). A hit returns `422 possible_phi` with the kinds found (never the text).
+- **SMS**: only contacts with recorded SMS consent and no STOP; one text per phone number; the facility name first and "Reply STOP to opt out." (Spanish for Spanish-speaking contacts) last. Between 20:00 and 08:00 in the recipient's time zone (`contacts.timezone`, else the facility's) texts are queued and the sweeper sends them after 08:00 (they expire after 36 hours); `urgent` (closures, safety notices) sends now. Consent and STOP are checked again when a queued text goes out.
+- **Email**: only contacts with recorded email consent; CAN-SPAM footer with the facility's postal address and an unsubscribe route (`List-Unsubscribe`). A facility without `address` sends no broadcast email (counted as blocked).
+- **Push**: registered devices of family members linked to the audience's contacts (or of staff members, for a staff audience), unless the member turned "broadcasts" off.
+- **Responses**: `200 {ok, dry_run, channels, …counts}` for a dry run; `202` when `scheduled_for` is in the future (the sweeper sends it then; `send_now` overrides); `409 already_sent` or when another sender holds the claim; `200 {ok, stats}` after sending. A broadcast is sent once (`send_started_at` claim), `sent_at` and `stats` (`{contacts, sms|email|push: {recipients, sent, failed, blocked, deferred}}`) are written by the server only, and an audit row records the counts.
+
+### `notify` (console and servers)
+
+`{"type": "case_alert" | "escalation" | "call_off_offers" | "review_request", "case_id" | "call_off_id": …}` with the user's JWT or `x-evenline-secret`.
+
+- Cases the concierge opens already alert their department. For cases staff create in the console, call `case_alert`.
+- Manual "Escalate": `{"type":"escalation","case_id":…,"level"?:n}`. The level can only go up, within the ladder (P1/P2 may re-page the top rung); staff and on-call get a 5-minute cooldown per case, owners, admins and directors do not.
+- Call-offs entered by hand: `call_off_offers`; the sweeper also starts any confirmed call-off still un-offered after 2 minutes.
+- Family ratings go through the `rate_case(case_id, rating)` RPC; the sweeper sends the review request or the service-recovery alert. A director re-routes a case with `route_case(case_id, department, note)`.
+
+### RPCs for the apps (PostgREST, user JWT)
+
+| RPC / table | Purpose |
+|---|---|
+| `register_device_token(p_platform 'ios'\|'android'\|'web', p_token)` → uuid | Save this device's push token for the signed-in user (moves the token if another user had it; keeps the 20 most recent per user) |
+| `unregister_device_token(p_token)` → boolean | On sign-out |
+| `set_my_notification_prefs(p_prefs jsonb, p_org uuid default null)` | Per category (`p1`, `new_cases`, `sla_breaches`, `leads`, `call_offs`, `family_messages`, `broadcasts`) a `{push, sms, email}` map of booleans. P1 emergency alerts cannot be turned off |
+| `insert into account_deletion_requests (org_id, note)` | In-app account deletion request (App Store 5.1.1(v), Google Play). The user sees their own requests; owners and admins see and close them (`status` completed / rejected, `note`). Closing a request records the decision; deleting the auth user and the member row is done by the admin (Dashboard → Authentication, or the Auth admin API) |
+
+## Migration 0003 in short
+
+- **Audit** on 13 tables (cases, leads, grievances, call_offs, orgs, facilities, members, contacts, residents, knowledge, broadcasts, account_deletion_requests, device_tokens). Values are recorded only for whitelisted, non-free-text columns; for `settings` only the names of the changed keys; contact phone, email and notes, and every push token, are never copied into the log.
+- **Cases**: signed-in users cannot backdate a case or touch server-owned bookkeeping (escalation level, SLA breach, review and recovery stamps); a family member can open requests only about their own resident, only on their own conversation, at most 5 a day. `next_escalation_at` drives the sweeper (cleared when the ladder is used up), and `reputation_processed_at` makes each rating processed once.
+- **Access follows cases**: owners and admins see every transcript; directors and on-call also see conversations handed to a person; other staff see a transcript, a resident or a contact only through a case they can see (assigned to them, or their department's). Families see their own.
+- **Reviews**: the review itself (rating, text, author, source) cannot be edited; changing an approved reply to a low-star review clears the approval.
+- **Passcodes**: only owners, admins and directors set or reset them, and the family is told by text or email when that happens. 5 wrong tries lock for 30 minutes; a third lockout within 24 hours locks until staff reset it and alerts the administrator (SMS, email, push; no PHI).
+- **Call-offs** logged by the AI wait for the staff member's text confirmation (`confirmed_at`) before replacement offers go out, so a spoofed caller ID alone cannot start them.
+- **Tours** are booked with `book_tour_slot` (advisory lock + capacity check in one transaction), so two callers cannot overbook a slot.
+- **Routing helpers** (`facility_departments`, `route_intent`, `facility_stages`) answer only members of the facility's org.
+- **Care packs**: SNF and ALF packs now run the elopement protocol (secure units); every pack routes `abuse_allegation` to a department it has.
+- **Channels**: `device_tokens`, `members.notification_prefs`, `account_deletion_requests`, `chat_rate_limits` (service role only), `broadcasts.channels / urgent / send_started_at`, `contacts.timezone`, `outbound_messages` channel `push` and purposes `allegation_page`, `call_off_confirm`, `security_alert`.
 
 ## Twilio number setup (one number per facility)
 
@@ -128,7 +200,7 @@ curl -X POST "https://api.twilio.com/2010-04-01/Accounts/$TWILIO_ACCOUNT_SID/Inc
 
    - `VoiceFallbackUrl`: a TwiML Bin that `<Dial>`s the front desk / charge nurse, so calls still connect if the function is down.
    - If the number is in a Messaging Service whose integration is "Send a webhook", set the service's incoming-message URL to `…/line-inbound` instead.
-3. US SMS needs A2P 10DLC registration (brand + campaign) before carriers deliver. Keep Twilio's Advanced Opt-Out on: Twilio answers STOP/START itself; `line-inbound` also records the opt-out on the contact and never texts opted-out contacts.
+3. US SMS needs A2P 10DLC registration (brand + campaign) before carriers deliver. Keep Twilio's Advanced Opt-Out on: Twilio answers the exact STOP keywords itself; `line-inbound` records every opt-out on the contact (including plain-language ones Twilio does not catch, which it confirms by text) and never texts opted-out contacts.
 4. Fill `facilities.settings` (shape below). At minimum `oncall.charge_nurse.phone`, `oncall.administrator.phone`, `oncall.ladder`.
 
 ### `facilities.settings`
@@ -142,42 +214,58 @@ See `supabase/seed.sql` for complete examples.
   "oncall": {
     "charge_nurse":  {"name": "Charge Nurse on duty", "role": "charge_nurse", "phone": "+1…"},
     "administrator": {"name": "…", "role": "administrator", "phone": "+1…", "email": "…"},
+    "abuse_coordinator": {"name": "…", "phone": "+1…", "email": "…"},   // optional; also paged for allegations
     "transfer_number": "+1…",                               // live hand-offs (default: charge nurse)
     "ladder": [{"role": "charge_nurse", "phone": "+1…"}, {"role": "don", "phone": "+1…", "email": "…"}],
     "escalation_minutes": {"P1": 5, "P2": 15, "P3": 60, "P4": 240}
   },
   "overnight_partner": {"enabled": true, "phone": "+1…", "start": "19:00", "end": "07:00"},
   "ai": {"share_pricing": false, "languages": ["en", "es"], "voice": "Polly.Joanna-Neural", "voice_es": "Polly.Lupe-Neural",
-         "confidence_threshold": 0.7, "sentiment_handoff_threshold": -0.6, "greeting": "optional custom greeting"},
+         "confidence_threshold": 0.7, "sentiment_handoff_threshold": -0.6,   // can be made stricter, never looser
+         "greeting": "optional question after the fixed AI + 9-1-1 disclosure"},
+  "chat": {"enabled": true, "origins": ["https://www.example.com"]},  // website widget
   "departments": ["optional override of the pack's departments"],
   "routing": {"dining": "Activities"},                       // optional intent → department overrides
   "department_contacts": {"Nursing": [{"name": "…", "phone": "+1…", "email": "…"}]},
   "staffing": {"scheduler": {"phone": "+1…", "email": "…"}, "wave_size": 3, "wave_minutes": 10,
                "replacement_lists": {"CNA": ["<contact uuid>", "…"]}},   // ordered; default: staff with that role
   "tours": {"days": ["mon", "tue"], "start": "10:00", "end": "16:00", "slot_minutes": 60, "max_concurrent": 1, "virtual": true},
-  "reputation": {"review_url": "https://…", "min_rating": 4, "ask_all": false}
+  "reputation": {"review_url": "https://…", "min_rating": 4, "ask_all": true}
 }
 ```
+
+`reputation.ask_all` defaults to **true**: every resolved case with a rating gets the same honest review request (quiet hours and consent permitting), and low ratings also alert the administrator for service recovery. Setting it to `false` asks only people who rated `min_rating` or higher. That is review gating, which Google's review policy prohibits; leave it on unless your counsel says otherwise.
 
 ## How SPEC §5 is enforced
 
 | Rule | In the prompt | In code (deterministic) |
 |---|---|---|
-| Emergencies | `emergency_page` tool, rule 1 | `safety.detectEmergency` runs before the model: P1 case (15-min SLA), SMS + voice page to charge nurse and administrator (whole ladder for a missing resident when the pack has an elopement protocol), scripted "dial 911" reply, live transfer to the nurse. One P1 per conversation per 10 minutes |
-| Clinical questions | rule 2 | Clinical intent or clinical wording from a family caller → a P2 case for the clinical department is opened if the model didn't, and the reply says the nurse will follow up |
-| PHI | rule 3 | Resident details, the caller's cases and "verified" knowledge are only put in the prompt after `verify_contact_passcode` succeeds (bcrypt, 5 failures → 30-min lock, every attempt audited). Unverified callers' names/relationships are withheld from the model (caller ID can be spoofed). Output gate blocks the linked resident's name/unit for unverified callers. Passcodes are redacted before storage. No voicemail is ever left |
+| Emergencies | `emergency_page` tool, rule 1 | `safety.detectEmergency` runs before the model (breathing, unresponsive, falls with injury, chest pain, stroke signs, choking, bleeding, missing resident, fire / gas / smoke, violence and threats, self-harm). A past event ("had a stroke in 2019", "fell last week but she's fine now"), an admissions question or a lost object is not an emergency; an interjection ("oh no, he's choking") does not cancel one. On a hit: P1 case (15-min SLA), SMS + voice + push page to charge nurse and administrator (the whole ladder for a missing resident when the pack runs an elopement protocol), the scripted reply in the caller's language ("dial 9-1-1"; for self-harm also 9-8-8, the Suicide & Crisis Lifeline), live transfer to the nurse. Hospice packs: a death or a symptom crisis pages the on-call hospice nurse and never tells the family to hang up. One P1 per conversation per 10 minutes |
+| Abuse / neglect allegations | `report_allegation` tool, rule 1b | `safety.detectAllegation` (rough handling, hitting, unexplained bruises, neglect, theft, inappropriate touching; en + es): P1 grievance case routed per pack (e.g. Social Services in an SNF), the administrator (and `oncall.abuse_coordinator`) paged, the case tells staff to protect the resident and decide on the state report within 2 hours (federal SNF rules: 2 hours with serious bodily injury, otherwise 24), the caller told it will be investigated and reported as the law requires, then a hand-off to a person |
+| Clinical questions | rule 2 | Clinical intent or clinical wording (medications, symptoms, pain, test results; maintenance, laundry and similar complaints are not clinical) from a family caller → a P2 case for the clinical department, and the reply is replaced by a fixed "the nurse will call you" message so no advice gets through |
+| PHI | rule 3 | Resident details, the caller's cases and "verified" knowledge are only put in the prompt after `verify_contact_passcode` succeeds (bcrypt, 5 failures → 30-min lock, third lockout → staff reset + administrator alert, every attempt audited) or after a family-app sign-in. Website chat is never verified. Unverified callers' names/relationships are withheld from the model (caller ID can be spoofed). Output gate blocks the linked resident's name/unit for unverified callers. A passcode is redacted before storage even when the caller says it before being asked. No voicemail is ever left |
 | Pricing | rule 4 | Pricing knowledge rows are removed from the prompt unless `ai.share_pricing` is on |
-| Fair Housing / TCPA / CAN-SPAM / FTC | rules 5, 8 | STOP/START/HELP handling; consent required for non-operational texts; quiet hours (8:00–21:00 local) for review requests; email footer with postal address + `List-Unsubscribe`; review requests ask for honest reviews and offer no incentive; `reputation.ask_all` turns off rating-gated asks |
-| Hand-off | rule 6 | "human/operator/representative" → transfer without a model call; confidence < threshold (0.7) or sentiment ≤ −0.6 → transfer; overnight partner during its window (never for emergencies/clinical); unanswered transfers walk the on-call ladder, then a P2 call-back case |
-| Audit | — | `ai_reply`, `ai_tool:*`, `ai_emergency_detected`, `ai_phi_gate_blocked`, passcode and keyword events in `audit_log`; triggers audit row changes to cases, leads, grievances, call_offs (whitelisted columns only, no free text). `audit_log` has no UPDATE/DELETE/TRUNCATE for anyone, enforced by grants and triggers |
+| AI disclosure | "never claim to be human" | Every call starts with the AI disclosure and the 9-1-1 line (a custom greeting replaces only the question); the first text / chat / app reply of a conversation says it is an automated AI assistant and that replying "agent" reaches a person |
+| Fair Housing / TCPA / CAN-SPAM / FTC | rules 5, 8 | STOP/START/HELP in English and Spanish, plain-language opt-outs honoured and confirmed; consent required for non-operational texts and email; quiet hours 08:00–20:00 in the recipient's time zone; email footer with postal address + `List-Unsubscribe`; review requests ask everyone (no rating gate by default), ask for honest reviews and offer no incentive |
+| Hand-off | rule 6 | "human / operator / representative / agent" (and Spanish requests to speak with a person) → transfer without a model call; confidence < 0.7 or sentiment ≤ −0.6 → transfer (facilities can only raise these floors); overnight partner during its window (never for emergencies / clinical); transfers are screened (press 1), unanswered ones walk the on-call ladder, then a P2 call-back case |
+| Response targets | rule 7 | The model quotes only the SLA ladder: emergencies 15 minutes, urgent (P2) 2 hours, routine (P3) 24 hours, low (P4) 3 days. P3/P4 escalations wait for business hours instead of paging overnight |
+| Audit | — | `ai_reply`, `ai_tool:*`, `ai_emergency_detected`, `ai_allegation_detected`, `ai_phi_gate_blocked`, passcode, keyword, broadcast and escalation events in `audit_log`; triggers audit row changes on 13 tables (whitelisted columns only, no free text). `audit_log` has no UPDATE/DELETE/TRUNCATE for anyone, enforced by grants and triggers |
+
+### Languages
+
+The site promises 40+ languages; what this backend does today:
+
+- **Voice**: English and Spanish (Twilio speech recognition `en-US` / `es-US`, Polly voices). A caller in another language is handed to a person.
+- **Text, chat and app**: the model replies in the language the person writes in. `settings.ai.languages` (default English and Spanish) are the supported ones; in any other language it still answers but says a team member may follow up in English.
+- **Deterministic safety checks** (emergency, crisis, allegation, clinical, passcode, STOP / HELP) cover **English and Spanish only**. In any other language the model still sees the message and has the `emergency_page` and `report_allegation` tools, but there is no keyword safety net. Adding a language means adding its patterns to `safety.ts` and tests.
 
 ## HIPAA notes
 
-- **BAAs before any real data**: Supabase (HIPAA add-on; Team or Enterprise plan, with the project marked as HIPAA), Twilio (BAA plus a HIPAA-eligible account configuration; confirm every feature in use is covered, including `<Gather>` speech recognition and Messaging Services), and Anthropic (BAA for the API, with zero data retention). Brevo is used only for messages that carry **no PHI**: alerts contain the facility, case number, department, priority and a console link, never resident names, health details or what the caller said. If email must ever carry PHI, switch `_shared/brevo.ts` to a provider that signs a BAA.
-- **No PHI in logs**: `_shared/log.ts` logs event names, ids, statuses and counts; message bodies, transcripts, names and passcodes are never logged; phone numbers and emails are masked if they slip into a value. Claude calls log only status, request id, stop reason and token usage. Don't add `console.log` of request bodies. Turn off Twilio message-body logging/redaction options as your Twilio BAA requires; calls are not recorded.
+- **BAAs before any real data**: Supabase (HIPAA add-on; Team or Enterprise plan, with the project marked as HIPAA), Twilio (BAA plus a HIPAA-eligible account configuration; confirm every feature in use is covered, including `<Gather>` speech recognition and Messaging Services), and Anthropic (BAA for the API, with zero data retention). Brevo, Google (FCM) and Apple (APNs) are used only for messages that carry **no PHI**: alerts contain the facility, case number, department, priority and a console link, never resident names, health details or what the caller said. Broadcasts are checked for resident names and identifiers before sending. If email or push must ever carry PHI, switch to a provider that signs a BAA.
+- **No PHI in logs**: `_shared/log.ts` logs event names, ids, statuses and counts; message bodies, transcripts, names and passcodes are never logged; phone numbers and emails are masked if they slip into a value. Claude calls log only status, request id, model, stop reason and token usage. Push sends are recorded in `outbound_messages` as the platform plus the token's last 6 characters, never the full token. Don't add `console.log` of request bodies. Turn off Twilio message-body logging/redaction options as your Twilio BAA requires; calls are not recorded.
 - **Minimum necessary over SMS**: SMS isn't end-to-end encrypted. Pages include the caller's callback number (needed for treatment), never resident names or symptoms.
-- **Encryption**: Supabase encrypts data at rest (AES-256) and in transit (TLS). Passcodes are bcrypt-hashed (`pgcrypto`), and the hash column cannot be read by clients. The service-role key exists only inside edge functions.
-- **Access control**: RLS on every table. Owners/admins see the org; directors see their departments' cases; staff see what is assigned to them; on-call sees open cases; family see only their own conversations, cases and broadcasts for their resident. Grievances are visible to managers only.
+- **Encryption**: Supabase encrypts data at rest (AES-256) and in transit (TLS). Passcodes are bcrypt-hashed (`pgcrypto`), and the hash column cannot be read by clients. Website chat session tokens and client IPs are stored only as SHA-256 hashes (the IP hash is keyed with a server secret), and rate-limit rows are deleted after 2 idle days. The service-role key exists only inside edge functions.
+- **Access control**: RLS on every table. Owners/admins see the org; directors see their departments' cases and handed-off conversations; staff see transcripts, residents and contacts only through cases they can see; on-call sees open cases; family see only their own conversations, cases and broadcasts for their resident. Grievances are visible to managers only.
 - **Audit**: append-only `audit_log` (see above). Export it regularly to cold storage for the required retention period.
 - **Retention**: set a retention policy for `messages`, `outbound_messages` and call transcripts with your compliance officer (not automated here).
 
@@ -186,34 +274,49 @@ See `supabase/seed.sql` for complete examples.
 ### Automated
 
 ```bash
-# Deno: type-check + unit tests (no network or database needed besides package downloads)
+# Deno: type-check, lint and unit tests (no network or database needed besides package downloads)
 cd evenline/backend/supabase/functions
-deno check _shared/*.ts line-inbound/index.ts notify/index.ts sla-sweeper/index.ts tests/*.ts
+deno check _shared/*.ts line-inbound/index.ts line-chat/index.ts broadcast-send/index.ts notify/index.ts sla-sweeper/index.ts tests/*.ts
+deno lint
 deno test --allow-env --allow-read tests/
 
-# Postgres: migrations + seed + RLS/rules suite on a THROW-AWAY plain Postgres 15+
+# Postgres: migrations + seed + RLS/rules suites on a THROW-AWAY plain Postgres 15+
+cd evenline/backend
 PGADMIN_URL=postgres://postgres@localhost:5432/postgres ./supabase/tests/sql/run.sh
 ```
 
-The SQL suite covers the full RLS visibility matrix (owner, admin, two directors, staff, on-call, three family members, outsider, anon), SLA per priority, SLA clock can't be moved by users, the grievance close gate, tenant integrity (cross-facility FKs, derived org/facility ids, immutable facility_id), the append-only audit log (postgres, service role and users), audit actor attribution, passcode lockout, low-star review approval, `rate_case`, `route_case`, and the conditional updates the functions rely on (first-YES-wins, escalation claims, review-request claims, idempotent message ids).
+At the time of writing: 61 Deno tests and 233 SQL assertions, all passing.
+
+The SQL suites cover the full RLS visibility matrix (owner, admin, two directors, staff, on-call, three family members, outsider, anon), SLA per priority, the grievance close gate, tenant integrity, the append-only audit log and audit coverage, passcode lockouts and resets, review approval, `rate_case`, `route_case`, family case rules, case-based transcript access, tenant-scoped helpers, allegation routing in all seven packs, device tokens, account deletion requests, chat rate limits, tour capacity, broadcasts, call-off confirmation, notification preferences, and the conditional updates the functions rely on (first-YES-wins, escalation claims, review-request claims, idempotent message ids).
+
+The Deno tests cover the safety detectors (including every phrase from the QA findings), Twilio signatures against the official helper, time zones and quiet hours, escalation timing and manual levels, routing, FCM / APNs request building and JWT signing (verified against generated keys), chat limits and CORS, broadcast channels, footers and the PHI check, the voice greeting and SMS keyword texts, and push targeting.
 
 ### Manual, before go-live (staging project, test Twilio number, fictional data)
 
 1. **Signature**: `curl -X POST $PUBLIC_FUNCTIONS_URL/line-inbound -d From=+1…` → 403.
-2. **General question** by voice and SMS ("What are visiting hours?") → answer from the knowledge base; `audit_log` has `ai_reply`.
-3. **Emergency** ("my mother fell and hit her head") → caller hears the 911 script and is transferred to the charge nurse; charge nurse and administrator get an SMS and a call; P1 case with a 15-minute SLA. Repeat within 10 minutes → no second page. Memory care "can't find my dad" → whole ladder paged.
-4. **"Human"** → transfer. Let the transfer ring out → next ladder rung → then the call-back message and a P2 case.
-5. **PHI**: unverified family number asks "how is Mom today?" → passcode request; wrong code 3× → hand-off; right code → answer. Confirm the passcode digits are not in `messages`.
-6. **Clinical** ("should she still take her blood pressure pills?") → no advice, nurse case opened.
-7. **Admissions**: inquiry → lead at the pack's first stage; tour booking inside and outside the tour window; capacity limit respected; Sales/Admissions alerted.
-8. **Call-off** from a staff number → call-off logged, first wave texted; two staff reply YES at once → exactly one confirmed, the other told it's filled; scheduler alerted; everyone NO → next wave → "uncovered" alert.
-9. **SMS keywords**: STOP (contact opted out, nothing else sent), START, HELP.
-10. **SLA sweeper**: set a case's `sla_due_at` in the past → level 1 at the next run, level 2 after `escalation_minutes`, P1 voice re-pages; resolve it → escalation stops.
-11. **Reputation**: resolve a case, `rate_case` 5 → one review request (none during quiet hours, none without consent); rate 1 → administrator service-recovery alert.
-12. **Spanish**: "Hola, necesito ayuda" / "español" → Spanish voice and replies.
-13. **Outage**: wrong `ANTHROPIC_API_KEY` → callers are transferred / told a team member will follow up; nothing hangs.
-14. **RLS from the console**: sign in as each role and spot-check what's visible; a director can't see other departments' cases.
+2. **General question** by voice and SMS ("What are visiting hours?") → answer from the knowledge base; `audit_log` has `ai_reply`. The first text reply says it is an AI assistant.
+3. **Emergency** ("my mother fell and hit her head", "Dad isn't breathing") → 911 script and transfer to the charge nurse; charge nurse and administrator get an SMS, a call and a push; P1 case with a 15-minute SLA. Repeat within 10 minutes → no second page. Memory care "can't find my dad" → whole ladder paged. Hospice "she stopped breathing" → hospice nurse paged, no "hang up".
+4. **Allegation** ("a CNA was rough with my mother and she has bruises") → P1 grievance, administrator paged, caller told it will be investigated and reported.
+5. **"Human"** → transfer. Answer the transfer and don't press 1 (or let voicemail pick up) → next ladder rung → then the call-back message and a P2 case.
+6. **PHI**: unverified family number asks "how is Mom today?" → passcode request; wrong code 3× → hand-off; right code → answer. Confirm the passcode digits are not in `messages`, also when said before being asked.
+7. **Clinical** ("should she still take her blood pressure pills?") → no advice, nurse case opened.
+8. **Admissions**: inquiry → lead at the pack's first stage; tour booking inside and outside the tour window; capacity respected with two simultaneous bookings; Sales/Admissions alerted.
+9. **Call-off** from a staff number → asked to confirm by text; after YES the first wave goes out; two staff reply YES at once → exactly one confirmed; everyone NO → next wave → "uncovered" alert.
+10. **SMS keywords**: STOP, "please stop texting me" (confirmation sent), START, HELP, AYUDA.
+11. **SLA sweeper**: set a case's `next_escalation_at` in the past → level 1 at the next run, level 2 after `escalation_minutes`, P1 voice re-pages; resolve it → escalation stops. A P3 at 2 am waits for business hours.
+12. **Reputation**: resolve a case, `rate_case` 5 → one review request (none during quiet hours, none without consent); rate 1 → review request and an administrator service-recovery alert.
+13. **Spanish**: "Hola, necesito ayuda" / "español" → Spanish voice and replies; "mi mamá no respira" → Spanish emergency script.
+14. **Outage**: wrong `ANTHROPIC_API_KEY` → callers are transferred / told a team member will follow up; nothing hangs.
+15. **Web chat**: widget on an allowed origin → replies; another origin → 403; 13 quick messages → 429; asking about a resident → no resident data.
+16. **Family app**: signed-in family member → verified answers without a passcode; a user with no family link → 403.
+17. **Broadcast**: dry run counts; a body with a resident's name → 422; send at 21:00 local → texts queued and delivered after 08:00, email and push now; send again → 409.
+18. **Push**: register a token from a development build (`APNS_ENV=sandbox`) and an Android / web build; trigger a P1 → push arrives; a deleted app → token removed after the next send.
+19. **RLS from the console**: sign in as each role and spot-check what's visible; a director can't see other departments' cases; staff see only transcripts behind their cases.
 
-## Not covered here
+## Not covered here, and not yet verified
 
-Inbound web chat, family-app and email channels share the same tables but have no ingress function yet. Sending broadcasts is not implemented (`broadcasts` is read-only for families today). Delivery receipts are tracked for SMS (`?step=sms-status`), not for voice pages.
+- **Email ingress** (families replying by email, a facility inbox) has no function yet; outbound email works.
+- **Live provider calls are not exercised by the automated tests**: FCM and APNs requests are checked against a mocked `fetch` (the JWT signing is verified cryptographically), Twilio call screening and the `wait` redirect are type-checked and reasoned through but have not been run against a real Twilio number, and Brevo is not called. APNs requires HTTP/2; Deno's `fetch` negotiates it, but this has not been tried from the Supabase Edge runtime. Run the manual plan above on a staging project first.
+- **The edge handlers themselves** (`line-inbound`, `line-chat`, `broadcast-send`, `notify`, `sla-sweeper`) are type-checked and their logic is unit-tested in `_shared/`, but there is no end-to-end test that runs them against a local Supabase stack.
+- Passcodes are still 4–8 digits (the demo and existing families use 4); the cumulative lockout and the administrator alert are the brute-force control.
+- Delivery receipts are tracked for SMS (`?step=sms-status`), not for voice pages, email or push.

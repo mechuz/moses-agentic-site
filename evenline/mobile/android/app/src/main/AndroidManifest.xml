@@ -10,7 +10,7 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
         <activity
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
@@ -28,25 +28,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="evenline" />
             </intent-filter>
-
-            <!-- App Link. Verifies once https://mosesagentic.com/.well-known/assetlinks.json lists this app (see README). -->
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="mosesagentic.com" android:pathPrefix="/evenline/app" />
-            </intent-filter>
         </activity>
-        <!-- Firebase Cloud Messaging defaults for pushes that do not name their own icon, colour or channel -->
-        <meta-data
-            android:name="com.google.firebase.messaging.default_notification_icon"
-            android:resource="@drawable/ic_stat_evenline"
-        />
-        <meta-data
-            android:name="com.google.firebase.messaging.default_notification_color"
-            android:resource="@color/evenline_ember"
-        />
+
+        <!-- Firebase Cloud Messaging: defaults for pushes that do not name their own icon, colour or channel -->
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_evenline" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/evenline_ember" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="line" />
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

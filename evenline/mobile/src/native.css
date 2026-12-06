@@ -1,0 +1,39 @@
+/* Evenline apps only: loaded after app.css in the bundled console (scripts/prepare-www.cjs adds the <link>).
+ *
+ * The apps draw edge to edge: on iOS (contentInset 'never') and on Android 15+ the status bar, display cutouts and
+ * the gesture bar sit over the page, and env(safe-area-inset-*) reports their size (viewport-fit=cover). The phone
+ * layout (max-width 900px) already pads for them; this pads the wide layout used on tablets and landscape phones.
+ * On Android WebViews older than 140 the insets read 0 and Capacitor pads the WebView instead, so nothing changes.
+ */
+@media (min-width: 901px) {
+  .shell { grid-template-columns: calc(var(--side-w) + env(safe-area-inset-left)) 1fr; }
+  .side {
+    padding-top: calc(16px + env(safe-area-inset-top));
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    padding-left: calc(12px + env(safe-area-inset-left));
+  }
+  .top {
+    height: calc(var(--top-h) + env(safe-area-inset-top));
+    padding-top: env(safe-area-inset-top);
+    padding-right: calc(28px + env(safe-area-inset-right));
+  }
+  .page {
+    padding-right: calc(28px + env(safe-area-inset-right));
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+  .line { height: calc(100vh - var(--top-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  .drawer {
+    padding-top: env(safe-area-inset-top);
+    padding-right: env(safe-area-inset-right);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .toasts {
+    right: calc(22px + env(safe-area-inset-right));
+    bottom: calc(22px + env(safe-area-inset-bottom));
+  }
+  .sim {
+    top: calc(24px + env(safe-area-inset-top));
+    right: calc(24px + env(safe-area-inset-right));
+    bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+}

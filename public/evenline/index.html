@@ -28,8 +28,8 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/evenline/assets/icon-32.png">
   <link rel="apple-touch-icon" href="/evenline/assets/icon-180.png">
   <link rel="stylesheet" href="/evenline/assets/tokens.css?v=1">
-  <link rel="stylesheet" href="/evenline/assets/site.css?v=1">
-  <script src="/evenline/assets/site.js?v=1"></script>
+  <link rel="stylesheet" href="/evenline/assets/site.css?v=2">
+  <script src="/evenline/assets/site.js?v=2"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -55,6 +55,8 @@
   </div>
 </nav>
 
+<main id="main">
+
 <header class="hero" id="top">
   <div class="hero-top">
   <div class="hero-bg" aria-hidden="true">
@@ -78,7 +80,7 @@
       <div class="phone-wrap">
       <div class="float-chip" data-at="2700" aria-hidden="true"><span class="live-dot"></span>Answered in 3 s<span class="fc-sep"></span>English<span class="fc-sep"></span>Calm</div>
 
-      <div class="phone" role="img" aria-label="A text conversation at 2:14 AM. Dana, a resident's daughter, asks for a diabetic-friendly snack for her mother. The Evenline AI opens case 1482, pages the night aide, and at 2:23 AM confirms it is done.">
+      <div class="phone" role="img" aria-label="A family-app conversation at 2:14 AM. Dana, a resident's daughter, asks for a diabetic-friendly snack for her mother. The Evenline AI opens case 1482 and pages Rosa, the night aide. At 2:23 AM Rosa replies in the same thread that it is done.">
         <div class="phone-screen">
           <div class="ph-status" aria-hidden="true">
             <span class="ph-time">2:14</span>
@@ -92,23 +94,22 @@
             <span class="ph-sub">Answered by Evenline</span>
           </div>
           <div class="ph-thread" aria-hidden="true">
-            <div class="ph-day" data-at="300"><b>Text Message</b> Today 2:14 AM</div>
-            <div class="msg out" data-at="700">Hi, it’s Dana, Margaret Ruiz’s daughter. Mom just called. She can’t sleep and she’s hungry. She’s on a diabetic diet. Can someone bring her a snack?</div>
+            <div class="ph-day" data-at="300"><b>Family app</b> Today 2:14 AM</div>
+            <div class="msg out" data-at="700">Hi, it’s Dana, Margaret Ruiz’s daughter. Mom’s awake and hungry, and she’s on a diabetic diet. Can someone bring her a snack?</div>
             <div class="typing" data-at="1500" data-until="2650"><i></i><i></i><i></i></div>
             <div class="msg-by" data-at="2700">Evenline AI · The Laurel</div>
-            <div class="msg in" data-at="2700">Hi Dana, I’m sorry she’s up. I’ve opened case #1482 and paged the night aide on 2 West to bring a snack from Margaret’s approved list.</div>
-            <div class="msg in" data-at="3700">I’ll text you the moment it’s done.</div>
-            <div class="ph-day" data-at="5600">2:23 AM</div>
-            <div class="msg in" data-at="6100">Done. Keisha brought Margaret sugar-free pudding and decaf tea. She says goodnight.</div>
+            <div class="msg in" data-at="2700">I’m sorry she’s up, Dana. I’ve opened case #1482 and paged Rosa, the night aide on 2 West, to bring a snack from Margaret’s approved list. She’ll reply here when it’s done.</div>
+            <div class="msg-by" data-at="6100">Rosa · Night aide · 2:23 AM</div>
+            <div class="msg in" data-at="6100">All done. Margaret had sugar-free pudding and decaf tea. She says goodnight.</div>
             <div class="msg out" data-at="7400">Thank you. You have no idea what a relief that is.</div>
           </div>
-          <div class="ph-input" aria-hidden="true"><span>Text Message</span><span class="ph-send"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+          <div class="ph-input" aria-hidden="true"><span>Message</span><span class="ph-send"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
         </div>
       </div>
 
       <div class="case-card done" data-at="4300" aria-hidden="true">
         <div class="cc-top">
-          <span class="cc-id">Case #1482 · Dietary</span>
+          <span class="cc-id">Case #1482 · Dining</span>
           <span class="pill pill-ok is-done"><svg viewBox="0 0 12 12" width="10" height="10"><path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Resolved</span>
           <span class="pill pill-info is-open">In progress</span>
         </div>
@@ -119,7 +120,7 @@
           <span class="cc-step on"><i></i>2:15<br><small>Aide paged</small></span>
           <span class="cc-step fin"><i></i>2:23<br><small>Resolved</small></span>
         </div>
-        <div class="cc-foot"><span>SLA 30 min <b class="ok-t is-done">met</b><b class="is-open">21 min left</b></span><span class="cc-ver"><svg viewBox="0 0 12 12" width="11" height="11"><path d="M6 1 10.5 2.8v3c0 2.6-1.9 4.5-4.5 5.2C3.4 10.3 1.5 8.4 1.5 5.8v-3z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>Dana R. · verified</span></div>
+        <div class="cc-foot"><span>P2 · SLA 2 h <b class="ok-t is-done">met</b><b class="is-open">1 h 59 m left</b></span><span class="cc-ver"><svg viewBox="0 0 12 12" width="11" height="11"><path d="M6 1 10.5 2.8v3c0 2.6-1.9 4.5-4.5 5.2C3.4 10.3 1.5 8.4 1.5 5.8v-3z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>Dana R. · verified</span></div>
       </div>
       </div>
     </div>
@@ -131,14 +132,12 @@
     <ul class="proof-list">
       <li data-reveal><span class="pn">&lt;&#8202;5<small>s</small></span><span class="pl">Answer time target</span></li>
       <li data-reveal><span class="pn">24/7<small>/365</small></span><span class="pl">Nights, weekends, holidays</span></li>
-      <li data-reveal><span class="pn">40<small>+</small></span><span class="pl">Languages, detected automatically</span></li>
+      <li data-reveal><span class="pn">15<small>min</small></span><span class="pl">Emergency SLA, nurse paged at once</span></li>
       <li data-reveal><span class="pn">7</span><span class="pl">Care-type packs</span></li>
     </ul>
-    <p class="proof-note">Product design targets, not customer results.</p>
+    <p class="proof-note">Product design targets and rules, not customer results.</p>
   </div>
 </header>
-
-<main id="main">
 
   <!-- ROUTING -->
   <section class="sec sec-white" id="routing" aria-labelledby="routing-h">
@@ -151,34 +150,34 @@
 
       <ol class="routes">
         <li class="route" data-reveal>
-          <div class="r-who"><span class="r-ic"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span><span><b>Family</b><small>Daughter, son, guardian</small></span></div>
+          <div class="r-who"><span class="r-ic" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span><span><b>Family</b><small>Daughter, son, guardian</small></span></div>
           <p class="r-quote">“Mom says her hearing aid stopped working. Can someone take a look today?”</p>
           <div class="r-line" aria-hidden="true"><i></i></div>
-          <div class="r-dest"><span class="tag">Cases → Nursing</span><p>Owner assigned, SLA clock started. The family gets a text when it’s fixed.</p></div>
+          <div class="r-dest"><span class="tag">Cases → Nursing</span><p>Owner assigned, SLA clock started. The family follows the case in the family app.</p></div>
         </li>
         <li class="route" data-reveal>
-          <div class="r-who"><span class="r-ic"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/></svg></span><span><b>Resident</b><small>From their room or cell</small></span></div>
+          <div class="r-who"><span class="r-ic" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/></svg></span><span><b>Resident</b><small>From their room or cell</small></span></div>
           <p class="r-quote">“The light in my bathroom has been out since this morning.”</p>
           <div class="r-line" aria-hidden="true"><i></i></div>
-          <div class="r-dest"><span class="tag">Cases → Maintenance</span><p>Work order with a 4-hour SLA. If it slips, it climbs the escalation ladder.</p></div>
+          <div class="r-dest"><span class="tag">Cases → Maintenance</span><p>A dark bathroom is a fall risk, so it’s a P2 work order with a 2-hour SLA. If it slips, it climbs the escalation ladder.</p></div>
         </li>
         <li class="route" data-reveal>
-          <div class="r-who"><span class="r-ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg></span><span><b>Prospect</b><small>Searching for care</small></span></div>
+          <div class="r-who"><span class="r-ic" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg></span><span><b>Prospect</b><small>Searching for care</small></span></div>
           <p class="r-quote">“Do you have a memory care opening for my father this month?”</p>
           <div class="r-line" aria-hidden="true"><i></i></div>
           <div class="r-dest"><span class="tag">Admissions → New lead</span><p>Tour booked on the call. Speed-to-lead is tracked from the first ring.</p></div>
         </li>
         <li class="route" data-reveal>
-          <div class="r-who"><span class="r-ic"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg></span><span><b>Hospital referral</b><small>Discharge planner, case manager</small></span></div>
+          <div class="r-who"><span class="r-ic" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg></span><span><b>Hospital referral</b><small>Discharge planner, case manager</small></span></div>
           <p class="r-quote">“I have a post-hip-surgery patient ready for discharge Friday. Do you have a bed?”</p>
           <div class="r-line" aria-hidden="true"><i></i></div>
-          <div class="r-dest"><span class="tag">Admissions → Referral</span><p>Clinical packet requested, admissions director paged, partner ROI credited.</p></div>
+          <div class="r-dest"><span class="tag">Admissions → Referral</span><p>Lead created with the hospital as its source, admissions team texted, partner ROI tracked.</p></div>
         </li>
         <li class="route" data-reveal>
-          <div class="r-who"><span class="r-ic"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M10 14.5l4 3M14 14.5l-4 3"/></svg></span><span><b>Staff call-off</b><small>Any shift, any hour</small></span></div>
+          <div class="r-who"><span class="r-ic" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M10 14.5l4 3M14 14.5l-4 3"/></svg></span><span><b>Staff call-off</b><small>Any shift, any hour</small></span></div>
           <p class="r-quote">“It’s Keisha. I’m sick and can’t make my 7 AM shift.”</p>
           <div class="r-line" aria-hidden="true"><i></i></div>
-          <div class="r-dest"><span class="tag">Staffing → Call-off</span><p>Logged, replacements texted in order, scheduler alerted once it’s covered.</p></div>
+          <div class="r-dest"><span class="tag">Staffing → Call-off</span><p>Logged and confirmed by text, replacements texted in order, scheduler told once it’s covered.</p></div>
         </li>
       </ol>
     </div>
@@ -199,14 +198,14 @@
           <div class="tile-copy">
             <p class="t-k">The Line</p>
             <h3>Every channel. One inbox.</h3>
-            <p>Voice, SMS, web chat, family app and email in one place, each with an AI transcript, summary, intent, sentiment and language. Staff can take over any conversation live.</p>
+            <p>Voice, SMS, website chat and the family app in one place, each with an AI transcript, summary, intent, sentiment and language. When a person is needed, calls transfer live and chats hand over in the thread. Email is coming soon.</p>
           </div>
           <div class="v v-line" aria-hidden="true">
             <div class="vl-row"><span class="ch ch-voice">Voice</span><span class="vl-main"><b>Robert Chen</b><span>Asking about Thursday’s podiatry visit for his wife</span></span><span class="vl-meta"><span class="lang">EN</span><span class="dot dot-ok"></span><span class="who-ai">AI</span></span></div>
-            <div class="vl-row vl-hot"><span class="ch ch-sms">SMS</span><span class="vl-main"><b>Lucía Ortega</b><span>Pregunta por el horario de visitas del domingo</span></span><span class="vl-meta"><span class="lang">ES</span><span class="dot dot-ok"></span><span class="take">Take over</span></span></div>
-            <div class="vl-row"><span class="ch ch-chat">Chat</span><span class="vl-main"><b>Website visitor</b><span>Pricing for a one-bedroom in assisted living</span></span><span class="vl-meta"><span class="lang">EN</span><span class="dot dot-ok"></span><span class="who-ai">AI</span></span></div>
+            <div class="vl-row vl-hot"><span class="ch ch-chat">Chat</span><span class="vl-main"><b>Lucía Ortega</b><span>Pregunta por el horario de visitas del domingo</span></span><span class="vl-meta"><span class="lang">ES</span><span class="dot dot-ok"></span><span class="take">Take over</span></span></div>
+            <div class="vl-row"><span class="ch ch-sms">SMS</span><span class="vl-main"><b>James Whitaker</b><span>Can Dad’s barber visit move to Tuesday?</span></span><span class="vl-meta"><span class="lang">EN</span><span class="dot dot-ok"></span><span class="who-ai">AI</span></span></div>
             <div class="vl-row"><span class="ch ch-app">App</span><span class="vl-main"><b>Dana Ruiz</b><span>Thank you for the update last night</span></span><span class="vl-meta"><span class="lang">EN</span><span class="dot dot-ok"></span><span class="who-ai">AI</span></span></div>
-            <div class="vl-row"><span class="ch ch-mail">Email</span><span class="vl-main"><b>Riverside Medical</b><span>Referral packet: R.M., discharge Friday</span></span><span class="vl-meta"><span class="lang">EN</span><span class="dot dot-warn"></span><span class="who-st">Staff</span></span></div>
+            <div class="vl-row"><span class="ch ch-voice">Voice</span><span class="vl-main"><b>Riverside Medical</b><span>Referral: R.M., post-hip, discharge Friday</span></span><span class="vl-meta"><span class="lang">EN</span><span class="dot dot-warn"></span><span class="who-st">Staff</span></span></div>
           </div>
         </article>
 
@@ -276,10 +275,10 @@
           <div class="tile-copy">
             <p class="t-k">Families</p>
             <h3>Tell them first.</h3>
-            <p>Proactive broadcasts, care-conference scheduling and post-move-in check-ins.</p>
+            <p>Broadcasts by text, email and app to the families who opted in, with quiet hours and STOP built in. Care-conference requests go straight to the right team.</p>
           </div>
           <div class="v v-fam" aria-hidden="true">
-            <div class="vf-card"><span class="vf-k">Broadcast · SMS + App</span><b>Snow day: visiting hours are 1–4 PM today.</b><span class="vf-s">186 families · 98% delivered</span></div>
+            <div class="vf-card"><span class="vf-k">Broadcast · SMS + App</span><b>Snow day: visiting hours are <span class="nowrap">1–4 PM</span> today.</b><span class="vf-s">186 families · 98% delivered</span></div>
           </div>
         </article>
 
@@ -288,21 +287,21 @@
           <div class="tile-copy">
             <p class="t-k">Reputation</p>
             <h3>Earn the review.</h3>
-            <p>Happy families get a review request. Unhappy ones trigger service recovery first.</p>
+            <p>Every family with a resolved case can be invited to leave an honest review, not just the happy ones. Low ratings also alert your administrator for same-day service recovery.</p>
           </div>
           <div class="v v-rep" aria-hidden="true">
-            <div class="vr-stars"><svg viewBox="0 0 100 18"><g class="st"><path d="M9 1l2.4 5 5.4.6-4 3.8 1.1 5.4L9 13.1 4.1 15.8l1.1-5.4-4-3.8 5.4-.6z"/><path transform="translate(20)" d="M9 1l2.4 5 5.4.6-4 3.8 1.1 5.4L9 13.1 4.1 15.8l1.1-5.4-4-3.8 5.4-.6z"/><path transform="translate(40)" d="M9 1l2.4 5 5.4.6-4 3.8 1.1 5.4L9 13.1 4.1 15.8l1.1-5.4-4-3.8 5.4-.6z"/><path transform="translate(60)" d="M9 1l2.4 5 5.4.6-4 3.8 1.1 5.4L9 13.1 4.1 15.8l1.1-5.4-4-3.8 5.4-.6z"/><path transform="translate(80)" d="M9 1l2.4 5 5.4.6-4 3.8 1.1 5.4L9 13.1 4.1 15.8l1.1-5.4-4-3.8 5.4-.6z"/></g></svg><span>Resolved case · rated 5/5</span></div>
-            <div class="vr-req">Review request sent <span class="pill pill-ok">Auto</span></div>
-            <div class="vr-req vr-low">2-star reply drafted <span class="pill pill-warn">Needs approval</span></div>
+            <div class="vr-stars"><svg viewBox="0 0 100 18"><g class="st"><path d="M9 1l2.4 5 5.4.6-4 3.8 1.1 5.4L9 13.1 4.1 15.8l1.1-5.4-4-3.8 5.4-.6z"/><path transform="translate(20)" d="M9 1l2.4 5 5.4.6-4 3.8 1.1 5.4L9 13.1 4.1 15.8l1.1-5.4-4-3.8 5.4-.6z"/><path transform="translate(40)" d="M9 1l2.4 5 5.4.6-4 3.8 1.1 5.4L9 13.1 4.1 15.8l1.1-5.4-4-3.8 5.4-.6z"/><path transform="translate(60)" d="M9 1l2.4 5 5.4.6-4 3.8 1.1 5.4L9 13.1 4.1 15.8l1.1-5.4-4-3.8 5.4-.6z"/><path transform="translate(80)" d="M9 1l2.4 5 5.4.6-4 3.8 1.1 5.4L9 13.1 4.1 15.8l1.1-5.4-4-3.8 5.4-.6z"/></g></svg><span>Case resolved · family rated it 5/5</span></div>
+            <div class="vr-req">Review request sent <span class="pill pill-ok">Every family</span></div>
+            <div class="vr-req vr-low">Case rated 2/5 · administrator alerted <span class="pill pill-warn">Recovery</span></div>
           </div>
         </article>
 
         <!-- Compliance -->
-        <article class="tile" data-reveal>
+        <article class="tile tile-md-wide" data-reveal>
           <div class="tile-copy">
             <p class="t-k">Compliance</p>
             <h3>Surveyor-ready.</h3>
-            <p>A grievance log in surveyor format, an incident log and SurveyPass readiness.</p>
+            <p>A grievance log in surveyor format, with SurveyPass for daily survey readiness. An incident log is coming soon.</p>
           </div>
           <div class="v v-cmp" aria-hidden="true">
             <div class="vg-head"><b>Grievance log</b><span>F585</span></div>
@@ -318,14 +317,14 @@
           <div class="tile-copy">
             <p class="t-k">Portfolio</p>
             <h3>Every building, one&nbsp;view.</h3>
-            <p>Owners see census, open cases, SLA, inquiries, move-ins, rating and readiness across every building and care type.</p>
+            <p>Owners see census, open cases, SLA performance, inquiries and ratings across every building and care type.</p>
           </div>
           <div class="v v-port" aria-hidden="true">
-            <div class="vp-row vp-h"><span>Building</span><span>Type</span><span>Census</span><span>Open cases</span><span>SLA met</span><span>Rating</span></div>
-            <div class="vp-row"><span><b>Cedar Glen</b></span><span><i class="ct-chip">SNF</i></span><span>93%</span><span>12</span><span class="ok-t">97%</span><span>4.6</span></div>
-            <div class="vp-row"><span><b>The Laurel</b></span><span><i class="ct-chip">ALF</i></span><span>89%</span><span>6</span><span class="ok-t">99%</span><span>4.8</span></div>
-            <div class="vp-row"><span><b>Juniper House</b></span><span><i class="ct-chip">MC</i></span><span>95%</span><span>3</span><span class="ok-t">100%</span><span>4.7</span></div>
-            <div class="vp-row"><span><b>Northbrook Home</b></span><span><i class="ct-chip">Home</i></span><span>214 clients</span><span>9</span><span class="warn-t">91%</span><span>4.5</span></div>
+            <div class="vp-row vp-h"><span>Building</span><span>Type</span><span>Census</span><span>Open cases</span><span>Inquiries 30d</span><span>Rating</span></div>
+            <div class="vp-row"><span><b>Cedar Glen</b></span><span><i class="ct-chip">SNF</i></span><span>88%</span><span>10</span><span>29</span><span>4.7</span></div>
+            <div class="vp-row"><span><b>The Laurel</b></span><span><i class="ct-chip">ALF</i></span><span>77%</span><span>5</span><span>16</span><span>4.6</span></div>
+            <div class="vp-row"><span><b>Juniper House</b></span><span><i class="ct-chip">MC</i></span><span>97%</span><span>2</span><span>13</span><span>4.0</span></div>
+            <div class="vp-row"><span><b>Northbrook Home Care</b></span><span><i class="ct-chip">Home</i></span><span>86%</span><span>2</span><span>32</span><span>4.3</span></div>
           </div>
         </article>
       </div>
@@ -427,10 +426,10 @@
             <div class="rv-lock"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Passcode verified</span></div>
             <div class="rv-row"><i class="dot dot-ok"></i>Verified contact · daughter</div>
             <div class="rv-row rv-dim"><i class="dot"></i>Unverified caller · general information only</div>
-            <div class="rv-row rv-dim"><i class="dot"></i>Voicemail · no resident details, ever</div>
+            <div class="rv-row rv-dim"><i class="dot"></i>No voicemails left, ever</div>
           </div>
           <h3>PHI only to verified contacts</h3>
-          <p>Resident information is shared only with contacts who have a passcode on file. Never in a voicemail. Never to an unverified caller.</p>
+          <p>Resident information is shared only with contacts who have a passcode on file. Never to an unverified caller, and never in a voicemail: Evenline doesn’t leave them.</p>
         </article>
         <article class="rule" data-reveal>
           <div class="rule-v" aria-hidden="true">
@@ -439,13 +438,13 @@
             <div class="rv-row"><i class="dot dot-ok"></i>J. Alvarez, RN accepted with full context</div>
           </div>
           <h3>A human, one step away</h3>
-          <p>Say “human,” sound upset, or stump the AI (confidence below 0.7) and the call transfers live to your on-call staff, or to our overnight team if you subscribe.</p>
+          <p>Say “human,” sound upset, or stump the AI (confidence below 0.7) and the call transfers live to your on-call staff, or to the Live Overnight Team if you add it.</p>
         </article>
       </div>
 
       <ul class="rule-mini" data-reveal>
         <li><b>Pricing, your way.</b> Shares published rates only if your building turns that on.</li>
-        <li><b>Outbound done right.</b> Fair Housing, TCPA and STOP, CAN-SPAM and FTC review rules on every message.</li>
+        <li><b>Outbound, by the rules.</b> Consent checks, STOP and HELP, quiet hours and unsubscribe links on every outbound message, built to support your TCPA, CAN-SPAM and Fair Housing obligations. Review requests go to every family, never only the happy ones.</li>
         <li><b>Everything on the record.</b> Every AI action is written to an append-only audit log.</li>
       </ul>
     </div>
@@ -465,13 +464,13 @@
             <tr><th scope="col"><span class="vh">Topic</span></th><th scope="col">Typical answering service</th><th scope="col" class="cmp-us"><span class="cmp-brand"><svg viewBox="0 0 40 28" width="22" height="16" aria-hidden="true"><rect x="1" y="20" width="34" height="4.5" rx="2.25" fill="#F59E2B"/><circle cx="29" cy="8" r="4.5" fill="#FFC46B"/></svg>Evenline</span></th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row">Who answers</th><td data-l="Typical answering service">An operator reading a script; you rarely know who.</td><td data-l="Evenline">AI in seconds, in 40+ languages, with written hand-off rules and a human one step away.</td></tr>
+            <tr><th scope="row">Who answers</th><td data-l="Typical answering service">An operator reading a script; you rarely know who.</td><td data-l="Evenline">AI in seconds, in English or Spanish, with written hand-off rules and a human one step away.</td></tr>
             <tr><th scope="row">What happens next</th><td data-l="Typical answering service">A message is emailed or waits for the morning.</td><td data-l="Evenline">A case with an owner, a department and an SLA clock, escalated if it slips.</td></tr>
             <tr><th scope="row">Who it serves</th><td data-l="Typical answering service">Residents and families.</td><td data-l="Evenline">Residents, families, prospects, hospital referrals, staff call-offs and vendors.</td></tr>
             <tr><th scope="row">Clinical calls</th><td data-l="Typical answering service">Depends on the operator and the script.</td><td data-l="Evenline">Always to the nurse on duty. Never medical advice.</td></tr>
             <tr><th scope="row">Care settings</th><td data-l="Typical answering service">One script for every building.</td><td data-l="Evenline">Seven care-type packs with their own words, departments and rules.</td></tr>
             <tr><th scope="row">Reporting</th><td data-l="Typical answering service">Call and complaint counts.</td><td data-l="Evenline">SLA performance, a surveyor-format grievance log, speed-to-lead and referral ROI.</td></tr>
-            <tr><th scope="row">Growth</th><td data-l="Typical answering service">Not included.</td><td data-l="Evenline">Admissions pipeline, tour booking and a reputation engine.</td></tr>
+            <tr><th scope="row">Growth</th><td data-l="Typical answering service">Not included.</td><td data-l="Evenline">Admissions pipeline, tour booking, review requests and service recovery.</td></tr>
             <tr><th scope="row">Owners</th><td data-l="Typical answering service">One building at a time.</td><td data-l="Evenline">A portfolio roll-up across every building and care type.</td></tr>
             <tr><th scope="row">Security</th><td data-l="Typical answering service">A HIPAA badge.</td><td data-l="Evenline">BAA, encryption, audit log, role-based access and a <a href="/evenline/security.html">published security page</a>.</td></tr>
             <tr><th scope="row">Pricing</th><td data-l="Typical answering service">Quote on request.</td><td data-l="Evenline">Published below. $0 setup on annual plans.</td></tr>
@@ -502,15 +501,15 @@
             <div class="db-main">
               <div class="db-h"><b>The Laurel</b><span>Tonight</span></div>
               <div class="db-kpis">
-                <div><span>Conversations</span><b>146</b></div>
-                <div><span>Open cases</span><b>12</b></div>
-                <div><span>SLA met</span><b class="ok-t">97%</b></div>
-                <div><span>Census</span><b>93%</b></div>
+                <div><span>Answered · 24h</span><b>116</b></div>
+                <div><span>Open cases</span><b>5</b></div>
+                <div><span>Inquiries · 7d</span><b>3</b></div>
+                <div><span>Census</span><b>77%</b></div>
               </div>
               <div class="db-list">
-                <div class="db-r"><span class="ch ch-sms">SMS</span><b>Dana Ruiz</b><span>Snack request · 2 West</span><span class="pill pill-ok">Resolved</span></div>
+                <div class="db-r"><span class="ch ch-app">App</span><b>Dana Ruiz</b><span>Snack request · 2 West</span><span class="pill pill-ok">Resolved</span></div>
                 <div class="db-r"><span class="ch ch-voice">Voice</span><b>Keisha M.</b><span>Call-off · CNA 7a–3p</span><span class="pill pill-ok">Covered</span></div>
-                <div class="db-r"><span class="ch ch-voice">Voice</span><b>Riverside Medical</b><span>Referral · post-hip</span><span class="pill pill-info">Clinical review</span></div>
+                <div class="db-r"><span class="ch ch-voice">Voice</span><b>Riverside Medical</b><span>Referral · post-hip</span><span class="pill pill-info">Assessment</span></div>
                 <div class="db-r"><span class="ch ch-chat">Chat</span><b>Website visitor</b><span>Tour request · Saturday</span><span class="pill pill-info">Tour booked</span></div>
               </div>
             </div>
@@ -528,8 +527,8 @@
           <div class="da-screen">
             <span class="da-cam"></span>
             <div class="da-h"><small>Family app</small><b>Updates for Margaret</b></div>
-            <div class="da-card"><span class="vf-k">The Laurel</span><b>Snow day: visiting hours are 1–4 PM today.</b></div>
-            <div class="da-card"><span class="vf-k">Care conference</span><b>Thursday 10:00 AM</b><span class="da-btn">Confirm</span></div>
+            <div class="da-card"><span class="vf-k">The Laurel</span><b>Snow day: visiting hours are <span class="nowrap">1–4 PM</span> today.</b></div>
+            <div class="da-card"><span class="vf-k">Message the team</span><b>Ask anything, any hour</b><span class="da-btn">New message</span></div>
             <div class="da-card"><span class="vf-k">Case #1482</span><b>Resolved · snack delivered</b></div>
             <span class="da-nav"></span>
           </div>
@@ -591,7 +590,7 @@
     <div class="wrap">
       <div class="sec-head" data-reveal>
         <p class="eyebrow">Pricing</p>
-        <h2 id="pricing-h" class="h-xl">Simple, published&nbsp;pricing.</h2>
+        <h2 id="pricing-h" class="h-xl">Simple, published pricing.</h2>
         <p class="lede">Per building, per month, billed annually. Launch pricing.</p>
       </div>
 
@@ -602,10 +601,10 @@
           <p class="price"><span class="cur">$</span>690<span class="per">/ building / mo</span></p>
           <a class="btn btn-dark btn-block" href="mailto:welcome@mosesagentic.com?subject=Evenline%20demo%20(Line)">Book a demo</a>
           <ul class="incl">
-            <li>24/7 AI line: voice, SMS, chat and family app</li>
+            <li>24/7 AI line: voice, SMS, website chat and family app</li>
             <li>Cases with SLA clocks and escalation</li>
             <li>Grievance log</li>
-            <li>Family broadcasts</li>
+            <li>Family broadcasts by text, email and app</li>
             <li>1,500 conversations / month</li>
           </ul>
         </article>
@@ -619,7 +618,7 @@
             <li><b>Everything in Line, plus</b></li>
             <li>Admissions CRM and referral partners</li>
             <li>Staffing call-off line</li>
-            <li>Reputation engine</li>
+            <li>Review requests and service recovery</li>
             <li>SurveyPass included</li>
             <li>4,000 conversations / month</li>
           </ul>
@@ -632,7 +631,7 @@
           <ul class="incl">
             <li><b>Everything in Growth, plus</b></li>
             <li>Owner portfolio roll-up</li>
-            <li>EHR and CRM integrations</li>
+            <li>EHR and CRM integrations <span class="soon">Roadmap</span></li>
             <li>Single sign-on (SSO)</li>
             <li>Dedicated success manager</li>
           </ul>
@@ -641,13 +640,14 @@
 
       <div class="addon" data-reveal>
         <div class="addon-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></div>
-        <div class="addon-txt"><p class="t-k">Add-on</p><h3>Live Overnight Team</h3><p>Trained human agents from 7 PM to 7 AM, working behind the AI.</p></div>
+        <div class="addon-txt"><p class="t-k">Add-on</p><h3>Live Overnight Team</h3><p>Trained agents from our answering partner, 7 PM to 7 AM, working behind the AI under a BAA.</p></div>
         <p class="addon-price">+$590<span>/ building / mo</span></p>
       </div>
 
       <ul class="price-notes" data-reveal>
         <li><b>$0 setup</b> on annual plans</li>
         <li><b>Live in 14 days</b></li>
+        <li><b>Never cut off</b> when you pass your plan’s conversations</li>
         <li><b>Home care and hospice</b> priced per agency, same tiers</li>
       </ul>
     </div>
@@ -664,7 +664,7 @@
       <ol class="tl" data-reveal>
         <li><span class="tl-d">Day 1</span><span class="tl-n" aria-hidden="true"></span><h3>Kickoff</h3><p>We map your departments and on-call ladder, and set up your line. Keep your number or get a new one.</p></li>
         <li><span class="tl-d">Day 3</span><span class="tl-n" aria-hidden="true"></span><h3>Knowledge base</h3><p>Menus, visiting hours, policies, FAQs and, if you choose, your rates. You review every answer.</p></li>
-        <li><span class="tl-d">Day 7</span><span class="tl-n" aria-hidden="true"></span><h3>Routing and training</h3><p>Intents mapped to departments, SLAs set, and staff trained on the console and alerts.</p></li>
+        <li><span class="tl-d">Day 7</span><span class="tl-n" aria-hidden="true"></span><h3>Routing and training</h3><p>Intents mapped to departments, SLA tiers and the escalation ladder reviewed, and staff trained on the console and alerts.</p></li>
         <li><span class="tl-d">Day 10</span><span class="tl-n" aria-hidden="true"></span><h3>Soft launch</h3><p>Evenline takes overnight and overflow calls while your team reviews every transcript.</p></li>
         <li class="tl-live"><span class="tl-d">Day 14</span><span class="tl-n" aria-hidden="true"></span><h3>Live, 24/7</h3><p>Every call, every text, every hour. Your dashboards fill from the first conversation.</p></li>
       </ol>
@@ -682,7 +682,7 @@
       <div class="faq" data-reveal>
         <details>
           <summary>Who actually answers the phone?</summary>
-          <div class="faq-a"><p>Evenline’s AI concierge answers every call and text within seconds and tells callers they are speaking with an AI assistant for your community. It follows your written rules. A person is always one step away: your on-call staff, or our Live Overnight Team from 7 PM to 7 AM if you add it.</p></div>
+          <div class="faq-a"><p>Evenline’s AI concierge answers every call, text and chat within seconds and tells people they are talking with an AI assistant for your community. It follows your written rules. A person is always one step away: your on-call staff, or the Live Overnight Team (trained agents from our answering partner, under a BAA) from 7 PM to 7 AM if you add it.</p></div>
         </details>
         <details>
           <summary>What if the AI doesn’t know the answer?</summary>
@@ -698,7 +698,7 @@
         </details>
         <details>
           <summary>Does it integrate with our EHR or CRM?</summary>
-          <div class="faq-a"><p>Integrations with PointClickCare, MatrixCare, Yardi, WellSky and ALIS are available or planned, depending on the system and the data you need. We’ll tell you exactly what is live for your stack before you sign; we don’t sell connectors we haven’t built. Evenline also works on its own from day one. EHR and CRM integrations are included in the Portfolio plan.</p></div>
+          <div class="faq-a"><p>Not yet. Integrations with PointClickCare, MatrixCare, Yardi, WellSky and ALIS are on our roadmap, and none are live today. We’ll confirm timing for your systems before you sign; we don’t sell connectors we haven’t built. Evenline works on its own from day one, and integrations will be included in the Portfolio plan when they ship.</p></div>
         </details>
         <details>
           <summary>Can we keep our phone number?</summary>
@@ -706,11 +706,11 @@
         </details>
         <details>
           <summary>Which languages does it speak?</summary>
-          <div class="faq-a"><p>More than 40, by voice and text. Evenline detects the caller’s language automatically and answers in it. Your team sees the transcript, the summary and the case in English.</p></div>
+          <div class="faq-a"><p>English and Spanish today, by voice and by text, detected automatically. On the phone, a caller who speaks another language is offered a team member right away. By text, the AI replies in the person’s language and says a team member may follow up in English. Emergency and safety rules are written and tested in English and Spanish, and we add a language only once its safety rules are too. More languages are on the roadmap.</p></div>
         </details>
         <details>
           <summary>What’s the contract?</summary>
-          <div class="faq-a"><p>Annual plans, priced per building per month and billed annually, with $0 setup. Home care and hospice are priced per agency on the same tiers. We’ll walk through the terms on your demo call.</p></div>
+          <div class="faq-a"><p>Annual plans, priced per building per month and billed annually, with $0 setup. Home care and hospice are priced per agency on the same tiers. Each plan includes a monthly number of conversations. If you go past it, Evenline keeps answering every call; if it happens two months in a row, we’ll talk about the right plan, with notice before anything changes. We’ll walk through the terms on your demo call.</p></div>
         </details>
       </div>
     </div>
@@ -720,7 +720,7 @@
   <section class="final" aria-labelledby="final-h">
     <div class="final-bg" aria-hidden="true"><div class="final-line"><i></i></div><div class="final-dot"></div></div>
     <div class="wrap final-in" data-reveal>
-      <h2 id="final-h" class="h-xl">Tonight, every call gets&nbsp;answered.</h2>
+      <h2 id="final-h" class="h-xl">Tonight, every call gets answered.</h2>
       <p class="lede">See Evenline with your care type, your departments and your hardest questions.</p>
       <div class="cta-row center">
         <a class="btn btn-ember btn-lg" href="/evenline/app/">Open live demo</a>
@@ -740,11 +740,11 @@
       <nav class="foot-cols" aria-label="Footer">
         <div><p>Product</p><a href="/evenline/#platform">Platform</a><a href="/evenline/#care-types">Care types</a><a href="/evenline/#pricing">Pricing</a><a href="/evenline/app/">Live demo</a></div>
         <div><p>Company</p><a href="/">Moses Agentic</a><a href="/marketplace/">Marketplace</a><a href="mailto:welcome@mosesagentic.com?subject=Evenline">Contact</a></div>
-        <div><p>Legal</p><a href="/privacy/">Privacy</a><a href="/evenline/security.html">Security</a><a href="/terms/">Terms</a></div>
+        <div><p>Legal</p><a href="/evenline/privacy.html">Privacy and SMS terms</a><a href="/evenline/security.html">Security</a><a href="/evenline/support.html">Support</a><a href="/terms/">Terms</a></div>
       </nav>
     </div>
     <div class="foot-legal">
-      <p><b>SMS terms.</b> By texting your community’s Evenline number, you agree to receive replies and updates about your request by text message. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help. Consent is not a condition of any purchase. See our <a href="/privacy/">Privacy Policy</a>.</p>
+      <p><b>SMS terms.</b> Evenline texts are sent by Moses Agentic on behalf of the senior care community you contacted. By texting your community’s Evenline number, you agree to receive replies and updates about your request by text message. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help. Carriers are not liable for delayed or undelivered messages. Consent is not a condition of any purchase. We never share mobile numbers or text-message consent with third parties or affiliates for marketing. Details in the <a href="/evenline/privacy.html#sms">Evenline Privacy Policy and SMS terms</a>.</p>
       <p>Evenline does not provide medical advice. In an emergency, call 911. Product screens on this page are illustrations with fictional people and places. PointClickCare, MatrixCare, Yardi, WellSky and ALIS are trademarks of their respective owners.</p>
     </div>
     <p class="foot-copy"><span>© 2026 Moses Agentic. All rights reserved.</span><span>Evenline is a product of <a href="/">Moses Agentic</a>.</span></p>

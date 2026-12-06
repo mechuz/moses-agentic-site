@@ -1,14 +1,14 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 /**
- * Evenline for iOS and Android.
+ * Evenline for iOS and Android (Capacitor 9).
  *
  * Default: the PWA ships inside the app (www/, built by scripts/sync-web.sh from
  * public/evenline/app + public/evenline/assets), so it opens instantly and works offline.
  *
- * Hosted mode (optional): uncomment `server.url` to load the live console from
- * mosesagentic.com instead. Faster iteration, but App Review is stricter about apps that
- * are only a website (guideline 4.2), and the app then needs the network to start.
+ * Hosted mode (optional): uncomment `server.url` (and drop `appStartPath`) to load the live console from
+ * mosesagentic.com instead. Faster iteration, but App Review is stricter about apps that are only a website
+ * (guideline 4.2), and the app then needs the network to start.
  */
 const config: CapacitorConfig = {
   appId: 'com.mosesagentic.evenline',
@@ -20,7 +20,10 @@ const config: CapacitorConfig = {
   server: {
     androidScheme: 'https',
     hostname: 'localhost',
-    // Hosted mode: load the console from the web instead of the bundled copy.
+    // Open the console itself. Capacitor answers any path without a file extension (/evenline/app/) with the
+    // root www/index.html, so the start page has to name the file.
+    appStartPath: '/evenline/app/index.html',
+    // Hosted mode: load the console from the web instead of the bundled copy (remove appStartPath too).
     // url: 'https://mosesagentic.com/evenline/app/',
     // cleartext: false,
     // Hosts the web view may navigate to in-app. Anything else opens in the system browser.
@@ -50,13 +53,17 @@ const config: CapacitorConfig = {
       splashFullScreen: false,
       splashImmersive: false,
     },
-    StatusBar: {
-      style: 'DARK',                    // light text on the night background; the bridge follows the app theme
-      backgroundColor: '#0A0E1A',
-      overlaysWebView: false,
+    // Built into Capacitor. Android 15+ draws apps edge to edge (enforced when targeting API 36+), so the
+    // console draws under the status and navigation bars and pads itself with env(safe-area-inset-*).
+    // 'native': on Android WebView 140+ the env() values are correct; on older WebViews Capacitor pads the
+    // WebView instead and the bars sit on the night window background. native-bridge.js sets the icon colours.
+    SystemBars: {
+      insetsHandling: 'native',
+      initialViewportFitValueHint: 'cover',
+      style: 'DARK',                    // light icons over the night splash; the bridge follows the page after
     },
     PushNotifications: {
-      presentationOptions: ['badge', 'sound', 'alert'],
+      presentationOptions: ['badge', 'sound', 'banner', 'list'],
     },
   },
 };

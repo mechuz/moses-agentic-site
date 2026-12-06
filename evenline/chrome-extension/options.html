@@ -28,29 +28,61 @@
           <span class="status-ic" id="statusIc"></span>
           <div class="row-body">
             <b id="statusTitle">Exploring with sample data</b>
-            <span id="statusText">Everything works with fictional residents and families. Connect your Evenline account to see your real Line.</span>
+            <span id="statusText">Everything works with fictional residents and families. Sign in with your Evenline work email to see your real Line.</span>
           </div>
-          <button class="btn btn-secondary" type="button" id="disconnect" hidden>Disconnect</button>
+          <button class="btn btn-secondary" type="button" id="signOut" hidden>Sign out</button>
         </div>
-        <form class="connect" id="connectForm" autocomplete="off" novalidate>
+
+        <!-- Sign in, step 1: work email -->
+        <form class="connect" id="emailForm" autocomplete="on" novalidate>
           <div class="field">
-            <label for="apiBase">API URL</label>
-            <input class="input" id="apiBase" type="url" placeholder="https://your-project.supabase.co" spellcheck="false">
+            <label for="email">Work email</label>
+            <input class="input" id="email" type="email" autocomplete="username" inputmode="email" placeholder="you@yourcommunity.com" spellcheck="false">
           </div>
-          <div class="field">
-            <label for="anonKey">Publishable key</label>
-            <input class="input mono" id="anonKey" placeholder="eyJhbGciOi… or sb_publishable_…" spellcheck="false">
-          </div>
-          <div class="field">
-            <label for="accessToken">Access token <button class="link-btn" type="button" id="toggleToken">Show</button></label>
-            <input class="input mono" id="accessToken" type="password" placeholder="Copy from Evenline → Settings → Browser extension" spellcheck="false">
-          </div>
-          <p class="hint">Your token stays in this browser profile and is only sent to the API URL above. Chrome will ask once to allow that address.</p>
+          <details class="server" id="serverBox">
+            <summary>Evenline server</summary>
+            <div class="server-body">
+              <div class="field">
+                <label for="apiBase">Server address</label>
+                <input class="input" id="apiBase" type="url" placeholder="https://your-project.supabase.co" spellcheck="false">
+              </div>
+              <div class="field">
+                <label for="anonKey">Publishable key</label>
+                <input class="input mono" id="anonKey" placeholder="sb_publishable_… or eyJhbGciOi…" spellcheck="false">
+              </div>
+              <p class="hint">Only for a test or self-hosted Evenline. The publishable key is public by design; your sign-in protects your data.</p>
+            </div>
+          </details>
+          <p class="hint">We email you a sign-in code. The first time, Chrome asks to let Evenline reach its server; that is the only site Evenline talks to.</p>
           <div class="actions">
-            <span class="result" id="connectResult" role="status"></span>
-            <button class="btn btn-primary" type="submit" id="connectBtn">Connect</button>
+            <span class="result" id="emailResult" role="status"></span>
+            <button class="btn btn-ghost" type="button" id="useDemo" hidden>Use sample data</button>
+            <button class="btn btn-primary" type="submit" id="sendCode">Email me a code</button>
           </div>
         </form>
+
+        <!-- Sign in, step 2: the code from the email -->
+        <form class="connect" id="codeForm" autocomplete="off" novalidate hidden>
+          <div class="field">
+            <label for="code">Code from the email to <span id="codeEmail"></span></label>
+            <input class="input code-input num" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="123456" spellcheck="false">
+          </div>
+          <label class="check">
+            <input type="checkbox" id="persist">
+            <span><b>Stay signed in on this computer</b><span>Off: Evenline keeps your sign-in in memory only, so you sign in again after Chrome restarts. On: it is saved in this Chrome profile. Turn on only on a computer that is yours.</span></span>
+          </label>
+          <div class="actions">
+            <span class="result" id="codeResult" role="status"></span>
+            <button class="btn btn-ghost" type="button" id="backToEmail">Use another email</button>
+            <button class="btn btn-primary" type="submit" id="verify">Sign in</button>
+          </div>
+        </form>
+
+        <!-- Signed in -->
+        <label class="row toggle" id="keepRow" hidden>
+          <div class="row-body"><b>Stay signed in on this computer</b><span>Keeps your sign-in after Chrome restarts by saving it in this Chrome profile. Leave off on shared computers: you then sign in once per Chrome session.</span></div>
+          <span class="switch"><input type="checkbox" id="keep"><span></span></span>
+        </label>
       </div>
     </section>
 
@@ -132,9 +164,10 @@
       <div class="group card">
         <div class="row stacked">
           <div class="field">
-            <label for="appUrl">Evenline web app</label>
+            <label for="appUrl">Console address</label>
             <input class="input" id="appUrl" type="url" spellcheck="false">
           </div>
+          <p class="hint" id="appUrlHint">Where “Open” buttons go. Signed in, Evenline uses the console address on file for your building and falls back to this one; with sample data it opens the sample console.</p>
         </div>
       </div>
     </section>

@@ -81,9 +81,12 @@ export function isOpen(d: Date, tz: string, hours?: BusinessHours): boolean {
   return !!today && inLocalWindow(d, tz, today[0], today[1]);
 }
 
-/** TCPA: no non-urgent texts before 8:00 or after 21:00 in the recipient's (here: facility's) time zone. */
-export function isQuietHours(d: Date, tz: string): boolean {
-  return !inLocalWindow(d, tz, "08:00", "21:00");
+/**
+ * TCPA: no non-urgent texts before 8:00 or after 21:00 in the recipient's time zone. Several states
+ * (e.g. Florida, Oklahoma, Maryland) end at 20:00, so the outbound engine passes end = "20:00".
+ */
+export function isQuietHours(d: Date, tz: string, end = "21:00"): boolean {
+  return !inLocalWindow(d, tz, "08:00", end);
 }
 
 export function localDateISO(d: Date, tz: string): string {

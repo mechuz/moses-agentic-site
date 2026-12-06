@@ -1,14 +1,17 @@
 /* Evenline for Chrome: service worker.
-   Polls the Line on a chrome.alarms schedule, keeps the toolbar badge current, raises
-   notifications for new P1 cases, and owns every write (single writer for demo data). */
-import { getSettings, saveSettings, getLocal, setLocal, setPendingCapture } from './lib/store.js';
+   Polls the Line on a chrome.alarms schedule, keeps the toolbar badge honest (the count, or "!" when it cannot
+   update), raises notifications for new P1 cases and for a lost connection or sign-in, owns the sign-in session
+   (lib/auth.js through lib/api.js) and every write (single writer for demo data). */
+import { getSettings, saveSettings, getLocal, setLocal, setPendingCapture, scrubSettings } from './lib/store.js';
 import * as api from './lib/api.js';
+import { SIGNED_OUT_MESSAGE } from './lib/auth.js';
 import { resetDemo, demoSimulateP1, demoMarkSeen, DEMO_FACILITIES } from './lib/demo.js';
-import { appLink, ROUTES, packFor } from './lib/config.js';
+import { consoleLink, ROUTES, originPattern, departmentsFor, DEFAULT_API } from './lib/config.js';
 import { grabFromTab } from './lib/grab.js';
 
 const ALARM = 'evenline-poll';
 const MENU = { captureSelection: 'ev-capture-selection', capturePage: 'ev-capture-page', logCall: 'ev-log-call' };
+const OFFLINE_ALERT_AFTER = 3;   // consecutive failed checks before the "not updating" notification
 
 /* ------------------------------------------------------------------ lifecycle (listeners registered at top level) */
 
@@ -16,6 +19,8 @@ chrome.runtime.onInstalled.addListener(() => { setup(); });
 chrome.runtime.onStartup.addListener(() => { setup(); });
 
 async function setup() {
+  await scrubSettings();            // drops the access token older builds kept in settings
+  await pruneHostPermissions();     // older builds asked for per-site access: keep only the Evenline server
   try { await chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }); } catch (e) { /* older Chrome */ }
   await new Promise((r) => chrome.contextMenus.removeAll(r));
   chrome.contextMenus.create({ id: MENU.captureSelection, title: 'Capture referral with Evenline', contexts: ['selection'] });
@@ -23,6 +28,15 @@ async function setup() {
   chrome.contextMenus.create({ id: MENU.capturePage, title: 'Capture referral from this page', contexts: ['page', 'frame'] });
   await schedule();
   await poll('setup');
+}
+
+/* The only site access the extension keeps is the Evenline server of a signed-in account. */
+async function pruneHostPermissions() {
+  const s = await getSettings();
+  const keep = s.mode === 'live' ? originPattern(s.apiBase) : null;
+  const { origins = [] } = await chrome.permissions.getAll();
+  const extra = origins.filter((o) => o !== keep);
+  if (extra.length) await chrome.permissions.remove({ origins: extra }).catch(() => false);
 }
 
 async function schedule() {
@@ -37,55 +51,130 @@ async function schedule() {
 
 chrome.alarms.onAlarm.addListener((alarm) => { if (alarm.name === ALARM) poll('alarm'); });
 
+/* The window the user last worked in, so a notification click can open the side panel there synchronously. */
+let lastWindowId = null;
+chrome.windows.onFocusChanged.addListener((id) => { if (id !== chrome.windows.WINDOW_ID_NONE) lastWindowId = id; });
+chrome.windows.getLastFocused().then((w) => { if (w && lastWindowId === null) lastWindowId = w.id; }, () => {});
+
 /* ------------------------------------------------------------------ polling */
 
 let inflight = null;
+const EMPTY = { queue: [], openCases: 0, inquiriesToday: 0, p1Cases: [] };
+// Errors after which nothing from the last snapshot may stay on screen: the session ended, or this account cannot
+// see the building. Other errors (offline, 5xx) keep the last data, shown as not updating.
+const DROP_DATA = new Set(['signed_out', 'config', 'forbidden', 'not_found']);
 
 function poll(reason) {
   if (inflight) return inflight;
   inflight = (async () => {
     const s = await getSettings();
+    const prev = await getLocal('snapshot', null);
+    const same = !!prev && prev.facilityId === s.facilityId && prev.mode === s.mode;
     let snap = null, error = null;
     try {
       snap = await api.snapshot(s);
     } catch (e) {
       error = { code: e.code || 'error', message: e.message || String(e) };
-      const prev = await getLocal('snapshot', null);
-      if (prev && prev.facilityId === s.facilityId && prev.mode === s.mode) snap = prev;
     }
-    const record = Object.assign({ queue: [], openCases: 0, inquiriesToday: 0, p1Cases: [] }, snap || {}, {
-      mode: s.mode, facilityId: s.facilityId, error, reason,
-      fetchedAt: error ? (snap && snap.fetchedAt) || 0 : Date.now(),
-    });
+    const base = { mode: s.mode, facilityId: s.facilityId, reason };
+    let record;
+    if (snap) {
+      const now = Date.now();
+      record = Object.assign({}, EMPTY, snap, base, { error: null, fetchedAt: now, lastOkAt: now });
+    } else if (DROP_DATA.has(error.code)) {
+      const f = same && prev.facility ? { id: prev.facility.id, name: prev.facility.name, city: prev.facility.city, care: prev.facility.care } : null;
+      record = Object.assign({}, EMPTY, base, { facility: f, error, fetchedAt: 0, lastOkAt: same ? prev.lastOkAt || 0 : 0 });
+    } else {
+      record = Object.assign({}, EMPTY, same ? prev : {}, base, { error, fetchedAt: same ? prev.fetchedAt || 0 : 0, lastOkAt: same ? prev.lastOkAt || 0 : 0 });
+    }
     await setLocal('snapshot', record);
-    await updateBadge(record, s);
-    if (!error && snap) await notifyChanges(record, s);
+    const health = await updateHealth(record, s);
+    await updateBadge(record, s, health);
+    if (snap) await notifyChanges(record, s);
     return record;
   })().finally(() => { inflight = null; });
   return inflight;
 }
 
-async function updateBadge(snap, s) {
-  const n = (snap.queue || []).length;
+const hhmm = (ts) => new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+/* Connection health. One sticky notification when the sign-in ends; one after OFFLINE_ALERT_AFTER failed checks
+   in a row; both are cleared by the next good check. */
+async function updateHealth(snap, s) {
+  const prev = await getLocal('health', null);
+  if (!snap.error) {
+    if (prev && prev.notified) await clearHealthNotifications();
+    const ok = { failures: 0, since: 0, lastOkAt: snap.fetchedAt, notified: null };
+    await setLocal('health', ok);
+    return ok;
+  }
+  const h = Object.assign({ failures: 0, since: 0, lastOkAt: 0, notified: null }, prev || {});
+  h.failures += 1;
+  if (!h.since) h.since = Date.now();
+  if (snap.lastOkAt) h.lastOkAt = snap.lastOkAt;
+  const kind = snap.error.code === 'signed_out' ? 'auth' : 'offline';
+  const due = kind === 'auth' || h.failures >= OFFLINE_ALERT_AFTER;
+  // An "offline" alert never replaces a "sign in again" one: signing in is the action that matters.
+  if (s.mode === 'live' && due && h.notified !== kind && h.notified !== 'auth') {
+    await clearHealthNotifications();
+    const since = h.lastOkAt ? 'No updates since ' + hhmm(h.lastOkAt) + '. ' : '';
+    await chrome.notifications.create('health|' + kind, kind === 'auth' ? {
+      type: 'basic', iconUrl: 'icons/icon-128.png', priority: 2, requireInteraction: true,
+      title: 'Sign in to Evenline again',
+      message: since + SIGNED_OUT_MESSAGE,
+      buttons: [{ title: 'Sign in' }],
+    } : {
+      type: 'basic', iconUrl: 'icons/icon-128.png', priority: 2, requireInteraction: true,
+      title: "Evenline isn't updating",
+      message: since + "New conversations and P1 alerts won't reach this browser until it reconnects. " + (snap.error.message || ''),
+      buttons: [{ title: 'Try again' }],
+    });
+    h.notified = kind;
+  }
+  await setLocal('health', h);
+  return h;
+}
+
+async function clearHealthNotifications() {
+  await chrome.notifications.clear('health|auth');
+  await chrome.notifications.clear('health|offline');
+}
+
+async function updateBadge(snap, s, health) {
+  const fac = snap.facility ? snap.facility.name : 'Evenline';
+  if (snap.error) {
+    // Never leave an old count on the icon as if it were current.
+    const since = snap.lastOkAt || (health && health.lastOkAt);
+    const why = snap.error.code === 'signed_out' ? 'signed out' : snap.error.message || 'connection problem';
+    await chrome.action.setBadgeText({ text: '!' });
+    await chrome.action.setBadgeBackgroundColor({ color: '#E5484D' });
+    try { await chrome.action.setBadgeTextColor({ color: '#FFFFFF' }); } catch (e) { /* Chrome < 110 */ }
+    await chrome.action.setTitle({ title: 'Evenline · not updating' + (since ? ' since ' + hhmm(since) : '') + ' · ' + why });
+    return;
+  }
   const now = Date.now();
+  const n = (snap.queue || []).length;
   const hot = (snap.p1Cases || []).length > 0 || (snap.queue || []).some((c) => c.priority === 1 || c.slaDueAt < now);
-  const text = !s.notify.badge ? '' : snap.error && !snap.fetchedAt ? '!' : n > 99 ? '99+' : n > 0 ? String(n) : '';
+  const text = !s.notify.badge ? '' : n > 99 ? '99+' : n > 0 ? String(n) : '';
   await chrome.action.setBadgeText({ text });
   await chrome.action.setBadgeBackgroundColor({ color: hot ? '#E5484D' : '#F59E2B' });
   try { await chrome.action.setBadgeTextColor({ color: hot ? '#FFFFFF' : '#0A0E1A' }); } catch (e) { /* Chrome < 110 */ }
-  const fac = snap.facility ? snap.facility.name : 'Evenline';
   await chrome.action.setTitle({ title: n ? 'Evenline · ' + n + ' waiting at ' + fac : 'Evenline · ' + fac });
 }
 
 /* ------------------------------------------------------------------ notifications */
+
+function deptNamer(snap) {
+  const list = (snap.facility && snap.facility.departments) || departmentsFor(snap.facility && snap.facility.care);
+  return (d) => (list.find((x) => x.id === d || x.name === d) || { name: d || 'the on-duty team' }).name;
+}
 
 async function notifyChanges(snap, s) {
   const fid = snap.facilityId;
   const seenAll = await getLocal('seen', {});
   const seen = seenAll[fid] || null;
   const facName = snap.facility ? snap.facility.name : 'your building';
-  const pack = packFor(snap.facility && snap.facility.care);
-  const deptName = (id) => (pack.departments.find((d) => d.id === id) || { name: id || 'the on-duty team' }).name;
+  const deptName = deptNamer(snap);
 
   const p1Ids = (snap.p1Cases || []).map((c) => String(c.id));
   const convIds = (snap.queue || []).map((c) => String(c.id));
@@ -105,16 +194,16 @@ async function notifyChanges(snap, s) {
       await chrome.notifications.create('p1|' + fid + '|' + c.id, {
         type: 'basic', iconUrl: 'icons/icon-128.png', priority: 2, requireInteraction: !!s.notify.p1Sticky,
         title: 'P1 case · ' + facName,
-        message: s.notify.details && c.title ? c.title + ' · ' + deptName(c.department) : 'New emergency case routed to ' + deptName(c.department) + '. Open Evenline to respond.',
+        message: s.notify.details && c.title ? c.title + ' · ' + deptName(c.department) : 'New emergency case for ' + deptName(c.department) + '. Open Evenline to respond.',
         contextMessage: 'Evenline · 15 min SLA',
-        buttons: [{ title: 'Open case' }],
+        buttons: [{ title: 'Show case' }],
       });
     }
   }
 
   const freshConv = convIds.filter((id) => !seen.conv.includes(id));
   if (s.notify.newConversation && freshConv.length) {
-    const first = snap.queue.find((c) => c.id === freshConv[0] || String(c.id) === freshConv[0]);
+    const first = snap.queue.find((c) => String(c.id) === freshConv[0]);
     await chrome.notifications.create('conv|' + fid + '|' + freshConv[0], {
       type: 'basic', iconUrl: 'icons/icon-128.png', priority: 1,
       title: freshConv.length === 1 ? 'New conversation waiting' : freshConv.length + ' new conversations waiting',
@@ -140,20 +229,39 @@ async function notifyChanges(snap, s) {
   if (snap.mode === 'demo' && freshP1.length) await demoMarkSeen(fid, freshP1.map((c) => c.id));
 }
 
-function routeForNotification(id) {
-  const [kind, , ref] = String(id).split('|');
-  if (kind === 'p1') return ROUTES.case(ref);
-  if (kind === 'conv') return ROUTES.conversation(ref);
-  return ROUTES.line();
+/* A click on an alert opens what it is about, in the building it is about: the side panel, switched to that
+   building with the case or conversation scrolled into view and highlighted (its "Open" button goes on to the
+   console). When Chrome does not let the panel open from here, the console opens at the record instead
+   (?fac= picks the building), or the panel page in a tab when no console address is known. */
+function onNotification(id) {
+  const [kind, fid, ref] = String(id).split('|');
+  chrome.notifications.clear(id);
+  if (kind === 'health') {
+    if (fid === 'auth') chrome.runtime.openOptionsPage();
+    else poll('retry');
+    return Promise.resolve('health');
+  }
+  const focus = { at: Date.now(), kind, facilityId: fid, id: ref, tab: 'line' };
+  // sidePanel.open has to be called synchronously in the click. The panel takes the focus when it loads or,
+  // when it is already open, from storage.onChanged.
+  const stored = chrome.storage.session.set({ panelFocus: focus });
+  const opening = lastWindowId !== null
+    ? chrome.sidePanel.open({ windowId: lastWindowId }).then(() => true, () => false)
+    : Promise.resolve(false);
+  return Promise.all([opening, stored]).then(async ([opened]) => {
+    if (opened) return 'panel';
+    const s = await getSettings();
+    const snap = await getLocal('snapshot', null);
+    const route = kind === 'p1' ? ROUTES.case(ref) : kind === 'conv' ? ROUTES.conversation(ref) : ROUTES.line();
+    const consoleUrl = snap && snap.facilityId === fid && snap.facility ? snap.facility.consoleUrl : '';
+    const link = consoleLink({ mode: s.mode, appUrl: s.appUrl, facilityId: fid, consoleUrl }, route);
+    await chrome.tabs.create({ url: link || chrome.runtime.getURL('sidepanel.html?view=tab') });
+    return link ? 'console' : 'tab';
+  });
 }
 
-async function openApp(route) {
-  const s = await getSettings();
-  await chrome.tabs.create({ url: appLink(s.appUrl, route || ROUTES.line()) });
-}
-
-chrome.notifications.onClicked.addListener((id) => { openApp(routeForNotification(id)); chrome.notifications.clear(id); });
-chrome.notifications.onButtonClicked.addListener((id) => { openApp(routeForNotification(id)); chrome.notifications.clear(id); });
+chrome.notifications.onClicked.addListener((id) => { onNotification(id); });
+chrome.notifications.onButtonClicked.addListener((id) => { onNotification(id); });
 
 /* ------------------------------------------------------------------ capture: context menu + keyboard shortcut */
 
@@ -189,6 +297,56 @@ chrome.commands.onCommand.addListener((command, tab) => {
   })();
 });
 
+/* ------------------------------------------------------------------ sign-in */
+
+function fail(code, message) { return Object.assign(new Error(message), { code }); }
+
+/* Server settings: Evenline's own project unless the Options page sends others (development, self-hosting). */
+function serverPatch(msg) {
+  const apiBase = String((msg && msg.apiBase) || DEFAULT_API.url || '').trim().replace(/\/+$/, '');
+  const anonKey = String((msg && msg.anonKey) || DEFAULT_API.publishableKey || '').trim();
+  if (!apiBase || !anonKey) throw fail('config', 'Add the Evenline server address and publishable key.');
+  return { apiBase, anonKey };
+}
+
+async function signIn(msg) {
+  const s = await getSettings();
+  const session = await api.auth.verifyCode(s, msg.email, msg.code, { persist: !!msg.persist });
+  let who;
+  try {
+    who = await api.whoAmI(s, session.user.id);
+  } catch (e) {
+    await api.auth.signOut(s);
+    throw e;
+  }
+  if (!who.staff) {
+    await api.auth.signOut(s);
+    throw fail('not_staff', who.member
+      ? 'This is a family account. Evenline for Chrome is for community staff; families use the Evenline app.'
+      : "This account isn't on an Evenline community yet. Ask your Evenline administrator to add you.");
+  }
+  const facilities = await api.listFacilities(Object.assign({}, s, { mode: 'live' }));
+  const facilityId = facilities.some((f) => f.id === s.facilityId) ? s.facilityId : (facilities[0] && facilities[0].id) || '';
+  await saveSettings({ mode: 'live', email: session.user.email || msg.email, keepSignedIn: !!msg.persist, facilityId, role: who.role || '' });
+  await setLocal('health', null);
+  await clearHealthNotifications();
+  await schedule();
+  const snapshot = await poll('signin');
+  return { facilities, role: who.role, name: who.name, email: session.user.email, snapshot };
+}
+
+/* Deliberate sign-out: revoke the session, forget it, give back the server's site access, return to sample data. */
+async function signOut() {
+  const s = await getSettings();
+  await api.auth.signOut(s);
+  const origin = originPattern(s.apiBase);
+  if (origin) await chrome.permissions.remove({ origins: [origin] }).catch(() => false);
+  await saveSettings({ mode: 'demo', facilityId: DEMO_FACILITIES[0].id, role: '' });
+  await setLocal('health', null);
+  await clearHealthNotifications();
+  return { snapshot: await poll('signout') };
+}
+
 /* ------------------------------------------------------------------ messages from the panel and options page */
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
@@ -202,7 +360,9 @@ async function handle(msg) {
     case 'poll': return { snapshot: await poll('manual') };
     case 'createLead': {
       const s = await getSettings();
-      const row = await api.createLead(s, msg.lead);
+      const snap = await getLocal('snapshot', null);
+      const care = snap && snap.facility && snap.facilityId === s.facilityId ? snap.facility.care : null;
+      const row = await api.createLead(s, msg.lead, care);
       const snapshot = await poll('lead');
       return { row, snapshot };
     }
@@ -213,14 +373,30 @@ async function handle(msg) {
       return { row, snapshot };
     }
     case 'facilities': return { facilities: await api.listFacilities(await getSettings()) };
-    case 'testConnection': return api.testConnection(msg.settings);
     case 'settingsChanged': {
       await schedule();
       return { snapshot: await poll('settings') };
     }
+
+    case 'auth.status': {
+      const s = await getSettings();
+      return { auth: await api.auth.status(), mode: s.mode, apiBase: s.apiBase, anonKey: s.anonKey, email: s.email, role: s.role, defaultServer: !!DEFAULT_API.url };
+    }
+    case 'auth.sendCode': {
+      const s = await saveSettings(Object.assign(serverPatch(msg), { email: String(msg.email || '').trim() }));
+      return api.auth.sendCode(s, msg.email);
+    }
+    case 'auth.verify': return signIn(msg);
+    case 'auth.signOut': return signOut();
+    case 'auth.keep': {
+      await api.auth.setPersist(!!msg.persist);
+      await saveSettings({ keepSignedIn: !!msg.persist });
+      return {};
+    }
+
     case 'simulateP1': {
       const s = await getSettings();
-      if (s.mode !== 'demo') throw Object.assign(new Error('Simulation is only available in demo mode.'), { code: 'mode' });
+      if (s.mode !== 'demo') throw fail('mode', 'Simulation is only available with sample data.');
       const c = await demoSimulateP1(s.facilityId);
       return { case: c, snapshot: await poll('simulate') };
     }
@@ -229,10 +405,9 @@ async function handle(msg) {
       await setLocal('seen', {});
       return { snapshot: await poll('reset') };
     }
-    case 'openApp': await openApp(msg.route); return {};
     default: throw new Error('Unknown message');
   }
 }
 
-/* Exposed for the automated checks in tools/verify.mjs (not reachable from web pages). */
-self.__evenline = { poll, handle, handleMenu, DEMO_FACILITIES, saveSettings };
+/* Exposed for the automated checks in tools/verify.cjs (not reachable from web pages). */
+self.__evenline = { poll, handle, handleMenu, onNotification, setup, DEMO_FACILITIES, saveSettings, getSettings, auth: api.auth };

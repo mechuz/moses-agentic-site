@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Evenline",
   "short_name": "Evenline",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Your senior-care line, beside every tab: live queue, SLA timers, referral capture and quick case logging.",
   "homepage_url": "https://mosesagentic.com/evenline/",
   "minimum_chrome_version": "116",

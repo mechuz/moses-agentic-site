@@ -6,29 +6,55 @@
 //   A message comes in   POST {PUBLIC_FUNCTIONS_URL}/line-inbound
 //   Fallback URL         a TwiML Bin that <Dial>s the front desk (used if this function is down)
 //
-// Voice loop:  greet -> <Gather input="speech"> -> ?step=gather -> concierge -> <Say> + <Gather> ... ;
-//              hand-off/emergency -> <Dial> on-call (?step=dial-status walks the ladder if nobody answers).
-// SMS:         STOP/START/HELP, call-off YES/NO replies, then the concierge; reply is TwiML <Message>.
+// Voice loop:  greet (AI disclosure + 9-1-1 line, always) -> <Gather input="speech"> -> ?step=gather ->
+//              concierge -> <Say> + <Gather> ... If the concierge needs more than ~3.5 s (tool calls), the
+//              caller hears "One moment" and a <Redirect> to ?step=wait picks the reply up when it is ready.
+//              Hand-off/emergency -> <Dial> on-call with call screening: the person answering hears who is
+//              calling and presses 1 to accept (?step=screen / ?step=screen-accept). A voicemail never
+//              presses 1, so ?step=dial-status walks the rest of the ladder and then opens a call-back case.
+// SMS:         STOP (keywords and plain-language revocations), START, HELP (English and Spanish), call-off
+//              confirmations and shift-offer YES/NO replies (matched by phone across all of a person's
+//              contact rows), then the concierge; the reply is TwiML <Message>.
 //
 // Every request must carry a valid X-Twilio-Signature (HMAC-SHA1 with TWILIO_AUTH_TOKEN). verify_jwt is off
 // for this function in config.toml because Twilio cannot send a Supabase JWT.
 import { type Db, loadCarePack, loadFacility, loadFacilityByPhone, must, routeIntent, serviceClient } from "../_shared/db.ts";
 import { ConfigError, functionsBaseUrl, optEnv } from "../_shared/env.ts";
-import { background, xml } from "../_shared/http.ts";
+import { background, detach, xml } from "../_shared/http.ts";
 import { logger, maskPhone } from "../_shared/log.ts";
 import { audit } from "../_shared/audit.ts";
-import { CONCIERGE_ACTOR, guessLanguage, handleTurn, transferNumberFor } from "../_shared/concierge.ts";
-import { type Ctx, handleOfferReply, notifyDepartment } from "../_shared/notify-core.ts";
-import { detectOfferReply, detectSmsKeyword } from "../_shared/safety.ts";
-import { dial, gather, hangup, message, say, twiml, type TwimlNode, validateTwilioRequest, type VoiceLang, voiceLang } from "../_shared/twilio.ts";
+import { CONCIERGE_ACTOR, guessLanguage, handleTurn, transferNumberFor, type TurnAction, type TurnResult } from "../_shared/concierge.ts";
+import { confirmCallOff, type Ctx, handleOfferReply, notifyDepartment } from "../_shared/notify-core.ts";
+import { detectAllegation, detectEmergency, detectOfferReply, detectSmsKeyword, isSpanishKeyword } from "../_shared/safety.ts";
+import {
+  dial,
+  gather,
+  gatherDigits,
+  hangup,
+  message,
+  redirect,
+  say,
+  twiml,
+  type TwimlNode,
+  validateTwilioRequest,
+  type VoiceLang,
+  voiceLang,
+} from "../_shared/twilio.ts";
 import type { CarePack, CaseRow, Contact, Conversation, Facility } from "../_shared/types.ts";
 import { CASE_COLS, CONTACT_COLS, CONVERSATION_COLS } from "../_shared/types.ts";
+import { smsHelpText, smsStopConfirmation, twilioHandlesKeyword, voiceGreeting } from "../_shared/line-text.ts";
 
 const FN = "line-inbound";
 const log = logger(FN);
 const E164 = /^\+[1-9]\d{6,14}$/;
-/** Twilio gives a webhook 15 s; we budget ~11.5 s for the concierge and keep the rest for I/O. */
+/** Twilio gives a webhook 15 s. SMS turns run inside it; we budget ~11.5 s for the concierge. */
 const TURN_BUDGET_MS = 11_500;
+/** Voice turns run detached from the webhook (see FILLER_AFTER_MS), so they may take longer. */
+const VOICE_TURN_BUDGET_MS = 20_000;
+/** If the voice concierge has not answered by then, say "One moment" and poll from ?step=wait. */
+const FILLER_AFTER_MS = 3_500;
+/** How long one ?step=wait request polls for the reply before saying "still checking" and redirecting. */
+const WAIT_POLL_MS = 8_000;
 
 Deno.serve(async (req) => {
   const started = Date.now();
@@ -59,11 +85,16 @@ Deno.serve(async (req) => {
     if (step === "sms-status") return await smsStatus(db, params);
     if (isSms) return await handleSms(db, params, started);
     if (step === "status") return await callStatus(db, params);
+    if (step === "screen") return await screen(db, url);
+    if (step === "screen-accept") return await screenAccept(db, params, url);
     if (step === "dial-status") return await dialStatus(db, params, url);
+    if (step === "wait") return await voiceWait(db, params, url);
     if (step === "gather") return await voiceGather(db, params, url, started);
     return await voiceStart(db, params);
   } catch (e) {
     log.error("unhandled", { step, sms: isSms, err: e instanceof Error ? e.message : String(e), config: e instanceof ConfigError });
+    // A failure while screening must not connect or strand the on-call person.
+    if (step === "screen" || step === "screen-accept") return xml(twiml(hangup()));
     return await failSafe(db, params, isSms);
   }
 });
@@ -78,12 +109,16 @@ function selfUrl(step: string, extra: Record<string, string | number> = {}): str
 /** Contact for a caller number. A number can be on file more than once (e.g. family of two residents and staff). */
 async function findOrCreateContact(db: Db, f: Facility, phone: string | null): Promise<Contact | null> {
   if (!phone || !E164.test(phone)) return null; // blocked / anonymous caller ID
-  const rows = must(await db.from("contacts").select(CONTACT_COLS).eq("facility_id", f.id).eq("phone", phone).limit(10), "contacts by phone") as Contact[];
+  const rows = await contactsByPhone(db, f, phone);
   const rank = (c: Contact) =>
     (c.kind === "family" || c.kind === "resident" ? 0 : c.kind === "staff" ? 1 : c.kind === "unknown" ? 3 : 2) - (c.has_passcode ? 0.5 : 0);
   if (rows.length) return rows.sort((a, b) => rank(a) - rank(b))[0];
   const ins = await db.from("contacts").insert({ facility_id: f.id, kind: "unknown", phone }).select(CONTACT_COLS).single();
   return must(ins, "create contact") as Contact;
+}
+
+async function contactsByPhone(db: Db, f: Facility, phone: string): Promise<Contact[]> {
+  return must(await db.from("contacts").select(CONTACT_COLS).eq("facility_id", f.id).eq("phone", phone).limit(10), "contacts by phone") as Contact[];
 }
 
 async function conversationByCall(db: Db, callSid: string): Promise<Conversation | null> {
@@ -99,6 +134,8 @@ async function loadContact(db: Db, id: string | null): Promise<Contact | null> {
 function voiceFor(f: Facility, lang: string | null | undefined) {
   return voiceLang(lang, f.settings.ai?.voice, f.settings.ai?.voice_es);
 }
+
+const es = (l: VoiceLang) => l.code === "es-US";
 
 /** Opens (once) a P2 call-back case when a live transfer could not reach anyone. */
 async function ensureCallbackCase(db: Db, f: Facility, pack: CarePack, conv: Conversation) {
@@ -116,7 +153,7 @@ async function ensureCallbackCase(db: Db, f: Facility, pack: CarePack, conv: Con
         conversation_id: conv.id,
         contact_id: conv.contact_id,
         title: "Call back: transfer not answered",
-        description: "A live transfer from the line was not answered. Call the caller back; see the conversation transcript.",
+        description: "A live transfer from the line was not answered (or only reached voicemail). Call the caller back; see the conversation transcript.",
         category: intent,
         department: routeIntent(f, pack, intent),
         priority: "P2",
@@ -158,11 +195,15 @@ async function failSafe(db: Db, params: URLSearchParams, isSms: boolean): Promis
 
 /**
  * <Dial> a responder. The numbers already tried travel in the (signed) action URL so dial-status can walk
- * the rest of the on-call ladder without repeating anyone.
+ * the rest of the on-call ladder without repeating anyone. With a conversation id the transfer is screened:
+ * the person answering must press 1, so a voicemail pickup does not count as answered.
  */
-function transferTo(number: string, tried: string[] = []): TwimlNode {
+function transferTo(number: string, tried: string[] = [], convId?: string): TwimlNode {
   const x = [...tried, number];
-  return dial(number, { action: selfUrl("dial-status", { x: x.join(",") }) });
+  return dial(number, {
+    action: selfUrl("dial-status", { x: x.join(","), s: Date.now(), ...(convId ? { c: convId } : {}) }),
+    ...(convId ? { screenUrl: selfUrl("screen", { c: convId }) } : {}),
+  });
 }
 
 // ============================================================================ voice
@@ -189,10 +230,7 @@ async function voiceStart(db: Db, p: URLSearchParams): Promise<Response> {
   if (!conv) throw new Error("voice conversation missing");
 
   const l = voiceFor(facility, lang);
-  const greeting = facility.settings.ai?.greeting ??
-    (lang === "es"
-      ? `Gracias por llamar a ${facility.name}. Le atiende el asistente virtual. Si es una emergencia médica, cuelgue y llame al 9-1-1. ¿En qué le puedo ayudar?`
-      : `Thank you for calling ${facility.name}. This is the virtual concierge. If this is a medical emergency, please hang up and dial 9-1-1. How can I help you today?`);
+  const greeting = voiceGreeting(facility, lang);
   await db.from("messages").insert({ conversation_id: conv.id, author: "ai", body: greeting, meta: { kind: "greeting" } });
   log.info("call_start", { facility_id: facility.id, conversation_id: conv.id, known: !!contact && contact.kind !== "unknown", from: maskPhone(p.get("From")) });
 
@@ -204,7 +242,7 @@ async function voiceStart(db: Db, p: URLSearchParams): Promise<Response> {
 
 /** Only reached if Twilio cannot fetch the Gather action; keeps the call from dropping silently. */
 function noInputTail(l: VoiceLang): TwimlNode[] {
-  return [say(l.code === "es-US" ? "Lo siento, no le escuché. Adiós." : "Sorry, I didn't hear anything. Goodbye.", l), hangup()];
+  return [say(es(l) ? "Lo siento, no le escuché. Adiós." : "Sorry, I didn't hear anything. Goodbye.", l), hangup()];
 }
 
 async function voiceGather(db: Db, p: URLSearchParams, url: URL, started: number): Promise<Response> {
@@ -229,7 +267,7 @@ async function voiceGather(db: Db, p: URLSearchParams, url: URL, started: number
     const number = transferNumberFor(facility, { emergency: null, handoff: "other" });
     if (number) {
       const msg = lang.startsWith("es") ? "Le comunico con un miembro de nuestro equipo." : "Let me connect you with a member of our team.";
-      return xml(twiml(say(msg, l), transferTo(number)));
+      return xml(twiml(say(msg, l), transferTo(number, [], conv.id)));
     }
     return xml(twiml(say(lang.startsWith("es") ? "Adiós." : "Goodbye.", l), hangup()));
   }
@@ -242,7 +280,9 @@ async function voiceGather(db: Db, p: URLSearchParams, url: URL, started: number
     return xml(twiml(gather(selfUrl("gather", { n: 0, t: turn + 1 }), l, say("Claro. ¿En qué le puedo ayudar?", l)), ...noInputTail(l)));
   }
 
-  const result = await handleTurn({
+  // The concierge runs detached from this webhook. If it answers within FILLER_AFTER_MS the caller hears the
+  // reply straight away; otherwise they hear a short acknowledgement and ?step=wait delivers the reply.
+  const turnP = handleTurn({
     db,
     log,
     facility,
@@ -253,14 +293,91 @@ async function voiceGather(db: Db, p: URLSearchParams, url: URL, started: number
     text: speech,
     callerPhone: p.get("From") ?? "",
     externalRef: `${callSid}:${turn}`,
-    deadline: started + TURN_BUDGET_MS,
+    deadline: started + VOICE_TURN_BUDGET_MS,
   });
+  const timer = new Promise<"slow">((r) => setTimeout(() => r("slow"), FILLER_AFTER_MS));
+  const first = await Promise.race([turnP.then((r) => r, (e) => ({ error: e as unknown })), timer]);
+
+  if (first === "slow") {
+    detach(turnP.catch((e) => log.error("voice_turn_failed", { conversation_id: conv.id, err: e instanceof Error ? e.message : String(e) })));
+    const l = voiceFor(facility, guessLanguage(speech) ?? lang);
+    const urgent = !!detectEmergency(speech) || !!detectAllegation(speech);
+    const filler = urgent
+      ? (es(l) ? "Estoy avisando al personal ahora mismo. Por favor no cuelgue." : "I'm alerting our staff right now. Please stay on the line.")
+      : (es(l) ? "Un momento, por favor." : "One moment while I check that.");
+    log.info("turn_filler", { conversation_id: conv.id, turn, ms: Date.now() - started });
+    return xml(twiml(say(filler, l), redirect(selfUrl("wait", { t: turn, k: 0 }))));
+  }
+  if ("error" in first) throw first.error;
+  return await voiceOutcome(db, facility, pack, conv, first, turn, started);
+}
+
+/** Polls for the reply of a voice turn that outlived FILLER_AFTER_MS (see voiceGather). */
+async function voiceWait(db: Db, p: URLSearchParams, url: URL): Promise<Response> {
+  const started = Date.now();
+  const callSid = p.get("CallSid") ?? "";
+  const turn = Number(url.searchParams.get("t") ?? 1) || 1;
+  const k = Number(url.searchParams.get("k") ?? 0) || 0;
+  const conv = await conversationByCall(db, callSid);
+  if (!conv) return xml(twiml(hangup()));
+  const facility = (await loadFacility(db, conv.facility_id))!;
+  const pack = await loadCarePack(db, facility.care_type);
+  const ref = `${callSid}:${turn}`;
+
+  while (Date.now() - started < WAIT_POLL_MS) {
+    const r = await db
+      .from("messages")
+      .select("body, meta")
+      .eq("conversation_id", conv.id)
+      .eq("author", "ai")
+      .eq("meta->>reply_to", ref)
+      .limit(1);
+    const m = r.data?.[0] as { body: string; meta: Record<string, unknown> } | undefined;
+    if (m) {
+      const meta = m.meta ?? {};
+      const handoff = typeof meta.handoff === "string" ? meta.handoff : null;
+      const emergency = typeof meta.emergency === "string" ? meta.emergency : null;
+      const action = (["continue", "handoff", "emergency", "end"].includes(String(meta.action)) ? meta.action : "continue") as TurnAction;
+      const language = typeof meta.language === "string" ? meta.language : conv.language ?? "en";
+      return await voiceOutcome(db, facility, pack, conv, {
+        reply: m.body,
+        action,
+        transferNumber: action === "handoff" || action === "emergency" ? transferNumberFor(facility, { emergency, handoff }) : null,
+        language,
+        caseIds: [],
+        silent: false,
+      }, turn, started);
+    }
+    await new Promise((r) => setTimeout(r, 400));
+  }
+
+  const l = voiceFor(facility, conv.language);
+  if (k < 1) {
+    return xml(twiml(say(es(l) ? "Sigo en ello, gracias por esperar." : "Still working on that, thanks for holding.", l), redirect(selfUrl("wait", { t: turn, k: k + 1 }))));
+  }
+  // The turn failed or is far too slow: never strand the caller.
+  log.error("voice_turn_timeout", { conversation_id: conv.id, turn });
+  const number = transferNumberFor(facility, { emergency: null, handoff: "error" });
+  if (number) {
+    return xml(twiml(say(es(l) ? "Le comunico con un miembro de nuestro equipo." : "Let me connect you with a member of our team.", l), transferTo(number, [], conv.id)));
+  }
+  await ensureCallbackCase(db, facility, pack, conv);
+  return xml(twiml(
+    say(es(l)
+      ? "Lo siento, tengo problemas en este momento. Un miembro del equipo le llamará pronto. Si es una emergencia, cuelgue y llame al 9-1-1."
+      : "I'm sorry, I'm having trouble right now. A team member will call you back soon. If this is an emergency, hang up and dial 9-1-1.", l),
+    hangup(),
+  ));
+}
+
+/** TwiML for a finished concierge turn (from voiceGather directly, or from voiceWait). */
+async function voiceOutcome(db: Db, facility: Facility, pack: CarePack, conv: Conversation, result: TurnResult, turn: number, started: number): Promise<Response> {
   const l = voiceFor(facility, result.language);
 
   if (result.silent) {
     // Twilio retried this turn (our first answer was too slow). Repeat the last reply if there is one.
     const last = await db.from("messages").select("body").eq("conversation_id", conv.id).eq("author", "ai").order("at", { ascending: false }).limit(1);
-    const body = (last.data?.[0]?.body as string | undefined) ?? (l.code === "es-US" ? "¿En qué más le puedo ayudar?" : "How else can I help?");
+    const body = (last.data?.[0]?.body as string | undefined) ?? (es(l) ? "¿En qué más le puedo ayudar?" : "How else can I help?");
     return xml(twiml(gather(selfUrl("gather", { n: 0, t: turn + 1 }), l, say(body, l)), ...noInputTail(l)));
   }
 
@@ -271,10 +388,10 @@ async function voiceGather(db: Db, p: URLSearchParams, url: URL, started: number
     case "handoff":
     case "emergency": {
       if (result.transferNumber) {
-        return xml(twiml(say(result.reply, l), transferTo(result.transferNumber)));
+        return xml(twiml(say(result.reply, l), transferTo(result.transferNumber, [], conv.id)));
       }
       await ensureCallbackCase(db, facility, pack, conv);
-      const sorry = l.code === "es-US"
+      const sorry = es(l)
         ? "Un miembro de nuestro equipo le llamará lo antes posible. Si es una emergencia, cuelgue y llame al 9-1-1."
         : "A member of our team will call you back as soon as possible. If this is an emergency, hang up and dial 9-1-1.";
       return xml(twiml(say(result.reply, l), say(sorry, l), hangup()));
@@ -284,18 +401,64 @@ async function voiceGather(db: Db, p: URLSearchParams, url: URL, started: number
   }
 }
 
-/** After a <Dial>: if nobody answered, try the next rung of the on-call ladder, then promise a call-back. */
+const SCREEN_REASON: Record<string, string> = {
+  caller_request: "a caller asked for a team member",
+  clinical: "a clinical question",
+  complaint: "a complaint",
+  upset: "an upset caller",
+  low_confidence: "a question the concierge could not answer",
+  billing: "a billing question",
+  passcode: "a caller who could not be verified",
+  allegation: "an allegation of abuse or neglect",
+  error: "a caller the concierge could not help",
+};
+
+/** Played to the person answering a transfer, before the caller is connected: press 1 to accept. */
+async function screen(db: Db, url: URL): Promise<Response> {
+  const convId = url.searchParams.get("c") ?? "";
+  const r = await db.from("conversations").select("facility_id, handoff_reason").eq("id", convId).maybeSingle();
+  const row = r.data as { facility_id: string; handoff_reason: string | null } | null;
+  const facility = row ? await loadFacility(db, row.facility_id) : null;
+  const l = voiceLang("en");
+  const why = row?.handoff_reason?.startsWith("emergency:")
+    ? `an EMERGENCY: ${row.handoff_reason.slice(10).replace(/_/g, " ")}`
+    : SCREEN_REASON[row?.handoff_reason ?? ""] ?? "a caller who needs a team member";
+  const prompt = say(`${facility?.name ?? "Evenline"} line, transferring ${why}. Press 1 to accept the call.`, l);
+  return xml(twiml(
+    gatherDigits(selfUrl("screen-accept", { c: convId }), [prompt, prompt], 6),
+    hangup(),
+  ));
+}
+
+async function screenAccept(db: Db, p: URLSearchParams, url: URL): Promise<Response> {
+  const convId = url.searchParams.get("c") ?? "";
+  if ((p.get("Digits") ?? "").trim() !== "1") return xml(twiml(hangup()));
+  await db.from("conversations").update({ transfer_accepted_at: new Date().toISOString() }).eq("id", convId);
+  return xml(twiml()); // empty response: Twilio bridges the call
+}
+
+/**
+ * After a <Dial>: if nobody accepted (no answer, busy, or answered by voicemail without pressing 1), try
+ * the next rung of the on-call ladder, then promise a call-back.
+ */
 async function dialStatus(db: Db, p: URLSearchParams, url: URL): Promise<Response> {
   const status = p.get("DialCallStatus") ?? "";
-  if (status === "completed" || status === "answered") return xml(twiml(hangup()));
   const conv = await conversationByCall(db, p.get("CallSid") ?? "");
   if (!conv) return xml(twiml(hangup()));
+  if (status === "completed" || status === "answered") {
+    const screened = !!url.searchParams.get("c");
+    if (!screened) return xml(twiml(hangup()));
+    const since = Number(url.searchParams.get("s") ?? 0) || 0;
+    const acc = await db.from("conversations").select("transfer_accepted_at").eq("id", conv.id).maybeSingle();
+    const at = (acc.data as { transfer_accepted_at: string | null } | null)?.transfer_accepted_at;
+    if (at && Date.parse(at) >= since - 2000) return xml(twiml(hangup())); // a person accepted and talked
+  }
   const facility = (await loadFacility(db, conv.facility_id))!;
   const pack = await loadCarePack(db, facility.care_type);
   const l = voiceFor(facility, conv.language);
   const tried = (url.searchParams.get("x") ?? "").split(",").filter(Boolean);
   const oc = facility.settings.oncall ?? {};
-  const numbers = [oc.transfer_number, oc.charge_nurse?.phone, ...(oc.ladder ?? []).map((r) => r.phone)].filter((x): x is string => !!x);
+  const numbers = [oc.transfer_number, oc.charge_nurse?.phone, oc.administrator?.phone, ...(oc.ladder ?? []).map((r) => r.phone)].filter((x): x is string => !!x);
   const next = numbers.find((x) => !tried.includes(x));
   await audit(db, CONCIERGE_ACTOR, {
     org_id: facility.org_id,
@@ -303,14 +466,14 @@ async function dialStatus(db: Db, p: URLSearchParams, url: URL): Promise<Respons
     action: "transfer_unanswered",
     entity: "conversations",
     entity_id: conv.id,
-    detail: { dial_status: status, attempts: tried.length },
+    detail: { dial_status: status === "completed" || status === "answered" ? "not_accepted" : status, attempts: tried.length },
   }, log);
   if (next && tried.length < 3) {
-    const hold = l.code === "es-US" ? "Sigo intentando comunicarle con el equipo. Por favor espere." : "I'm still trying to reach a team member. Please hold.";
-    return xml(twiml(say(hold, l), transferTo(next, tried)));
+    const hold = es(l) ? "Sigo intentando comunicarle con el equipo. Por favor espere." : "I'm still trying to reach a team member. Please hold.";
+    return xml(twiml(say(hold, l), transferTo(next, tried, conv.id)));
   }
   await ensureCallbackCase(db, facility, pack, conv);
-  const sorry = l.code === "es-US"
+  const sorry = es(l)
     ? "Lo siento, nadie está disponible en este momento. Registré su solicitud y un miembro del equipo le llamará lo antes posible. Si es una emergencia, cuelgue y llame al 9-1-1."
     : "I'm sorry, no one is available right now. I've logged your request and a team member will call you back as soon as possible. If this is an emergency, hang up and dial 9-1-1.";
   return xml(twiml(say(sorry, l), hangup()));
@@ -358,9 +521,11 @@ async function handleSms(db: Db, p: URLSearchParams, started: number): Promise<R
 
   const contact = await findOrCreateContact(db, facility, from);
 
-  // Carrier keywords (TCPA). Twilio's own opt-out handling sends the STOP/START confirmations.
+  // Opt-out / opt-in / help (TCPA). Revocations in plain words ("please stop texting me") count too
+  // (FCC 2024 rule); we confirm those ourselves because Twilio only handles the exact keywords.
   const kw = detectSmsKeyword(body);
   if (kw && contact) {
+    const spanish = isSpanishKeyword(body) || (contact.language ?? "en").startsWith("es") || guessLanguage(body) === "es";
     const now = new Date().toISOString();
     if (kw === "stop") {
       await db.from("contacts").update({ sms_opted_out_at: now, consent_sms: false }).eq("facility_id", facility.id).eq("phone", contact.phone!);
@@ -373,25 +538,25 @@ async function handleSms(db: Db, p: URLSearchParams, started: number): Promise<R
       action: `sms_keyword_${kw}`,
       entity: "contacts",
       entity_id: contact.id,
+      detail: { exact_keyword: twilioHandlesKeyword(body), spanish },
     }, log);
-    if (kw === "help") {
-      return xml(twiml(message(
-        `${facility.name} concierge line. Text your question anytime, or call ${facility.phone ?? "us"}. For emergencies call 911. Reply STOP to opt out. Msg & data rates may apply.`,
-      )));
-    }
+    if (kw === "help") return xml(twiml(message(smsHelpText(facility, spanish))));
+    if (kw === "stop" && !twilioHandlesKeyword(body)) return xml(twiml(message(smsStopConfirmation(facility, spanish))));
     return xml(twiml());
   }
 
   const pack = await loadCarePack(db, facility.care_type);
-  const conv = await smsConversation(db, facility, contact, body);
 
-  // A staff member answering a shift offer.
-  if (contact?.kind === "staff") {
-    const yn = detectOfferReply(body);
-    if (yn) {
-      const ctx: Ctx = { db, actor: CONCIERGE_ACTOR, log };
-      const reply = await handleOfferReply(ctx, facility, contact, yn);
+  // A staff member confirming a call-off or answering a shift offer. Checked for every contact row with this
+  // phone, so a CNA who is also on file as a family member still reaches the call-off flow.
+  const yn = detectOfferReply(body);
+  if (yn && from && E164.test(from)) {
+    const ctx: Ctx = { db, actor: CONCIERGE_ACTOR, log };
+    const staffRows = (await contactsByPhone(db, facility, from)).filter((c) => c.kind === "staff");
+    for (const staff of staffRows) {
+      const reply = (await confirmCallOff(ctx, facility, staff, yn)) ?? (await handleOfferReply(ctx, facility, staff, yn));
       if (reply) {
+        const conv = await smsConversation(db, facility, staff, body);
         await db.from("messages").insert([
           { conversation_id: conv.id, author: "caller", body, external_ref: sid, meta: { channel: "sms", kind: "offer_reply" } },
           { conversation_id: conv.id, author: "ai", body: reply, meta: { kind: "offer_reply", answer: yn } },
@@ -402,6 +567,7 @@ async function handleSms(db: Db, p: URLSearchParams, started: number): Promise<R
     }
   }
 
+  const conv = await smsConversation(db, facility, contact, body);
   const result = await handleTurn({
     db,
     log,

@@ -1,42 +1,58 @@
 // The Evenline concierge brain: one caller turn in, one reply out.
 //
+// Channels: voice and SMS (Twilio, line-inbound), website chat (anonymous prospects) and the family app
+// (signed-in family members), both through line-chat. Every channel runs this same turn.
+//
 // Order of operations (SPEC §5 rules are enforced in code, not only in the prompt):
-//   1. passcode check (when we asked for one) — the digits are redacted before anything is stored
-//   2. persist the inbound message (idempotent on the Twilio id)
-//   3. deterministic emergency detector -> P1 case + pages to charge nurse & administrator BEFORE the model
+//   1. passcode: whenever an unverified caller with a passcode on file gives one (asked or volunteered),
+//      it is verified and the digits are redacted before anything is stored or sent to the model
+//   2. persist the inbound message (idempotent on the Twilio id / chat message id)
+//   3. deterministic detectors BEFORE the model: emergencies (incl. self-harm, threats, hospice deaths and
+//      symptom crises) -> P1 case + pages; abuse/neglect allegations -> P1 grievance + administrator page
 //   4. "human"/"operator" -> hand-off, no model call
-//   5. staff took over an SMS thread -> stay silent
+//   5. staff took over a text/chat/app thread -> stay silent
 //   6. Claude (Messages API) with tools: open_case, create_lead, log_call_off, book_tour, handoff_to_human,
-//      emergency_page; final answer is schema-constrained JSON (reply, intent, sentiment, confidence, …)
-//   7. post-checks: confidence/sentiment hand-off, PHI output gate, clinical questions always reach the nurse
-//   8. persist the reply, update the conversation, audit the decision
+//      emergency_page, report_allegation; final answer is schema-constrained JSON (reply, intent, …)
+//   7. post-checks: confidence/sentiment hand-off (floors that settings cannot lower), PHI output gate,
+//      clinical questions always reach the nurse and the model's wording is replaced by a fixed reply
+//   8. persist the reply (AI disclosure on the first text reply), update the conversation, audit the decision
 //
 // PHI design: the model never gets a lookup tool. Resident details, the caller's open cases and "verified"
-// knowledge are only placed in the prompt after the caller has been verified by passcode, so an unverified
-// caller cannot talk the model into disclosing them. The output gate below is defence in depth.
+// knowledge are only placed in the prompt after the caller has been verified (passcode on voice/SMS, the
+// signed-in membership link in the family app), so an unverified caller cannot talk the model into
+// disclosing them. Website chat is anonymous and never gets resident data. The output gate is defence in depth.
 import { type Db, must, routeIntent } from "./db.ts";
 import { anthropicModel, env, optEnv } from "./env.ts";
 import type { Logger } from "./log.ts";
 import { maskPhone } from "./log.ts";
 import { audit } from "./audit.ts";
 import {
+  alertPasscodeLock,
   type Ctx,
   notifyDepartment,
   notifyHandoff,
   notifyLead,
+  pageAllegation,
   pageEmergency,
-  startCallOffOffers,
+  requestCallOffConfirmation,
 } from "./notify-core.ts";
 import { background } from "./http.ts";
 import {
+  allegationScript,
+  clinicalReply,
+  detectAllegation,
   detectClinical,
   detectEmergency,
+  detectHospiceEvent,
   detectHumanRequest,
+  EMERGENCY_KINDS,
+  type EmergencyHit,
   type EmergencyKind,
   emergencyLabel,
   emergencyScript,
   extractPasscode,
   mentionsAny,
+  passcodeCue,
   ub,
 } from "./safety.ts";
 import {
@@ -50,8 +66,8 @@ import {
   weekdayOfISO,
   zonedToUtc,
 } from "./time.ts";
-import type { CarePack, CaseRow, Contact, Conversation, Facility, Priority } from "./types.ts";
-import { CASE_COLS } from "./types.ts";
+import type { CallOff, CarePack, CaseRow, Contact, Conversation, Facility, Priority, TurnChannel } from "./types.ts";
+import { CALL_OFF_COLS, CASE_COLS } from "./types.ts";
 
 export const CONCIERGE_ACTOR = "svc:ai:concierge";
 
@@ -62,12 +78,18 @@ export interface TurnInput {
   pack: CarePack;
   conversation: Conversation;
   contact: Contact | null;
-  channel: "voice" | "sms";
+  channel: TurnChannel;
   /** What the caller said/typed this turn. */
   text: string;
+  /** Caller number (voice/SMS); empty for website chat and the family app. */
   callerPhone: string;
-  /** Twilio MessageSid, or CallSid + turn number, for idempotent message storage. */
+  /** Twilio MessageSid, CallSid + turn number, or chat message id, for idempotent message storage. */
   externalRef?: string | null;
+  /**
+   * Family app only: the signed-in user's membership is linked to this contact (members.contact_id), which
+   * line-chat checked before calling. Verified for the whole conversation; no passcode prompt.
+   */
+  preVerified?: boolean;
   /** Epoch ms by which a reply must be ready (Twilio waits 15 s for webhook responses). */
   deadline: number;
 }
@@ -85,7 +107,17 @@ export interface TurnResult {
   silent: boolean;
 }
 
-type HandoffReason = "caller_request" | "clinical" | "complaint" | "upset" | "low_confidence" | "billing" | "passcode" | "error" | "other";
+type HandoffReason =
+  | "caller_request"
+  | "clinical"
+  | "complaint"
+  | "upset"
+  | "low_confidence"
+  | "billing"
+  | "passcode"
+  | "allegation"
+  | "error"
+  | "other";
 
 interface TurnState {
   conv: Conversation;
@@ -108,7 +140,8 @@ export async function handleTurn(inp: TurnInput): Promise<TurnResult> {
     conv: { ...inp.conversation },
     contact: inp.contact,
     lang: guessLanguage(inp.text) ?? inp.conversation.language ?? inp.contact?.language ?? "en",
-    verified: !!inp.conversation.verified_at,
+    // Website chat is anonymous: never verified, whatever the conversation row says.
+    verified: inp.channel === "chat" ? false : !!inp.conversation.verified_at || (inp.channel === "app" && !!inp.preVerified && !!inp.contact),
     caseIds: [],
     tools: [],
     handoff: null,
@@ -118,12 +151,17 @@ export async function handleTurn(inp: TurnInput): Promise<TurnResult> {
   };
   let text = (inp.text ?? "").replace(/\s+/g, " ").trim().slice(0, 2000);
 
+  if (st.verified && inp.channel === "app" && !st.conv.verified_at) st.conv.verified_at = new Date().toISOString();
+
   // ---- 1. passcode -----------------------------------------------------------------------------------
+  // Asked for, or volunteered ("my passcode is 4821, how is mom?"): verify it and redact the digits so they
+  // never reach the transcript, the model or the logs. A passcode-looking number with a cue is redacted even
+  // when there is nothing to verify against.
   let passcodeReply: string | null = null;
-  if (st.conv.awaiting_passcode && inp.contact?.has_passcode) {
-    const pc = extractPasscode(text);
-    if (pc) {
-      text = pc.redacted;
+  const pc = extractPasscode(text);
+  if (pc && (st.conv.awaiting_passcode || passcodeCue(text))) {
+    text = pc.redacted;
+    if (!st.verified && inp.contact?.has_passcode && (inp.channel === "voice" || inp.channel === "sms")) {
       passcodeReply = await verifyPasscode(ctx, inp, st, pc.code);
     }
   }
@@ -134,19 +172,20 @@ export async function handleTurn(inp: TurnInput): Promise<TurnResult> {
     author: "caller",
     body: text || "(no speech detected)",
     external_ref: inp.externalRef ?? null,
-    meta: { channel: inp.channel },
+    meta: { channel: inp.channel, ...(pc && text.includes("[passcode]") ? { redacted: "passcode" } : {}) },
   });
   if (ins.error) {
     if (ins.error.code === "23505") return silentResult(st); // Twilio retry of a message we already handled
     throw new Error(`store inbound message: ${ins.error.message}`);
   }
 
-  // ---- 3. emergencies first --------------------------------------------------------------------------
-  const hit = detectEmergency(text);
+  // ---- 3. emergencies and allegations first ----------------------------------------------------------
+  const hit: EmergencyHit | null = (isHospice(inp.pack) ? detectHospiceEvent(text) : null) ?? detectEmergency(text);
   if (hit) {
+    if (hit.lang === "es") st.lang = "es";
     await runEmergency(ctx, inp, st, hit.kind, hit.matched, "detector");
     return await finish(ctx, inp, st, {
-      reply: emergencyScript(hit.kind, st.lang, { elopement: elopement(inp, hit.kind), voice: inp.channel === "voice" }),
+      reply: emergencyScript(hit.kind, st.lang, scriptOpts(inp, hit.kind)),
       intent: "emergency",
       sentiment: null,
       confidence: 1,
@@ -154,16 +193,29 @@ export async function handleTurn(inp: TurnInput): Promise<TurnResult> {
       end: false,
     });
   }
+  const allegation = detectAllegation(text);
+  if (allegation) {
+    if (allegation.lang === "es") st.lang = "es";
+    await runAllegation(ctx, inp, st, allegation.matched, "detector");
+    return await finish(ctx, inp, st, {
+      reply: allegationScript(st.lang, inp.channel === "voice") + chatContactAsk(inp, st),
+      intent: "abuse_allegation",
+      sentiment: null,
+      confidence: 1,
+      summary: "Allegation of abuse or neglect reported; administrator paged; state-report clock started.",
+      end: false,
+    });
+  }
 
   if (passcodeReply !== null) {
-    if (st.handoff && inp.channel === "sms") await ensureCallbackCase(ctx, inp, st, text);
+    if (st.handoff && inp.channel !== "voice") await ensureCallbackCase(ctx, inp, st, text);
     return await finish(ctx, inp, st, { reply: passcodeReply, intent: st.conv.intent, sentiment: null, confidence: 1, summary: null, end: false });
   }
 
   // ---- 4. caller asked for a person ------------------------------------------------------------------
   if (detectHumanRequest(text)) {
     st.handoff = "caller_request";
-    if (inp.channel === "sms") await ensureCallbackCase(ctx, inp, st, text, "Caller asked for a team member.");
+    if (inp.channel !== "voice") await ensureCallbackCase(ctx, inp, st, text, "Caller asked for a team member.");
     return await finish(ctx, inp, st, {
       reply: handoffPhrase(inp.channel, st.lang),
       intent: st.conv.intent,
@@ -174,8 +226,8 @@ export async function handleTurn(inp: TurnInput): Promise<TurnResult> {
     });
   }
 
-  // ---- 5. staff owns this SMS thread -----------------------------------------------------------------
-  if (inp.channel === "sms" && st.conv.handled_by === "human") {
+  // ---- 5. staff owns this text / chat / app thread -----------------------------------------------------
+  if (inp.channel !== "voice" && st.conv.handled_by === "human") {
     await audit(inp.db, CONCIERGE_ACTOR, {
       org_id: inp.facility.org_id,
       facility_id: inp.facility.id,
@@ -195,7 +247,7 @@ export async function handleTurn(inp: TurnInput): Promise<TurnResult> {
   }
   if (st.emergency) {
     return await finish(ctx, inp, st, {
-      reply: emergencyScript(st.emergency, st.lang, { elopement: elopement(inp, st.emergency), voice: inp.channel === "voice" }),
+      reply: emergencyScript(st.emergency, st.lang, scriptOpts(inp, st.emergency)),
       intent: "emergency",
       sentiment: out?.sentiment ?? null,
       confidence: 1,
@@ -203,10 +255,20 @@ export async function handleTurn(inp: TurnInput): Promise<TurnResult> {
       end: false,
     });
   }
+  if (st.handoff === "allegation") {
+    return await finish(ctx, inp, st, {
+      reply: allegationScript(st.lang, inp.channel === "voice") + chatContactAsk(inp, st),
+      intent: "abuse_allegation",
+      sentiment: out?.sentiment ?? null,
+      confidence: 1,
+      summary: out?.summary ?? "Allegation of abuse or neglect reported; administrator paged.",
+      end: false,
+    });
+  }
   if (!out) {
     // Model unavailable / timed out / refused: never leave the caller hanging.
     st.handoff = "error";
-    if (inp.channel === "sms") await ensureCallbackCase(ctx, inp, st, text);
+    if (inp.channel !== "voice") await ensureCallbackCase(ctx, inp, st, text);
     return await finish(ctx, inp, st, {
       reply: inp.channel === "voice"
         ? t(st.lang, "I'm sorry, let me connect you with a member of our team.", "Disculpe, le comunico con un miembro de nuestro equipo.")
@@ -227,8 +289,9 @@ export async function handleTurn(inp: TurnInput): Promise<TurnResult> {
   st.lang = normLang(out.language) ?? st.lang;
   let reply = out.reply.trim();
   const ai = inp.facility.settings.ai ?? {};
-  const confFloor = ai.confidence_threshold ?? 0.7;
-  const sentFloor = ai.sentiment_handoff_threshold ?? -0.6;
+  // "A human, one step away" is not configurable downward: settings may make hand-off MORE eager, never less.
+  const confFloor = Math.max(CONFIDENCE_FLOOR, finite(ai.confidence_threshold) ?? CONFIDENCE_FLOOR);
+  const sentFloor = Math.max(SENTIMENT_FLOOR, finite(ai.sentiment_handoff_threshold) ?? SENTIMENT_FLOOR);
 
   // PHI output gate: an unverified caller must not receive the linked resident's name/unit unless they said it.
   if (!st.verified && st.contact?.resident_id) {
@@ -254,24 +317,29 @@ export async function handleTurn(inp: TurnInput): Promise<TurnResult> {
     }
   }
 
-  // Clinical questions always reach the nurse (SPEC §5), whatever the model decided.
+  // Clinical questions always reach the nurse (SPEC §5), whatever the model decided, and the model's own
+  // wording is replaced by a fixed reply so no advice can slip through.
   const clinicalIntent = CLINICAL_INTENTS.has(out.intent);
-  const familyLike = !st.contact || ["family", "resident", "unknown"].includes(st.contact.kind);
-  if (
-    !st.handoff && (clinicalIntent || (detectClinical(text) && familyLike && !NON_CLINICAL_INTENTS.has(out.intent))) &&
-    !(await hasClinicalCase(ctx, inp, st))
-  ) {
+  const familyLike = !st.contact || ["family", "resident", "unknown", "prospect"].includes(st.contact.kind);
+  const clinical = !st.handoff && (clinicalIntent || (detectClinical(text) && familyLike && !NON_CLINICAL_INTENTS.has(out.intent)));
+  if (clinical && inp.channel === "chat") {
+    // Anonymous web visitor: no case (nobody to call back), no advice, and a way to reach the nurse.
+    reply = clinicalReply(st.lang) + " " + t(
+      st.lang,
+      `If you're a family member, call ${inp.facility.phone ?? "us"} and ask for the nurse, or message us from the family app.`,
+      `Si es familiar, llame al ${inp.facility.phone ?? "número principal"} y pida hablar con la enfermera, o escríbanos desde la app familiar.`,
+    );
+  } else if (clinical) {
     const dep = routeIntent(inp.facility, inp.pack, "clinical_question");
-    const id = await createCase(ctx, inp, st, {
-      intent: clinicalIntent ? out.intent : "clinical_question",
-      title: "Clinical question for the nurse",
-      details: out.summary || "Caller asked a clinical question; see the conversation transcript.",
-      priority: "P2",
-    });
-    if (id && !/\b(nurse|enfermer)/i.test(reply)) {
-      reply += " " + t(st.lang, `I've passed this to the ${dep === "Nursing" ? "nurse on duty" : dep + " team"}, who will follow up with you.`,
-        "Ya se lo pasé a la enfermera de turno, quien le dará seguimiento.");
+    if (!(await hasClinicalCase(ctx, inp, st))) {
+      await createCase(ctx, inp, st, {
+        intent: clinicalIntent ? out.intent : "clinical_question",
+        title: "Clinical question for the nurse",
+        details: out.summary || "Caller asked a clinical question; see the conversation transcript.",
+        priority: "P2",
+      });
     }
+    reply = clinicalReply(st.lang, dep === inp.pack.emergency_rules.clinical_department && dep === "Nursing" ? "the nurse on duty" : `the ${dep} team`);
   }
 
   if (!st.handoff && out.confidence < confFloor) {
@@ -289,10 +357,10 @@ export async function handleTurn(inp: TurnInput): Promise<TurnResult> {
     if (!/\b(connect|team member|staff|equipo|comunico)\b/i.test(reply)) reply = `${reply} ${handoffPhrase(inp.channel, st.lang)}`;
   }
 
-  if (!st.verified && out.needs_passcode && st.contact?.has_passcode) {
+  if (!st.verified && out.needs_passcode && st.contact?.has_passcode && (inp.channel === "voice" || inp.channel === "sms")) {
     st.conv.awaiting_passcode = true;
   }
-  if (st.handoff && inp.channel === "sms") await ensureCallbackCase(ctx, inp, st, text, out.summary);
+  if (st.handoff && inp.channel !== "voice") await ensureCallbackCase(ctx, inp, st, text, out.summary);
 
   return await finish(ctx, inp, st, {
     reply,
@@ -306,10 +374,12 @@ export async function handleTurn(inp: TurnInput): Promise<TurnResult> {
 
 // ============================================================================ steps
 
-async function verifyPasscode(_ctx: Ctx, inp: TurnInput, st: TurnState, code: string): Promise<string | null> {
+async function verifyPasscode(ctx: Ctx, inp: TurnInput, st: TurnState, code: string): Promise<string | null> {
   const r = await inp.db.rpc("verify_contact_passcode", { p_contact: inp.contact!.id, p_passcode: code });
-  const result = (r.error ? "error" : r.data) as "verified" | "invalid" | "locked" | "no_passcode" | "error";
+  const result = (r.error ? "error" : r.data) as "verified" | "invalid" | "locked" | "locked_out" | "no_passcode" | "error";
   st.passcodeNote = result;
+  // Third lockout in 24 hours: the passcode now needs a manager reset. Alert the administrator once.
+  if (result === "locked_out") await background(alertPasscodeLock(ctx, inp.facility, inp.contact!.id, inp.channel === "voice" ? "phone" : "text"));
   if (result === "verified") {
     st.verified = true;
     st.conv.verified_at = new Date().toISOString();
@@ -335,6 +405,73 @@ function elopement(inp: TurnInput, kind: EmergencyKind): boolean {
   return kind === "missing_resident" && !!inp.pack.emergency_rules.elopement_protocol;
 }
 
+/** Hospice pack, or any pack whose rules say not to advise 9-1-1 (expected deaths at home). */
+export function isHospice(pack: CarePack): boolean {
+  return pack.care_type === "hospice" || pack.emergency_rules.advise_911 === false;
+}
+
+function scriptOpts(inp: TurnInput, kind: EmergencyKind) {
+  return { elopement: elopement(inp, kind), voice: inp.channel === "voice", hospice: isHospice(inp.pack) };
+}
+
+/** Website chat has no callback number: ask for one after an allegation so the administrator can follow up. */
+function chatContactAsk(inp: TurnInput, st: TurnState): string {
+  if (inp.channel !== "chat") return "";
+  return " " + t(st.lang, "Please share a phone number or email where the administrator can reach you.",
+    "Por favor comparta un teléfono o correo donde el administrador pueda comunicarse con usted.");
+}
+
+/**
+ * Abuse / neglect / exploitation allegation: P1 grievance case (category abuse_allegation), administrator,
+ * abuse coordinator and charge nurse paged, state-report deadline recorded on the case. One per conversation
+ * per 30 minutes.
+ */
+async function runAllegation(ctx: Ctx, inp: TurnInput, st: TurnState, matched: string, source: "detector" | "model") {
+  st.handoff = "allegation";
+  const since = new Date(Date.now() - 30 * 60_000).toISOString();
+  const existing = must(
+    await inp.db.from("cases").select(CASE_COLS).eq("conversation_id", st.conv.id).eq("category", "abuse_allegation").gte("created_at", since).limit(1),
+    "recent allegation",
+  ) as CaseRow[];
+  let c = existing[0];
+  if (!c) {
+    c = must(
+      await inp.db
+        .from("cases")
+        .insert({
+          facility_id: inp.facility.id,
+          conversation_id: st.conv.id,
+          contact_id: st.contact?.id ?? null,
+          resident_id: st.verified ? st.contact?.resident_id ?? null : null,
+          title: "Allegation of abuse or neglect (reportable)",
+          description: `Reported by a ${inp.channel} caller${inp.callerPhone ? ` ${maskPhone(inp.callerPhone)}` : ""}. Detected phrase: "${matched}". ` +
+            "Read the full transcript, protect the resident, and decide on the state report within 2 hours.",
+          category: "abuse_allegation",
+          department: routeIntent(inp.facility, inp.pack, "abuse_allegation"),
+          priority: "P1",
+          is_grievance: true,
+          source: "ai",
+        })
+        .select(CASE_COLS)
+        .single(),
+      "create allegation case",
+    ) as CaseRow;
+    const pages = pageAllegation(ctx, { facility: inp.facility, pack: inp.pack, caseRow: c, channel: inp.channel });
+    const wait = Math.max(500, Math.min(6000, inp.deadline - Date.now() - 1500));
+    await Promise.race([pages.catch(() => {}), new Promise((r) => setTimeout(r, wait))]);
+    await background(pages);
+  }
+  st.caseIds.push(c.id);
+  await audit(inp.db, CONCIERGE_ACTOR, {
+    org_id: inp.facility.org_id,
+    facility_id: inp.facility.id,
+    action: "ai_allegation_detected",
+    entity: "cases",
+    entity_id: c.id,
+    detail: { source, deduplicated: existing.length > 0, conversation_id: st.conv.id, channel: inp.channel },
+  }, inp.log);
+}
+
 async function runEmergency(ctx: Ctx, inp: TurnInput, st: TurnState, kind: EmergencyKind, matched: string, source: "detector" | "model") {
   st.emergency = kind;
   // One P1 per conversation per 10 minutes: repeated "help!" must not spawn duplicate pages.
@@ -354,9 +491,17 @@ async function runEmergency(ctx: Ctx, inp: TurnInput, st: TurnState, kind: Emerg
           contact_id: st.contact?.id ?? null,
           resident_id: st.contact?.resident_id ?? null,
           title: `Emergency: ${emergencyLabel(kind)}`,
-          description: `Reported by ${inp.channel} caller ${maskPhone(inp.callerPhone)}. Detected phrase: "${matched}".`,
+          description: `Reported by ${inp.channel} caller${inp.callerPhone ? ` ${maskPhone(inp.callerPhone)}` : ""}. Detected phrase: "${matched}".`,
           category: "emergency",
-          department: routeIntent(inp.facility, inp.pack, "emergency"),
+          department: routeIntent(
+            inp.facility,
+            inp.pack,
+            kind === "death" && inp.pack.intents.death_notification
+              ? "death_notification"
+              : kind === "symptom_crisis" && inp.pack.intents.symptom_crisis
+              ? "symptom_crisis"
+              : "emergency",
+          ),
           priority: "P1",
           source: "ai",
         })
@@ -364,7 +509,7 @@ async function runEmergency(ctx: Ctx, inp: TurnInput, st: TurnState, kind: Emerg
         .single(),
       "create P1",
     ) as CaseRow;
-    const pages = pageEmergency(ctx, { facility: inp.facility, pack: inp.pack, caseRow: c, kind, callerPhone: inp.callerPhone });
+    const pages = pageEmergency(ctx, { facility: inp.facility, pack: inp.pack, caseRow: c, kind, callerPhone: inp.callerPhone || `${inp.channel} (no number)` });
     // Wait (up to 6 s, within the Twilio deadline) so pages are on their way before we answer;
     // whatever is still in flight continues in the background.
     const wait = Math.max(500, Math.min(6000, inp.deadline - Date.now() - 1500));
@@ -397,7 +542,8 @@ async function createCase(ctx: Ctx, inp: TurnInput, st: TurnState, n: NewCase): 
       facility_id: inp.facility.id,
       conversation_id: st.conv.id,
       contact_id: st.contact?.id ?? null,
-      resident_id: st.contact?.resident_id ?? null,
+      // An anonymous web-chat visitor is never linked to a resident.
+      resident_id: inp.channel === "chat" ? null : st.contact?.resident_id ?? null,
       title: n.title.slice(0, 300) || "Request from the line",
       description: n.details.slice(0, 4000),
       category: n.intent,
@@ -429,20 +575,24 @@ async function hasClinicalCase(_ctx: Ctx, inp: TurnInput, st: TurnState): Promis
   return (r.data?.length ?? 0) > 0;
 }
 
-/** SMS hand-off: make sure there is an open case so the request has an owner and an SLA, then page on-call. */
+/** Text / chat / app hand-off: make sure there is an open case so the request has an owner and an SLA, then page on-call. */
 async function ensureCallbackCase(ctx: Ctx, inp: TurnInput, st: TurnState, text: string, summary?: string | null) {
   if (!st.caseIds.length) {
     const r = await inp.db.from("cases").select("id").eq("conversation_id", st.conv.id).in("status", ["new", "assigned", "in_progress"]).limit(1);
     if (!r.data?.length) {
       await createCase(ctx, inp, st, {
         intent: detectClinical(text) ? "clinical_question" : (st.conv.intent && inp.pack.intents[st.conv.intent] ? st.conv.intent : "other"),
-        title: "Text conversation needs a team member",
-        details: summary || "The AI handed this text conversation to staff. See the conversation transcript.",
+        title: inp.channel === "chat"
+          ? "Website chat needs a team member"
+          : inp.channel === "app"
+          ? "Family app conversation needs a team member"
+          : "Text conversation needs a team member",
+        details: summary || `The AI handed this ${inp.channel === "sms" ? "text" : inp.channel} conversation to staff. See the conversation transcript.`,
         priority: "P2",
       });
     }
   }
-  await background(notifyHandoff(ctx, inp.facility, st.conv, st.handoff ?? "other"));
+  if (st.handoff !== "allegation") await background(notifyHandoff(ctx, inp.facility, st.conv, st.handoff ?? "other"));
 }
 
 interface FinishInput {
@@ -455,9 +605,15 @@ interface FinishInput {
 }
 
 async function finish(_ctx: Ctx, inp: TurnInput, st: TurnState, f: FinishInput): Promise<TurnResult> {
-  const max = inp.channel === "voice" ? 700 : 640;
-  const reply = clip(f.reply, max);
+  const max = inp.channel === "voice" ? 700 : inp.channel === "sms" ? 640 : 1200;
+  let reply = clip(f.reply, max);
   const action: TurnAction = st.emergency ? "emergency" : st.handoff ? "handoff" : f.end ? "end" : "continue";
+
+  // AI disclosure: the voice greeting always says it; on text channels the first reply of each conversation does.
+  if (inp.channel !== "voice") {
+    const prior = await inp.db.from("messages").select("id", { count: "exact", head: true }).eq("conversation_id", st.conv.id).eq("author", "ai");
+    if (!prior.error && (prior.count ?? 0) === 0) reply = `${reply} ${aiDisclosure(inp.facility, st.lang)}`;
+  }
 
   const { error: mErr } = await inp.db.from("messages").insert({
     conversation_id: st.conv.id,
@@ -470,6 +626,11 @@ async function finish(_ctx: Ctx, inp: TurnInput, st: TurnState, f: FinishInput):
       action,
       tools: st.tools,
       case_ids: st.caseIds,
+      // Lets line-inbound's "one moment" redirect step pick this reply up for the right voice turn.
+      reply_to: inp.externalRef ?? null,
+      language: st.lang,
+      handoff: st.handoff,
+      emergency: st.emergency,
     },
   });
   if (mErr) inp.log.error("store_ai_message_failed", { code: mErr.code });
@@ -526,10 +687,14 @@ function silentResult(st: TurnState): TurnResult {
   return { reply: "", action: "continue", transferNumber: null, language: st.lang, caseIds: [], silent: true };
 }
 
-/** Emergencies and clinical hand-offs go to the charge nurse; others may go to the overnight partner team. */
-export function transferNumberFor(f: Facility, st: Pick<TurnState, "emergency" | "handoff">): string | null {
+/**
+ * Emergencies and clinical hand-offs go to the charge nurse; allegations to the administrator (abuse
+ * coordinator); others may go to the overnight partner team.
+ */
+export function transferNumberFor(f: Facility, st: { emergency: string | null; handoff: string | null }): string | null {
   const oc = f.settings.oncall ?? {};
   const nurse = oc.charge_nurse?.phone ?? oc.transfer_number ?? null;
+  if (st.handoff === "allegation") return oc.administrator?.phone ?? oc.abuse_coordinator?.phone ?? nurse;
   if (st.emergency || st.handoff === "clinical") return nurse;
   const p = f.settings.overnight_partner;
   if (p?.enabled && p.phone && inLocalWindow(new Date(), f.timezone, p.start, p.end)) return p.phone;
@@ -538,8 +703,18 @@ export function transferNumberFor(f: Facility, st: Pick<TurnState, "emergency" |
 
 // ============================================================================ model
 
+/** Hand-off floors (SPEC: "a human, one step away"); facility settings can only raise them. */
+export const CONFIDENCE_FLOOR = 0.7;
+export const SENTIMENT_FLOOR = -0.6;
+
 const CLINICAL_INTENTS = new Set(["clinical_question", "medication", "care_concern", "symptom_crisis", "behavior_change"]);
 const NON_CLINICAL_INTENTS = new Set([
+  "maintenance",
+  "housekeeping",
+  "laundry",
+  "transportation",
+  "scheduling",
+  "complaint",
   "admissions_inquiry",
   "tour_request",
   "hospital_referral",
@@ -620,7 +795,8 @@ async function runModel(ctx: Ctx, inp: TurnInput, st: TurnState): Promise<FinalO
     }
     const resp = await callClaude(inp.log, {
       model: anthropicModel(),
-      max_tokens: 8192,
+      // Voice replies are two or three spoken sentences; a smaller cap keeps a runaway answer from adding latency.
+      max_tokens: inp.channel === "voice" ? 1024 : 4096,
       system,
       messages,
       tools,
@@ -726,7 +902,9 @@ async function callClaude(log: Logger, body: Record<string, unknown>, deadline: 
     };
     const payload: Record<string, unknown> = { ...body };
     if (serverFallbackSupported) {
-      // Server-side fallback: a policy decline is re-run on Anthropic's recommended fallback model.
+      // Server-side fallback (beta): on the default Sonnet model, a decline from the cyber or frontier-LLM
+      // safety classifiers is retried once on Anthropic's recommended fallback model. Every other decline
+      // still comes back as stop_reason "refusal", which this module turns into a hand-off to staff.
       headers["anthropic-beta"] = "server-side-fallback-2026-07-01";
       payload.fallbacks = "default";
     }
@@ -837,30 +1015,42 @@ function stablePrompt(inp: TurnInput, publicKnowledge: KRow[]): string {
   const deps = f.settings.departments?.length ? f.settings.departments : p.departments;
   const voice = inp.channel === "voice";
   const tour = p.emergency_rules.tour_label ?? "tour";
-  return `You are the 24/7 virtual concierge for ${f.name}, a ${p.name.toLowerCase()} ${v.home}. You answer its ${voice ? "phone line (your words are spoken aloud by text-to-speech)" : "text-message line"} for ${v.term_plural}, families, prospective ${v.term_plural}, referral partners, staff and vendors. You are an AI assistant; say so plainly if asked. Use the word "${v.term}" for the people the ${v.home} serves.
+  const hospice = isHospice(p);
+  const where = voice
+    ? "phone line (your words are spoken aloud by text-to-speech)"
+    : inp.channel === "sms"
+    ? "text-message line"
+    : inp.channel === "chat"
+    ? "website chat (visitors are anonymous: usually prospective families, referral partners and job seekers)"
+    : "family app chat (the person is a signed-in family member)";
+  const langs = (ai.languages?.length ? ai.languages : ["en", "es"]).join(", ");
+  return `You are the 24/7 virtual concierge for ${f.name}, a ${p.name.toLowerCase()} ${v.home}. You answer its ${where} for ${v.term_plural}, families, prospective ${v.term_plural}, referral partners, staff and vendors. You are an AI assistant, not a person: say so plainly if asked, and never claim or imply to be human. Use the word "${v.term}" for the people the ${v.home} serves.
 
 # Non-negotiable rules
-1. Emergencies. If anyone describes chest pain, a fall with injury, trouble breathing, someone unresponsive, fire or smoke, a missing ${v.term}, someone threatening harm, or any other emergency in progress: call emergency_page immediately, before anything else. Staff are paged automatically. Never try to assess or treat.
+1. Emergencies. If anyone describes chest pain, a fall with injury, trouble breathing, someone unresponsive, fire, smoke or gas, a missing ${v.term}, someone talking about suicide or hurting themselves, someone threatening to hurt others, or any other emergency in progress: call emergency_page immediately, before anything else. Staff are paged automatically. Never try to assess or treat. Past events ("she had a stroke last year") are history, not emergencies.${hospice ? " This is hospice care: an expected death at home or uncontrolled symptoms page the hospice nurse (emergency_page kind death or symptom_crisis); do not tell families to call 9-1-1 for an expected death unless they want to." : ""}
+1b. Abuse and neglect. If anyone reports or suspects abuse, neglect, exploitation, rough handling, theft by staff, or a ${v.term} being left unattended or hurt by someone: call report_allegation immediately. Do not investigate, ask for proof, defend staff or promise an outcome; thank them and say the administrator will follow up today.
 2. Clinical questions. Never give medical, medication, diagnostic or care advice, not even general information. Open a case (intent clinical_question, medication or care_concern) so the nurse on duty follows up, and tell the caller that.
 3. Privacy (HIPAA). Information about a specific ${v.term} (whether they live here, health, care, room, schedule, billing, case updates) may only be shared with a VERIFIED caller. The session context says whether the caller is verified. If they are not and ask for such information: if a passcode is on file, ask for their passcode and set needs_passcode=true; otherwise explain that a team member will call back to verify them, and open a case. Never confirm or deny that someone is a ${v.term} here to an unverified caller. Never repeat a passcode. Information the caller tells you is fine to record in a case.
 4. Pricing. ${ai.share_pricing ? "You may share the published rates in the knowledge base, exactly as written, noting final pricing depends on an assessment." : "Do not quote prices, rates or fees. Offer to have the admissions team share pricing, and capture the inquiry with create_lead."}
 5. Fair Housing. Treat every inquirer the same. Never steer, discourage or ask about race, color, religion, sex, disability, familial status or national origin. Describe services and levels of care factually; eligibility is decided by the clinical assessment, not by you.
 6. Hand-off. If the caller asks for a person, is upset, or you are unsure, call handoff_to_human. Never invent facts that are not in the knowledge base or the session context; say a team member will follow up instead.
-7. Commitments. Don't promise times or outcomes staff haven't committed to. Cases have response targets: urgent the same day, routine within 24 hours.
+7. Commitments. Don't promise outcomes staff haven't committed to. Response targets, which you may quote: emergencies 15 minutes, urgent (P2) within 2 hours, routine (P3) within 24 hours, low priority (P4) within 3 days.
 8. Outbound rules. Never offer discounts or incentives for reviews, and never promise to send marketing texts or emails.
 
 # How to help
-- Requests, concerns, complaints, maintenance, housekeeping, dining, billing, messages for staff: open_case with the best intent; the department is routed automatically. Priority: P2 for same-day needs (clinical concerns, safety, an unhappy family, anything a ${v.term} is waiting on now), P3 normal, P4 low. Never use P1 (emergency_page does that).
+- Requests, concerns, complaints, maintenance, housekeeping, dining, billing, messages for staff: open_case with the best intent; the department is routed automatically. Priority: P2 when someone needs a response within 2 hours (clinical concerns, safety, an unhappy family, anything a ${v.term} is waiting on now), P3 routine, P4 low. Never use P1 (emergency_page and report_allegation do that).
 - Prospective ${v.term_plural} and referrals: create_lead with what you learn (who it's for, care need, timing, payer). Offer a ${tour}; book it with book_tour on an available day and time. Hospital or agency referrals: create_lead with referral_source set.
-- Staff calling off a shift: log_call_off (only works for numbers on the staff list). Ask for date, shift and the reason category only; never ask for medical details.
+${inp.channel === "chat" ? "- Website chat cannot log staff call-offs: ask staff to call or text the line from their phone on file.\n- You have no information about any current " + v.term + " here, and never will in this chat. If a visitor asks about one, explain that families can use the family app or call, and offer to take a message (open_case).\n- To follow up, ask for the visitor's name and a phone number or email, and include them in create_lead or open_case." : "- Staff calling off a shift: log_call_off (only works for numbers on the staff list). Ask for date, shift and the reason category only; never ask for medical details. The staff member then confirms by text before replacements are contacted."}
 - Ask one question at a time. Collect only what you need.
 - Answer general questions from the knowledge base below. If it isn't there, say you'll have a team member follow up and open a case.
 
 # Style
 ${voice
     ? "- Speak naturally in short sentences: at most 2–3 sentences per turn. No lists, markdown, emojis or URLs. Say times like \"two thirty in the afternoon\". Always end with a question or a clear next step unless the call is over."
-    : "- Plain text, at most 2–3 short sentences (under 320 characters). No markdown or emojis. You may include a URL only if it is in the knowledge base."}
-- Reply in the caller's language (${(ai.languages ?? ["en", "es"]).join(", ")} supported). Warm, calm and respectful; many callers are older adults or worried family members.
+    : inp.channel === "sms"
+    ? "- Plain text, at most 2–3 short sentences (under 320 characters). No markdown or emojis. You may include a URL only if it is in the knowledge base."
+    : "- Plain text, at most 3–4 short sentences. No markdown or emojis. You may include a URL only if it is in the knowledge base."}
+- Reply in the caller's language. Configured languages for this line: ${langs}. ${voice ? "On the phone, speech recognition and the voice are set up for these languages only; if the caller speaks another language, briefly offer a team member and call handoff_to_human." : "In text you may answer in other languages too, but say a team member may follow up in English."} Warm, calm and respectful; many callers are older adults or worried family members.
 - When you use a tool, you may say a brief sentence first. If no tool fits what the caller asked, say so instead of guessing. Do not include internal or system XML tags in your response.
 
 # Final answer
@@ -901,17 +1091,22 @@ function volatilePrompt(
   const lines = [
     `# Session context`,
     `Now: ${formatLocal(now, f.timezone)} (${f.timezone}); today is ${localDateISO(now, f.timezone)}. Office is ${isOpen(now, f.timezone, f.settings.business_hours) ? "OPEN" : "CLOSED (after hours)"}.`,
-    `Channel: ${inp.channel}. Caller number ends in ${inp.callerPhone.slice(-4)}.`,
+    inp.channel === "chat"
+      ? "Channel: website chat. Anonymous visitor: never verified, no resident information available, do not ask for a passcode."
+      : inp.channel === "app"
+      ? "Channel: family app. The person is signed in and linked to this contact by the facility."
+      : `Channel: ${inp.channel}. Caller number ends in ${inp.callerPhone.slice(-4)}.`,
     // Caller ID can be spoofed: until verified, the model is not told who the number belongs to
-    // (a name or "family of resident X" would itself disclose that someone lives here).
+    // (a name or "family of resident X" would itself disclose that someone lives here; a staff name would
+    // help someone spoofing a staff number).
     !c
-      ? "Unknown caller (number not on file)."
+      ? inp.channel === "chat" ? "Visitor not identified." : "Unknown caller (number not on file)."
       : st.verified
       ? `Verified contact: ${c.kind}${c.name ? `, ${c.name}` : ""}${c.relation ? ` (${c.relation})` : ""}. Preferred language: ${c.language}.`
       : c.kind === "staff"
-      ? `Number matches a staff member${c.staff_role ? ` (role ${c.staff_role})` : ""}${c.name ? `, ${c.name}` : ""}.`
+      ? `Number matches the staff list${c.staff_role ? ` (role ${c.staff_role})` : ""}. Do not say or confirm a staff name; call-offs are confirmed by a text to the phone on file.`
       : "Number matches a contact on file, identity NOT verified: do not use or guess their name, and do not assume their relationship to anyone here.",
-    `Verified: ${st.verified ? "YES (passcode confirmed this conversation)" : "NO"}. Passcode on file: ${c?.has_passcode ? "yes" : "no"}.`,
+    `Verified: ${st.verified ? (inp.channel === "app" ? "YES (family app sign-in)" : "YES (passcode confirmed this conversation)") : "NO"}.${inp.channel === "voice" || inp.channel === "sms" ? ` Passcode on file: ${c?.has_passcode ? "yes" : "no"}.` : ""}`,
   ];
   if (st.passcodeNote === "verified") lines.push("The caller just gave the correct passcode. Answer their earlier question now.");
   if (st.verified && resident) {
@@ -970,7 +1165,7 @@ function toolDefs(inp: TurnInput, intents: string[]) {
         intent: { type: "string", enum: intents.filter((i) => i !== "emergency"), description: "What the case is about." },
         title: str("Short neutral title (max 100 characters)."),
         details: str("What the caller needs, what they reported, and how they want to be contacted."),
-        priority: { type: "string", enum: ["P2", "P3", "P4"], description: "P2 same day, P3 within 24 hours, P4 within 72 hours." },
+        priority: { type: "string", enum: ["P2", "P3", "P4"], description: "P2 urgent (response within 2 hours), P3 routine (within 24 hours), P4 low (within 3 days)." },
       }),
     },
     {
@@ -1007,20 +1202,35 @@ function toolDefs(inp: TurnInput, intents: string[]) {
       strict: true,
       input_schema: obj({
         reason: { type: "string", enum: ["caller_request", "clinical", "complaint", "upset", "low_confidence", "billing", "other"] },
+        // allegations use report_allegation; emergencies use emergency_page
         summary: str("One sentence for the team member taking over."),
       }),
     },
     {
       name: "emergency_page",
-      description: "EMERGENCY: immediately pages the charge nurse and administrator and opens a P1 case. Use for any emergency in progress (medical, breathing, fall with injury, fire or smoke, missing person, threat of harm).",
+      description:
+        "EMERGENCY: immediately pages the charge nurse and administrator and opens a P1 case. Use for any emergency in progress (medical, breathing, fall with injury, fire or smoke, missing person, someone talking about suicide or self-harm, a threat of violence)." +
+        (isHospice(inp.pack) ? " Hospice: also use it for a death at home (kind death) or uncontrolled pain, breathing distress or agitation (kind symptom_crisis); the hospice nurse is paged." : ""),
       strict: true,
       input_schema: obj({
-        kind: { type: "string", enum: ["medical", "breathing", "fall_injury", "fire", "missing_resident", "behavioral_crisis", "other"] },
+        kind: { type: "string", enum: MODEL_EMERGENCY_KINDS.filter((k) => isHospice(inp.pack) || (k !== "death" && k !== "symptom_crisis")) },
         summary: str("What is happening, in a few words."),
       }),
     },
-  ];
+    {
+      name: "report_allegation",
+      description:
+        `Report an allegation or suspicion of abuse, neglect, exploitation, mistreatment or a resident being hurt or left unattended by staff or anyone else. Opens a P1 grievance, pages the administrator and starts the state-report clock. Use it whenever someone describes this, even if unsure or second-hand. Never investigate or ask for proof.`,
+      strict: true,
+      input_schema: obj({
+        summary: str("What was reported, in the caller's words, without adding judgement (max 120 characters)."),
+      }),
+    },
+  ].filter((tool) => !(inp.channel === "chat" && tool.name === "log_call_off"));
 }
+
+/** Kinds the model may pass to emergency_page (death and symptom_crisis only for hospice packs). */
+const MODEL_EMERGENCY_KINDS: EmergencyKind[] = [...EMERGENCY_KINDS];
 
 function finalSchema(intents: string[]) {
   return {
@@ -1100,17 +1310,34 @@ async function runTool(ctx: Ctx, inp: TurnInput, st: TurnState, name: string, a:
         .eq("shift_date", date)
         .eq("shift", shift)
         .limit(1);
-      if (existing.data?.length) return { ok: true, already_logged: true, _ids: [existing.data[0].id] };
+      if (existing.data?.length) return { ok: true, already_logged: true, _ids: [existing.data[0].id as string] };
+      // Caller ID can be spoofed, so a call-off starts unconfirmed: replacement texts only go out after the
+      // staff member's own phone answers YES to a confirmation text (NO tells the scheduler).
       const co = must(
         await inp.db
           .from("call_offs")
-          .insert({ facility_id: inp.facility.id, staff_contact_id: c.id, conversation_id: st.conv.id, shift_date: date, shift, role, reason })
-          .select("id")
+          .insert({ facility_id: inp.facility.id, staff_contact_id: c.id, conversation_id: st.conv.id, shift_date: date, shift, role, reason, confirmed_at: null })
+          .select(CALL_OFF_COLS)
           .single(),
         "insert call-off",
-      ) as { id: string };
-      await background(startCallOffOffers(ctx, inp.facility, co.id));
-      return { ok: true, logged: true, replacement_texts: "started", _ids: [co.id] };
+      ) as CallOff;
+      if (inp.channel === "voice") {
+        await background(requestCallOffConfirmation(ctx, inp.facility, co, c));
+        return {
+          ok: true,
+          logged: true,
+          needs_confirmation: true,
+          instruction: "Tell the caller you've logged it and texted their phone on file: they reply YES to that text to confirm, and then replacement texts go out.",
+          _ids: [co.id],
+        };
+      }
+      return {
+        ok: true,
+        logged: true,
+        needs_confirmation: true,
+        instruction: "Tell the staff member you've logged it and ask them to reply YES to confirm (or NO to cancel); replacement texts start after YES.",
+        _ids: [co.id],
+      };
     }
 
     case "book_tour":
@@ -1123,15 +1350,28 @@ async function runTool(ctx: Ctx, inp: TurnInput, st: TurnState, name: string, a:
         ok: true,
         instruction: inp.channel === "voice"
           ? "Tell the caller you are connecting them to a team member now."
+          : inp.channel === "chat"
+          ? "Tell the visitor a team member will reply here as soon as they can, and ask for a phone number or email for a call back."
+          : inp.channel === "app"
+          ? "Tell the family member a team member will reply here in the app shortly."
           : "Tell the caller a team member will text or call them back shortly.",
       };
     }
 
     case "emergency_page": {
-      const kinds: EmergencyKind[] = ["medical", "breathing", "fall_injury", "fire", "missing_resident", "behavioral_crisis", "other"];
-      const kind = kinds.includes(s(a.kind) as EmergencyKind) ? (s(a.kind) as EmergencyKind) : "other";
+      const kind = MODEL_EMERGENCY_KINDS.includes(s(a.kind) as EmergencyKind) ? (s(a.kind) as EmergencyKind) : "other";
       await runEmergency(ctx, inp, st, kind, s(a.summary, 80) || "reported to the concierge", "model");
       return { ok: true, paged: true, _ids: st.caseIds };
+    }
+
+    case "report_allegation": {
+      await runAllegation(ctx, inp, st, s(a.summary, 120) || "reported to the concierge", "model");
+      return {
+        ok: true,
+        administrator_paged: true,
+        instruction: "Thank the caller, tell them the administrator has been alerted and will follow up today, and that if anyone is in danger right now they should call 911.",
+        _ids: st.caseIds,
+      };
     }
   }
   return { ok: false, error: "unknown_tool" };
@@ -1177,7 +1417,7 @@ async function upsertLead(inp: TurnInput, st: TurnState, a: Record<string, unkno
         contact_id: st.contact?.id ?? null,
         conversation_id: st.conv.id,
         stage: inp.pack.stages[0],
-        source: ref ? "referral" : inp.channel === "voice" ? "phone" : "sms",
+        source: ref ? "referral" : ({ voice: "phone", sms: "sms", chat: "website", app: "family_app" } as const)[inp.channel],
         // The AI answers live, so first response is the seconds between this message arriving and now.
         first_response_seconds: Math.max(0, Math.round((Date.now() - st.inboundAt) / 1000)),
         ...fields,
@@ -1242,16 +1482,21 @@ async function bookTour(ctx: Ctx, inp: TurnInput, st: TurnState, a: Record<strin
   }
 
   const leadId = await upsertLead(inp, st, a);
+  // Capacity is enforced in the database (book_tour_slot takes a per-facility advisory lock), so two
+  // callers booking the same slot at once cannot overbook it; the in-memory check above only finds slots.
+  const booked2 = await inp.db.rpc("book_tour_slot", {
+    p_facility: f.id,
+    p_lead: leadId,
+    p_at: at.toISOString(),
+    p_duration: slot,
+    p_type: type,
+    p_max: maxC,
+  });
+  if (booked2.error) throw new Error(`book tour: ${booked2.error.message}`);
+  if (!booked2.data) return { ok: false, error: "slot_just_taken", instruction: "That time was just booked by someone else. Offer another time.", _ids: [leadId] };
+  const tour = { id: booked2.data as string };
   const stage = TOUR_STAGES.find((x) => inp.pack.stages.includes(x));
   if (stage) await inp.db.from("leads").update({ stage, next_step: `${inp.pack.emergency_rules.tour_label ?? "Tour"} ${formatLocal(at, f.timezone)}`, next_step_at: at.toISOString() }).eq("id", leadId);
-  const tour = must(
-    await inp.db
-      .from("tours")
-      .insert({ facility_id: f.id, lead_id: leadId, at: at.toISOString(), duration_minutes: slot, type, status: "scheduled", booked_by: "ai" })
-      .select("id")
-      .single(),
-    "insert tour",
-  ) as { id: string };
   const when = formatLocal(at, f.timezone, st.lang);
   await background(notifyLead(ctx, f, inp.pack, leadId, routeIntent(f, inp.pack, "tour_request"), formatLocal(at, f.timezone)));
   return { ok: true, booked: true, when, type, address: type === "in_person" ? f.address : null, _ids: [leadId, tour.id] };
@@ -1263,11 +1508,14 @@ function t(lang: string, en: string, es: string): string {
   return lang.startsWith("es") ? es : en;
 }
 
-export function handoffPhrase(channel: "voice" | "sms", lang: string): string {
-  return channel === "voice"
-    ? t(lang, "I'm connecting you with a member of our team now.", "Le comunico con un miembro de nuestro equipo ahora.")
-    : t(lang, "I've asked a member of our team to follow up with you shortly. If this is an emergency, call 911.",
-      "Le pedí a un miembro de nuestro equipo que le responda pronto. Si es una emergencia, llame al 911.");
+export function handoffPhrase(channel: TurnChannel, lang: string): string {
+  if (channel === "voice") return t(lang, "I'm connecting you with a member of our team now.", "Le comunico con un miembro de nuestro equipo ahora.");
+  if (channel === "chat") {
+    return t(lang, "I've asked a member of our team to reply here as soon as they can. Leave a phone number or email if you'd like a call back. If this is an emergency, call 911.",
+      "Le pedí a un miembro de nuestro equipo que responda aquí lo antes posible. Deje un teléfono o correo si desea que le llamen. Si es una emergencia, llame al 911.");
+  }
+  return t(lang, "I've asked a member of our team to follow up with you shortly. If this is an emergency, call 911.",
+    "Le pedí a un miembro de nuestro equipo que le responda pronto. Si es una emergencia, llame al 911.");
 }
 
 function passcodeAsk(st: TurnState): string {
@@ -1278,7 +1526,9 @@ function passcodeAsk(st: TurnState): string {
       "Antes de compartir información sobre un residente, un miembro del equipo debe verificarle. Le llamarán pronto.");
 }
 
-const SPANISH = ub(/\b(hola|buen[oa]s|gracias|por favor|necesito|quiero|mi (mamá|papá|madre|padre|esposo|esposa)|ayuda|enfermera|está|habla español|español)\b/i);
+const SPANISH = ub(
+  /\b(hola|buen[oa]s|gracias|por favor|necesito|quiero|quisiera|mi (mamá|papá|madre|padre|esposo|esposa|abuel[oa]|hij[oa])|ayuda|enfermera|está|estoy|habla español|español|cuánto|cuesta|dónde|cuándo|puedo|tienen|una persona|residencia|cita|visita)\b/i,
+);
 export function guessLanguage(text: string): string | null {
   return SPANISH.test(text ?? "") ? "es" : null;
 }
@@ -1286,6 +1536,16 @@ export function guessLanguage(text: string): string | null {
 function normLang(l: string | undefined): string | null {
   const m = /^([a-z]{2,3})/i.exec(l ?? "");
   return m ? m[1].toLowerCase() : null;
+}
+
+function finite(n: unknown): number | null {
+  return typeof n === "number" && Number.isFinite(n) ? n : null;
+}
+
+/** Appended to the first AI reply of every text / chat / app conversation (the voice greeting says it aloud). */
+export function aiDisclosure(f: Pick<Facility, "name">, lang: string): string {
+  return t(lang, `(Automated AI assistant for ${f.name}. Reply "agent" for a person.)`,
+    `(Asistente automático con IA de ${f.name}. Escriba "agente" para hablar con una persona.)`);
 }
 
 function clamp(n: number, lo: number, hi: number): number {

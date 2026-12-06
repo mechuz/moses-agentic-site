@@ -64,21 +64,20 @@
               <button class="btn btn-secondary" type="button" id="pasteText"><span data-icon="paste"></span>Paste text</button>
             </div>
           </div>
-          <div class="perm card" id="permCard" hidden>
+          <div class="perm card" id="permCard" role="status" hidden>
             <div class="perm-ic" data-icon="alert"></div>
             <div class="perm-body">
-              <b id="permTitle">Allow Evenline to read this site?</b>
-              <p id="permText">Chrome needs your OK before Evenline can read this page. It only reads when you ask.</p>
+              <b id="permTitle">Evenline can't read this page from here</b>
+              <p id="permText"></p>
               <div class="perm-actions">
-                <button class="btn btn-primary" type="button" id="permAllow">Allow on this site</button>
-                <button class="btn btn-ghost" type="button" id="permPaste">Paste instead</button>
+                <button class="btn btn-secondary" type="button" id="permPaste"><span data-icon="paste"></span>Paste instead</button>
               </div>
             </div>
           </div>
           <ul class="tips">
             <li><span data-icon="sparkle"></span><span>Select text on any page, right-click, choose <b>Capture referral with Evenline</b>.</span></li>
-            <li><span data-icon="scan"></span><span>Or press <kbd>Alt</kbd><kbd>Shift</kbd><kbd>L</kbd> on the referral.</span></li>
-            <li><span data-icon="checkCircle"></span><span>Parsing happens in your browser. Nothing leaves it until you save.</span></li>
+            <li><span data-icon="scan"></span><span id="tipShortcut">Or use the keyboard shortcut on the referral.</span></li>
+            <li><span data-icon="checkCircle"></span><span>Evenline reads a page only when you ask, and parses it in your browser. Nothing leaves it until you save.</span></li>
           </ul>
         </div>
 
@@ -187,7 +186,7 @@
             </div>
             <div class="p1-warn" id="p1Warn" hidden>
               <span data-icon="alert"></span>
-              <p><b>Someone in danger?</b> Tell the caller to hang up and dial 911. Saving a P1 pages the on-duty charge nurse and the administrator.</p>
+              <p><b>Someone in danger?</b> Tell the caller to hang up and dial 911, then call the charge nurse yourself. Saving a P1 also alerts the team you route it to by text and push.</p>
             </div>
             <button class="btn btn-primary btn-block" type="submit" id="callSave">Create case</button>
           </div>

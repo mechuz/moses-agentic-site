@@ -1,11 +1,13 @@
-/*! Evenline native bridge for the Capacitor 6 shell.
+/*! Evenline native bridge for the Capacitor 9 shell.
  *
  * Include it in the PWA with a plain <script> tag. scripts/sync-web.sh injects it into the bundled copy, so
  * public/ does not need to change. In a normal browser it does nothing except define window.EvenlineNative
  * with inert methods, so the same page works on the web and on device.
  *
  * On device it:
- *   - keeps the status bar readable: samples the colour under it on every route/theme change
+ *   - keeps the system bars readable: the app draws edge to edge (Android 15+ enforces it), so the console's own
+ *     header and tab bar sit under the status and navigation bars; the bridge samples the colour at the top and
+ *     bottom of the page on every route/theme change and sets light or dark bar icons to match
  *   - hides the splash screen once the console has painted
  *   - handles the Android back button (overlays, detail routes, then home, then minimize)
  *   - opens marketing/external links in the system browser instead of inside the app
@@ -141,7 +143,12 @@
     });
   }));
 
-  /* ---------- status bar ---------- */
+  /* ---------- system bars ----------
+   * Capacitor 9's built-in SystemBars plugin (StatusBar.setBackgroundColor and overlaysWebView do nothing once
+   * Android enforces edge to edge). The page draws under both bars and pads itself with env(safe-area-inset-*),
+   * so only the icon colour needs to follow the page: LIGHT = dark icons for a light page, DARK = light icons.
+   * Android WebView older than 140 reports no safe-area insets; Capacitor then pads the WebView instead and the
+   * bars sit on the native night window background, so they keep light icons. */
   function parseColor(s) {
     if (!s) return null;
     var m = /^rgba?\(([^)]+)\)/.exec(s);
@@ -156,9 +163,9 @@
     }
     return null;
   }
-  function colorAtTop() {
+  function colorAt(y) {
     var el = null;
-    try { el = d.elementFromPoint(Math.round(w.innerWidth / 2), 2); } catch (e) { /* ignore */ }
+    try { el = d.elementFromPoint(Math.round(w.innerWidth / 2), Math.max(0, Math.min(w.innerHeight - 1, y))); } catch (e) { /* ignore */ }
     for (; el && el.nodeType === 1; el = el.parentElement) {
       var c = parseColor(getComputedStyle(el).backgroundColor);
       if (c && c.a >= 0.5) return c;
@@ -168,7 +175,11 @@
     var r = parseColor(getComputedStyle(root).backgroundColor);
     return r && r.a >= 0.5 ? r : { r: 10, g: 14, b: 26, a: 1 };
   }
-  function hex(c) { return '#' + [c.r, c.g, c.b].map(function (v) { var h = Math.max(0, Math.min(255, Math.round(v))).toString(16); return h.length < 2 ? '0' + h : h; }).join('').toUpperCase(); }
+  function iconStyle(c) { return (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255 > 0.55 ? 'LIGHT' : 'DARK'; }
+  var webviewMajor = (function () { var m = /Chrome\/(\d+)/.exec(navigator.userAgent || ''); return m ? parseInt(m[1], 10) : 0; })();
+  var barsOnNight = platform === 'android' && webviewMajor > 0 && webviewMajor < 140;
+  root.setAttribute('data-edge', barsOnNight ? 'padded' : 'edge');
+  var barsPlugin = plugin('SystemBars') ? 'SystemBars' : (plugin('StatusBar') ? 'StatusBar' : null);
   var lastBar = '';
   var barQueued = false;
   function refreshStatusBar() {
@@ -177,17 +188,19 @@
     // two frames: let the router render and transitions settle before sampling
     requestAnimationFrame(function () { requestAnimationFrame(function () {
       barQueued = false;
-      if (!d.body || !plugin('StatusBar')) return;
-      var c = colorAtTop();
-      var lum = (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255;
-      var style = lum > 0.55 ? 'LIGHT' : 'DARK';   // LIGHT = dark text for light backgrounds
-      var color = hex(c);
-      var key = style + color;
+      if (!d.body || !barsPlugin) return;
+      var top = barsOnNight ? 'DARK' : iconStyle(colorAt(2));
+      var bottom = barsOnNight ? 'DARK' : iconStyle(colorAt(w.innerHeight - 2));
+      var key = top + bottom;
       if (key === lastBar) return;
       lastBar = key;
-      call('StatusBar', 'setStyle', { style: style });
-      if (platform === 'android') call('StatusBar', 'setBackgroundColor', { color: color });
-      root.setAttribute('data-statusbar', style.toLowerCase());
+      if (barsPlugin === 'SystemBars' && platform === 'android') {
+        call('SystemBars', 'setStyle', { style: top, bar: 'StatusBar' });
+        call('SystemBars', 'setStyle', { style: bottom, bar: 'NavigationBar' });
+      } else {
+        call(barsPlugin, 'setStyle', { style: top });   // iOS: the home indicator adapts by itself
+      }
+      root.setAttribute('data-statusbar', top.toLowerCase());
     }); });
   }
   api.statusBar.refresh = function () { lastBar = ''; refreshStatusBar(); };

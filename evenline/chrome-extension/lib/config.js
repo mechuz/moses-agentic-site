@@ -1,11 +1,17 @@
 /* Evenline for Chrome: constants shared by the side panel, options page and service worker. */
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 
-/* The platform console (PWA). Overridable in Options → Advanced for staging. */
+/* Evenline's own server (Supabase project): the release build fills these in, and Options then asks only for a
+   work email. Left empty here, Options shows the server fields (Options > Account > Evenline server). The
+   publishable key is public by design; row-level security on the server does the protecting. */
+export const DEFAULT_API = { url: '', publishableKey: '' };
+
+/* The sample console (PWA) that demo mode links to. Overridable in Options > Advanced. */
 export const DEFAULT_APP_URL = 'https://mosesagentic.com/evenline/app/';
 
-/* Deep links into the console. Kept in one place so they track the PWA router. */
+/* Deep links into the console. Kept in one place so they track the console's router
+   (#/route/id?fac=<building>: the console switches to that building and opens the record). */
 export const ROUTES = {
   line: () => '#/line',
   conversation: (id) => '#/line/' + encodeURIComponent(id),
@@ -15,9 +21,33 @@ export const ROUTES = {
   lead: (id) => '#/admissions/' + encodeURIComponent(id),
 };
 
-export function appLink(appUrl, route) {
-  const base = (appUrl || DEFAULT_APP_URL).replace(/#.*$/, '');
-  return base + route;
+/* "https://x/app/" + "#/cases/9" -> "https://x/app/#/cases/9" (same shape as the links in Evenline's text alerts). */
+export function appLink(base, route) {
+  let b = String(base || DEFAULT_APP_URL).replace(/#.*$/, '').replace(/\?.*$/, '');
+  if (!/\/$/.test(b) && !/\/[^/]+\.[a-z0-9]+$/i.test(b)) b += '/';
+  return b + route;
+}
+
+/* Where an "Open" button goes, or null when there is nowhere honest to send the user.
+   - Demo: the sample console, switched to the same building with ?fac=.
+   - Live: the console address on file for the building (facilities.settings.console_url, the address Evenline's
+     own alerts link to), or the address typed in Options > Advanced. Never the sample console: it would show
+     fictional residents next to a real alert. */
+export function consoleLink({ mode, appUrl, facilityId, consoleUrl }, route) {
+  let base;
+  if (mode === 'live') base = consoleUrl || (appUrl && appUrl !== DEFAULT_APP_URL ? appUrl : '');
+  else base = appUrl || DEFAULT_APP_URL;
+  if (!base) return null;
+  const link = appLink(base, route);
+  return facilityId ? link + (link.includes('?') ? '&' : '?') + 'fac=' + encodeURIComponent(facilityId) : link;
+}
+
+/* The optional host permission pattern for an API address ("https://abc.supabase.co/*"). */
+export function originPattern(url) {
+  try {
+    const u = new URL(url);
+    return u.protocol + '//' + u.hostname + '/*';
+  } catch (e) { return null; }
 }
 
 /* Case SLA by priority, in minutes (P1 15 min, P2 2 h, P3 24 h, P4 3 days). */
@@ -46,7 +76,61 @@ export const INTENTS = {
   maintenance: 'Maintenance', billing: 'Billing', activities: 'Activities', visit: 'Visit', transport: 'Transport',
   therapy: 'Therapy', social: 'Care conference', scheduling: 'Scheduling', caregiver: 'Caregiver', admissions: 'Admissions',
   staffing: 'Call-off', compliment: 'Compliment', emergency: 'Emergency', grievance: 'Concern', records: 'Records',
+  // Intent names the live backend uses (care_packs.intents in migration 0002).
+  admissions_inquiry: 'Admissions', hospital_referral: 'Referral', tour_request: 'Tour', clinical_question: 'Clinical',
+  care_concern: 'Care concern', care_conference: 'Care conference', caregiver_issue: 'Caregiver', staff_call_off: 'Call-off',
+  medical_records: 'Records', transportation: 'Transport', visiting: 'Visit', general_info: 'General question',
+  complaint: 'Concern', abuse_allegation: 'Allegation', symptom_crisis: 'Symptom crisis', death_notification: 'Death notice',
+  discharge_planning: 'Discharge planning', spiritual_care: 'Spiritual care', family_update: 'Family update',
+  behavior_change: 'Behavior change', missed_visit: 'Missed visit', bereavement: 'Bereavement', insurance: 'Insurance',
 };
+
+export function intentLabel(intent) {
+  if (!intent) return '';
+  if (INTENTS[intent]) return INTENTS[intent];
+  const t = String(intent).replace(/_/g, ' ').trim();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/* conversations.handoff_reason codes (backend concierge) -> what the queue card says. */
+const HANDOFF = {
+  caller_request: 'Asked for a person', clinical: 'Nurse callback', complaint: 'Complaint', upset: 'Sentiment dropped',
+  low_confidence: 'Low AI confidence', billing: 'Billing question', passcode: 'Not verified', allegation: 'Allegation',
+  error: 'Needs a person', other: 'Needs a person',
+};
+const EMERGENCY = {
+  fall_injury: 'fall with injury', missing_resident: 'missing resident', behavioral_crisis: 'behavioral crisis',
+  self_harm: 'self-harm risk', symptom_crisis: 'symptom crisis', breathing: 'breathing', medical: 'medical',
+};
+export function handoffLabel(reason) {
+  const r = String(reason || '');
+  if (r.startsWith('emergency:')) {
+    const k = r.slice(10);
+    return 'Emergency: ' + (EMERGENCY[k] || k.replace(/_/g, ' '));
+  }
+  return HANDOFF[r] || (r ? r.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : '');
+}
+
+/* conversations.sentiment is numeric (-1..1) in the backend; the demo uses labels. */
+export function sentimentLabel(value, emergency) {
+  if (typeof value === 'string' && value && isNaN(Number(value))) return value;
+  if (value === null || value === undefined || value === '') return emergency ? 'distressed' : 'neutral';
+  const n = Number(value);
+  if (!isFinite(n)) return 'neutral';
+  if (emergency && n < 0) return 'distressed';
+  if (n <= -0.5) return 'upset';
+  if (n <= -0.2) return 'concerned';
+  if (n >= 0.4) return 'positive';
+  return 'neutral';
+}
+
+const LANGUAGES = { en: 'English', es: 'Spanish', fr: 'French', vi: 'Vietnamese', zh: 'Chinese', tl: 'Tagalog', ko: 'Korean', ru: 'Russian', ar: 'Arabic' };
+export function languageName(code) {
+  if (!code) return 'English';
+  const c = String(code).trim();
+  const m = c.toLowerCase().match(/^([a-z]{2})(?:[-_][a-z]{2})?$/);   // "es", "es-US"; the demo sends "Spanish"
+  return m && LANGUAGES[m[1]] ? LANGUAGES[m[1]] : c;
+}
 
 /* Care-type packs (subset of SPEC §4 that the extension needs). Department ids match the console. */
 const D = (id, name, color) => ({ id, name, color });
@@ -103,12 +187,28 @@ export const PACKS = {
 
 export function packFor(careType) { return PACKS[careType] || PACKS.snf; }
 
-/* Settings defaults (chrome.storage.local → "settings"). */
+/* Departments for the Log call grid. Live buildings send their own list (facility_departments(), which honours
+   settings.departments); each name keeps the pack's id and color when it matches, so routing hints still work. */
+const EXTRA_COLORS = ['#0EA5E9', '#8B5CF6', '#14B8A6', '#F59E2B', '#EC4899', '#64748B', '#2FB36D', '#3D7BFA'];
+export function departmentsFor(careType, names) {
+  const pack = packFor(careType);
+  if (!Array.isArray(names) || !names.length) return pack.departments.slice();
+  return names.map((name, i) => {
+    const hit = pack.departments.find((d) => d.name.toLowerCase() === String(name).toLowerCase());
+    return hit ? { id: hit.id, name: String(name), color: hit.color }
+      : { id: 'x-' + String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-'), name: String(name), color: EXTRA_COLORS[i % EXTRA_COLORS.length] };
+  });
+}
+
+/* Settings defaults (chrome.storage.local -> "settings"). No secrets here: the sign-in session lives in
+   lib/store.js authStore (chrome.storage.session unless "Stay signed in" is on). */
 export const DEFAULT_SETTINGS = {
   mode: 'demo',                 // 'demo' | 'live'
-  apiBase: '',                  // https://<project>.supabase.co
-  anonKey: '',                  // Supabase publishable (anon) key
-  accessToken: '',              // user access token (JWT)
+  apiBase: DEFAULT_API.url,     // https://<project>.supabase.co
+  anonKey: DEFAULT_API.publishableKey, // Supabase publishable (anon) key: public by design
+  email: '',                    // last work email used to sign in (prefills the form)
+  keepSignedIn: false,          // keep the session across Chrome restarts (see authStore)
+  role: '',                     // Evenline role of the signed-in user (owner, admin, director, staff, oncall)
   facilityId: 'cedar',
   appUrl: DEFAULT_APP_URL,
   theme: 'system',              // 'system' | 'light' | 'dark'

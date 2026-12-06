@@ -70,26 +70,26 @@ function shotPage({ theme, title, sub, bullets, image, url, page, note }) {
     <div class="bar"><b class="r"></b><b class="y"></b><b class="g"></b><div class="url">${url}</div></div>
     <div class="body"><div class="page">${page}</div><div class="panel"><img src="${image}"></div></div>
   </div>
-  ${note ? `<div class="note"><img src="${svg(ICON)}"><div><b>P1 case · Cedar Glen Health &amp; Rehab</b><span>New emergency case routed to Nursing. Open Evenline to respond.</span><em>Evenline · 15 min SLA</em><span class="act">Open case</span></div></div>` : ''}
+  ${note ? `<div class="note"><img src="${svg(ICON)}"><div><b>P1 case · Cedar Glen Health &amp; Rehab</b><span>New emergency case for Nursing. Open Evenline to respond.</span><em>Evenline · 15 min SLA</em><span class="act">Show case</span></div></div>` : ''}
   </body></html>`;
 }
 
 const SHOTS = [
   { out: 'screenshot-1-line.png', theme: 'light', image: 'panel-line-light.png', url: 'mail.example.com/inbox', page: inbox,
     title: 'The Line, beside every tab.', sub: 'Every call, text and chat waiting for a person, with the AI summary and a live SLA clock.',
-    bullets: ['Waiting, open cases and inquiries at a glance', 'Tap any conversation to take it over', 'Badge count on your toolbar'] },
+    bullets: ['Waiting, open cases and inquiries at a glance', 'Open any conversation in Evenline', 'Badge count on your toolbar'] },
   { out: 'screenshot-2-capture.png', theme: 'light', image: 'panel-capture-light.png', url: 'portal.stbrendan.example/case-management/referrals/48213', page: referral,
     title: 'Capture a referral in one click.', sub: 'Select a discharge referral or email. Evenline fills in the lead for you to review and save.',
     bullets: ['Name, age, phone, care need, payer, discharge date', 'Parsed in your browser, saved only when you say', 'Right-click or Alt + Shift + L'] },
   { out: 'screenshot-3-logcall.png', theme: 'light', image: 'panel-logcall-light.png', url: 'ehr.example.com/frontdesk', page: ehr,
-    title: 'Log a call. Route it. Start the clock.', sub: 'Caller, reason, department and priority become a routed case with an SLA in seconds.',
-    bullets: ['Department suggested from what the caller said', 'P1 shows 911 guidance and pages on-call', 'Every case lands in the audit log'] },
+    title: 'Log a call. Route it. Start the clock.', sub: 'Caller, reason, department and priority become a routed case, with its SLA clock already running.',
+    bullets: ['Department suggested from what the caller said', 'P1 shows 911 steps, then alerts the team', 'Tells you plainly if no one could be alerted'] },
   { out: 'screenshot-4-p1.png', theme: 'dark', image: 'panel-line-p1-dark.png', url: 'mail.example.com/inbox', page: inbox, note: true,
-    title: 'Never miss a P1.', sub: 'Falls, a missing resident or a change in condition reach you in seconds, even with the panel closed.',
-    bullets: ['Desktop alerts that stay until handled', 'PHI-safe wording by default', 'Toolbar turns red until it is resolved'] },
+    title: 'P1 alerts on your desktop.', sub: 'Falls, a missing resident or a change in condition raise an alert within a minute while Chrome is open, even with the panel closed.',
+    bullets: ['Alerts stay on screen until you open or dismiss them', 'PHI-safe wording by default', 'A red “!” on the toolbar whenever it can’t update'] },
   { out: 'screenshot-5-dark.png', theme: 'dark', image: 'panel-capture-dark.png', url: 'portal.stbrendan.example/case-management/referrals/48213', page: referral,
     title: 'Built for the night shift.', sub: 'Light and dark appearance that follows your system, designed for long shifts at the front desk.',
-    bullets: ['Demo mode with fictional data, no account needed', 'Connect your Evenline account when ready', 'No ads, no tracking, no third-party code'] },
+    bullets: ['Demo mode with fictional data, no account needed', 'Sign in with your work email when ready', 'No ads, no tracking, no third-party code'] },
 ];
 
 async function main() {

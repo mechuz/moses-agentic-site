@@ -1,12 +1,16 @@
 /* Evenline side panel: live Line queue, referral capture, quick call logging. */
 import { icon, mark, esc } from './lib/icons.js';
-import { getSettings, saveSettings, getLocal, takePendingCapture } from './lib/store.js';
+import { getSettings, saveSettings, getLocal, takePendingCapture, takePanelFocus } from './lib/store.js';
 import { parseReferral } from './lib/parse.js';
 import { grabFromTab, activeTab, originFromError } from './lib/grab.js';
-import { ROUTES, appLink, CHANNELS, INTENTS, PRIORITIES, packFor, CASE_SLA_MIN } from './lib/config.js';
+import { ROUTES, consoleLink, CHANNELS, PRIORITIES, packFor, departmentsFor, intentLabel, CASE_SLA_MIN } from './lib/config.js';
 
 const $ = (id) => document.getElementById(id);
-const state = { settings: null, snap: null, facilities: [], tab: 'line', capture: null, prio: 3, dept: null, deptTouched: false, seenIds: null, permOrigin: null };
+const state = {
+  settings: null, snap: null, facilities: [], tab: 'line', capture: null, prio: 3, dept: null, deptTouched: false, seenIds: null,
+  leadClientId: null, caseClientId: null, focus: null, highlight: null, shortcut: '',
+};
+const uuid = () => crypto.randomUUID();
 
 /* ------------------------------------------------------------------ boot */
 
@@ -15,6 +19,8 @@ for (const el of document.querySelectorAll('[data-icon]')) {
   el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon, size));
 }
 $('brand').insertAdjacentHTML('afterbegin', mark(26));
+// Opened in a tab (the fallback when a notification cannot open the side panel): keep the panel's column width.
+if (new URLSearchParams(location.search).get('view') === 'tab') document.documentElement.classList.add('in-tab');
 
 function applyTheme(theme) {
   const root = document.documentElement;
@@ -32,11 +38,22 @@ function toast(text, kind = 'ok') {
   t.querySelector('.ic').style.color = kind === 'ok' ? 'var(--ok)' : 'var(--bad)';
   t.classList.add('show');
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => t.classList.remove('show'), 2800);
+  toast.timer = setTimeout(() => t.classList.remove('show'), kind === 'ok' ? 2800 : 4200);
+}
+
+const isLive = () => !!state.settings && state.settings.mode === 'live';
+
+/* Where "Open" goes for this building (see consoleLink in lib/config.js): null when there is no honest destination. */
+function linkFor(route) {
+  const s = state.settings || {};
+  const f = state.snap && state.snap.facilityId === s.facilityId ? state.snap.facility : null;
+  return consoleLink({ mode: s.mode, appUrl: s.appUrl, facilityId: s.facilityId, consoleUrl: f && f.consoleUrl }, route);
 }
 
 function openApp(route) {
-  chrome.tabs.create({ url: appLink(state.settings && state.settings.appUrl, route) });
+  const url = linkFor(route);
+  if (!url) { toast('This building has no console address on file. Add it in Settings › Advanced.', 'bad'); return; }
+  chrome.tabs.create({ url });
 }
 
 /* ------------------------------------------------------------------ time */
@@ -54,6 +71,7 @@ function ago(ts) {
   if (s < 3600) return Math.floor(s / 60) + ' min ago';
   return Math.floor(s / 3600) + ' h ago';
 }
+const hhmm = (ts) => new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 function slaState(c, now) {
   const total = Math.max(1, c.slaDueAt - c.startedAt);
   const left = c.slaDueAt - now;
@@ -65,6 +83,7 @@ function niceDate(isoDate) {
   const [y, m, d] = isoDate.split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 }
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /* ------------------------------------------------------------------ tabs */
 
@@ -91,15 +110,22 @@ function currentFacility() {
   return (state.snap && state.snap.facility && state.snap.facility.id === id && state.snap.facility) || state.facilities.find((f) => f.id === id) || null;
 }
 
+/* Departments to route to: the building's own list in live mode (keeping the care pack's colors), the pack's in demo. */
+function departments() {
+  const f = currentFacility();
+  return f && f.departments && f.departments.length ? f.departments : departmentsFor(f && f.care);
+}
+const deptName = (d) => (departments().find((x) => x.id === d || x.name === d) || { name: d || 'the on-duty team' }).name;
+
 function renderFacility() {
   const f = currentFacility();
   const sel = $('facSelect');
-  sel.innerHTML = state.facilities.map((x) => '<option value="' + esc(x.id) + '">' + esc(x.name) + ' · ' + esc(packFor(x.care).short) + '</option>').join('');
+  const list = state.facilities.length ? state.facilities : (f ? [f] : []);
+  sel.innerHTML = list.map((x) => '<option value="' + esc(x.id) + '">' + esc(x.name) + ' · ' + esc(packFor(x.care).short) + '</option>').join('');
   if (f) sel.value = f.id;
-  $('facName').textContent = f ? f.name : 'Choose a building';
+  $('facName').textContent = f ? f.name : (isLive() ? 'Choose a building' : 'Loading…');
   $('facChip').textContent = f ? packFor(f.care).short : '';
-  const live = state.settings && state.settings.mode === 'live';
-  $('modePill').hidden = live;
+  $('modePill').hidden = isLive();
 }
 
 $('facSelect').addEventListener('change', async (e) => {
@@ -132,12 +158,14 @@ function sentimentPill(s) {
   return '';
 }
 
+const isHighlighted = (kind, id) => !!state.highlight && state.highlight.until > Date.now() && state.highlight.kind === kind && String(state.highlight.id) === String(id);
+
 function queueItem(c, now, isNew) {
   const sla = slaState(c, now);
   const ch = CHANNELS[c.channel] || CHANNELS.voice;
-  const intent = INTENTS[c.intent] || (c.intent ? c.intent.charAt(0).toUpperCase() + c.intent.slice(1) : '');
+  const intent = intentLabel(c.intent);
   const lang = c.language && c.language !== 'English' ? '<span class="pill pill-info">' + icon('globe', 12) + esc(c.language) + '</span>' : '';
-  return '<li class="q-item' + (isNew ? ' enter' : '') + '" data-id="' + esc(c.id) + '">' +
+  return '<li class="q-item' + (isNew ? ' enter' : '') + (isHighlighted('conv', c.id) ? ' is-focus' : '') + '" data-id="' + esc(c.id) + '">' +
     '<button class="q-card' + (c.priority === 1 ? ' is-p1' : '') + '" type="button" data-start="' + c.startedAt + '" data-due="' + c.slaDueAt + '" aria-label="' + esc(c.name + ', ' + ch.label + '. ' + c.summary) + '">' +
       '<div class="q-top">' + channelChip(c.channel) +
         '<div class="q-who"><div class="q-name"><span class="n">' + esc(c.name) + '</span>' + (c.priority === 1 ? '<span class="pill pill-solid-bad">P1</span>' : '') + '</div>' +
@@ -152,22 +180,32 @@ function queueItem(c, now, isNew) {
     '</button></li>';
 }
 
+function banner(kind, ic, title, text, act, label) {
+  return '<div class="banner banner-' + kind + '" role="alert"><span class="banner-ic">' + icon(ic, 17) + '</span><div class="banner-body"><b>' + esc(title) + '</b>' +
+    '<span>' + esc(text) + '</span></div>' + (act ? '<button class="btn' + (kind === 'warn' ? ' btn-secondary' : '') + '" type="button" data-act="' + act + '">' + esc(label) + '</button>' : '') + '</div>';
+}
+
 function renderAlerts() {
   const s = state.snap;
   const out = [];
   if (s && s.error) {
-    const msg = s.error.code === 'auth' ? 'Session expired. Reconnect in Settings.' : s.error.code === 'config' ? s.error.message : 'Showing ' + (s.fetchedAt ? 'the update from ' + ago(s.fetchedAt) : 'no data yet') + '. Retrying.';
-    out.push('<div class="banner banner-warn" role="alert"><span class="banner-ic">' + icon('alert', 17) + '</span><div class="banner-body"><b>' +
-      esc(s.error.code === 'auth' ? 'Signed out' : s.error.code === 'config' ? 'Finish setup' : "Can't reach Evenline") + '</b><span>' + esc(msg) + '</span></div>' +
-      '<button class="btn btn-secondary" type="button" data-act="' + (s.error.code === 'auth' || s.error.code === 'config' ? 'options' : 'retry') + '">' + (s.error.code === 'auth' || s.error.code === 'config' ? 'Settings' : 'Retry') + '</button></div>');
+    const e = s.error;
+    if (e.code === 'signed_out') {
+      out.push(banner('bad', 'alert', 'Signed out of Evenline', 'The Line and P1 alerts are paused until you sign in again.', 'signin', 'Sign in'));
+    } else if (e.code === 'config' || e.code === 'forbidden' || e.code === 'not_found') {
+      out.push(banner('warn', 'alert', 'Finish setup', e.message, 'options', 'Settings'));
+    } else {
+      out.push(banner('warn', 'alert', 'Not updating' + (s.lastOkAt ? ' since ' + hhmm(s.lastOkAt) : ''), e.message + (s.fetchedAt ? ' Showing the last update.' : ''), 'retry', 'Retry'));
+    }
   }
-  const pack = packFor(s && s.facility && s.facility.care);
   for (const c of (s && s.p1Cases) || []) {
-    const dept = (pack.departments.find((d) => d.id === c.department) || { name: c.department || 'On duty' }).name;
+    const dept = deptName(c.department);
     const left = c.slaDueAt ? c.slaDueAt - Date.now() : null;
-    out.push('<div class="banner banner-bad" role="alert"><span class="banner-ic">' + icon('flame', 17) + '</span><div class="banner-body"><b>P1 · ' + esc(c.title) + '</b>' +
+    const canOpen = !!linkFor(ROUTES.case(c.id));
+    out.push('<div class="banner banner-bad' + (isHighlighted('p1', c.id) ? ' is-focus' : '') + '" role="alert" data-case-id="' + esc(c.id) + '"><span class="banner-ic">' + icon('flame', 17) + '</span>' +
+      '<div class="banner-body"><b>P1' + (c.number ? ' #' + esc(c.number) : '') + ' · ' + esc(c.title) + '</b>' +
       '<span class="num" data-p1due="' + (c.slaDueAt || '') + '" data-dept="' + esc(dept) + '">' + esc(dept) + (left !== null ? ' · ' + (left > 0 ? fmtLeft(left) + ' to SLA' : fmtLeft(left) + ' over SLA') : '') + '</span></div>' +
-      '<button class="btn" type="button" data-act="case" data-id="' + esc(c.id) + '">Open</button></div>');
+      (canOpen ? '<button class="btn" type="button" data-act="case" data-id="' + esc(c.id) + '">Open</button>' : '') + '</div>');
   }
   $('alerts').innerHTML = out.join('');
 }
@@ -176,17 +214,38 @@ $('alerts').addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
   if (!b) return;
   if (b.dataset.act === 'case') openApp(ROUTES.case(b.dataset.id));
-  else if (b.dataset.act === 'options') chrome.runtime.openOptionsPage();
+  else if (b.dataset.act === 'options' || b.dataset.act === 'signin') chrome.runtime.openOptionsPage();
   else if (b.dataset.act === 'retry') { b.disabled = true; send({ type: 'poll' }); }
 });
+
+function emptyState(title, text, act, label) {
+  return '<li class="empty">' + mark(64) + '<h3>' + esc(title) + '</h3><p>' + esc(text) + '</p>' +
+    (act ? '<button class="btn btn-secondary" type="button" data-act="' + act + '">' + esc(label) + '</button>' : '') + '</li>';
+}
 
 function renderLine() {
   const s = state.snap;
   renderAlerts();
-  if (!s || !s.facility) {
+  if (!s || (!s.facility && !s.error)) {
     $('kWaiting').textContent = $('kCases').textContent = $('kInq').textContent = '–';
     $('queue').innerHTML = '<li class="skeleton"></li><li class="skeleton"></li><li class="skeleton"></li>';
     $('tabBadge').hidden = true;
+    renderStatus();
+    return;
+  }
+  if (s.error && !s.fetchedAt) {
+    // Nothing current to show: never an "all quiet" that may not be true.
+    $('kWaiting').textContent = $('kCases').textContent = $('kInq').textContent = '–';
+    $('kpiWaiting').classList.remove('has-waiting');
+    $('queue').classList.remove('stale');
+    const e = s.error;
+    $('queue').innerHTML = e.code === 'signed_out'
+      ? emptyState("You're signed out", 'Sign in again to see who is waiting and to get P1 alerts in this browser.', 'signin', 'Sign in')
+      : e.code === 'config' || e.code === 'forbidden' || e.code === 'not_found'
+        ? emptyState('Finish setting up', e.message, 'options', 'Open settings')
+        : emptyState("Can't reach Evenline", e.message, 'retry', 'Try again');
+    $('tabBadge').hidden = true;
+    renderStatus();
     return;
   }
   const now = Date.now();
@@ -195,11 +254,14 @@ function renderLine() {
   $('kCases').textContent = s.openCases;
   $('kInq').textContent = s.inquiriesToday;
   $('kpiWaiting').classList.toggle('has-waiting', n > 0);
+  $('queue').classList.toggle('stale', !!s.error);
 
   const prev = state.seenIds;
   state.seenIds = new Set(s.queue.map((c) => String(c.id)));
   if (!n) {
-    $('queue').innerHTML = '<li class="empty">' + mark(64) + '<h3>All quiet on the line</h3><p>No one is waiting for a person. The AI concierge is answering every call and message.</p></li>';
+    $('queue').innerHTML = isLive() && state.settings.role === 'staff'
+      ? emptyState('Nothing waiting for you', 'Your Evenline role shows conversations assigned to you or tied to your department’s cases. Directors and on-call staff see every hand-off.')
+      : emptyState('All quiet on the line', 'No one is waiting for a person. The AI concierge is answering every call and message.');
   } else {
     $('queue').innerHTML = s.queue.map((c) => queueItem(c, now, prev && !prev.has(String(c.id)))).join('');
   }
@@ -208,19 +270,28 @@ function renderLine() {
   badge.textContent = n > 99 ? '99+' : n;
   badge.classList.toggle('hot', (s.p1Cases || []).length > 0 || s.queue.some((c) => c.priority === 1 || c.slaDueAt < now));
   renderStatus();
+  revealFocus();
 }
 
 function renderStatus() {
   const s = state.snap;
   const dot = $('liveDot');
-  const live = state.settings && state.settings.mode === 'live';
   if (!s) { $('updated').textContent = 'Connecting…'; dot.className = 'live-dot idle'; return; }
-  if (s.error) { $('updated').textContent = 'Offline'; dot.className = 'live-dot idle'; return; }
-  $('updated').textContent = (live ? 'Live' : 'Demo') + ' · ' + ago(s.fetchedAt);
-  dot.className = 'live-dot' + (live ? ' ok' : '');
+  if (s.error) {
+    $('updated').textContent = s.error.code === 'signed_out' ? 'Signed out' : 'Not updating' + (s.lastOkAt ? ' · since ' + hhmm(s.lastOkAt) : '');
+    dot.className = 'live-dot bad';
+    return;
+  }
+  $('updated').textContent = (isLive() ? 'Live' : 'Demo') + ' · ' + ago(s.fetchedAt);
+  dot.className = 'live-dot' + (isLive() ? ' ok' : '');
 }
 
 $('queue').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]');
+  if (b) {
+    if (b.dataset.act === 'retry') { b.disabled = true; send({ type: 'poll' }); } else chrome.runtime.openOptionsPage();
+    return;
+  }
   const li = e.target.closest('.q-item');
   if (li) openApp(ROUTES.conversation(li.dataset.id));
 });
@@ -247,6 +318,41 @@ setInterval(() => {
   renderStatus();
 }, 1000);
 
+/* ------------------------------------------------------------------ focus from a notification click */
+
+async function applyFocus(f) {
+  if (!f) return;
+  switchTab('line');
+  state.focus = f;
+  if (f.facilityId && state.settings && f.facilityId !== state.settings.facilityId) {
+    state.settings = await saveSettings({ facilityId: f.facilityId });
+    state.snap = null; state.seenIds = null;
+    renderFacility(); renderLine(); renderDepartments();
+    send({ type: 'settingsChanged' });   // the building's snapshot arrives through storage.onChanged
+    return;
+  }
+  renderLine();
+}
+
+/* Scrolls to the case or conversation a notification was about and rings it for a few seconds. */
+function revealFocus() {
+  const f = state.focus;
+  if (!f || !state.snap || state.snap.facilityId !== f.facilityId || !state.snap.fetchedAt) return;
+  state.focus = null;
+  const kind = f.kind === 'p1' ? 'p1' : 'conv';
+  const el = kind === 'p1'
+    ? document.querySelector('[data-case-id="' + CSS.escape(String(f.id)) + '"]')
+    : document.querySelector('.q-item[data-id="' + CSS.escape(String(f.id)) + '"]');
+  if (!el) {
+    if (f.id) toast(kind === 'p1' ? 'That P1 case is no longer open.' : 'Someone already picked that one up.');
+    return;
+  }
+  state.highlight = { kind, id: f.id, until: Date.now() + 4000 };
+  el.classList.add('is-focus');
+  el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  setTimeout(() => { for (const x of document.querySelectorAll('.is-focus')) x.classList.remove('is-focus'); }, 4000);
+}
+
 /* ------------------------------------------------------------------ CAPTURE REFERRAL */
 
 const FIELDS = { name: 'fName', age: 'fAge', phone: 'fPhone', careNeed: 'fNeed', payer: 'fPayer', dischargeDate: 'fDischarge', referrer: 'fReferrer', notes: 'fNotes' };
@@ -264,6 +370,7 @@ function hostOf(url) { try { return new URL(url).hostname.replace(/^www\./, '');
 function startForm(text, meta = {}) {
   const r = parseReferral(text);
   state.capture = { text, meta, result: r };
+  state.leadClientId = uuid();   // one id per form: saving again after a timeout cannot create a second lead
   for (const [k, id] of Object.entries(FIELDS)) {
     const el = $(id);
     el.value = r[k] === null || r[k] === undefined ? '' : r[k];
@@ -286,6 +393,13 @@ function startForm(text, meta = {}) {
   setTimeout(() => (r.found.name ? $('fNeed') : $('fName')).focus({ preventScroll: true }), 60);
 }
 
+function kbd(shortcut) {
+  return shortcut.replace(/⌥/g, 'Alt+').replace(/⇧/g, 'Shift+').replace(/⌘/g, 'Cmd+').replace(/⌃/g, 'Ctrl+')
+    .split('+').filter(Boolean).map((k) => '<kbd>' + esc(k) + '</kbd>').join('');
+}
+
+/* "Read this page" works when Chrome has granted activeTab for the tab (the panel was opened from the toolbar on
+   it, or the right-click menu or shortcut was used there). Otherwise the panel says how, or to paste. */
 async function readPage() {
   const btn = $('readPage');
   btn.disabled = true;
@@ -296,28 +410,29 @@ async function readPage() {
     if (!r.text || !r.text.trim()) { toast('That page has no readable text. Try pasting it.', 'bad'); return; }
     startForm(r.text, { title: r.title, url: r.url, via: r.selection ? 'selection' : 'page' });
   } catch (e) {
-    const origin = originFromError(e);
-    state.permOrigin = origin;
-    $('permTitle').textContent = origin ? 'Allow Evenline to read ' + hostOf(origin.replace('/*', '/')) + '?' : "This page can't be read";
-    $('permText').textContent = origin
-      ? 'Chrome asks once per site. Evenline only reads a page when you ask it to. You can also right-click the referral and choose “Capture referral with Evenline”.'
-      : 'Chrome keeps built-in pages and the Web Store off-limits to extensions. Copy the referral text and paste it instead.';
-    $('permAllow').hidden = !origin;
+    const webPage = !!originFromError(e);
+    $('permTitle').textContent = webPage ? "Evenline can't read this page from here" : "This page can't be read";
+    $('permText').innerHTML = webPage
+      ? 'Chrome lets Evenline read a page only right after you ask on that page. Select the referral, right-click and choose <b>Capture referral with Evenline</b>' +
+        (state.shortcut ? ', or press ' + kbd(state.shortcut) : '') + '. Or paste the text.'
+      : 'Chrome keeps its own pages and the Web Store off-limits to extensions. Copy the referral text and paste it instead.';
     $('permCard').hidden = false;
   } finally { btn.disabled = false; }
 }
 
+async function renderShortcut() {
+  try {
+    const c = (await chrome.commands.getAll()).find((x) => x.name === 'capture-referral');
+    state.shortcut = (c && c.shortcut) || '';
+  } catch (e) { state.shortcut = ''; }
+  $('tipShortcut').innerHTML = state.shortcut
+    ? 'Or press ' + kbd(state.shortcut) + ' on the referral.'
+    : 'Or give “Capture a referral” a keyboard shortcut in Settings › Shortcuts.';
+}
+
 $('readPage').addEventListener('click', readPage);
-$('permAllow').addEventListener('click', async () => {
-  if (!state.permOrigin) return;
-  const granted = await chrome.permissions.request({ origins: [state.permOrigin] }).catch(() => false);
-  if (granted) { $('permCard').hidden = true; readPage(); } else toast('No problem. Paste the text instead.', 'bad');
-});
 $('permPaste').addEventListener('click', () => { capShow('paste'); $('srcText').focus(); });
-$('pasteText').addEventListener('click', async () => {
-  capShow('paste');
-  $('srcText').focus();
-});
+$('pasteText').addEventListener('click', () => { capShow('paste'); $('srcText').focus(); });
 $('pasteCancel').addEventListener('click', () => capShow('start'));
 $('parseBtn').addEventListener('click', () => {
   const t = $('srcText').value;
@@ -340,28 +455,31 @@ $('capForm').addEventListener('submit', async (e) => {
   for (const [k, id] of Object.entries(FIELDS)) v[k] = $(id).value.trim();
   if (!v.name) { $('fName').focus(); toast('Add a name before saving.', 'bad'); return; }
   const lead = {
+    clientId: state.leadClientId || (state.leadClientId = uuid()),
     name: v.name, age: v.age ? parseInt(v.age, 10) || null : null, phone: v.phone, careNeed: v.careNeed, payer: v.payer,
     dischargeDate: v.dischargeDate, referrer: v.referrer, notes: v.notes,
-    source: v.referrer ? 'Hospital referral' : 'Chrome extension', sourceUrl: state.capture && state.capture.meta && state.capture.meta.url || null,
+    source: v.referrer ? 'Hospital referral' : 'Chrome extension', sourceUrl: (state.capture && state.capture.meta && state.capture.meta.url) || null,
   };
   const btn = $('capSave');
   btn.disabled = true; btn.textContent = 'Saving…';
   const r = await send({ type: 'createLead', lead });
   btn.disabled = false; btn.textContent = 'Save as lead';
   if (!r || !r.ok) { toast((r && r.error) || 'Could not save the lead.', 'bad'); return; }
+  state.leadClientId = null;
   if (r.snapshot) { state.snap = r.snapshot; renderLine(); }
   const f = currentFacility();
   const stage = (r.row && r.row.stage) || packFor(f && f.care).stages[0];
   const leadId = r.row && r.row.id;
+  const canOpen = !!linkFor(ROUTES.admissions());
   const rows = [['Care need', lead.careNeed], ['Payer', lead.payer], ['Discharge', niceDate(lead.dischargeDate)], ['Referred by', lead.referrer]].filter((x) => x[1]);
   $('capDone').innerHTML = '<div class="done-ic">' + icon('check', 28) + '</div><h3>Lead saved</h3>' +
     '<p>' + esc(lead.name) + ' is in <b>' + esc(stage) + '</b> at ' + esc(f ? f.name : 'your building') + '. Admissions can see it now.</p>' +
     (rows.length ? '<dl>' + rows.map((x) => '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>').join('') + '</dl>' : '') +
     '<div class="row-actions"><button class="btn btn-secondary" type="button" id="capAnother">Capture another</button>' +
-    '<button class="btn btn-primary" type="button" id="openLead">Open lead ' + icon('external', 15) + '</button></div>';
+    (canOpen ? '<button class="btn btn-primary" type="button" id="openLead">Open lead ' + icon('external', 15) + '</button>' : '') + '</div>';
   capShow('done');
   $('capAnother').addEventListener('click', () => { state.capture = null; $('srcText').value = ''; capShow('start'); });
-  $('openLead').addEventListener('click', () => openApp(leadId ? ROUTES.lead(leadId) : ROUTES.admissions()));
+  if (canOpen) $('openLead').addEventListener('click', () => openApp(leadId ? ROUTES.lead(leadId) : ROUTES.admissions()));
   toast('Lead saved');
 });
 
@@ -383,10 +501,9 @@ const DEPT_HINTS = [
 ];
 
 function renderDepartments() {
-  const f = currentFacility();
-  const pack = packFor(f && f.care);
-  if (!pack.departments.some((d) => d.id === state.dept)) { state.dept = null; state.deptTouched = false; }
-  $('deptGrid').innerHTML = pack.departments.map((d) =>
+  const list = departments();
+  if (!list.some((d) => d.id === state.dept)) { state.dept = null; state.deptTouched = false; }
+  $('deptGrid').innerHTML = list.map((d) =>
     '<button class="dept" type="button" role="radio" aria-checked="' + (d.id === state.dept) + '" data-id="' + esc(d.id) + '" style="--c:' + esc(d.color) + '"><i></i>' + esc(d.name) + '</button>').join('');
 }
 
@@ -404,10 +521,10 @@ $('deptGrid').addEventListener('click', (e) => {
 function suggestDept() {
   if (state.deptTouched) return;
   const text = $('cReason').value;
-  const pack = packFor((currentFacility() || {}).care);
+  const list = departments();
   for (const [re, ids] of DEPT_HINTS) {
     if (!re.test(text)) continue;
-    const hit = ids.find((id) => pack.departments.some((d) => d.id === id));
+    const hit = ids.find((id) => list.some((d) => d.id === id));
     if (hit) { setDept(hit, false); return; }
   }
 }
@@ -419,7 +536,7 @@ function renderPriority() {
   const p = PRIORITIES.find((x) => x.p === state.prio);
   $('slaHint').textContent = 'SLA ' + p.sla;
   $('p1Warn').hidden = state.prio !== 1;
-  $('callSave').textContent = state.prio === 1 ? 'Create P1 case and page on-call' : 'Create case';
+  $('callSave').textContent = state.prio === 1 ? 'Create P1 case and alert the team' : 'Create case';
 }
 $('prioSeg').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-p]');
@@ -428,39 +545,80 @@ $('prioSeg').addEventListener('click', (e) => {
   renderPriority();
 });
 
+/* What happened to the department alert, in words that never claim more than the backend confirmed. */
+function alertOutcome(alert, p1, dept) {
+  const a = alert || { status: 'failed' };
+  const notPaged = (why) => ({ kind: 'bad', icon: 'alert', title: 'Not paged — call the charge nurse now.', text: why });
+  const team = 'the ' + dept + ' team';
+  switch (a.status) {
+    case 'demo':
+      return { kind: 'info', icon: 'sparkle', title: 'Sample data: no one was alerted.', text: 'In a live account Evenline alerts ' + team + ' by text and push' + (p1 ? ' and puts the case at the top of their queue.' : '.') };
+    case 'sent':
+      return p1
+        ? { kind: 'ok', icon: 'bell', title: 'Evenline alerted ' + team + '.', text: 'By text and push' + (a.sent ? ' (' + a.sent + (a.sent === 1 ? ' message' : ' messages') + ')' : '') + '. It does not phone anyone: if someone is in danger, call the charge nurse now.' }
+        : { kind: 'ok', icon: 'bell', title: 'Evenline alerted ' + team + '.', text: 'The SLA clock is running.' };
+    case 'already':
+      return { kind: 'ok', icon: 'bell', title: cap(team) + ' was already alerted.', text: 'The SLA clock is running.' };
+    case 'none':
+      return p1 ? notPaged('No one in ' + dept + ' has text or push alerts set up.')
+        : { kind: 'warn', icon: 'alert', title: 'No alert went out.', text: 'No one in ' + dept + ' has alerts set up yet, so it waits in their queue.' };
+    case 'not_allowed':
+      return p1 ? notPaged('Your account can’t send alerts for ' + dept + ' cases.')
+        : { kind: 'warn', icon: 'alert', title: 'Saved to the ' + dept + ' queue.', text: 'Your role can’t alert them directly; they will see it in Evenline.' };
+    default:
+      return p1 ? notPaged('Evenline couldn’t send the alert.')
+        : { kind: 'warn', icon: 'alert', title: 'Saved, but the alert didn’t go out.', text: cap(team) + ' will see it in their queue.' };
+  }
+}
+
 $('callForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const reason = $('cReason').value.trim();
   if (!reason) { $('cReason').focus(); toast('Add the reason for the call.', 'bad'); return; }
-  if (!state.dept) { toast('Pick a department to route it to.', 'bad'); $('deptGrid').querySelector('.dept') && $('deptGrid').querySelector('.dept').focus(); return; }
-  const c = { caller: $('cCaller').value.trim(), phone: $('cPhone').value.trim(), reason, department: state.dept, priority: state.prio };
+  const d = departments().find((x) => x.id === state.dept);
+  if (!d) { toast('Pick a department to route it to.', 'bad'); const first = $('deptGrid').querySelector('.dept'); if (first) first.focus(); return; }
+  const c = {
+    clientId: state.caseClientId || (state.caseClientId = uuid()),
+    caller: $('cCaller').value.trim(), phone: $('cPhone').value.trim(), reason, department: d.id, departmentName: d.name, priority: state.prio,
+  };
   const btn = $('callSave');
   btn.disabled = true; btn.textContent = 'Creating…';
   const r = await send({ type: 'createCase', case: c });
   btn.disabled = false; renderPriority();
   if (!r || !r.ok) { toast((r && r.error) || 'Could not create the case.', 'bad'); return; }
+  state.caseClientId = null;
   if (r.snapshot) { state.snap = r.snapshot; renderLine(); }
-  const pack = packFor((currentFacility() || {}).care);
-  const dept = (pack.departments.find((d) => d.id === c.department) || { name: c.department }).name;
-  const id = r.row && r.row.id;
+  const row = r.row || {};
+  const p1 = c.priority === 1;
   const p = PRIORITIES.find((x) => x.p === c.priority);
-  const due = new Date(Date.now() + CASE_SLA_MIN[c.priority] * 60000);
-  $('callDone').innerHTML = '<div class="done-ic">' + icon('check', 28) + '</div><h3>Case' + (id ? ' #' + esc(id) : '') + ' created</h3>' +
-    '<p>Routed to <b>' + esc(dept) + '</b>' + (c.priority === 1 ? '. The charge nurse and administrator have been paged.' : '. The owner is notified and the SLA clock is running.') + '</p>' +
+  const due = new Date(row.slaDueAt || Date.now() + CASE_SLA_MIN[c.priority] * 60000);
+  const out = alertOutcome(row.alert, p1, d.name);
+  const canOpen = row.visible !== false && !!linkFor(ROUTES.cases());
+  $('callDone').innerHTML = '<div class="done-ic">' + icon('check', 28) + '</div><h3>Case' + (row.number ? ' #' + esc(row.number) : '') + ' created</h3>' +
+    '<p>Routed to <b>' + esc(d.name) + '</b> at ' + esc((currentFacility() || {}).name || 'your building') + '.</p>' +
+    '<div class="outcome outcome-' + out.kind + '" role="' + (out.kind === 'bad' ? 'alert' : 'status') + '">' + icon(out.icon, 18) +
+      '<div><b>' + esc(out.title) + '</b><span>' + esc(out.text) + '</span></div></div>' +
     '<dl><dt>Priority</dt><dd>' + esc(p.label + ' · ' + p.name) + '</dd><dt>Due</dt><dd class="num">' + esc(due.toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })) + '</dd>' +
     (c.caller ? '<dt>Caller</dt><dd>' + esc(c.caller) + '</dd>' : '') + '</dl>' +
     '<div class="row-actions"><button class="btn btn-secondary" type="button" id="callAnother">Log another</button>' +
-    '<button class="btn btn-primary" type="button" id="openCase">Open case ' + icon('external', 15) + '</button></div>';
+    (canOpen ? '<button class="btn btn-primary" type="button" id="openCase">Open case ' + icon('external', 15) + '</button>' : '') + '</div>';
   $('callForm').hidden = true;
   $('callDone').hidden = false;
   $('callAnother').addEventListener('click', resetCall);
-  $('openCase').addEventListener('click', () => openApp(id ? ROUTES.case(id) : ROUTES.cases()));
-  toast('Case created');
+  if (canOpen) $('openCase').addEventListener('click', () => openApp(row.id ? ROUTES.case(row.id) : ROUTES.cases()));
+  if (out.kind === 'bad') toast('Case saved, but no one was paged.', 'bad'); else toast('Case created');
 });
+
+/* A saved case or lead belongs to the account and building it was made in: switching building clears those
+   receipts, and signing in or out also clears half-filled forms, so nothing from one account stays on screen. */
+function clearReceipts(everything) {
+  if (everything || !$('callDone').hidden) resetCall();
+  if (everything || !$('capDone').hidden) { state.capture = null; $('srcText').value = ''; $('capForm').reset(); capShow('start'); }
+}
 
 function resetCall() {
   $('callForm').reset();
-  state.prio = 3; state.dept = null; state.deptTouched = false;
+  state.prio = 3; state.dept = null; state.deptTouched = false; state.caseClientId = null;
   renderDepartments(); renderPriority();
   $('callDone').hidden = true;
   $('callForm').hidden = false;
@@ -487,18 +645,29 @@ async function checkPending() {
 /* ------------------------------------------------------------------ data subscriptions */
 
 chrome.storage.onChanged.addListener(async (changes, area) => {
-  if (area === 'session' && changes.pendingCapture && changes.pendingCapture.newValue) { checkPending(); return; }
+  if (area === 'session') {
+    if (changes.pendingCapture && changes.pendingCapture.newValue) checkPending();
+    if (changes.panelFocus && changes.panelFocus.newValue) applyFocus(await takePanelFocus());
+    return;
+  }
   if (area !== 'local') return;
   if (changes.snapshot) {
     const s = changes.snapshot.newValue;
-    if (s && state.settings && s.facilityId === state.settings.facilityId) { state.snap = s; renderLine(); renderFacility(); }
+    if (s && state.settings && s.facilityId === state.settings.facilityId) {
+      const before = JSON.stringify((state.snap && state.snap.facility && state.snap.facility.departments) || null);
+      state.snap = s; renderLine(); renderFacility();
+      if (JSON.stringify((s.facility && s.facility.departments) || null) !== before) renderDepartments();
+    }
   }
   if (changes.settings) {
     const prev = state.settings || {};
     state.settings = await getSettings();
     applyTheme(state.settings.theme);
     if (prev.mode !== state.settings.mode || prev.facilityId !== state.settings.facilityId) {
-      state.snap = null; state.seenIds = null;
+      clearReceipts(!!prev.mode && prev.mode !== state.settings.mode);
+      const snap = await getLocal('snapshot', null);
+      state.snap = snap && snap.facilityId === state.settings.facilityId && snap.mode === state.settings.mode ? snap : null;
+      state.seenIds = null;
       await loadFacilities();
       renderLine(); renderDepartments();
     }
@@ -515,12 +684,14 @@ async function init() {
   switchTab(saved);
   renderLine();
   renderPriority();
+  renderShortcut();
   await loadFacilities();
   renderDepartments();
   renderLine();
   await checkPending();
+  await applyFocus(await takePanelFocus());
   const r = await send({ type: 'poll' });
-  if (r && r.ok && r.snapshot && r.snapshot.facilityId === state.settings.facilityId) { state.snap = r.snapshot; renderLine(); renderFacility(); }
+  if (r && r.ok && r.snapshot && r.snapshot.facilityId === state.settings.facilityId) { state.snap = r.snapshot; renderLine(); renderFacility(); renderDepartments(); }
   document.documentElement.classList.add('ready');
 }
 

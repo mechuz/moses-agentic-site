@@ -5,7 +5,7 @@ import { packFor, CASE_SLA_MIN, WAIT_SLA_SEC } from './config.js';
 
 const MIN = 60000;
 const KEY = 'demo';
-const V = 2;
+const V = 3;
 
 export const DEMO_FACILITIES = [
   { id: 'cedar', name: 'Cedar Glen Health & Rehab', city: 'Nashville, TN', care: 'snf', openCases: 14, inquiries: 6 },
@@ -30,9 +30,9 @@ const ROLES = { snf: ['CNA', 'LPN', 'RN'], home: ['Caregiver', 'CNA'], hospice: 
 
 /* Conversations that need a person. {r} resident first name, {loc} where they are. */
 const T = [
-  { ch: 'voice', intent: 'clinical', p: 1, sent: 'distressed', who: 'family', hand: 'Emergency rule', care: ['snf', 'alf', 'mc', 'ccrc'],
+  { ch: 'voice', intent: 'clinical', p: 1, sent: 'distressed', who: 'family', hand: 'Emergency: fall with injury', care: ['snf', 'alf', 'mc', 'ccrc'],
     s: 'Found {r} on the floor in {loc} during a visit. Conscious, hip pain. AI paged the charge nurse and stayed on the line.', title: 'Fall with injury in {loc}' },
-  { ch: 'voice', intent: 'clinical', p: 1, sent: 'distressed', who: 'family', hand: 'Emergency rule', care: ['hospice', 'home'],
+  { ch: 'voice', intent: 'clinical', p: 1, sent: 'distressed', who: 'family', hand: 'Emergency: symptom crisis', care: ['hospice', 'home'],
     s: '{r} is in pain and restless tonight. AI paged the on-call RN; family is asking for a visit.', title: 'Uncontrolled pain overnight' },
   { ch: 'voice', intent: 'clinical', p: 2, sent: 'concerned', who: 'family', hand: 'Nurse callback',
     s: "Asking why {r} was started on a new blood-pressure medication. AI doesn't discuss meds, so it routed this to the nurse on duty." },
@@ -67,15 +67,17 @@ const T = [
 ];
 
 const NURSE = { snf: 'nursing', alf: 'wellness', mc: 'wellness', ccrc: 'hc', home: 'cm', hospice: 'clinical', adc: 'nursing' };
+/* "Simulate a P1": emergencies that differ from the ones seeded above, so a simulated alert never looks like a
+   duplicate of the banner already on screen. */
 const P1_SIM = [
-  { title: 'Fall with injury in {loc}', care: ['snf', 'alf', 'mc', 'ccrc', 'adc'],
-    s: 'Found {r} on the floor in {loc} during a visit. Conscious, hip pain. AI paged the charge nurse and stayed on the line.' },
-  { title: 'Change in condition: short of breath', care: ['snf', 'alf', 'mc', 'ccrc', 'home', 'adc'],
+  { title: 'Change in condition: short of breath', hand: 'Emergency: breathing', care: ['snf', 'alf', 'mc', 'ccrc', 'home', 'adc'],
     s: 'Caller says {r} is short of breath and very pale. AI told them to dial 911 and paged the nurse on duty.' },
-  { title: 'Missing resident: elopement protocol', care: ['mc'],
+  { title: 'Chest pain reported by family', hand: 'Emergency: medical', care: ['snf', 'alf', 'ccrc', 'adc', 'home'],
+    s: 'Caller says {r} has chest pain and is sweating. AI told them to dial 911 and paged the nurse on duty.' },
+  { title: 'Missing resident: elopement protocol', hand: 'Emergency: missing resident', care: ['mc'],
     s: 'Caller saw someone matching {r} walking alone near the front gate. Elopement protocol started; staff dispatched.' },
-  { title: 'Uncontrolled pain overnight', care: ['hospice', 'home'],
-    s: '{r} is in pain and restless tonight. AI paged the on-call RN; family is asking for a visit.' },
+  { title: 'Breathing changes at home', hand: 'Emergency: symptom crisis', care: ['hospice'],
+    s: "Family reports {r}'s breathing has changed and they are frightened. AI paged the on-call hospice nurse." },
 ];
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -253,7 +255,7 @@ export function demoSnapshot(state, facilityId) {
     queue,
     openCases: f.baseOpen + open.length,
     inquiriesToday: f.baseInquiries + f.leads.filter((l) => l.createdAt >= today.getTime()).length,
-    p1Cases: open.filter((c) => c.priority === 1).map((c) => ({ id: c.id, title: c.title, department: c.department, createdAt: c.createdAt, slaDueAt: c.slaDueAt })),
+    p1Cases: open.filter((c) => c.priority === 1).map((c) => ({ id: c.id, number: c.id, title: c.title, department: c.department, createdAt: c.createdAt, slaDueAt: c.slaDueAt })),
     seenP1: f.seenP1.slice(),
   };
 }
@@ -283,7 +285,7 @@ export async function demoCreateCase(facilityId, c) {
   const f = state.f[fac.id];
   state.seq += 1;
   const now = Date.now();
-  const row = Object.assign({}, c, { id: state.seq, status: 'new', createdAt: now, slaDueAt: now + (CASE_SLA_MIN[c.priority] || 1440) * MIN, source: 'chrome-extension' });
+  const row = Object.assign({}, c, { id: state.seq, number: state.seq, status: 'new', createdAt: now, slaDueAt: now + (CASE_SLA_MIN[c.priority] || 1440) * MIN, source: 'staff' });
   f.cases.push(row);
   if (row.priority === 1) f.seenP1.push(row.id);   // you logged it yourself: no alert to you
   await saveDemo(state);
@@ -296,8 +298,13 @@ export async function demoSimulateP1(facilityId) {
   const fac = DEMO_FACILITIES.find((x) => x.id === facilityId) || DEMO_FACILITIES[0];
   const f = state.f[fac.id];
   const pack = packFor(fac.care);
-  const sim = pick(P1_SIM.filter((x) => x.care.includes(fac.care)));
-  const conv = makeConversation(state, fac, { ch: 'voice', intent: 'emergency', p: 1, sent: 'distressed', who: 'family', hand: 'Emergency rule', s: sim.s, title: sim.title }, 6);
+  // Pick an emergency that is not already open here, so two identical P1 banners never sit side by side.
+  const open = new Set(f.cases.filter((c) => c.priority === 1 && c.status !== 'resolved').map((c) => c.title));
+  const fits = P1_SIM.filter((x) => x.care.includes(fac.care));
+  const pool = fits.length ? fits : P1_SIM;
+  const unused = pool.filter((x) => !open.has(x.title));
+  const sim = pick(unused.length ? unused : pool);
+  const conv = makeConversation(state, fac, { ch: 'voice', intent: 'clinical', p: 1, sent: 'distressed', who: 'family', hand: sim.hand, s: sim.s, title: sim.title }, 6);
   f.queue.unshift(conv);
   state.seq += 1;
   const now = Date.now();

@@ -1,14 +1,17 @@
 // Row and settings types shared by the edge functions. They mirror
-// supabase/migrations/0001_evenline_core.sql and 0002_care_packs.sql.
+// supabase/migrations/0001_evenline_core.sql, 0002_care_packs.sql and 0003_channels_and_hardening.sql.
 
 export type CareType = "snf" | "alf" | "mc" | "ccrc" | "home" | "hospice" | "adc";
 export type Priority = "P1" | "P2" | "P3" | "P4";
 export type CaseStatus = "new" | "assigned" | "in_progress" | "resolved" | "closed";
 export type Channel = "voice" | "sms" | "chat" | "app" | "email";
+/** Channels the concierge answers turn by turn (email is outbound only). */
+export type TurnChannel = "voice" | "sms" | "chat" | "app";
 export type ContactKind = "resident" | "family" | "prospect" | "referral_partner" | "staff" | "vendor" | "unknown";
 export type OutboundPurpose =
   | "reply" | "emergency_page" | "escalation" | "case_alert" | "handoff" | "call_off_offer" | "call_off_update"
-  | "scheduler_alert" | "review_request" | "service_recovery" | "lead_alert" | "broadcast";
+  | "scheduler_alert" | "review_request" | "service_recovery" | "lead_alert" | "broadcast" | "allegation_page"
+  | "call_off_confirm" | "security_alert";
 
 /** A person who can be paged / notified (on-call ladder rung, department contact, scheduler). */
 export interface Responder {
@@ -29,6 +32,8 @@ export interface FacilitySettings {
   oncall?: {
     charge_nurse?: Responder;
     administrator?: Responder;
+    /** Abuse-prevention coordinator paged with the administrator for abuse/neglect allegations. */
+    abuse_coordinator?: Responder;
     /** Number live calls are transferred to on hand-off. Defaults to charge_nurse.phone. */
     transfer_number?: string;
     /** Escalation ladder for overdue cases, lowest rung first. */
@@ -45,8 +50,14 @@ export interface FacilitySettings {
     voice_es?: string;
     confidence_threshold?: number;
     sentiment_handoff_threshold?: number;
+    /** Custom greeting. The AI disclosure and the 9-1-1 line are always added in front of it. */
     greeting?: string;
   };
+  /**
+   * Website chat widget (line-chat). Enabled unless enabled === false. origins: sites allowed to call it from
+   * a browser (in addition to EVENLINE_CHAT_ORIGINS).
+   */
+  chat?: { enabled?: boolean; origins?: string[] };
   department_contacts?: Record<string, Responder[]>;
   departments?: string[];
   routing?: Record<string, string>;
@@ -116,6 +127,8 @@ export interface Contact {
   sms_opted_out_at: string | null;
   consent_email: boolean;
   language: string;
+  /** IANA time zone of the recipient (TCPA quiet hours); null = facility time zone. */
+  timezone: string | null;
 }
 
 export interface Conversation {
@@ -135,6 +148,7 @@ export interface Conversation {
   verified_at: string | null;
   awaiting_passcode: boolean;
   passcode_attempts: number;
+  transfer_accepted_at?: string | null;
 }
 
 export interface CaseRow {
@@ -173,6 +187,8 @@ export interface CallOff {
   shift: "day" | "evening" | "night" | "other";
   role: string;
   status: "open" | "offered" | "covered" | "uncovered";
+  /** Null while an AI-logged call-off waits for the staff member's SMS confirmation (spoofed caller ID). */
+  confirmed_at: string | null;
   covered_by: string | null;
   offer_wave: number;
   next_wave_at: string | null;
@@ -181,10 +197,10 @@ export interface CallOff {
 
 export const FACILITY_COLS = "id, org_id, name, care_type, timezone, phone, address, settings, active";
 export const CONTACT_COLS =
-  "id, org_id, facility_id, kind, name, phone, email, relation, resident_id, staff_role, has_passcode, consent_sms, sms_opted_out_at, consent_email, language";
+  "id, org_id, facility_id, kind, name, phone, email, relation, resident_id, staff_role, has_passcode, consent_sms, sms_opted_out_at, consent_email, language, timezone";
 export const CONVERSATION_COLS =
   "id, org_id, facility_id, channel, contact_id, started_at, ended_at, last_message_at, intent, language, handled_by, status, external_ref, verified_at, awaiting_passcode, passcode_attempts";
 export const CASE_COLS =
   "id, number, org_id, facility_id, conversation_id, contact_id, resident_id, title, category, department, priority, status, assignee_id, sla_due_at, resolved_at, is_grievance, satisfaction, source, escalation_level, last_escalated_at, sla_breached_at, review_requested_at, recovery_alerted_at, created_at";
 export const CALL_OFF_COLS =
-  "id, org_id, facility_id, staff_contact_id, shift_date, shift, role, status, covered_by, offer_wave, next_wave_at, scheduler_notified_at";
+  "id, org_id, facility_id, staff_contact_id, shift_date, shift, role, status, confirmed_at, covered_by, offer_wave, next_wave_at, scheduler_notified_at";

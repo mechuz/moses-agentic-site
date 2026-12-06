@@ -44,6 +44,7 @@ mkdir -p "$OUT/evenline/native"
 cp -R "$SRC/app" "$OUT/evenline/app"
 cp -R "$SRC/assets" "$OUT/evenline/assets"
 cp "$HERE/src/native-bridge.js" "$OUT/evenline/native/native-bridge.js"
+cp "$HERE/src/native.css" "$OUT/evenline/native/native.css"
 
 # Housekeeping: nothing from the OS or editors goes into the binary.
 find "$OUT" \( -name '.DS_Store' -o -name '*.map' -o -name '*~' -o -name '.*.swp' \) -type f -delete

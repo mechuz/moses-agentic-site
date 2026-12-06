@@ -22,39 +22,41 @@ English (United States)
 > Evenline answers every call, text, chat and referral for senior living and care communities, 24/7, with a human always one step away. The Evenline extension brings that line into the browser where your admissions and front-desk team already work: hospital referral portals, email and the EHR.
 >
 > THE LINE, BESIDE EVERY TAB
-> • See who is waiting right now: phone, text, web chat, family app or email.
+> • See who is waiting for a person right now: phone, text, web chat, family app or email.
 > • Each conversation shows the caller, how they are related to the resident, and Evenline's one-line summary.
 > • SLA timers count up as people wait and turn amber, then red, before a hand-off is late.
-> • Open cases and today's new inquiries at a glance. Tap any conversation to pick it up in Evenline.
+> • Open cases, open P1s and today's new inquiries at a glance. Open any of them in Evenline in one click.
 >
-> CAPTURE A REFERRAL IN SECONDS
+> CAPTURE A REFERRAL WITHOUT RETYPING IT
 > • Select the text of a hospital discharge referral or an inquiry email, right-click, and choose "Capture referral with Evenline". Or press Alt+Shift+L.
-> • Evenline reads the name, age, phone number, care need, payer and discharge date, and shows them in a form you can check and edit.
-> • Save it as a lead and it lands in your admissions pipeline with the source attached. Speed-to-lead starts now, not when someone retypes it.
+> • Evenline reads the name, age, phone number, care need, payer, discharge date and referrer, and shows them in a form you can check and edit.
+> • Save it as a lead and it lands in your admissions pipeline with the source attached, ready for the first call back.
 >
 > LOG A CALL AS A CASE
 > • Caller, reason, department and priority: four fields, one click.
-> • The case is routed to the department with the right SLA clock (P1 15 minutes up to P4 three days).
-> • P1 reminds you of the emergency steps: 911 if life-threatening, then the charge nurse.
+> • The case is routed to that department with the right SLA clock (P1 15 minutes up to P4 three days).
+> • For a P1, Evenline shows the emergency steps first: 911 if life-threatening, then call the charge nurse. Saving it alerts the department by text and push, and the panel tells you plainly what was sent, or that no one could be alerted.
 >
-> NEVER MISS A P1
+> P1 ALERTS AND A BADGE YOU CAN TRUST
 > • The toolbar badge shows how many people are waiting, and turns red when there is an emergency or a late hand-off.
-> • A desktop alert for every new P1 case, kept on screen until you act.
+> • A desktop alert for every new P1 case while Chrome is open, even with the panel closed. Evenline checks every minute, and the alert stays on screen until you open or dismiss it.
+> • If Evenline can't update (no connection, or your sign-in ended), the badge shows a red "!" with the time of the last update, and one alert tells you what to do. Silence never looks like all clear.
 > • Alerts leave out names and details unless you turn them on, so nothing sensitive pops up on a shared screen.
 >
 > TRY IT RIGHT AWAY
-> The extension opens in demo mode with fictional buildings, families and referrals, so you can try every feature before connecting. When you are ready, connect your Evenline account in Options and choose your building.
+> The extension opens with fictional buildings, families and referrals, so you can try every feature first. When you are ready, sign in with your Evenline work email and a one-time code, and choose your building.
 >
 > BUILT FOR PHI
-> • Reads a page only when you ask, and only the tab you are on.
+> • Reads a page only when you ask, and only the tab you are on. The text is read in your browser; only what you save is sent.
 > • Talks only to your Evenline account. No analytics, no ads, no third-party code.
+> • Your sign-in stays in memory and ends when Chrome closes, unless you choose to stay signed in on your own computer.
 > • Works in light and dark mode, and at any side panel width.
 >
 > Evenline is made by Moses Agentic. Learn more at https://mosesagentic.com/evenline/
 
 **Screenshots** (1280x800, up to 5; in `store/`)
-1. `screenshot-1-line.png`: The Line beside a referral portal
-2. `screenshot-2-capture.png`: Referral captured from the page, ready to save
+1. `screenshot-1-line.png`: The Line beside an inbox
+2. `screenshot-2-capture.png`: Referral captured from a referral portal, ready to save
 3. `screenshot-3-logcall.png`: Log a call as a case
 4. `screenshot-4-p1.png`: P1 alert and red badge
 5. `screenshot-5-dark.png`: Dark mode
@@ -79,13 +81,13 @@ Evenline shows a senior-care community's live call and message queue in the Chro
 | Permission | Justification (paste into the dashboard) |
 |---|---|
 | `sidePanel` | The extension's main interface is a side panel showing the live Line queue, referral capture and call logging next to the page the user is working on. |
-| `storage` | Saves the user's settings (API URL, building, notification preferences, theme), the demo data used before an account is connected, and the latest queue snapshot so the panel opens instantly. `storage.session` briefly holds captured page text while it is handed to the panel. |
+| `storage` | Saves the user's settings (building, notification preferences, theme), the fictional sample data used before sign-in, and the latest queue snapshot so the panel opens instantly. `storage.session` (memory only) holds the sign-in session and briefly holds captured page text while it is handed to the panel. If the user turns on "Stay signed in on this computer", the session is also kept in `storage.local`. |
 | `alarms` | Checks the Line for new waiting conversations and P1 cases every minute (configurable) so the badge and alerts stay current while the panel is closed. |
-| `notifications` | Shows a desktop alert when a new P1 (emergency) case opens, and optionally when a conversation waits past its SLA. Details are hidden unless the user opts in. |
+| `notifications` | Shows a desktop alert when a new P1 (emergency) case opens, when the user's sign-in has ended, and when the extension has been unable to update for several checks; optionally when a conversation waits past its SLA. Details are hidden unless the user opts in. |
 | `contextMenus` | Adds "Capture referral with Evenline" and "Log a call with this text" (on selected text) and "Capture referral from this page" (on pages) to the right-click menu. |
 | `activeTab` | Reads the selected text, or the text of the current page, only after the user right-clicks "Capture referral", presses the shortcut, or clicks "Read this page", so the referral fields can be filled in. |
 | `scripting` | Runs a one-time function in the active tab, after one of those user actions, to read the selection or page text. No persistent content scripts. |
-| Optional host permission `https://*/*` (and `http://localhost/*`, `http://127.0.0.1/*` for development) | Requested at runtime for one origin only: the Evenline API address the user types in Options > Connect. The extension has no site access until the user grants it. A pattern is needed because each customer's API address is different. |
+| Optional host permission `https://*/*` (and `http://localhost/*`, `http://127.0.0.1/*` for development) | Requested at runtime, when the user signs in, for exactly one origin: the Evenline server their account lives on. The extension has no site access before that and never asks for any other site; reading pages uses activeTab only. Signing out gives the access back. A pattern is listed because the server address differs between Evenline deployments. |
 
 **Remote code**: No, I am not using remote code. All JavaScript is in the package; the extension loads no external scripts, fonts, or `eval`.
 
@@ -93,11 +95,11 @@ Evenline shows a senior-care community's live call and message queue in the Chro
 
 | Category | Collected? | Notes |
 |---|---|---|
-| Personally identifiable information | Yes | Names, phone numbers and ages of referred people or callers, only when the user saves a referral or logs a call. Sent to the user's own Evenline account. |
-| Health information | Yes | Care needs, payer and discharge dates in referrals the user chooses to save. Sent to the user's own Evenline account. |
+| Personally identifiable information | Yes | Names, phone numbers and ages of referred people or callers, only when the user saves a referral or logs a call. The user's own work email, to sign in. Sent only to the user's Evenline account. |
+| Health information | Yes | Care needs, payer and discharge dates in referrals the user chooses to save, and the reason for a call the user logs. Sent only to the user's Evenline account. |
 | Financial and payment information | No | Payer type only (e.g. Medicare), no payment data. |
-| Authentication information | Yes | The user's Evenline access token, stored locally and sent only to the user's Evenline API address. |
-| Personal communications | Yes | Conversation summaries shown in the queue are fetched from the user's Evenline account. Not stored beyond the latest snapshot. |
+| Authentication information | Yes | The user's Evenline sign-in session (an access token and a refresh token from Evenline's sign-in service). Kept in memory (`chrome.storage.session`) by default, or in the Chrome profile if the user turns on "Stay signed in on this computer". Sent only to the Evenline server; revoked and deleted at sign-out. |
+| Personal communications | Yes | Conversation summaries shown in the queue are fetched from the user's Evenline account. Only the latest snapshot is kept, and it is removed when the sign-in ends. |
 | Location | No | |
 | Web history | No | |
 | User activity | No | No analytics, clicks or keystrokes are recorded. |
@@ -109,22 +111,24 @@ Evenline shows a senior-care community's live call and message queue in the Chro
 - I do not use or transfer user data to determine creditworthiness or for lending purposes.
 
 **Privacy policy URL**: https://mosesagentic.com/privacy/
-The policy should name the extension and state the points above. A short Evenline section is worth adding to
-`/privacy/`: what the extension reads (only on request), where data goes (the customer's Evenline account only),
-local storage of the token, no analytics. Evenline's BAA covers PHI handled in the customer's account.
+The policy should name the extension and state the points above. A short Evenline for Chrome section is worth
+adding to `/privacy/`: what the extension reads (only on request), where data goes (the customer's Evenline account
+only), how the sign-in session is stored (memory by default; the Chrome profile only with "Stay signed in"), no
+analytics. Evenline's BAA covers PHI handled in the customer's account.
 
 ## Distribution tab
 
 - **Visibility**: start as **Unlisted** (customers install from a link) or **Private** to trusted testers / a
-  Google Workspace domain; switch to Public once the live backend and token flow are final.
+  Google Workspace domain; switch to Public once the release build has Evenline's server built in (`DEFAULT_API`
+  in `lib/config.js`) and sign-in has been tested against production.
 - **Regions**: United States (expand as Evenline does).
-- **Pricing**: Free (requires an Evenline subscription for live data; demo mode works without one).
+- **Pricing**: Free (requires an Evenline subscription for live data; sample data works without one).
 
 ## Review notes (Test instructions field)
 
-> No account is needed to review. The extension starts in demo mode with fictional data.
+> No account is needed to review. The extension starts with fictional sample data.
 > 1. Click the toolbar icon: the side panel shows the Line queue with SLA timers.
 > 2. Select any paragraph of text on a page that includes a name and phone number, right-click > "Capture referral with Evenline". The Capture tab opens with the fields filled in; click "Save as lead".
-> 3. Open the "Log call" tab, fill in a caller and reason, click "Create case".
+> 3. Open the "Log call" tab, fill in a caller and reason, click "Create case". With sample data the confirmation says that no one was alerted.
 > 4. Options > Demo > "Simulate a P1 case" shows the emergency alert and red badge.
-> The optional host permission is only requested when connecting a real Evenline account in Options.
+> Signing in (Options > Account) needs an invited Evenline account: it emails a one-time code, and only then does Chrome ask for access to the Evenline server, the one site the extension talks to. A reviewer account on a staging server can be provided on request.

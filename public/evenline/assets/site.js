@@ -97,20 +97,49 @@
       onScroll();
     }
     if (nav && toggle) {
-      var close = function () {
+      var menuLinks = Array.prototype.slice.call(nav.querySelectorAll('.nav-links a'));
+      /* While the full-screen menu is open, everything behind it is inert: not focusable, not clickable,
+         hidden from assistive technology. Focus stays inside the nav bar and the menu. */
+      var setBehind = function (on) {
+        Array.prototype.forEach.call(document.body.children, function (el) {
+          if (el === nav || el.tagName === 'SCRIPT') return;
+          if (on) { el.setAttribute('inert', ''); el.setAttribute('aria-hidden', 'true'); }
+          else { el.removeAttribute('inert'); el.removeAttribute('aria-hidden'); }
+        });
+      };
+      var isOpen = function () { return nav.classList.contains('open'); };
+      var close = function (returnFocus) {
+        if (!isOpen()) return;
         nav.classList.remove('open');
         toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-label', 'Menu');
         document.body.style.overflow = '';
+        setBehind(false);
+        if (returnFocus) toggle.focus();
       };
-      toggle.addEventListener('click', function () {
-        var open = !nav.classList.contains('open');
-        nav.classList.toggle('open', open);
-        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-        document.body.style.overflow = open ? 'hidden' : '';
+      var open = function () {
+        nav.classList.add('open');
+        toggle.setAttribute('aria-expanded', 'true');
+        toggle.setAttribute('aria-label', 'Close menu');
+        document.body.style.overflow = 'hidden';
+        setBehind(true);
+        if (menuLinks[0]) menuLinks[0].focus();
+      };
+      toggle.addEventListener('click', function () { if (isOpen()) close(true); else open(); });
+      menuLinks.forEach(function (a) { a.addEventListener('click', function () { close(false); }); });
+      /* Keep Tab and Shift+Tab cycling through the visible nav controls while the menu is open. */
+      nav.addEventListener('keydown', function (e) {
+        if (e.key !== 'Tab' || !isOpen()) return;
+        var items = Array.prototype.filter.call(nav.querySelectorAll('a[href], button'), function (el) {
+          return el.offsetWidth > 0 || el.offsetHeight > 0;
+        });
+        if (!items.length) return;
+        var first = items[0], last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
       });
-      nav.querySelectorAll('.nav-links a').forEach(function (a) { a.addEventListener('click', close); });
-      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && nav.classList.contains('open')) { close(); toggle.focus(); } });
-      window.addEventListener('resize', function () { if (window.innerWidth >= 900) close(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && isOpen()) close(true); });
+      window.addEventListener('resize', function () { if (window.innerWidth >= 900) close(false); });
     }
 
     /* ---------- scroll reveal ---------- */

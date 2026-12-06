@@ -1,7 +1,8 @@
 /* Evenline platform console — views, router, simulator. Vanilla JS, no dependencies. */
 (function () {
   'use strict';
-  const { store, PACKS, PACK_ORDER, chanName, MIN, HOUR, DAY, PARTNERS } = window.EV;
+  const { store, PACKS, PACK_ORDER, chanName, MIN, HOUR, DAY, PARTNERS, STAFF, samplesFor } = window.EV;
+  const roleText = (x) => (window.EVC && window.EVC.roleText ? window.EVC.roleText(x) : String(x || '').toLowerCase());
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -50,14 +51,30 @@
     trend: '<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
   };
   const ic = (n, cls) => `<svg class="i ${cls || ''}" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`;
-  const chIcon = { sms: 'sms', voice: 'phone', app: 'app', chat: 'chat', email: 'email' };
+  Object.assign(P, {
+    lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+    trash: '<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
+    info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+    doc: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+    users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+  });
+  const chIcon = { sms: 'sms', voice: 'phone', app: 'app', chat: 'chat', email: 'email', staff: 'user' };
+  const SITE = 'https://mosesagentic.com';
+  // Evenline's own privacy policy (incl. SMS terms) and the company terms. Absolute, so the native shell opens them in the system browser.
+  const LINKS = { privacy: SITE + '/evenline/privacy.html', terms: SITE + '/terms/', security: SITE + '/evenline/security.html', about: SITE + '/evenline/' };
 
   /* ------------------------------------------------------------------ time */
   const now = () => Date.now();
   function ago(t) { const d = now() - t; if (d < MIN) return 'now'; if (d < HOUR) return Math.floor(d / MIN) + 'm'; if (d < DAY) return Math.floor(d / HOUR) + 'h'; return Math.floor(d / DAY) + 'd'; }
+  const agoText = (t) => { const a = ago(t); return a === 'now' ? 'just now' : a + ' ago'; };
   const clock = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   function when(t) { const d = new Date(t), n = new Date(); const y = new Date(n - DAY); if (d.toDateString() === n.toDateString()) return 'Today ' + clock(t); if (d.toDateString() === y.toDateString()) return 'Yesterday ' + clock(t);
     if (Math.abs(n - d) < 6 * DAY) return d.toLocaleDateString([], { weekday: 'short' }) + ' ' + clock(t); return d.toLocaleDateString([], { month: 'short', day: 'numeric' }); }
+  const fullDate = (t) => new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+  const stamp = (t) => fullDate(t) + ', ' + clock(t);
+  const isoDay = (t) => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const fromIsoDay = (s) => { if (!s) return null; const [y, m, dd] = s.split('-').map(Number); return new Date(y, m - 1, dd, 12).getTime(); };
   function dur(ms) { ms = Math.abs(ms); const m = Math.round(ms / MIN); if (m < 60) return m + 'm'; const h = Math.floor(m / 60); if (h < 24) return h + 'h ' + (m % 60 ? (m % 60) + 'm' : ''); return Math.floor(h / 24) + 'd ' + (h % 24) + 'h'; }
   function sla(c) {
     if (c.resolvedAt) return c.resolvedAt <= c.slaDue ? '<span class="sla fine">' + ic('check') + ' Met</span>' : '<span class="sla late">Missed</span>';
@@ -70,16 +87,31 @@
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
   const prTag = (p) => `<span class="tag p${p}">P${p}</span>`;
   const STATUS = { new: 'New', assigned: 'Assigned', progress: 'In progress', resolved: 'Resolved', closed: 'Closed' };
+  const SLA_MIN = [0, 15, 120, 1440, 4320];
   const open = (c) => c.status !== 'resolved' && c.status !== 'closed';
+  const cap1 = (s) => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
+  const plural = (n, one, many) => n + ' ' + (n === 1 ? one : (many || one + 's'));
 
   /* ------------------------------------------------------------------ ui state */
-  const ui = { route: 'today', param: null, caseView: 'board', caseDept: 'all', lineFilter: 'all', live: true, sim: null };
+  const ui = { route: 'today', param: null, query: {}, caseView: 'board', caseDept: 'all', leadView: 'board', lineFilter: 'all', live: true, sim: null,
+    famAll: false, pendingPack: null, undoPack: null, del: null, lastMissing: null };
+  const me = () => store.db.me;
   const toastsEl = () => $('#toasts');
-  function toast(title, sub, kind) {
-    const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status');
-    el.innerHTML = `<span class="ic" style="${kind === 'bad' ? 'background:rgba(229,72,77,.3)' : kind === 'ok' ? 'background:rgba(47,179,109,.3)' : 'background:rgba(245,158,43,.3)'}">${ic(kind === 'bad' ? 'alert' : kind === 'ok' ? 'check' : 'spark')}</span><div><b>${esc(title)}</b>${sub ? '<span>' + esc(sub) + '</span>' : ''}</div>`;
-    toastsEl().appendChild(el); setTimeout(() => { el.style.transition = 'opacity .4s, transform .4s'; el.style.opacity = '0'; el.style.transform = 'translateY(8px)'; setTimeout(() => el.remove(), 400); }, 4600);
+  /** Toasts: capped, duplicates collapse into one with a count, tap or swipe to dismiss. opts.quiet suppresses (used while the simulator shows events inline). */
+  function toast(title, sub, kind, opts) {
+    opts = opts || {}; const host = toastsEl(); if (!host || opts.quiet) return;
+    const key = title + '|' + (sub || '');
+    const dup = $$('.toast', host).find((x) => x.dataset.key === key && x.style.opacity !== '0');
+    if (dup) { const n = (+dup.dataset.n || 1) + 1; dup.dataset.n = n; const b = $('b', dup); if (b) b.textContent = title + ' · ×' + n; clearTimeout(dup._t); dup._t = setTimeout(() => dismissToast(dup), 4600); return; }
+    const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); el.dataset.key = key;
+    el.innerHTML = `<span class="ic" style="${kind === 'bad' ? 'background:rgba(229,72,77,.3)' : kind === 'ok' ? 'background:rgba(47,179,109,.3)' : 'background:rgba(245,158,43,.3)'}">${ic(kind === 'bad' ? 'alert' : kind === 'ok' ? 'check' : 'spark')}</span><div><b>${esc(title)}</b>${sub ? '<span>' + esc(sub) + '</span>' : ''}</div>` +
+      (opts.action ? `<button class="tact" data-act="${opts.action.act}">${esc(opts.action.label)}</button>` : '') + `<button class="tx" data-act="toastx" aria-label="Dismiss">${ic('x')}</button>`;
+    host.appendChild(el);
+    const max = matchMedia('(max-width: 900px)').matches ? 2 : 4; const all = $$('.toast', host);
+    all.slice(0, Math.max(0, all.length - max)).forEach((x) => x.remove());
+    el._t = setTimeout(() => dismissToast(el), opts.action ? 9000 : 4600);
   }
+  function dismissToast(el) { if (!el || !el.isConnected) return; clearTimeout(el._t); el.style.transition = 'opacity .3s, transform .3s'; el.style.opacity = '0'; el.style.transform = 'translateY(8px)'; setTimeout(() => el.remove(), 300); }
 
   /* ------------------------------------------------------------------ nav */
   const NAV = [
@@ -87,6 +119,7 @@
     ['Engage', [['families', 'Families', 'heart'], ['reputation', 'Reputation', 'star'], ['compliance', 'Compliance', 'shield']]],
     ['Own', [['portfolio', 'Portfolio', 'building'], ['settings', 'Settings', 'sliders']]],
   ];
+  const pendingDel = () => (store.db.deletionRequests || []).filter((r) => r.status === 'pending').length;
   function counts() {
     const d = store.d();
     return {
@@ -95,41 +128,52 @@
       admissions: d.leads.filter((l) => now() - l.created < DAY).length,
       staffing: d.callOffs.filter((c) => c.status === 'open' || c.status === 'offered').length,
       reputation: d.reviews.filter((r) => r.replyStatus === 'awaiting').length,
+      settings: pendingDel(),
     };
   }
   function renderSide() {
     const f = store.fac(), pk = store.pack(), c = counts();
-    $('#facbtn').innerHTML = `<span class="av" style="background:${hue(f.name)}">${initials(f.name.replace(/^The /, ''))}</span><span style="min-width:0"><b>${esc(f.name)}</b><span>${esc(pk.label)} · ${f.capacity} ${f.care === 'home' || f.care === 'hospice' || f.care === 'adc' ? 'capacity' : pk.unit === 'Room' ? 'beds' : 'units'}</span></span>${ic('updown')}`;
+    const fb = $('#facbtn'); const exp = fb.getAttribute('aria-expanded') || 'false';
+    fb.innerHTML = `<span class="av" style="background:${hue(f.name)}">${initials(f.name.replace(/^The /, ''))}</span><span style="min-width:0"><b>${esc(f.name)}</b><span>${esc(pk.label)} · ${f.capacity} ${!pk.unit ? 'capacity' : pk.unit === 'Room' ? 'beds' : 'units'}</span></span>${ic('updown')}`;
+    fb.setAttribute('aria-expanded', exp);
     $('#nav').innerHTML = NAV.map(([g, items]) => `<h6>${g}</h6>` + items.map(([id, label, i]) => {
       const n = c[id]; return `<a href="#/${id}" ${ui.route === id ? 'aria-current="page"' : ''}>${ic(i)}<span>${label}</span>${n ? `<span class="count ${id === 'line' || id === 'staffing' ? 'hot' : ''}">${n}</span>` : ''}</a>`;
     }).join('')).join('');
     const tb = [['today', 'Today', 'home'], ['line', 'Line', 'phone'], ['cases', 'Cases', 'inbox'], ['admissions', 'Leads', 'userplus'], ['more', 'More', 'grid']];
-    $('#tabbar').innerHTML = tb.map(([id, l, i]) => `<a href="#/${id === 'more' ? 'more' : id}" ${ui.route === id || (id === 'more' && ['census', 'staffing', 'families', 'reputation', 'compliance', 'portfolio', 'settings', 'more'].includes(ui.route)) ? 'aria-current="page"' : ''}>${ic(i)}${l}${c[id] ? `<span class="count">${c[id]}</span>` : ''}</a>`).join('');
+    $('#tabbar').innerHTML = tb.map(([id, l, i]) => `<a href="#/${id}" ${ui.route === id || (id === 'more' && ['census', 'staffing', 'families', 'reputation', 'compliance', 'portfolio', 'settings', 'more'].includes(ui.route)) ? 'aria-current="page"' : ''}>${ic(i)}${l}${c[id] ? `<span class="count">${c[id]}</span>` : ''}</a>`).join('');
   }
 
   /* ------------------------------------------------------------------ helpers */
-  const contactOf = (id) => store.d().contacts.find((c) => c.id === id);
-  const residentOf = (id) => store.d().residents.find((r) => r.id === id);
+  const contactOf = (id, fid) => store.d(fid).contacts.find((c) => c.id === id);
+  const residentOf = (id, fid) => store.d(fid).residents.find((r) => r.id === id);
+  const unitOf = (r, pk) => { pk = pk || store.pack(); return r && r.room && pk.unit ? ' · ' + pk.unit + ' ' + r.room : ''; };
+  const lastStage = (pk) => pk.stages.length - 1;
   const deptTag = (id) => { const d = store.dept(id); return `<span class="tag"><i class="dept-dot" style="background:${d.color}"></i>${esc(d.name)}</span>`; };
-  function hbars(rows, max, color) { max = max || Math.max(1, ...rows.map((r) => r[1])); return rows.map(([n, v, col, lbl]) => `<div class="hbar"><span class="n">${esc(n)}</span><span class="b"><i style="width:${Math.max(2, (v / max) * 100)}%;background:${col || color || 'var(--ember)'}"></i></span><span class="v">${lbl != null ? lbl : v}</span></div>`).join(''); }
+  function hbars(rows, max, color) { max = max || Math.max(1, ...rows.map((r) => r[1])); return rows.map(([n, v, col, lbl]) => `<div class="hbar"><span class="n">${esc(n)}</span><span class="b"><i style="width:${Math.max(2, Math.min(100, (v / max) * 100))}%;background:${col || color || 'var(--ember)'}"></i></span><span class="v">${lbl != null ? lbl : v}</span></div>`).join(''); }
   function spark(vals, w, h, col) { w = w || 90; h = h || 30; const mx = Math.max(...vals, 1); const pts = vals.map((v, i) => `${(i / (vals.length - 1)) * w},${h - (v / mx) * (h - 4) - 2}`).join(' ');
     return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${col || 'var(--ember)'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`; }
   function donut(p, size, col) { const r = 70, c = 2 * Math.PI * r; return `<svg width="${size}" height="${size}" viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="90" r="${r}" fill="none" stroke="var(--hover)" stroke-width="16"/><circle cx="90" cy="90" r="${r}" fill="none" stroke="${col || 'url(#eg)'}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${(c * p) / 100} ${c}" transform="rotate(-90 90 90)"/><defs><linearGradient id="eg" x1="0" x2="1"><stop offset="0" stop-color="#F59E2B"/><stop offset="1" stop-color="#FFC46B"/></linearGradient></defs></svg>`; }
+  /** Hour-of-day volumes rotated so the last bar is the current hour. */
+  function last24(d) { const h0 = new Date().getHours(); const hours = Array.from({ length: 24 }, (_, i) => (h0 + 1 + i) % 24); return { hours, vals: hours.map((h) => d.hourly[h]) }; }
+  const hourLabel = (h) => new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: 'numeric' });
+  const extLink = (href, label, icon, sub) => `<a class="row" href="${href}" target="_blank" rel="noopener"><span class="ch email">${ic(icon)}</span><span class="t"><b>${label}</b>${sub ? `<span>${sub}</span>` : ''}</span><span class="r">${ic('ext')}</span></a>`;
 
   /* ================================================================== VIEWS */
   const V = {};
 
   /* ---------- Today */
   V.today = function () {
-    const f = store.fac(), pk = store.pack(), d = store.d();
+    const f = store.fac(), pk = store.pack(), d = store.d(), last = lastStage(pk);
     const answered = d.hourly.reduce((a, b) => a + b, 0);
     const openC = d.cases.filter(open); const overdue = openC.filter((c) => c.slaDue < now());
-    const inq7 = d.leads.filter((l) => now() - l.created < 7 * DAY); const tours = d.leads.filter((l) => pk.stages[l.stage] === 'Tour scheduled' || /tour/i.test(l.next || '') && l.nextAt > now());
+    const inq7 = d.leads.filter((l) => now() - l.created < 7 * DAY);
+    // Same 7-day cohort, at or past the pack's KPI stage (tour, assessment, clinical review…), so it can never exceed inquiries.
+    const booked = inq7.filter((l) => !l.lost && l.stage >= pk.kpiStage && l.stage < last);
     const occ = pct(f.occupied, f.capacity);
     const hr = new Date().getHours(); const greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
     const live = d.convos.slice().sort((a, b) => b.at - a.at).slice(0, 7);
     const need = [];
-    openC.filter((c) => c.priority === 1).forEach((c) => need.push(['bad', 'alert', c.title, 'P1 · ' + store.deptName(c.dept) + ' · opened ' + ago(c.opened) + ' ago', '#/cases/' + c.id]));
+    openC.filter((c) => c.priority === 1).forEach((c) => need.push(['bad', 'alert', c.title, 'P1 · ' + store.deptName(c.dept) + ' · opened ' + agoText(c.opened), '#/cases/' + c.id]));
     overdue.filter((c) => c.priority !== 1).slice(0, 4).forEach((c) => need.push(['warn', 'clock', c.title, 'SLA overdue ' + dur(c.slaDue - now()) + ' · ' + store.deptName(c.dept), '#/cases/' + c.id]));
     d.callOffs.filter((c) => c.status === 'open' || c.status === 'offered' || c.status === 'uncovered' && now() - c.at < DAY).forEach((c) => need.push([c.status === 'uncovered' ? 'bad' : 'warn', 'shift', `${c.role} call-off · ${c.shift}`, c.status === 'uncovered' ? 'Not covered — needs a decision' : `Texted ${c.texted} · ${c.declined} declined · filling now`, '#/staffing']));
     d.reviews.filter((r) => r.replyStatus === 'awaiting').forEach((r) => need.push(['warn', 'star', `${r.stars}★ ${r.source} review needs your reply`, '“' + r.body.slice(0, 60) + '…”', '#/reputation']));
@@ -138,26 +182,25 @@
     const slaMet = pct(resolved.filter((c) => c.resolvedAt <= c.slaDue).length, resolved.length);
     const sat = resolved.filter((c) => c.satisfaction); const satAvg = sat.length ? (sat.reduce((a, c) => a + c.satisfaction, 0) / sat.length).toFixed(1) : '—';
     const medRes = median(resolved.map((c) => c.resolvedAt - c.opened));
-    const hrNow = new Date().getHours();
-    const hourly = d.hourly.map((v, i) => [v, (hrNow - 23 + i + 24) % 24]);
+    const { hours, vals } = last24(d); const hmax = Math.max(1, ...vals);
     return `
-    <div class="hello"><div><h2>${greet}, Kendra.</h2><p>${esc(f.name)} · ${new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}</p></div>
+    <div class="hello"><div><h2>${greet}, ${esc(me().first)}.</h2><p>${esc(f.name)} · ${new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}</p></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" data-act="family">${ic('app')} Family app</button><button class="btn ember" data-act="sim">${ic('phone')} Talk to Evenline</button></div></div>
     <div class="grid g4">
-      <div class="card kpi hero"><div class="lbl">${ic('spark')} Answered by Evenline · 24h</div><div class="val">${answered}</div><div class="delta">Median answer <b style="color:#fff">3.1 s</b> · ${pct(d.convos.filter((c) => c.handled === 'ai').length, d.convos.length)}% fully handled by AI</div>${spark(d.hourly, 90, 30, '#FFC46B')}</div>
+      <div class="card kpi hero has-spark"><div class="lbl">${ic('spark')} Answered by Evenline · 24h</div><div class="val">${answered}</div><div class="delta">Median answer <b style="color:#fff">3.1 s</b> · ${pct(d.convos.filter((c) => c.handled === 'ai').length, d.convos.length)}% fully handled by AI</div>${spark(vals, 90, 30, '#FFC46B')}</div>
       <a class="card kpi" href="#/cases"><div class="lbl">${ic('inbox')} Open cases</div><div class="val">${openC.length}</div><div class="delta">${overdue.length ? `<span class="down">${overdue.length} past SLA</span>` : '<span class="up">All within SLA</span>'} · ${slaMet}% met this month</div></a>
-      <a class="card kpi" href="#/admissions"><div class="lbl">${ic('userplus')} Inquiries · 7 days</div><div class="val">${inq7.length}</div><div class="delta"><span class="up">${tours.length} tours booked</span> · first reply ${median(d.leads.map((l) => l.firstResponse))}s</div></a>
+      <a class="card kpi" href="#/admissions"><div class="lbl">${ic('userplus')} Inquiries · 7 days</div><div class="val">${inq7.length}</div><div class="delta"><span class="up">${booked.length} ${esc(pk.kpiLabel)}</span> · first reply ${median(d.leads.map((l) => l.firstResponse))}s</div></a>
       <a class="card kpi" href="#/census"><div class="lbl">${ic('bed')} Census</div><div class="val">${occ}<small>%</small></div><div class="delta">${f.occupied} of ${f.capacity} · ${f.capacity - f.occupied} open</div></a>
     </div>
     <div class="grid g-main" style="margin-top:16px">
       <div class="card"><div class="card-h"><h3>Live on the line</h3><span class="meta"><span class="dot"></span> Evenline is answering</span></div>
         <div class="rows" style="margin-top:10px">${live.map(convRow).join('')}</div>
         <div style="padding:10px 20px 16px"><a class="btn ghost sm" href="#/line">Open the Line ${ic('arrow')}</a></div></div>
-      <div class="card"><div class="card-h"><h3>Needs you</h3><span class="meta">${need.length} item${need.length === 1 ? '' : 's'}</span></div>
+      <div class="card"><div class="card-h"><h3>Needs you</h3><span class="meta">${plural(need.length, 'item')}</span></div>
         <div class="rows" style="margin-top:10px">${need.length ? need.slice(0, 7).map(([k, i, t, s, href]) => `<a class="row" href="${href}"><span class="ch" style="background:var(--${k}-soft);color:var(--${k === 'warn' ? 'warn' : k})">${ic(i)}</span><span class="t"><b>${esc(t)}</b><span>${esc(s)}</span></span><span class="r">${ic('arrow')}</span></a>`).join('') : '<div class="empty">All clear. Nothing needs you right now.</div>'}</div></div>
     </div>
     <div class="grid g3" style="margin-top:16px">
-      <div class="card"><div class="card-h"><h3>Conversations · last 24 hours</h3></div><div class="card-b"><div class="bars">${hourly.map(([v, h], i) => `<i style="height:${(v / Math.max(...d.hourly)) * 100}%" class="${i === 23 ? 'now' : ''}" title="${h}:00 — ${v}"></i>`).join('')}</div><div class="bars-x"><span>24h ago</span><span>Overnight</span><span>Now</span></div></div></div>
+      <div class="card"><div class="card-h"><h3>Conversations · last 24 hours</h3></div><div class="card-b"><div class="bars" role="img" aria-label="Conversations per hour over the last 24 hours, ${answered} in total">${hours.map((h, i) => `<i style="height:${Math.max(3, (vals[i] / hmax) * 100)}%" class="${i === 23 ? 'now' : ''}" title="${hourLabel(h)} — ${plural(vals[i], 'conversation')}"></i>`).join('')}</div><div class="bars-x"><span>${hourLabel(hours[0])}</span><span>${hourLabel(hours[12])}</span><span>Now</span></div></div></div>
       <div class="card"><div class="card-h"><h3>Open cases by department</h3></div><div class="card-b">${deptCounts.length ? hbars(deptCounts) : '<div class="empty">No open cases</div>'}</div></div>
       <div class="card"><div class="card-h"><h3>How we're doing · 30 days</h3></div><div class="card-b">
         <div class="kv" style="grid-template-columns:1fr auto;gap:14px;font-size:14px">
@@ -178,17 +221,20 @@
     const sel = ui.param ? d.convos.find((c) => c.id === ui.param) : null;
     return `<div class="line ${sel ? 'has-sel' : ''}">
       <div class="pane list"><div class="toolbar"><div class="seg" role="group" aria-label="Filter">${[['all', 'All'], ['waiting', 'Waiting'], ['open', 'Open'], ['human', 'Staff']].map(([k, l]) => `<button data-act="linef" data-v="${k}" aria-pressed="${F === k}">${l}</button>`).join('')}</div></div>
-        ${list.length ? list.map((c) => `<a class="conv" href="#/line/${c.id}" ${sel && sel.id === c.id ? 'aria-current="true"' : ''}><span class="ch ${c.channel}">${ic(chIcon[c.channel])}</span><span class="t"><b>${esc(c.name)}<em>${ago(lastAt(c))}</em></b><p>${esc(c.msgs[c.msgs.length - 1].b)}</p>
+        ${list.length ? list.map((c) => `<a class="conv" href="#/line/${c.id}" ${sel && sel.id === c.id ? 'aria-current="true"' : ''}><span class="ch ${c.channel}">${ic(chIcon[c.channel])}</span><span class="t"><b>${esc(c.name)}<em>${ago(lastAt(c))}</em></b><p>${esc((c.msgs[c.msgs.length - 1] || {}).b)}</p>
           <span style="display:flex;gap:6px;flex-wrap:wrap">${c.status === 'waiting' ? '<span class="tag warn">Waiting</span>' : c.status === 'resolved' ? '<span class="tag ok">Resolved</span>' : '<span class="tag">Open</span>'}${c.handled === 'ai' ? '<span class="tag ai">AI</span>' : '<span class="tag info">Staff</span>'}${c.lang && c.lang !== 'English' ? `<span class="tag violet">${esc(c.lang)}</span>` : ''}</span></span></a>`).join('') : '<div class="empty">Nothing here.</div>'}
       </div>
       ${sel ? threadView(sel) : `<div class="pane thread" style="display:grid;place-items:center;color:var(--text-3)"><div style="text-align:center">${ic('phone')}<p>Pick a conversation, or <button class="btn ghost sm" data-act="sim">talk to Evenline</button></p></div></div>`}
-      ${sel ? detailView(sel) : '<div class="pane detail"></div>'}
+      ${sel ? `<div class="pane detail">${detailInner(sel)}</div>` : '<div class="pane detail"></div>'}
     </div>`;
   };
-  const lastAt = (c) => c.msgs[c.msgs.length - 1].t;
+  const lastAt = (c) => (c.msgs.length ? c.msgs[c.msgs.length - 1].t : c.at);
   function threadView(c) {
-    return `<div class="pane thread"><div class="thread-h"><a class="btn ghost icon sm only-m" href="#/line" aria-label="Back">${ic('back')}</a><span class="ch ${c.channel}">${ic(chIcon[c.channel])}</span><div class="who"><b>${esc(c.name)}</b><span>${esc(c.who)} · ${chanName(c.channel)} · ${when(c.at)}</span></div>
-      <div class="acts">${c.handled === 'ai' ? `<button class="btn ghost sm" data-act="takeover" data-id="${c.id}">${ic('headset')} Take over</button>` : `<button class="btn ghost sm" data-act="handback" data-id="${c.id}">${ic('spark')} Hand back to AI</button>`}${c.status !== 'resolved' ? `<button class="btn primary sm" data-act="convresolve" data-id="${c.id}">${ic('check')} Resolve</button>` : ''}</div></div>
+    const ct = contactOf(c.contactId); const cs = store.d().cases.filter((x) => x.convId === c.id);
+    // Below 1180px the detail pane is hidden: keep verification and linked cases one tap away.
+    const badges = `<div class="tbadges">${ct ? (ct.verified ? `<span class="tag ok">${ic('check')}Verified</span>` : '<span class="tag warn">Not verified</span>') : ''}${cs.slice(0, 2).map((x) => `<a class="tag info" href="#/cases/${x.id}">Case #${x.id}</a>`).join('')}</div>`;
+    return `<div class="pane thread"><div class="thread-h"><a class="btn ghost icon sm only-m" href="#/line" aria-label="Back to conversations">${ic('back')}</a><span class="ch ${c.channel}">${ic(chIcon[c.channel])}</span><div class="who"><b>${esc(c.name)}</b><span>${esc(c.who)} · ${chanName(c.channel)} · ${when(c.at)}</span>${badges}</div>
+      <div class="acts"><button class="btn ghost sm narrow-only" data-act="lineinfo" data-id="${c.id}">${ic('info')} Details</button>${c.handled === 'ai' ? `<button class="btn ghost sm" data-act="takeover" data-id="${c.id}">${ic('headset')} Take over</button>` : `<button class="btn ghost sm" data-act="handback" data-id="${c.id}">${ic('spark')} Hand back to AI</button>`}${c.status !== 'resolved' ? `<button class="btn primary sm" data-act="convresolve" data-id="${c.id}">${ic('check')} Resolve</button>` : ''}</div></div>
       <div class="msgs" id="msgs">${c.msgs.map(bubble).join('')}</div>
       <form class="composer" data-form="reply" data-id="${c.id}"><input name="t" placeholder="${c.handled === 'ai' ? 'Type to step in — Evenline will pause' : 'Reply as staff…'}" aria-label="Reply" autocomplete="off"><button class="btn primary" type="submit">Send</button></form></div>`;
   }
@@ -197,128 +243,169 @@
     const meta = m.a === 'ai' ? `<div class="bub-meta r">${ic('spark')} Evenline · ${clock(m.t)}</div>` : m.a === 'staff' ? `<div class="bub-meta r">${esc(m.who || 'Staff')} · ${clock(m.t)}</div>` : `<div class="bub-meta">${clock(m.t)}</div>`;
     return `<div class="bub ${m.a}">${esc(m.b)}</div>${meta}`;
   }
-  function detailView(c) {
-    const d = store.d(); const ct = contactOf(c.contactId); const res = ct ? residentOf(ct.residentId) : null;
+  function detailInner(c) {
+    const d = store.d(), pk = store.pack(); const ct = contactOf(c.contactId); const res = ct ? residentOf(ct.residentId) : null;
     const cs = d.cases.filter((x) => x.convId === c.id); const lead = d.leads.find((l) => l.convId === c.id);
-    return `<div class="pane detail">
-      <h4>Caller</h4><div class="person"><span class="avatar" style="background:${hue(c.name)}">${initials(c.name)}</span><div><b>${esc(c.name)}</b><br><span style="color:var(--text-2);font-size:12.5px">${esc(c.who)}</span></div></div>
-      ${ct ? `<dl class="kv" style="margin-top:14px"><dt>Phone</dt><dd>${esc(ct.phone)}</dd><dt>Verified</dt><dd>${ct.verified ? '<span class="tag ok">' + ic('check') + 'Passcode on file</span>' : '<span class="tag warn">Not verified</span>'}</dd><dt>Language</dt><dd>${esc(ct.lang)}</dd>${res ? `<dt>${esc(store.pack().term)}</dt><dd>${esc(res.name)}${res.room ? ' · ' + store.pack().unit + ' ' + res.room : ''}</dd><dt>Level</dt><dd>${esc(res.level)}</dd>` : ''}</dl>` : ''}
+    return `<h4>Caller</h4><div class="person"><span class="avatar" style="background:${hue(c.name)}">${initials(c.name)}</span><div><b>${esc(c.name)}</b><br><span style="color:var(--text-2);font-size:12.5px">${esc(c.who)}</span></div></div>
+      ${ct ? `<dl class="kv" style="margin-top:14px"><dt>Phone</dt><dd>${esc(ct.phone)}</dd><dt>Verified</dt><dd>${ct.verified ? '<span class="tag ok">' + ic('check') + 'Passcode on file</span>' : '<span class="tag warn">Not verified</span>'}</dd><dt>Texts</dt><dd>${ct.sms ? 'Opted in' : 'Opted out (STOP)'}</dd><dt>Language</dt><dd>${esc(ct.lang)}</dd>${res ? `<dt>${esc(pk.term)}</dt><dd>${esc(res.name)}${unitOf(res, pk)}</dd><dt>Level</dt><dd>${esc(res.level)}</dd>` : ''}</dl>` : ''}
       <h4>AI summary</h4><div class="aisum"><b>${ic('spark')} EVENLINE</b>${esc(c.summary)}</div>
-      <dl class="kv" style="margin-top:12px"><dt>Intent</dt><dd>${esc(c.intent)}</dd><dt>Sentiment</dt><dd>${c.sentiment === 'positive' ? '<span class="tag ok">Positive</span>' : c.sentiment === 'concerned' || c.sentiment === 'upset' || c.sentiment === 'urgent' ? `<span class="tag bad">${esc(c.sentiment[0].toUpperCase() + c.sentiment.slice(1))}</span>` : '<span class="tag">Neutral</span>'}</dd><dt>Handled by</dt><dd>${c.handled === 'ai' ? 'Evenline AI' : 'Staff'}</dd></dl>
+      <dl class="kv" style="margin-top:12px"><dt>Intent</dt><dd>${esc(c.intent)}</dd><dt>Sentiment</dt><dd>${c.sentiment === 'positive' ? '<span class="tag ok">Positive</span>' : c.sentiment === 'concerned' || c.sentiment === 'upset' || c.sentiment === 'urgent' ? `<span class="tag bad">${esc(cap1(c.sentiment))}</span>` : '<span class="tag">Neutral</span>'}</dd><dt>Handled by</dt><dd>${c.handled === 'ai' ? 'Evenline AI' : 'Staff'}</dd></dl>
       ${cs.length ? '<h4>Linked cases</h4>' + cs.map((x) => `<a class="tile" href="#/cases/${x.id}" style="display:block;margin-bottom:8px"><b>#${x.id} · ${esc(x.title)}</b><span class="m">${deptTag(x.dept)}${prTag(x.priority)}${sla(x)}</span></a>`).join('') : ''}
-      ${lead ? `<h4>Linked lead</h4><a class="tile" href="#/admissions/${lead.id}" style="display:block"><b>${esc(lead.name)}</b><span class="m"><span class="tag ok">${esc(store.pack().stages[lead.stage])}</span><span>${esc(lead.source)}</span></span></a>` : ''}
-    </div>`;
+      ${lead ? `<h4>Linked lead</h4><a class="tile" href="#/admissions/${lead.id}" style="display:block"><b>${esc(lead.forWhom || lead.name)}</b><span class="m"><span class="tag ok">${esc(pk.stages[lead.stage])}</span><span>${esc(lead.source)}</span></span></a>` : ''}`;
+  }
+  function infoDrawer(c) {
+    return `<div class="drawer" role="dialog" aria-modal="true" aria-label="Conversation details"><div class="drawer-h"><div style="flex:1"><div style="display:flex;gap:6px"><span class="tag">${esc(cap1(chanName(c.channel)))}</span></div><h3>${esc(c.name)}</h3></div><button class="btn ghost icon sm" data-act="close" aria-label="Close">${ic('x')}</button></div><div class="drawer-b detail">${detailInner(c)}</div></div>`;
   }
 
   /* ---------- Cases */
   V.cases = function () {
     const d = store.d(), pk = store.pack();
-    let list = d.cases.filter((c) => ui.caseDept === 'all' || c.dept === ui.caseDept);
+    if (ui.caseDept !== 'all' && !pk.departments.some((x) => x.id === ui.caseDept)) ui.caseDept = 'all';
+    const list = d.cases.filter((c) => ui.caseDept === 'all' || c.dept === ui.caseDept);
     const cols = [['new', 'New'], ['assigned', 'Assigned'], ['progress', 'In progress'], ['resolved', 'Resolved · 48h']];
     const body = ui.caseView === 'board'
       ? `<div class="board">${cols.map(([k, l]) => { const items = list.filter((c) => k === 'resolved' ? (c.status === 'resolved' || c.status === 'closed') && now() - c.resolvedAt < 2 * DAY : c.status === k).sort((a, b) => a.priority - b.priority || a.slaDue - b.slaDue);
-          return `<div class="col"><div class="col-h">${l} <span>${items.length}</span></div>${items.map(caseTile).join('') || '<div class="empty" style="padding:20px">Empty</div>'}</div>`; }).join('')}</div>`
-      : `<div class="card scroll-x"><table class="tbl"><thead><tr><th>#</th><th>Case</th><th>Department</th><th>Priority</th><th>Status</th><th>Owner</th><th>SLA</th><th>Opened</th></tr></thead><tbody>${list.slice().sort((a, b) => b.opened - a.opened).map((c) => `<tr data-href="#/cases/${c.id}" style="cursor:pointer"><td>${c.id}</td><td><b>${esc(c.title)}</b>${c.grievance ? ' <span class="tag bad">Grievance</span>' : ''}<br><span style="color:var(--text-3);font-size:12px">${esc((contactOf(c.contactId) || {}).name || '')}</span></td><td>${deptTag(c.dept)}</td><td>${prTag(c.priority)}</td><td>${STATUS[c.status]}</td><td>${esc(c.assignee || '—')}</td><td>${sla(c)}</td><td>${when(c.opened)}</td></tr>`).join('')}</tbody></table></div>`;
+          return `<section class="col" aria-label="${l}"><div class="col-h">${l} <span>${items.length}</span></div>${items.map(caseTile).join('') || '<div class="empty" style="padding:20px">Empty</div>'}</section>`; }).join('')}</div>`
+      : `<div class="card scroll-x"><table class="tbl"><thead><tr><th>#</th><th>Case</th><th>Department</th><th>Priority</th><th>Status</th><th>Owner</th><th>SLA</th><th>Opened</th></tr></thead><tbody>${list.slice().sort((a, b) => b.opened - a.opened).map((c) => `<tr data-href="#/cases/${c.id}"><td><a class="rowlink" href="#/cases/${c.id}">${c.id}</a></td><td><b>${esc(c.title)}</b>${c.grievance ? ' <span class="tag bad">Grievance</span>' : ''}<br><span style="color:var(--text-3);font-size:12px">${esc((contactOf(c.contactId) || {}).name || '')}</span></td><td>${deptTag(c.dept)}</td><td>${prTag(c.priority)}</td><td>${STATUS[c.status]}</td><td>${esc(c.assignee || '—')}</td><td>${sla(c)}</td><td>${when(c.opened)}</td></tr>`).join('')}</tbody></table></div>`;
     const openC = d.cases.filter(open);
-    return `<div class="hello"><div><h2>Cases</h2><p>Every request and concern, routed to an owner with a clock on it.</p></div><button class="btn primary" data-act="newcase">${ic('plus')} New case</button></div>
+    return `<div class="hello"><div><h2>Cases</h2><p>Every request and concern, routed to an owner with a clock on it.</p></div><a class="btn primary" href="#/cases/new">${ic('plus')} New case</a></div>
       <div class="grid g4" style="margin-bottom:16px">
         <div class="card kpi"><div class="lbl">Open</div><div class="val">${openC.length}</div></div>
         <div class="card kpi"><div class="lbl">Past SLA</div><div class="val ${openC.some((c) => c.slaDue < now()) ? 'down' : ''}">${openC.filter((c) => c.slaDue < now()).length}</div></div>
         <div class="card kpi"><div class="lbl">Resolved today</div><div class="val">${d.cases.filter((c) => c.resolvedAt && new Date(c.resolvedAt).toDateString() === new Date().toDateString()).length}</div></div>
         <div class="card kpi"><div class="lbl">Grievances open</div><div class="val">${d.grievances.filter((g) => !g.closed).length}</div></div></div>
-      <div class="toolbar"><div class="seg">${[['board', 'Board'], ['list', 'List']].map(([k, l]) => `<button data-act="casev" data-v="${k}" aria-pressed="${ui.caseView === k}">${l}</button>`).join('')}</div>
-        <select class="sel" data-act="casedept" aria-label="Department"><option value="all">All departments</option>${pk.departments.map((dp) => `<option value="${dp.id}" ${ui.caseDept === dp.id ? 'selected' : ''}>${esc(dp.name)}</option>`).join('')}</select></div>
+      <div class="toolbar"><div class="seg" role="group" aria-label="View">${[['board', 'Board'], ['list', 'List']].map(([k, l]) => `<button data-act="casev" data-v="${k}" aria-pressed="${ui.caseView === k}">${l}</button>`).join('')}</div>
+        <select class="sel" data-act="casedept" aria-label="Filter by department"><option value="all">All departments</option>${pk.departments.map((dp) => `<option value="${dp.id}" ${ui.caseDept === dp.id ? 'selected' : ''}>${esc(dp.name)}</option>`).join('')}</select></div>
       ${body}`;
   };
   function caseTile(c) {
     const ct = contactOf(c.contactId);
-    return `<a class="tile ${c.priority === 1 ? 'hot' : ''}" href="#/cases/${c.id}"><b>${esc(c.title)}</b><div class="who">${esc(ct ? ct.name : '')}${c.assignee ? ' · ' + esc(c.assignee) : ''}</div><div class="m">${deptTag(c.dept)}${prTag(c.priority)}${c.grievance ? '<span class="tag bad">Grievance</span>' : ''}<span style="margin-left:auto">${sla(c)}</span></div></a>`;
+    return `<a class="tile ${c.priority === 1 ? 'hot' : ''}" href="#/cases/${c.id}"><b>${esc(c.title)}</b><div class="who">${esc(ct ? ct.name : c.channel === 'staff' ? 'Staff entry' : '')}${c.assignee ? ' · ' + esc(c.assignee) : ''}</div><div class="m">${deptTag(c.dept)}${prTag(c.priority)}${c.grievance ? '<span class="tag bad">Grievance</span>' : ''}<span style="margin-left:auto">${sla(c)}</span></div></a>`;
   }
+  const staffNames = () => [me().name].concat(STAFF.map((s) => s[0]).filter((n) => n !== me().name));
+  const dh = (t) => `<h4 class="dh">${t}</h4>`;
   function caseDrawer(id) {
     const d = store.d(); const c = d.cases.find((x) => String(x.id) === String(id)); if (!c) return '';
     const ct = contactOf(c.contactId); const res = residentOf(c.residentId); const pk = store.pack();
-    const staff = window.EV.STAFF.map((s) => s[0]);
-    return `<div class="drawer" role="dialog" aria-modal="true" aria-label="Case ${c.id}"><div class="drawer-h"><div style="flex:1"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag">#${c.id}</span>${prTag(c.priority)}${deptTag(c.dept)}${c.grievance ? '<span class="tag bad">Grievance</span>' : ''}</div><h3>${esc(c.title)}</h3></div><button class="btn ghost icon sm" data-act="close" aria-label="Close">${ic('x')}</button></div>
+    const g = c.grievance ? d.grievances.find((x) => x.caseId === c.id) : null;
+    return `<div class="drawer" role="dialog" aria-modal="true" aria-label="Case ${c.id}: ${esc(c.title)}"><div class="drawer-h"><div style="flex:1"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag">#${c.id}</span>${prTag(c.priority)}${deptTag(c.dept)}${c.grievance ? '<span class="tag bad">Grievance</span>' : ''}</div><h3>${esc(c.title)}</h3></div><button class="btn ghost icon sm" data-act="close" aria-label="Close">${ic('x')}</button></div>
       <div class="drawer-b">
         <dl class="kv"><dt>Status</dt><dd>${STATUS[c.status]}</dd><dt>SLA</dt><dd>${sla(c)} <span style="color:var(--text-3);font-weight:500">· due ${when(c.slaDue)}</span></dd>
-          <dt>Owner</dt><dd><select class="sel" data-act="assign" data-id="${c.id}"><option value="">Unassigned</option>${staff.map((s) => `<option ${c.assignee === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></dd>
-          <dt>Department</dt><dd><select class="sel" data-act="redept" data-id="${c.id}">${pk.departments.map((dp) => `<option value="${dp.id}" ${dp.id === c.dept ? 'selected' : ''}>${esc(dp.name)}</option>`).join('')}</select></dd>
-          <dt>From</dt><dd>${esc(ct ? ct.name + ' · ' + ct.relation : '—')}</dd>${res ? `<dt>${pk.term}</dt><dd>${esc(res.name)}${res.room ? ' · ' + pk.unit + ' ' + res.room : ''}</dd>` : ''}<dt>Channel</dt><dd>${chanName(c.channel)}</dd><dt>Opened</dt><dd>${when(c.opened)}</dd>
+          <dt><label for="c-owner">Owner</label></dt><dd><select class="sel" id="c-owner" data-act="assign" data-id="${c.id}" aria-label="Case owner"><option value="">Unassigned</option>${staffNames().map((s) => `<option ${c.assignee === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></dd>
+          <dt><label for="c-dept">Department</label></dt><dd><select class="sel" id="c-dept" data-act="redept" data-id="${c.id}" aria-label="Department">${pk.departments.map((dp) => `<option value="${dp.id}" ${dp.id === c.dept ? 'selected' : ''}>${esc(dp.name)}</option>`).join('')}</select></dd>
+          <dt>From</dt><dd>${esc(ct ? ct.name + ' · ' + ct.relation : c.channel === 'staff' ? 'Staff entry' : '—')}</dd>${res ? `<dt>${pk.term}</dt><dd>${esc(res.name)}${unitOf(res, pk)}</dd>` : ''}<dt>Channel</dt><dd>${esc(cap1(chanName(c.channel)))}</dd><dt>Opened</dt><dd>${when(c.opened)}</dd>
           ${c.satisfaction ? `<dt>Rating</dt><dd>${'★'.repeat(c.satisfaction)}<span style="color:var(--text-3)">${'★'.repeat(5 - c.satisfaction)}</span></dd>` : ''}</dl>
         ${c.convId ? `<a class="btn ghost sm" style="margin-top:16px" href="#/line/${c.convId}">${ic('chat')} Open conversation</a>` : ''}
-        <h4 style="margin:24px 0 12px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)">Activity</h4>
+        ${g ? grievanceForm(c, g) : ''}
+        ${dh('Activity')}
         <ul class="timeline">${c.log.slice().reverse().map((e) => `<li class="k-${e.k}">${esc(e.b)}<small>${when(e.t)}</small></li>`).join('')}</ul>
-        <form data-form="note" data-id="${c.id}" style="display:flex;gap:8px;margin-top:8px"><input class="field" name="t" placeholder="Add a note…" autocomplete="off"><button class="btn ghost" type="submit">Add</button></form>
+        <form data-form="note" data-id="${c.id}" style="display:flex;gap:8px;margin-top:8px"><input class="field" name="t" placeholder="Add a note…" aria-label="Add a note" autocomplete="off"><button class="btn ghost" type="submit">Add</button></form>
       </div>
       <div class="drawer-f">${c.status === 'new' ? `<button class="btn ghost" data-act="cstatus" data-id="${c.id}" data-v="assigned">Assign to me</button>` : ''}${c.status === 'assigned' || c.status === 'new' ? `<button class="btn ghost" data-act="cstatus" data-id="${c.id}" data-v="progress">Start</button>` : ''}
-        ${open(c) ? `<button class="btn primary" data-act="cstatus" data-id="${c.id}" data-v="resolved">${ic('check')} Resolve & notify family</button>` : c.status === 'resolved' ? `<button class="btn ghost" data-act="cstatus" data-id="${c.id}" data-v="closed">Close</button>` : ''}
+        ${open(c) ? `<button class="btn primary" data-act="cstatus" data-id="${c.id}" data-v="resolved">${ic('check')} Resolve${c.contactId ? ' & notify family' : ''}</button>` : c.status === 'resolved' ? `<button class="btn ghost" data-act="cstatus" data-id="${c.id}" data-v="closed">Close</button>` : ''}
         ${!c.grievance ? `<button class="btn ghost" data-act="grievance" data-id="${c.id}" style="margin-left:auto">Mark as grievance</button>` : ''}</div></div>`;
+  }
+  /** The surveyor-facing record: investigation, findings, written decision, corrective action, dates. */
+  function grievanceForm(c, g) {
+    const fld = (k, l, ph, rows) => `<label class="lbl" for="g-${k}">${l}</label><textarea class="field" id="g-${k}" name="${k}" rows="${rows || 2}" placeholder="${ph}">${esc(g[k] || '')}</textarea>`;
+    const state = g.closed ? `Closed ${fullDate(g.closed)}` : g.decision ? (g.decisionSent ? 'Decision sent ' + fullDate(g.decisionSent) : 'Decision drafted — not sent yet') : g.investigation ? 'Investigating' : 'Received ' + fullDate(g.received);
+    return `<section class="gform" aria-labelledby="g-h">${dh('<span id="g-h">Grievance record</span>')}<p class="hint"><span class="tag ${g.closed ? 'ok' : 'warn'}">${esc(state)}</span> What a surveyor reads. A grievance closes only with a written decision on file.</p>
+      <form data-form="grievance" data-id="${c.id}">
+        ${fld('investigation', 'Investigation', 'Who you spoke with and what you reviewed', 3)}
+        ${fld('findings', 'Findings', 'Substantiated or not, and why')}
+        ${fld('decision', 'Written decision', 'What you decided and told the complainant')}
+        ${fld('corrective', 'Corrective action', 'What changes so it does not happen again')}
+        <div class="grid g2" style="gap:12px"><div><label class="lbl" for="g-sent">Decision sent</label><input class="field" type="date" id="g-sent" name="decisionSent" value="${g.decisionSent ? isoDay(g.decisionSent) : ''}"></div>
+          <div><label class="lbl" for="g-closed">Date closed</label><input class="field" type="date" id="g-closed" name="closed" value="${g.closed ? isoDay(g.closed) : ''}"></div></div>
+        <div style="display:flex;gap:8px;margin-top:12px"><button class="btn primary sm" type="submit">Save record</button></div></form></section>`;
+  }
+  function newCaseDrawer() {
+    const d = store.d(), pk = store.pack();
+    const opts = d.contacts.slice().sort((a, b) => a.name.localeCompare(b.name)).map((c) => { const r = residentOf(c.residentId); return `<option value="${esc(c.name + ' · ' + c.relation + (r ? ' of ' + r.name : ''))}"></option>`; }).join('');
+    return `<div class="drawer" role="dialog" aria-modal="true" aria-label="New case"><div class="drawer-h"><div style="flex:1"><span class="tag">New case</span><h3>What needs doing?</h3></div><button class="btn ghost icon sm" data-act="close" aria-label="Close">${ic('x')}</button></div>
+      <form class="drawer-b" data-form="newcase" id="ncform">
+        <label class="lbl" for="nc-title">Title</label><input class="field" id="nc-title" name="title" required maxlength="90" placeholder="e.g. Shower drain is slow" autocomplete="off">
+        <label class="lbl" for="nc-det">Details</label><textarea class="field" id="nc-det" name="details" rows="3" placeholder="What happened and what was asked for"></textarea>
+        <label class="lbl" for="nc-who">Family contact <span class="opt">optional</span></label><input class="field" id="nc-who" name="who" list="nc-contacts" placeholder="Start typing a name" autocomplete="off"><datalist id="nc-contacts">${opts}</datalist>
+        <div class="grid g2" style="gap:12px"><div><label class="lbl" for="nc-dept">Department</label><select class="sel wide" id="nc-dept" name="dept">${pk.departments.map((dp) => `<option value="${dp.id}">${esc(dp.name)}</option>`).join('')}</select></div>
+          <div><label class="lbl" for="nc-pri">Priority</label><select class="sel wide" id="nc-pri" name="pri"><option value="1">P1 · Emergency · 15 min</option><option value="2">P2 · Urgent · 2 hours</option><option value="3" selected>P3 · Today · 24 hours</option><option value="4">P4 · Routine · 3 days</option></select></div></div>
+        <p class="hint" style="margin-top:14px">The case opens as New in the department's queue with its SLA clock running. Nothing is sent to the family until you resolve it.</p>
+      </form>
+      <div class="drawer-f"><button class="btn ghost" data-act="close">Cancel</button><button class="btn primary" type="submit" form="ncform" style="margin-left:auto">${ic('plus')} Create case</button></div></div>`;
   }
 
   /* ---------- Admissions */
   V.admissions = function () {
-    const d = store.d(), pk = store.pack(), f = store.fac();
+    const d = store.d(), pk = store.pack(), last = lastStage(pk);
     const leads = d.leads.filter((l) => !l.lost);
+    const wl = leads.filter((l) => l.waitlist && l.stage < last).sort((a, b) => a.stageSince - b.stageSince);
     const last30 = d.leads.filter((l) => now() - l.created < 30 * DAY);
-    const won = d.leads.filter((l) => l.stage === pk.stages.length - 1);
-    const openVal = leads.filter((l) => l.stage < pk.stages.length - 1).reduce((a, l) => a + l.value * (0.15 + l.stage * 0.12), 0);
+    const won = d.leads.filter((l) => l.stage === last);
+    const openVal = leads.filter((l) => l.stage < last).reduce((a, l) => a + l.value * (0.15 + l.stage * 0.12), 0);
     const bySrc = {}; d.leads.forEach((l) => { bySrc[l.source] = (bySrc[l.source] || 0) + 1; });
-    const partners = PARTNERS.map(([n, k]) => { const ls = d.leads.filter((l) => l.partner === n); return [n, k, ls.length, ls.filter((l) => l.stage === pk.stages.length - 1).length]; }).filter((p) => p[2]).sort((a, b) => b[2] - a[2]);
-    return `<div class="hello"><div><h2>Admissions</h2><p>Every inquiry and referral, answered in seconds and followed until move-in.</p></div><button class="btn primary" data-act="newlead">${ic('plus')} New lead</button></div>
+    const partners = PARTNERS.map(([n, k]) => { const ls = d.leads.filter((l) => l.partner === n); return [n, k, ls.length, ls.filter((l) => l.stage === last).length]; }).filter((p) => p[2]).sort((a, b) => b[2] - a[2]);
+    if (ui.leadView === 'waitlist' && !wl.length) ui.leadView = 'board';
+    const board = `<div class="board">${pk.stages.map((s, i) => { const items = leads.filter((l) => l.stage === i).sort((a, b) => (b.hot - a.hot) || b.created - a.created);
+        return `<section class="col" aria-label="${esc(s)}"><div class="col-h">${esc(s)} <span>${items.length}</span></div>${items.slice(0, 12).map(leadTile).join('')}${items.length > 12 ? `<div style="text-align:center;color:var(--text-3);font-size:12px;padding:6px">+${items.length - 12} more</div>` : ''}${!items.length ? '<div class="empty" style="padding:20px">Empty</div>' : ''}</section>`; }).join('')}</div>`;
+    const wlTable = `<div class="card scroll-x"><table class="tbl"><thead><tr><th>For</th><th>Contact</th><th>Care need</th><th>Stage</th><th>Waiting since</th><th>Next step</th></tr></thead><tbody>${wl.map((l) => `<tr data-href="#/admissions/${l.id}"><td><a class="rowlink" href="#/admissions/${l.id}"><b>${esc((l.forWhom || l.name).split(' (')[0])}</b></a></td><td>${esc(l.name)}<br><span style="color:var(--text-3);font-size:12px">${esc(l.phone)}</span></td><td>${esc(l.need)}</td><td><span class="tag">${esc(pk.stages[l.stage])}</span></td><td>${fullDate(l.stageSince)}</td><td>${esc(l.next || '—')}</td></tr>`).join('')}</tbody></table></div>`;
+    return `<div class="hello"><div><h2>Admissions</h2><p>Every inquiry and referral, answered in seconds and followed until ${esc(pk.followUntil)}.</p></div><button class="btn primary" data-act="newlead">${ic('plus')} New lead</button></div>
       <div class="grid g4" style="margin-bottom:16px">
         <div class="card kpi hero"><div class="lbl">${ic('clock')} Speed to lead</div><div class="val">${median(d.leads.map((l) => l.firstResponse))}<small>sec</small></div><div class="delta">Industry average is hours, not seconds</div></div>
         <div class="card kpi"><div class="lbl">Inquiries · 30 days</div><div class="val">${last30.length}</div><div class="delta">${d.leads.filter((l) => l.hot).length} marked hot</div></div>
-        <div class="card kpi"><div class="lbl">${f.care === 'snf' || f.care === 'hospice' ? 'Admitted' : 'Moved in'}</div><div class="val">${won.length}</div><div class="delta">${pct(won.length, d.leads.length)}% conversion</div></div>
+        <div class="card kpi"><div class="lbl">${esc(pk.stages[last])}</div><div class="val">${won.length}</div><div class="delta">${pct(won.length, d.leads.length)}% conversion</div></div>
         <div class="card kpi"><div class="lbl">Weighted pipeline</div><div class="val">$${Math.round(openVal / 1000)}<small>k / mo</small></div><div class="delta">Monthly revenue in play</div></div></div>
-      <div class="board">${pk.stages.map((s, i) => { const items = leads.filter((l) => l.stage === i).sort((a, b) => (b.hot - a.hot) || b.created - a.created);
-        return `<div class="col"><div class="col-h">${esc(s)} <span>${items.length}</span></div>${items.slice(0, 12).map(leadTile).join('')}${items.length > 12 ? `<div style="text-align:center;color:var(--text-3);font-size:12px;padding:6px">+${items.length - 12} more</div>` : ''}${!items.length ? '<div class="empty" style="padding:20px">Empty</div>' : ''}</div>`; }).join('')}</div>
+      <div class="toolbar"><div class="seg" role="group" aria-label="View">${[['board', 'Pipeline'], ['waitlist', 'Waitlist · ' + wl.length]].map(([k, l]) => `<button data-act="leadv" data-v="${k}" aria-pressed="${ui.leadView === k}" ${k === 'waitlist' && !wl.length ? 'disabled' : ''}>${l}</button>`).join('')}</div>
+        ${wl.length ? `<span class="hint">${plural(wl.length, 'family', 'families')} waiting for a ${esc(pk.unitWord || 'spot')}</span>` : '<span class="hint">No waitlist — add one from a lead</span>'}</div>
+      ${ui.leadView === 'waitlist' ? wlTable : board}
       <div class="grid g2" style="margin-top:16px">
         <div class="card"><div class="card-h"><h3>Where inquiries come from</h3></div><div class="card-b">${hbars(Object.entries(bySrc).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, v]))}</div></div>
-        <div class="card"><div class="card-h"><h3>Referral partners</h3><span class="meta">Referrals → ${f.care === 'snf' ? 'admits' : 'move-ins'}</span></div>
-          ${partners.length ? `<table class="tbl"><thead><tr><th>Partner</th><th>Type</th><th class="num">Referrals</th><th class="num">Converted</th></tr></thead><tbody>${partners.map(([n, k, a, b]) => `<tr><td><b>${esc(n)}</b></td><td>${esc(k)}</td><td class="num">${a}</td><td class="num">${b}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">No partner referrals yet.</div>'}</div></div>`;
+        <div class="card"><div class="card-h"><h3>Referral partners</h3><span class="meta">Referrals → ${esc(pk.starts.toLowerCase())}</span></div>
+          ${partners.length ? `<div class="scroll-x"><table class="tbl"><thead><tr><th>Partner</th><th>Type</th><th class="num">Referrals</th><th class="num">Converted</th></tr></thead><tbody>${partners.map(([n, k, a, b]) => `<tr><td><b>${esc(n)}</b></td><td>${esc(k)}</td><td class="num">${a}</td><td class="num">${b}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No partner referrals yet.</div>'}</div></div>`;
   };
   function leadTile(l) {
     return `<a class="tile ${l.hot ? 'hot' : ''}" href="#/admissions/${l.id}"><b>${esc(l.forWhom ? l.forWhom.split(' (')[0] : l.name)}</b><div class="who">${esc(l.name)}${l.forWhom && l.forWhom.includes('(') ? ' · ' + esc(l.forWhom.split('(')[1].replace(')', '')) : ''}</div>
-      <div class="m"><span class="tag">${esc(l.need)}</span>${l.hot ? '<span class="tag warn">Hot</span>' : ''}<span>${esc(l.source)}</span><span style="margin-left:auto">${ago(l.created)}</span></div></a>`;
+      <div class="m"><span class="tag">${esc(l.need)}</span>${l.hot ? '<span class="tag warn">Hot</span>' : ''}${l.waitlist ? '<span class="tag violet">Waitlist</span>' : ''}<span>${esc(l.source)}</span><span style="margin-left:auto">${ago(l.created)}</span></div></a>`;
   }
   function leadDrawer(id) {
-    const l = store.d().leads.find((x) => x.id === id); if (!l) return ''; const pk = store.pack();
-    return `<div class="drawer" role="dialog" aria-modal="true" aria-label="Lead"><div class="drawer-h"><div style="flex:1"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag ok">${esc(pk.stages[l.stage])}</span>${l.hot ? '<span class="tag warn">Hot</span>' : ''}<span class="tag">${esc(l.source)}</span></div><h3>${esc(l.forWhom || l.name)}</h3></div><button class="btn ghost icon sm" data-act="close" aria-label="Close">${ic('x')}</button></div>
+    const l = store.d().leads.find((x) => x.id === id); if (!l) return ''; const pk = store.pack(); const last = lastStage(pk);
+    const notes = l.notes || [];
+    return `<div class="drawer" role="dialog" aria-modal="true" aria-label="Lead: ${esc(l.forWhom || l.name)}"><div class="drawer-h"><div style="flex:1"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag ok">${esc(pk.stages[l.stage])}</span>${l.hot ? '<span class="tag warn">Hot</span>' : ''}${l.waitlist ? '<span class="tag violet">Waitlist</span>' : ''}<span class="tag">${esc(l.source)}</span></div><h3>${esc(l.forWhom || l.name)}</h3></div><button class="btn ghost icon sm" data-act="close" aria-label="Close">${ic('x')}</button></div>
       <div class="drawer-b">
-        <div style="display:flex;gap:4px;margin-bottom:18px">${pk.stages.map((s, i) => `<span title="${esc(s)}" style="flex:1;height:6px;border-radius:9px;background:${i <= l.stage ? 'var(--ember)' : 'var(--hover)'}"></span>`).join('')}</div>
+        <div style="display:flex;gap:4px;margin-bottom:18px" role="img" aria-label="Stage ${l.stage + 1} of ${pk.stages.length}: ${esc(pk.stages[l.stage])}">${pk.stages.map((s, i) => `<span title="${esc(s)}" style="flex:1;height:6px;border-radius:9px;background:${i <= l.stage ? 'var(--ember)' : 'var(--hover)'}"></span>`).join('')}</div>
         <dl class="kv"><dt>Contact</dt><dd>${esc(l.name)}</dd><dt>Phone</dt><dd>${esc(l.phone)}</dd><dt>Care need</dt><dd>${esc(l.need)}</dd>${l.timing ? `<dt>Timing</dt><dd>${esc(l.timing)}</dd>` : ''}<dt>Payer</dt><dd>${esc(l.payer)}</dd>${l.partner ? `<dt>Referred by</dt><dd>${esc(l.partner)}</dd>` : ''}
-          <dt>First reply</dt><dd><span class="tag ok">${l.firstResponse}s</span> by Evenline</dd><dt>Created</dt><dd>${when(l.created)}</dd><dt>Next step</dt><dd>${esc(l.next)} · ${when(l.nextAt)}</dd><dt>Est. value</dt><dd>$${l.value.toLocaleString()} / month</dd></dl>
+          <dt>First reply</dt><dd><span class="tag ok">${l.firstResponse}s</span> by Evenline</dd><dt>Created</dt><dd>${when(l.created)}</dd>${l.next ? `<dt>Next step</dt><dd>${esc(l.next)}${l.nextAt ? ' · ' + when(l.nextAt) : ''}</dd>` : ''}<dt>Est. value</dt><dd>$${l.value.toLocaleString()} / month</dd></dl>
         ${l.convId ? `<a class="btn ghost sm" style="margin-top:16px" href="#/line/${l.convId}">${ic('chat')} Open conversation</a>` : ''}
+        ${notes.length ? dh('Notes') + `<ul class="timeline">${notes.slice().reverse().map((n) => `<li class="k-note">${esc(n.b)}<small>${when(n.t)}</small></li>`).join('')}</ul>` : ''}
       </div>
       <div class="drawer-f"><button class="btn ghost" data-act="leadcall" data-id="${l.id}">${ic('phone')} Call</button><button class="btn ghost" data-act="leadtext" data-id="${l.id}">${ic('sms')} Text</button>
-        ${l.stage < pk.stages.length - 1 ? `<button class="btn primary" data-act="advance" data-id="${l.id}" style="margin-left:auto">Move to ${esc(pk.stages[l.stage + 1])} ${ic('arrow')}</button>` : '<span class="tag ok" style="margin-left:auto;height:36px;padding:0 14px">' + ic('check') + ' Converted</span>'}</div></div>`;
+        ${l.stage < last ? `<button class="btn ghost" data-act="waitlist" data-id="${l.id}">${l.waitlist ? 'Off waitlist' : 'Waitlist'}</button>` : ''}
+        ${l.stage < last ? `<button class="btn primary" data-act="advance" data-id="${l.id}" style="margin-left:auto">Move to ${esc(pk.stages[l.stage + 1])} ${ic('arrow')}</button>` : '<span class="tag ok" style="margin-left:auto;height:36px;padding:0 14px">' + ic('check') + ' ' + esc(pk.stages[last]) + '</span>'}</div></div>`;
   }
 
   /* ---------- Census */
   V.census = function () {
-    const f = store.fac(), pk = store.pack(), d = store.d();
+    const f = store.fac(), pk = store.pack(), d = store.d(), last = lastStage(pk);
     const occ = pct(f.occupied, f.capacity);
-    const late = d.leads.filter((l) => l.stage >= pk.stages.length - 2 && l.stage < pk.stages.length - 1).length;
-    const moves = d.leads.filter((l) => l.stage === pk.stages.length - 1 && now() - l.stageSince < 30 * DAY).length;
-    const proj = Math.min(f.capacity, f.occupied + late + Math.round(d.leads.filter((l) => l.stage === pk.stages.length - 3).length * 0.4) - 2);
-    const isBeds = !['home', 'hospice', 'adc'].includes(f.care);
+    const committed = d.leads.filter((l) => !l.lost && l.stage === last - 1).length;
+    const starts = d.leads.filter((l) => l.stage === last && now() - l.stageSince < 30 * DAY).length;
+    const active = d.leads.filter((l) => !l.lost && l.stage >= pk.kpiStage && l.stage < last - 1).length;
+    const proj = Math.min(f.capacity, f.occupied + committed + Math.round(active * 0.4) - 2);
+    const isBeds = !!pk.unit;
     let bedsHtml = '';
     if (isBeds) {
-      let holds = late;
+      let holds = committed;
       bedsHtml = f.levels.map(([name, cap, occd]) => { const cells = []; for (let i = 0; i < cap; i++) { let k = i < occd ? '' : 'open'; if (k === 'open' && holds > 0 && i === occd) { k = 'hold'; holds--; } cells.push(`<i class="bed ${k}" title="${esc(name)} ${i + 1}: ${k === '' ? 'Occupied' : k === 'hold' ? 'Deposit / hold' : 'Available'}"></i>`); }
-        return `<div style="margin-bottom:18px"><div style="display:flex;justify-content:space-between;font-weight:600;font-size:13px;margin-bottom:8px"><span>${esc(name)}</span><span style="color:var(--text-3)">${occd}/${cap}</span></div><div class="beds">${cells.join('')}</div></div>`; }).join('');
+        return `<div style="margin-bottom:18px"><div style="display:flex;justify-content:space-between;font-weight:600;font-size:13px;margin-bottom:8px"><span>${esc(name)}</span><span style="color:var(--text-3)">${occd}/${cap}</span></div><div class="beds" role="img" aria-label="${esc(name)}: ${occd} of ${cap} occupied">${cells.join('')}</div></div>`; }).join('');
     }
-    return `<div class="hello"><div><h2>Census</h2><p>${isBeds ? 'Occupancy by level of care, with what the pipeline says is coming.' : 'Active ' + pk.terms.toLowerCase() + ' and capacity, with what the pipeline says is coming.'}</p></div></div>
+    const stat = (l, v) => `<div><div style="color:var(--text-2);font-size:12.5px;font-weight:550">${l}</div><div style="font-size:30px;font-weight:700;letter-spacing:-.03em">${v}</div></div>`;
+    return `<div class="hello"><div><h2>Census</h2><p>${isBeds ? 'Occupancy by level of care, with what the pipeline says is coming.' : 'Active ' + esc(pk.terms.toLowerCase()) + ' and capacity, with what the pipeline says is coming.'}</p></div></div>
       <div class="grid g-main">
         <div class="card pad" style="display:flex;gap:28px;align-items:center;flex-wrap:wrap"><div class="donut">${donut(occ, 180)}<div class="c"><div><b>${occ}%</b><span>${f.occupied} of ${f.capacity}</span></div></div></div>
-          <div style="flex:1;min-width:240px">${hbars(f.levels.map(([n, cap, o], i) => [n, o, ['#F59E2B', '#3D7BFA', '#8B5CF6', '#14B8A6'][i % 4], `${pct(o, cap)}%`]), Math.max(...f.levels.map((x) => x[1])))}</div></div>
+          <div style="flex:1;min-width:240px">${hbars(f.levels.map(([n, cap, o], i) => [n, pct(o, cap), ['#F59E2B', '#3D7BFA', '#8B5CF6', '#14B8A6'][i % 4], `${pct(o, cap)}%`]), 100)}</div></div>
         <div class="card pad"><div class="grid g2" style="gap:20px">
-          <div><div style="color:var(--text-2);font-size:12.5px;font-weight:550">${isBeds ? 'Open' : 'Available capacity'}</div><div style="font-size:30px;font-weight:700;letter-spacing:-.03em">${f.capacity - f.occupied}</div></div>
-          <div><div style="color:var(--text-2);font-size:12.5px;font-weight:550">${f.care === 'snf' || f.care === 'hospice' ? 'Admits' : 'Move-ins'} · 30d</div><div style="font-size:30px;font-weight:700;letter-spacing:-.03em">${moves}</div></div>
-          <div><div style="color:var(--text-2);font-size:12.5px;font-weight:550">Committed (deposit / accepted)</div><div style="font-size:30px;font-weight:700;letter-spacing:-.03em">${late}</div></div>
-          <div><div style="color:var(--text-2);font-size:12.5px;font-weight:550">Projected · 90 days</div><div style="font-size:30px;font-weight:700;letter-spacing:-.03em">${pct(proj, f.capacity)}%</div></div></div>
-          <p style="color:var(--text-3);font-size:12.5px;margin:18px 0 0">Projection = today's census + committed ${pk.terms.toLowerCase()} + 40% of active tours, less expected move-outs.</p></div></div>
-      ${isBeds ? `<div class="card" style="margin-top:16px"><div class="card-h"><h3>Bed board</h3><span class="meta">Live from your ${f.care === 'snf' ? 'EHR' : 'resident system'} (demo)</span></div><div class="card-b">${bedsHtml}<div class="legend"><span><i style="background:var(--ok)"></i>Occupied</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--border-2)"></i>Available</span><span><i style="background:var(--ember)"></i>Deposit / hold</span></div></div></div>` : ''}`;
+          ${stat(isBeds ? 'Open' : 'Available capacity', f.capacity - f.occupied)}${stat(esc(pk.starts) + ' · 30d', starts)}${stat(esc(pk.committed), committed)}${stat('Projected · 90 days', pct(proj, f.capacity) + '%')}</div>
+          <p style="color:var(--text-3);font-size:12.5px;margin:18px 0 0">Projection = today's census + committed ${esc(pk.terms.toLowerCase())} + 40% of active ${esc(pk.pipeWord)}, less ${esc(pk.outWord)}.</p></div></div>
+      ${isBeds ? `<div class="card" style="margin-top:16px"><div class="card-h"><h3>Bed board</h3><span class="meta">Sample data · syncs from your ${f.care === 'snf' ? 'EHR' : 'resident system'} once connected</span></div><div class="card-b">${bedsHtml}<div class="legend"><span><i style="background:var(--ok)"></i>Occupied</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--border-2)"></i>Available</span><span><i style="background:var(--ember)"></i>Deposit / hold</span></div></div></div>` : ''}`;
   };
 
   /* ---------- Staffing */
@@ -338,21 +425,34 @@
   };
 
   /* ---------- Families */
+  const AUD_CH = { all: 'SMS + email + app', appsms: 'App + SMS', email: 'Email' };
+  function audience(aud, fid) {
+    const d = store.d(fid);
+    if (aud === 'new') return d.contacts.filter((c) => { const r = residentOf(c.residentId, fid); return r && now() - r.since < 30 * DAY; });
+    if (aud && aud.startsWith('lvl:')) { const lv = aud.slice(4); return d.contacts.filter((c) => (residentOf(c.residentId, fid) || {}).level === lv); }
+    return d.contacts;
+  }
+  // SMS needs consent (STOP opts out); email and the app reach everyone on file.
+  const reachable = (list, ch) => list.filter((c) => (ch === 'appsms' ? c.sms : ch === 'email' ? !!c.email : c.sms || !!c.email));
+  const reachText = (aud, ch) => { const n = reachable(audience(aud), ch).length; return plural(n, 'family', 'families') + ' reachable'; };
   V.families = function () {
-    const d = store.d(), pk = store.pack();
+    const d = store.d(), pk = store.pack(), f = store.fac();
+    const hl = ui.param; const showAll = ui.famAll || !!hl;
+    const rows = showAll ? d.contacts : d.contacts.slice(0, 40);
     return `<div class="hello"><div><h2>Families</h2><p>Reach every family in one tap — and know who read it.</p></div><button class="btn ghost" data-act="family">${ic('app')} Preview the family app</button></div>
       <div class="grid g-main">
-        <div class="card"><div class="card-h"><h3>New update</h3><span class="meta">${d.contacts.filter((c) => c.sms).length} families reachable</span></div><form class="card-b" data-form="broadcast">
+        <div class="card"><div class="card-h"><h3>New update</h3><span class="meta" id="reach" aria-live="polite">${reachText('all', 'all')}</span></div><form class="card-b" data-form="broadcast">
           <label class="lbl" for="bt">Title</label><input class="field" id="bt" name="title" placeholder="e.g. Holiday concert Friday at 3 pm" required>
           <label class="lbl" for="bb">Message</label><textarea class="field" id="bb" name="body" rows="4" placeholder="Write it the way you'd say it. Evenline will check it for privacy and tone."></textarea>
-          <div style="display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap"><select class="sel" name="aud" aria-label="Audience"><option>All families</option>${store.fac().levels.map((l) => `<option>${esc(l[0])} families</option>`).join('')}<option>Families of new ${pk.terms.toLowerCase()} (30 days)</option></select>
-          <select class="sel" name="ch" aria-label="Channel"><option>SMS + email + app</option><option>App + SMS</option><option>Email</option></select>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap"><select class="sel" name="aud" data-act="bcreach" aria-label="Audience"><option value="all">All families</option>${f.levels.map((l) => `<option value="lvl:${esc(l[0])}">${esc(l[0])} families</option>`).join('')}<option value="new">Families of new ${esc(pk.terms.toLowerCase())} (30 days)</option></select>
+          <select class="sel" name="ch" data-act="bcreach" aria-label="Channel">${Object.entries(AUD_CH).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>
           <button type="button" class="btn ghost sm" data-act="polish">${ic('spark')} Polish with AI</button><button class="btn primary sm" type="submit" style="margin-left:auto">${ic('mega')} Send update</button></div>
-          <p style="color:var(--text-3);font-size:12px;margin:12px 0 0">Checked before sending: no resident health information, no names without a media release, STOP to opt out included on SMS.</p></form></div>
-        <div class="card"><div class="card-h"><h3>Recent updates</h3></div><div class="rows" style="margin-top:8px">${d.broadcasts.slice().sort((a, b) => b.at - a.at).map((b) => `<div class="row"><span class="ch app">${ic('mega')}</span><span class="t"><b>${esc(b.title)}</b><span>${esc(b.audience)} · ${esc(b.channel)} · ${when(b.at)}</span></span><span class="r"><b style="color:var(--text)">${pct(b.read, b.sent)}%</b> read</span></div>`).join('')}</div></div></div>
+          <p style="color:var(--text-3);font-size:12px;margin:12px 0 0">Checked before sending: no resident health information, no names without a media release, STOP to opt out included on SMS. Families who opted out of texts get email and the app only.</p></form></div>
+        <div class="card"><div class="card-h"><h3>Recent updates</h3></div><div class="rows" style="margin-top:8px">${d.broadcasts.slice().sort((a, b) => b.at - a.at).map((b) => `<div class="row"><span class="ch app">${ic('mega')}</span><span class="t"><b>${esc(b.title)}</b><span>${esc(b.audience)} · ${plural(b.sent, 'family', 'families')} · ${when(b.at)}</span></span><span class="r"><b style="color:var(--text)">${pct(b.read, b.sent)}%</b> read</span></div>`).join('')}</div></div></div>
       <div class="card" style="margin-top:16px"><div class="card-h"><h3>Family directory</h3><span class="meta">${d.contacts.length} contacts · ${pct(d.contacts.filter((c) => c.verified).length, d.contacts.length)}% verified</span></div>
-        <div class="scroll-x"><table class="tbl" style="margin-top:8px"><thead><tr><th>Contact</th><th>${pk.term}</th><th>Relation</th><th>Verified</th><th>Reach by</th><th>Language</th></tr></thead><tbody>${d.contacts.slice(0, 40).map((c) => { const r = residentOf(c.residentId);
-          return `<tr><td><b>${esc(c.name)}</b><br><span style="color:var(--text-3);font-size:12px">${esc(c.phone)}</span></td><td>${esc(r ? r.name : '')}${r && r.room ? ` <span style="color:var(--text-3)">· ${pk.unit} ${r.room}</span>` : ''}</td><td>${esc(c.relation)}</td><td>${c.verified ? '<span class="tag ok">Yes</span>' : '<span class="tag warn">Pending</span>'}</td><td>${c.sms ? 'SMS · ' : ''}Email · App</td><td>${esc(c.lang)}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+        <div class="scroll-x"><table class="tbl" style="margin-top:8px"><thead><tr><th>Contact</th><th>${esc(pk.term)}</th><th>Relation</th><th>Verified</th><th>Reach by</th><th>Language</th></tr></thead><tbody>${rows.map((c) => { const r = residentOf(c.residentId);
+          return `<tr id="ct-${esc(c.id)}" class="${hl === c.id ? 'hl' : ''}"><td><b>${esc(c.name)}</b><br><span style="color:var(--text-3);font-size:12px">${esc(c.phone)}</span></td><td>${esc(r ? r.name : '')}${r && r.room && pk.unit ? ` <span style="color:var(--text-3)">· ${pk.unit} ${r.room}</span>` : ''}</td><td>${esc(c.relation)}</td><td>${c.verified ? '<span class="tag ok">Yes</span>' : '<span class="tag warn">Pending</span>'}</td><td>${c.sms ? 'SMS · ' : '<span style="color:var(--text-3)">No texts · </span>'}Email · App</td><td>${esc(c.lang)}</td></tr>`; }).join('')}</tbody></table></div>
+        ${showAll ? '' : `<div style="padding:12px 20px 16px"><button class="btn ghost sm" data-act="famall">Show all ${d.contacts.length} contacts</button></div>`}</div>`;
   };
 
   /* ---------- Reputation */
@@ -363,36 +463,43 @@
     const asks = d.cases.filter((c) => c.satisfaction >= 4).length;
     return `<div class="hello"><div><h2>Reputation</h2><p>Happy families get asked for a review. Unhappy ones reach a manager before they reach Google.</p></div></div>
       <div class="grid g3" style="margin-bottom:16px">
-        <div class="card pad" style="display:flex;gap:18px;align-items:center"><div style="font-size:56px;font-weight:750;letter-spacing:-.05em;line-height:1">${avg}</div><div><div style="color:var(--ember);font-size:20px;letter-spacing:2px">${'★'.repeat(Math.round(avg))}</div><div style="color:var(--text-2);font-size:13px">${rv.length} reviews · Google, Caring.com, Yelp</div></div></div>
+        <div class="card pad" style="display:flex;gap:18px;align-items:center"><div style="font-size:56px;font-weight:750;letter-spacing:-.05em;line-height:1">${avg}</div><div><div style="color:var(--ember);font-size:20px;letter-spacing:2px" aria-label="${avg} out of 5 stars">${'★'.repeat(Math.round(avg) || 0)}</div><div style="color:var(--text-2);font-size:13px">${rv.length} reviews · Google, Caring.com, Yelp</div></div></div>
         <div class="card pad">${hbars(dist)}</div>
         <div class="card pad"><div style="color:var(--text-2);font-size:12.5px;font-weight:550">Review requests sent · 30d</div><div style="font-size:34px;font-weight:700;letter-spacing:-.04em">${asks}</div><div style="color:var(--text-3);font-size:12.5px">Sent automatically when a family rates a resolved case 4 or 5.</div></div></div>
       <div class="card"><div class="card-h"><h3>Reviews</h3></div><div class="rows" style="margin-top:8px">${rv.map((r) => `<div class="row" style="align-items:flex-start;flex-wrap:wrap"><span class="avatar" style="width:36px;height:36px;font-size:12px;background:${hue(r.author)}">${initials(r.author)}</span>
-        <span class="t" style="min-width:240px"><b style="white-space:normal">${esc(r.author)} <span style="color:var(--ember)">${'★'.repeat(r.stars)}</span><span style="color:var(--text-3)">${'★'.repeat(5 - r.stars)}</span> <span style="font-weight:500;color:var(--text-3)">· ${esc(r.source)} · ${ago(r.at)} ago</span></b><span style="white-space:normal;color:var(--text);margin-top:3px">${esc(r.body)}</span>
+        <span class="t" style="min-width:240px"><b style="white-space:normal">${esc(r.author)} <span style="color:var(--ember)" aria-label="${r.stars} stars">${'★'.repeat(r.stars)}</span><span style="color:var(--text-3)" aria-hidden="true">${'★'.repeat(5 - r.stars)}</span> <span style="font-weight:500;color:var(--text-3)">· ${esc(r.source)} · ${agoText(r.at)}</span></b><span style="white-space:normal;color:var(--text);margin-top:3px">${esc(r.body)}</span>
         <span class="aisum" style="display:block;margin-top:10px;white-space:normal;color:var(--text)"><b>${ic('spark')} ${r.replyStatus === 'posted' ? 'REPLY POSTED' : r.replyStatus === 'awaiting' ? 'DRAFT — NEEDS YOUR APPROVAL (LOW RATING)' : 'DRAFT REPLY'}</b>${esc(r.reply)}</span></span>
-        <span class="r">${r.replyStatus === 'posted' ? '<span class="tag ok">Replied</span>' : `<button class="btn primary sm" data-act="postreply" data-id="${r.id}">Approve & post</button>`}</span></div>`).join('')}</div></div>`;
+        <span class="r">${r.replyStatus === 'posted' ? '<span class="tag ok">Replied</span>' : `<button class="btn primary sm" data-act="postreply" data-id="${r.id}">Approve reply</button>`}</span></div>`).join('')}</div></div>`;
   };
 
   /* ---------- Compliance */
   V.compliance = function () {
-    const d = store.d(), pk = store.pack();
+    const d = store.d(), pk = store.pack(), f = store.fac();
     const g = d.grievances.slice().sort((a, b) => b.received - a.received);
     const decided = g.filter((x) => x.decisionSent); const avgDays = decided.length ? (decided.reduce((a, x) => a + (x.decisionSent - x.received), 0) / decided.length / DAY).toFixed(1) : '—';
-    return `<div class="hello"><div><h2>Compliance</h2><p>${esc(pk.compliance)}. Every concern becomes a record a surveyor can read.</p></div><button class="btn ghost" data-act="print">${ic('print')} Print grievance log</button></div>
+    const inc = (d.incidents || []).slice().sort((a, b) => b.at - a.at);
+    const from = Math.min(now() - 90 * DAY, ...g.map((x) => x.received));
+    const yes = (b, l) => `<span class="ntf ${b ? 'y' : ''}">${b ? ic('check') : '—'} ${l}</span>`;
+    return `<div class="print-only print-h"><b>${esc(f.name)}</b> · ${esc(pk.label)} · ${esc(pk.compliance)}<br>Grievance and incident logs · ${fullDate(from)} – ${fullDate(now())} · Printed ${stamp(now())} by ${esc(me().name)}, ${esc(me().title)}</div>
+      <div class="hello"><div><h2>Compliance</h2><p>${esc(pk.compliance)}. Every concern becomes a record a surveyor can read.</p></div><button class="btn ghost" data-act="print">${ic('print')} Print logs</button></div>
       <div class="grid g4" style="margin-bottom:16px">
         <a class="card kpi hero" href="/surveypass/demo/"><div class="lbl">${ic('shield')} Survey readiness · SurveyPass</div><div class="val">94<small>%</small></div><div class="delta">Daily rounds by 8 departments · open SurveyPass ${ic('ext')}</div></a>
         <div class="card kpi"><div class="lbl">Open grievances</div><div class="val">${g.filter((x) => !x.closed).length}</div></div>
         <div class="card kpi"><div class="lbl">Avg. days to written decision</div><div class="val">${avgDays}</div><div class="delta">Target ≤ 5 days</div></div>
-        <div class="card kpi"><div class="lbl">Grievances · 90 days</div><div class="val">${g.length}</div></div></div>
-      <div class="card"><div class="card-h"><h3>Grievance log</h3><span class="meta">${pk.id === 'snf' ? 'Meets CMS §483.10(j) / F585' : 'Format accepted by state surveyors'}</span></div>
-        <div class="scroll-x"><table class="tbl" style="margin-top:8px"><thead><tr><th>Received</th><th>Complainant</th><th>Concern</th><th>Investigation</th><th>Decision</th><th>Status</th></tr></thead><tbody>
-        ${g.length ? g.map((x) => `<tr data-href="#/cases/${x.caseId}" style="cursor:pointer"><td>${when(x.received)}</td><td>${esc(x.complainant)}</td><td><b>${esc(x.issue)}</b><br><span style="color:var(--text-3);font-size:12px">Case #${x.caseId}</span></td><td>${esc(x.investigation || '—')}</td><td>${esc(x.decision || '—')}${x.decisionSent ? `<br><span style="color:var(--text-3);font-size:12px">Sent ${when(x.decisionSent)}</span>` : ''}</td><td>${x.closed ? '<span class="tag ok">Closed</span>' : x.decision ? '<span class="tag info">Decision sent</span>' : '<span class="tag warn">Investigating</span>'}</td></tr>`).join('') : '<tr><td colspan="6"><div class="empty">No grievances on file.</div></td></tr>'}</tbody></table></div></div>`;
+        <div class="card kpi"><div class="lbl">Open incidents</div><div class="val">${inc.filter((x) => x.status !== 'closed').length}</div><div class="delta">${inc.length} in the last 40 days</div></div></div>
+      <div class="card"><div class="card-h"><h3>Grievance log</h3><span class="meta">${pk.id === 'snf' ? 'Fields required by CMS §483.10(j) / F585' : 'Received, investigation, findings, decision and closure for every concern'}</span></div>
+        <div class="scroll-x"><table class="tbl glog" style="margin-top:8px"><thead><tr><th>Received</th><th>Complainant</th><th>Concern</th><th>Investigation</th><th>Findings</th><th>Written decision</th><th>Closed</th><th>Status</th></tr></thead><tbody>
+        ${g.length ? g.map((x) => `<tr data-href="#/cases/${x.caseId}"><td>${stamp(x.received)}</td><td>${esc(x.complainant || '—')}${x.relation ? `<br><span class="sub">${esc(x.relation)}</span>` : ''}</td><td><a class="rowlink" href="#/cases/${x.caseId}"><b>${esc(x.issue)}</b></a><br><span class="sub">Case #${x.caseId}</span></td><td>${esc(x.investigation || '—')}</td><td>${esc(x.findings || '—')}</td><td>${esc(x.decision || '—')}${x.corrective ? `<br><span class="sub">Corrective: ${esc(x.corrective)}</span>` : ''}${x.decisionSent ? `<br><span class="sub">Sent ${fullDate(x.decisionSent)}</span>` : ''}</td><td>${x.closed ? fullDate(x.closed) : '—'}</td><td>${x.closed ? '<span class="tag ok">Closed</span>' : x.decisionSent ? '<span class="tag info">Decision sent</span>' : '<span class="tag warn">Investigating</span>'}</td></tr>`).join('') : '<tr><td colspan="8"><div class="empty">No grievances on file.</div></td></tr>'}</tbody></table></div></div>
+      <div class="card" style="margin-top:16px"><div class="card-h"><h3>Incident log</h3><span class="meta">Falls, medication events, ${pk.elopement ? 'exit-seeking, ' : ''}injuries · who was notified</span></div>
+        <div class="scroll-x"><table class="tbl" style="margin-top:8px"><thead><tr><th>Date</th><th>${esc(pk.term)}</th><th>Type</th><th>Injury</th><th>Notified</th><th>Follow-up</th><th>Status</th></tr></thead><tbody>
+        ${inc.length ? inc.map((x) => { const r = residentOf(x.residentId); return `<tr><td>${stamp(x.at)}</td><td>${esc(r ? r.name : '—')}</td><td><b>${esc(x.type)}</b></td><td>${x.injury === 'None' ? 'None' : `<span class="tag warn">${esc(x.injury)}</span>`}</td><td><div class="ntfs">${yes(x.family, 'Family')}${yes(x.md, 'Physician')}${yes(x.state, 'State')}</div></td><td>${esc(x.followUp)}</td><td>${x.status === 'closed' ? '<span class="tag ok">Closed</span>' : '<span class="tag warn">Open</span>'}</td></tr>`; }).join('') : '<tr><td colspan="7"><div class="empty">No incidents on file.</div></td></tr>'}</tbody></table></div></div>`;
   };
 
   /* ---------- Portfolio */
   V.portfolio = function () {
     const db = store.db; const rows = db.facilities.map((f) => { const d = db.data[f.id]; const res = d.cases.filter((c) => c.resolvedAt);
       const rv = d.reviews; return { f, pk: PACKS[f.care], occ: pct(f.occupied, f.capacity), open: d.cases.filter(open).length, sla: pct(res.filter((c) => c.resolvedAt <= c.slaDue).length, res.length),
-        inq: d.leads.filter((l) => now() - l.created < 30 * DAY).length, rating: rv.length ? (rv.reduce((a, r) => a + r.stars, 0) / rv.length).toFixed(1) : '—', conv: d.hourly.reduce((a, b) => a + b, 0), hourly: d.hourly }; });
+        inq: d.leads.filter((l) => now() - l.created < 30 * DAY).length, rating: rv.length ? (rv.reduce((a, r) => a + r.stars, 0) / rv.length).toFixed(1) : '—', conv: d.hourly.reduce((a, b) => a + b, 0), hourly: last24(d).vals }; });
     const cap = db.facilities.reduce((a, f) => a + f.capacity, 0), occd = db.facilities.reduce((a, f) => a + f.occupied, 0);
     return `<div class="hello"><div><h2>Portfolio</h2><p>${esc(db.org.name)} · ${db.facilities.length} buildings across ${new Set(db.facilities.map((f) => f.care)).size} care types.</p></div></div>
       <div class="grid g4" style="margin-bottom:16px">
@@ -401,303 +508,648 @@
         <div class="card kpi"><div class="lbl">Open cases</div><div class="val">${rows.reduce((a, r) => a + r.open, 0)}</div></div>
         <div class="card kpi"><div class="lbl">Inquiries · 30d</div><div class="val">${rows.reduce((a, r) => a + r.inq, 0)}</div></div></div>
       <div class="card scroll-x"><table class="tbl"><thead><tr><th>Building</th><th>Care type</th><th class="num">Occupancy</th><th class="num">Open cases</th><th class="num">SLA met</th><th class="num">Inquiries 30d</th><th class="num">Rating</th><th>Line · 24h</th></tr></thead><tbody>
-        ${rows.map((r) => `<tr data-fac="${r.f.id}" style="cursor:pointer"><td><b>${esc(r.f.name)}</b><br><span style="color:var(--text-3);font-size:12px">${esc(r.f.city)}</span></td><td><span class="tag">${esc(r.pk.label)}</span></td>
-          <td class="num"><b style="color:${r.occ >= 90 ? 'var(--ok)' : r.occ < 80 ? 'var(--bad)' : 'inherit'}">${r.occ}%</b></td><td class="num">${r.open}</td><td class="num">${r.sla}%</td><td class="num">${r.inq}</td><td class="num">${r.rating} ★</td><td>${spark(r.hourly, 100, 26)}</td></tr>`).join('')}</tbody></table></div>`;
+        ${rows.map((r) => `<tr data-fac="${r.f.id}"><td><a class="rowlink" href="#/today?fac=${r.f.id}"><b>${esc(r.f.name)}</b></a><br><span style="color:var(--text-3);font-size:12px">${esc(r.f.city)}</span></td><td><span class="tag">${esc(r.pk.label)}</span></td>
+          <td class="num"><b style="color:${r.occ >= 90 ? 'var(--ok-text)' : r.occ < 80 ? 'var(--bad)' : 'inherit'}">${r.occ}%</b></td><td class="num">${r.open}</td><td class="num">${r.sla}%</td><td class="num">${r.inq}</td><td class="num">${r.rating} ★</td><td>${spark(r.hourly, 100, 26)}</td></tr>`).join('')}</tbody></table></div>`;
   };
 
   /* ---------- Settings */
+  const SET_TABS = [['building', 'Building'], ['notifications', 'Notifications'], ['account', 'Account'], ['team', 'Team & access'], ['integrations', 'Integrations']];
   V.settings = function () {
+    const f = store.fac(); const tab = SET_TABS.some(([k]) => k === ui.param) ? ui.param : 'building';
+    const sub = { building: esc(f.name) + ' · ' + esc(f.phone), notifications: 'What reaches you, and where. Saved for ' + esc(me().name) + '.', account: 'Your profile, privacy and account.', team: esc(store.db.org.name) + ' · who can see what', integrations: 'What Evenline connects to today, and what is planned.' }[tab];
+    return `<div class="hello"><div><h2>Settings</h2><p>${sub}</p></div>${tab === 'building' ? `<button class="btn ghost" data-act="reset">${ic('refresh')} Reset demo data</button>` : ''}</div>
+      <nav class="subnav" aria-label="Settings sections">${SET_TABS.map(([k, l]) => `<a href="#/settings${k === 'building' ? '' : '/' + k}" ${tab === k ? 'aria-current="page"' : ''}>${l}${k === 'team' && pendingDel() ? `<span class="count">${pendingDel()}</span>` : ''}</a>`).join('')}</nav>
+      ${({ building: setBuilding, notifications: setNotify, account: setAccount, team: setTeam, integrations: setInteg })[tab]()}`;
+  };
+  function setBuilding() {
     const f = store.fac(), pk = store.pack(), d = store.d(), S = store.db.settings;
     const route = Object.assign({}, pk.route, f.route || {});
     const cats = [['clinical', 'Clinical & health questions'], ['medication', 'Medications'], ['dining', 'Meals & diet'], ['housekeeping', 'Housekeeping'], ['laundry', 'Laundry'], ['maintenance', 'Maintenance'], ['billing', 'Billing'], ['activities', 'Activities'], ['transport', 'Transportation'], ['social', 'Care conferences'], ['admissions', 'New inquiries & referrals'], ['staffing', 'Staff call-offs']];
-    const integ = [['PointClickCare', 'EHR · census & face sheets', '#0B6FB3', 'Available'], ['MatrixCare', 'EHR · census & residents', '#00857C', 'Available'], ['Yardi Senior Living', 'Residents & billing', '#2F5BA8', 'Available'], ['WellSky', 'Home care & hospice', '#5B2C83', 'Available'],
-      ['ALIS', 'Assisted living EHR', '#E07A1F', 'Planned'], ['Twilio', 'Phone numbers, voice & SMS', '#F22F46', 'Connected'], ['Google Business Profile', 'Reviews & replies', '#4285F4', 'Connected'], ['A Place for Mom', 'Lead import', '#6A4C93', 'Connected'],
-      ['Caring.com', 'Lead import & reviews', '#1E88E5', 'Available'], ['Brevo', 'Family email', '#0B996E', 'Connected'], ['Slack', 'Escalation alerts', '#4A154B', 'Available'], ['Microsoft Teams', 'Escalation alerts', '#5059C9', 'Available']];
-    return `<div class="hello"><div><h2>Settings</h2><p>${esc(f.name)} · ${esc(f.phone)}</p></div><button class="btn ghost" data-act="reset">${ic('refresh')} Reset demo data</button></div>
-      <div class="card"><div class="card-h"><h3>Care type</h3><span class="meta">Sets vocabulary, departments, routing, admissions stages and compliance pack</span></div><div class="card-b"><div class="packs">${PACK_ORDER.map((id) => { const p = PACKS[id];
+    const pend = ui.pendingPack && PACKS[ui.pendingPack];
+    return `<div class="card"><div class="card-h"><h3>Care type</h3><span class="meta">Sets vocabulary, departments, routing, admissions stages and compliance pack</span></div><div class="card-b">
+        ${pend ? `<div class="confirm-bar" role="alertdialog" aria-labelledby="cb-t" aria-describedby="cb-d"><div><b id="cb-t">Switch ${esc(f.name)} to ${esc(pend.label)}?</b><span id="cb-d">Departments, routing, the admissions pipeline and the words Evenline uses all change. Open cases move to the matching department and leads keep their stage wherever it exists. You can undo right after.</span></div><div class="cb-acts"><button class="btn ghost sm" data-act="packcancel">Cancel</button><button class="btn primary sm" data-act="packgo">Switch</button></div></div>` : ''}
+        <div class="packs">${PACK_ORDER.map((id) => { const p = PACKS[id];
         return `<button class="pack" data-act="pack" data-v="${id}" aria-pressed="${f.care === id}"><b>${esc(p.label)}</b><span>${p.departments.length} departments · ${p.stages.length}-stage pipeline</span><span>${esc(p.compliance)}</span></button>`; }).join('')}</div></div></div>
       <div class="grid g2" style="margin-top:16px">
-        <div class="card"><div class="card-h"><h3>Routing</h3><span class="meta">What Evenline does with each kind of call</span></div><div class="card-b" style="padding-top:8px">${cats.map(([k, l]) => `<div class="hbar"><span class="n" style="width:200px">${l}</span><select class="sel" data-act="route" data-v="${k}" style="flex:1">${pk.departments.map((dp) => `<option value="${dp.id}" ${route[k] === dp.id ? 'selected' : ''}>${esc(dp.name)}</option>`).join('')}</select></div>`).join('')}</div></div>
+        <div class="card"><div class="card-h"><h3>Routing</h3><span class="meta">What Evenline does with each kind of call</span></div><div class="card-b" style="padding-top:8px">${cats.map(([k, l]) => `<div class="hbar"><label class="n" style="width:200px" for="rt-${k}">${l}</label><select class="sel" id="rt-${k}" data-act="route" data-v="${k}" style="flex:1" aria-label="Route ${esc(l)} to">${pk.departments.map((dp) => `<option value="${dp.id}" ${route[k] === dp.id ? 'selected' : ''}>${esc(dp.name)}</option>`).join('')}</select></div>`).join('')}</div></div>
         <div class="grid" style="gap:16px;align-content:start">
           <div class="card"><div class="card-h"><h3>On-call ladder</h3><span class="meta">Who gets paged, in order</span></div><div class="rows" style="margin-top:8px">${pk.oncall.map((o, i) => `<div class="row"><span class="ch ${['sms', 'voice', 'app'][i]}" style="font-weight:700">${i + 1}</span><span class="t"><b>${esc(o)}</b><span>${['Paged immediately', 'If no answer in 5 minutes', 'If no answer in 10 minutes · all P1s'][i]}</span></span></div>`).join('')}</div></div>
+          <div class="card"><div class="card-h"><h3>Business hours & languages</h3></div><div class="rows" style="margin-top:6px">
+            <form class="set-row" data-form="hours"><span class="t"><label for="bh"><b>Office hours</b></label><span>Evenline answers every hour; outside these, urgent calls go straight to the on-call ladder.</span><input class="field" id="bh" name="hours" value="${esc(f.hours)}" style="margin-top:8px" autocomplete="off"></span><button class="btn ghost sm" type="submit">Save</button></form>
+            <div class="set-row"><span class="t"><b>Languages</b><span>${(S.languages || ['English']).map(esc).join(' · ')} — detected automatically from the first message. Other languages are offered a phone interpreter on request.</span></span><span class="tag ok">${ic('check')}Auto</span></div></div></div>
           <div class="card"><div class="card-h"><h3>AI behavior</h3></div><div class="rows" style="margin-top:6px">
-            ${[['rates', 'Share published rates with prospects', 'Off means pricing always goes to your sales team'], ['overnightTeam', 'Live Overnight Team', 'Trained human agents behind the AI, 7 pm – 7 am (add-on)'], ['live', 'Live demo traffic', 'Simulated calls arrive every minute in this demo']].map(([k, t, s]) => `<div class="set-row"><span class="t"><b>${t}</b><span>${s}</span></span><button class="switch" role="switch" aria-label="${t}" aria-checked="${k === 'live' ? ui.live : !!S[k]}" data-act="toggle" data-v="${k}"></button></div>`).join('')}
+            ${[['rates', 'Share published rates with prospects', 'Off means pricing always goes to your ' + roleText(pk.sales)], ['overnightTeam', 'Live Overnight Team', 'Trained human agents behind the AI, 7 pm – 7 am (add-on)'], ['live', 'Live demo traffic', 'Simulated calls arrive every minute in this demo']].map(([k, t, s]) => `<div class="set-row"><span class="t"><b>${t}</b><span>${s}</span></span><button class="switch" role="switch" aria-label="${t}" aria-checked="${k === 'live' ? ui.live : !!S[k]}" data-act="toggle" data-v="${k}"></button></div>`).join('')}
             <div class="set-row"><span class="t"><b>Never changes</b><span>Emergencies page staff first · no medical advice · health details only to verified contacts · hand-off on request</span></span><span class="tag ok">${ic('shield')} Locked</span></div></div></div></div></div>
-      <div class="card" style="margin-top:16px"><div class="card-h"><h3>Knowledge base</h3><span class="meta">What Evenline knows about this building</span></div><div class="rows" style="margin-top:8px">${d.knowledge.map(([t, a, s], i) => `<div class="row" style="align-items:flex-start"><span class="ch email">${ic('book')}</span><span class="t"><b>${esc(t)}</b><span style="white-space:normal">${esc(a)}</span></span><span class="r">${s === 'public' ? '<span class="tag ok">Shared with callers</span>' : s === 'rule' ? '<span class="tag violet">Rule</span>' : '<span class="tag">Staff only</span>'}</span></div>`).join('')}</div></div>
-      <div class="card" style="margin-top:16px"><div class="card-h"><h3>Integrations</h3></div><div class="card-b"><div class="grid g3" style="gap:10px">${integ.map(([n, s, c, st]) => `<div class="integ"><span class="lg" style="background:${c}">${initials(n)}</span><span class="t"><b>${esc(n)}</b><span>${esc(s)}</span></span><span class="tag ${st === 'Connected' ? 'ok' : st === 'Planned' ? '' : 'info'}">${st}</span></div>`).join('')}</div></div></div>`;
-  };
+      <div class="card" style="margin-top:16px"><div class="card-h"><h3>Knowledge base</h3><span class="meta">What Evenline knows about this building</span></div><div class="rows" style="margin-top:8px">${d.knowledge.map(([t, a, s, , es]) => `<div class="row" style="align-items:flex-start"><span class="ch email">${ic('book')}</span><span class="t"><b>${esc(t)}</b><span style="white-space:normal">${esc(a)}</span></span><span class="r">${es ? '<span class="tag violet">ES</span>' : ''}${s === 'public' ? '<span class="tag ok">Shared with callers</span>' : s === 'rule' ? '<span class="tag violet">Rule</span>' : '<span class="tag">Staff only</span>'}</span></div>`).join('')}</div></div>`;
+  }
+
+  /* Notifications: per category × channel for the signed-in staff user (store.db.notify). P1 is locked on. */
+  function notifyCats() {
+    const term = store.pack().term.toLowerCase();
+    return [['p1', 'P1 emergencies', `Falls with injury, trouble breathing, a missing ${term}, abuse allegations`, 'alert'],
+      ['cases', 'New cases for my departments', me().departments.includes('all') ? 'Every department, in every building you oversee' : 'Only cases routed to your departments', 'inbox'],
+      ['sla', 'SLA breaches', 'When a case passes its response clock without an owner acting', 'clock'],
+      ['leads', 'Admissions leads', 'New inquiries and hospital referrals', 'userplus'],
+      ['calloffs', 'Call-offs', 'A staff member calls off and Evenline starts filling the shift', 'shift'],
+      ['family', 'Family messages', 'A family asks for a person or replies to an update', 'heart']];
+  }
+  const NCH = [['push', 'Push'], ['sms', 'SMS'], ['email', 'Email']];
+  function setNotify() {
+    const N = store.db.notify; const u = me(); const term = store.pack().term.toLowerCase();
+    return `<div class="grid g-main">
+      <div class="card"><div class="card-h"><h3>Notify me about</h3><span class="meta">Changes save automatically</span></div>
+        <div class="nmatrix" role="table" aria-label="Notification settings for ${esc(u.name)}">
+          <div class="nm-r nm-h" role="row"><span role="columnheader">Category</span>${NCH.map(([, l]) => `<span role="columnheader">${l}</span>`).join('')}</div>
+          ${notifyCats().map(([k, t, s, i]) => `<div class="nm-r ${k === 'p1' ? 'locked' : ''}" role="row"><span class="nm-t" role="rowheader"><span class="ch ${k === 'p1' ? 'p1' : 'email'}">${ic(i)}</span><span><b>${t}</b><span>${s}</span></span></span>${NCH.map(([c, cl]) => `<span role="cell"><span class="nm-cl" aria-hidden="true">${cl}</span><button class="switch" role="switch" aria-checked="${k === 'p1' ? 'true' : !!(N[k] && N[k][c])}" ${k === 'p1' ? 'aria-disabled="true"' : ''} data-act="ntoggle" data-cat="${k}" data-ch="${c}" aria-label="${t} by ${cl}"></button></span>`).join('')}</div>
+          ${k === 'p1' ? `<div class="nm-note">${ic('lock')}<span><b>Always on.</b> Emergencies reach you on every channel so a fall or a missing ${esc(term)} is never missed while you are on the on-call ladder. Your administrator decides who is on call.</span></div>` : ''}`).join('')}
+        </div></div>
+      <div class="grid" style="gap:16px;align-content:start">
+        <div class="card"><div class="card-h"><h3>Where they go</h3></div><div class="rows" style="margin-top:6px">
+          <div class="row"><span class="ch app">${ic('bell')}</span><span class="t"><b>Push</b><span>This device · Evenline app</span></span></div>
+          <div class="row"><span class="ch sms">${ic('sms')}</span><span class="t"><b>SMS</b><span>${esc(u.phone)}</span></span></div>
+          <div class="row"><span class="ch email">${ic('email')}</span><span class="t"><b>Email</b><span>${esc(u.email)}</span></span></div></div>
+          <p class="hint" style="padding:0 20px 16px">To change your number or email, ask your administrator. Texts include STOP to opt out, except P1 pages.</p></div>
+        <div class="card pad"><b style="display:block;margin-bottom:4px">Check it works</b><p class="hint" style="margin:0 0 12px">Sends a sample notification to the channels you have on for new cases.</p><button class="btn ghost sm" data-act="ntest">${ic('bell')} Send a test</button></div>
+      </div></div>`;
+  }
+
+  /* Account + deletion requests (App Store 5.1.1(v) / Google Play account deletion). */
+  const myDel = (userId) => (store.db.deletionRequests || []).find((r) => r.userId === userId && r.status === 'pending');
+  const delWho = (r) => r.kind === 'family' ? r.facilityName : 'Your administrator';
+  const delBanner = (r) => r ? `<div class="del-banner" role="status">${ic('clock')}<span><b>Deletion requested ${fullDate(r.requestedAt)}</b>${esc(delWho(r))} will complete it by ${fullDate(r.dueAt)}. You can keep using Evenline until then.</span><button class="btn ghost sm" data-act="delcancel" data-id="${r.id}">Cancel request</button></div>` : '';
+  function setAccount() {
+    const u = me(); const r = myDel(u.id);
+    return `<div class="grid g-main">
+      <div>
+        <div class="card acct"><div class="acct-h"><span class="avatar xl" style="background:${hue(u.name)}">${initials(u.name)}</span><div style="min-width:0"><h3>${esc(u.name)}</h3><p>${esc(u.title)} · ${esc(store.db.org.name)}</p>
+          <div class="acct-tags"><span class="tag ok">${ic('shield')}${esc(u.role)}</span><span class="tag">All buildings</span><span class="tag violet">Demo session</span></div></div></div>
+          <dl class="kv acct-kv"><dt>Email</dt><dd>${esc(u.email)}</dd><dt>Mobile</dt><dd>${esc(u.phone)}</dd><dt>Sign-in</dt><dd>Demo session on this device. The live app signs in with a one-time email code.</dd><dt>Data</dt><dd>Sample data for a fictional operator. Nothing you do here leaves this device.</dd></dl></div>
+        ${delBanner(r)}
+        <div class="card" style="margin-top:16px"><div class="rows">
+          <a class="row" href="#/settings/notifications"><span class="ch email">${ic('bell')}</span><span class="t"><b>Notifications</b><span>Push, SMS and email by category</span></span><span class="r">${ic('arrow')}</span></a>
+          ${extLink(LINKS.privacy, 'Privacy policy', 'doc', 'How Evenline handles data, and text message terms')}${extLink(LINKS.terms, 'Terms of service', 'doc')}${extLink(LINKS.security, 'Security & HIPAA', 'shield', 'Encryption, access controls, BAA')}</div></div>
+        ${r ? '' : `<div class="card" style="margin-top:16px"><div class="rows"><button class="row danger" data-act="delstart" data-who="staff"><span class="ch">${ic('trash')}</span><span class="t"><b>Request account deletion</b><span>Your administrator completes it within 30 days</span></span><span class="r">${ic('arrow')}</span></button></div></div>`}
+      </div>
+      <div class="card pad about-data"><h3>About your data</h3>
+        <p>Your account belongs to ${esc(store.db.org.name)}. When it is deleted, your sign-in, profile, contact details, notification settings and device tokens are removed.</p>
+        <p>Records the community must keep by law stay with the community: case histories and notes, grievance and incident logs, and the audit trail of who did what and when. Your name stays on those entries.</p>
+        <p class="hint">Questions? Email <b>welcome@mosesagentic.com</b>.</p></div></div>`;
+  }
+  function setTeam() {
+    const users = store.db.users || []; const reqs = (store.db.deletionRequests || []).slice().sort((a, b) => b.requestedAt - a.requestedAt);
+    const ROLES = [['Owner', 'Billing, every building, every setting'], ['Administrator', 'Settings, users, routing, all records in scope'], ['Director', 'Their department and building: cases, families, reports'], ['Staff', 'Cases and conversations routed to them'], ['On-call', 'Pages and the conversation that caused them'], ['Family', 'Their own requests, updates and verified resident details']];
+    return `<div class="card"><div class="card-h"><h3>Account deletion requests</h3><span class="meta">${pendingDel() ? plural(pendingDel(), 'request') + ' waiting · complete within 30 days' : 'None waiting'}</span></div>
+        ${reqs.length ? `<div class="scroll-x"><table class="tbl" style="margin-top:8px"><thead><tr><th>Person</th><th>Account</th><th>Building</th><th>Requested</th><th>Due by</th><th>Status</th><th></th></tr></thead><tbody>${reqs.map((r) => `<tr><td><b>${esc(r.name)}</b><br><span class="sub">${esc(r.contact)}</span></td><td>${r.kind === 'family' ? 'Family · ' + esc(r.role) : 'Staff · ' + esc(r.role)}</td><td>${esc(r.facilityName)}</td><td>${fullDate(r.requestedAt)}</td><td>${r.status === 'pending' ? `<b>${fullDate(r.dueAt)}</b><br><span class="sub">${Math.max(0, Math.ceil((r.dueAt - now()) / DAY))} days left</span>` : '—'}</td><td>${r.status === 'pending' ? '<span class="tag warn">Pending</span>' : r.status === 'done' ? `<span class="tag ok">Completed ${fullDate(r.doneAt)}</span>` : '<span class="tag">Cancelled</span>'}</td><td>${r.status === 'pending' ? `<button class="btn ghost sm" data-act="deldone" data-id="${r.id}">Mark completed</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No one has asked to delete their account.</div>'}
+        <p class="hint" style="padding:0 20px 16px">Completing a request removes the person's sign-in, profile, contact details and notification settings. Case histories, grievance and incident logs and the audit trail are kept for as long as the law requires.</p></div>
+      <div class="grid g-main" style="margin-top:16px">
+        <div class="card"><div class="card-h"><h3>Users & roles</h3><span class="meta">${users.length} people</span></div>
+          <div class="scroll-x"><table class="tbl" style="margin-top:8px"><thead><tr><th>Name</th><th>Role</th><th>Scope</th><th>Last active</th></tr></thead><tbody>${users.map((u) => `<tr><td><b>${esc(u.name)}</b>${u.id === me().id ? ' <span class="tag">You</span>' : ''}<br><span class="sub">${esc(u.title)} · ${esc(u.email)}</span></td><td><span class="tag ${u.role === 'Owner' || u.role === 'Administrator' ? 'violet' : u.role === 'On-call' ? 'warn' : ''}">${esc(u.role)}</span></td><td>${esc(u.scope)}</td><td>${u.invited ? '<span class="tag info">Invited</span>' : agoText(u.last)}</td></tr>`).join('')}</tbody></table></div>
+          <form class="invite" data-form="invite"><input class="field" name="name" placeholder="Full name" aria-label="Full name" required autocomplete="off"><input class="field" name="email" type="email" placeholder="Work email" aria-label="Work email" required autocomplete="off">
+            <select class="sel" name="role" aria-label="Role">${['Staff', 'Director', 'On-call', 'Administrator'].map((r) => `<option>${r}</option>`).join('')}</select><button class="btn primary sm" type="submit">${ic('plus')} Invite</button></form></div>
+        <div class="card"><div class="card-h"><h3>What each role can do</h3></div><div class="rows" style="margin-top:6px">${ROLES.map(([r, s]) => `<div class="row"><span class="t"><b>${r}</b><span style="white-space:normal">${s}</span></span></div>`).join('')}</div>
+          <p class="hint" style="padding:0 20px 16px">Enforced by row-level security in the database, not just hidden in the app. Every view of a health detail is written to the audit log.</p></div></div>`;
+  }
+  function setInteg() {
+    // Only Twilio and Brevo exist in the backend today. Everything else is planned or on request (we don't sell connectors we haven't built).
+    const integ = [['Twilio', 'Phone numbers, voice & SMS', 'Connected'], ['Brevo', 'Family email', 'Connected'],
+      ['PointClickCare', 'EHR · census & face sheets', 'Planned'], ['MatrixCare', 'EHR · census & residents', 'Planned'], ['Yardi Senior Living', 'Residents & billing', 'Planned'], ['WellSky', 'Home care & hospice', 'Planned'], ['ALIS', 'Assisted living EHR', 'Planned'],
+      ['Google Business Profile', 'Reviews & replies', 'Planned'], ['A Place for Mom', 'Lead import', 'On request'], ['Caring.com', 'Lead import & reviews', 'On request'], ['Slack', 'Escalation alerts', 'On request'], ['Microsoft Teams', 'Escalation alerts', 'On request']];
+    return `<div class="card"><div class="card-h"><h3>Integrations</h3><span class="meta">We don't sell connectors we haven't built</span></div><div class="card-b"><div class="grid g3" style="gap:10px">${integ.map(([n, s, st]) => `<div class="integ"><span class="lg">${initials(n)}</span><span class="t"><b>${esc(n)}</b><span>${esc(s)}</span></span><span class="tag ${st === 'Connected' ? 'ok' : ''}">${st}</span></div>`).join('')}</div>
+      <p class="hint" style="margin:16px 0 0">Planned connectors are on the roadmap; tell us which matter most. Until then, Evenline imports a CSV of residents and contacts, and emails or texts staff directly.</p></div></div>`;
+  }
 
   /* ---------- More (mobile) */
   V.more = function () {
     const items = [['census', 'Census', 'bed'], ['staffing', 'Staffing', 'shift'], ['families', 'Families', 'heart'], ['reputation', 'Reputation', 'star'], ['compliance', 'Compliance', 'shield'], ['portfolio', 'Portfolio', 'building'], ['settings', 'Settings', 'sliders']];
+    const row = (href, l, i, sub) => `<a class="row" href="${href}"><span class="ch email">${ic(i)}</span><span class="t"><b>${l}</b>${sub ? `<span>${sub}</span>` : ''}</span><span class="r">${ic('arrow')}</span></a>`;
     return `<div class="hello"><div><h2>More</h2><p>${esc(store.fac().name)}</p></div></div>
-      <button class="facbtn" data-act="facmenu" style="margin-bottom:16px">${$('#facbtn').innerHTML}</button>
-      <div class="card"><div class="rows">${items.map(([id, l, i]) => `<a class="row" href="#/${id}"><span class="ch email">${ic(i)}</span><span class="t"><b>${l}</b></span><span class="r">${ic('arrow')}</span></a>`).join('')}
+      <button class="facbtn" data-act="facmenu" aria-haspopup="menu" aria-expanded="false" style="margin-bottom:16px">${$('#facbtn').innerHTML}</button>
+      <div class="card"><div class="rows">${items.map(([id, l, i]) => row('#/' + id, l, i)).join('')}
         <button class="row" data-act="family"><span class="ch app">${ic('app')}</span><span class="t"><b>Family app preview</b></span><span class="r">${ic('arrow')}</span></button>
-        <button class="row" data-act="theme"><span class="ch email">${ic('moon')}</span><span class="t"><b>Appearance</b></span><span class="r">${ic('arrow')}</span></button></div></div>`;
+        <button class="row" data-act="theme"><span class="ch email">${ic('moon')}</span><span class="t"><b>Appearance</b></span><span class="r">${ic('arrow')}</span></button></div></div>
+      <div class="card" style="margin-top:16px"><div class="rows">${row('#/settings/account', 'Account', 'user', esc(me().name) + ' · ' + esc(me().email))}${row('#/settings/notifications', 'Notifications', 'bell')}
+        ${extLink(LINKS.privacy, 'Privacy policy', 'doc')}${extLink(LINKS.terms, 'Terms of service', 'doc')}${extLink(LINKS.about, 'About Evenline', 'info')}</div></div>`;
   };
 
   /* ================================================================== Family app */
   function famContact() { const d = store.d(); const v = d.contacts.filter((c) => c.verified); return v.slice().sort((a, b) => d.cases.filter((x) => x.contactId === b.id).length - d.cases.filter((x) => x.contactId === a.id).length)[0] || d.contacts[0]; }
+  // Today's line on the family app, in the pack's own words. Hospice stays neutral.
+  const FAM_STATUS = { alf: (r) => `${r} joined morning exercise and enjoyed lunch.`, ccrc: (r) => `${r} joined morning exercise and enjoyed lunch.`, mc: (r) => `${r} had a calm morning and joined music group.`,
+    snf: (r) => `${r} finished therapy this morning.`, home: () => "Today's caregiver checked in on time at 8:02 am.", adc: (r) => `${r} arrived at the center at 8:40 am.`, hospice: () => 'Your care team is here any hour. Message or call and a nurse will respond.' };
   function familyView() {
     const d = store.d(), pk = store.pack(), f = store.fac();
     const ct = famContact(); const res = residentOf(ct.residentId);
     const mine = d.cases.filter((c) => c.contactId === ct.id).sort((a, b) => b.opened - a.opened);
     const steps = (c) => ['Received', 'With ' + store.deptName(c.dept), 'Resolved'];
     const stepIdx = (c) => c.resolvedAt ? 2 : c.status === 'new' ? 0 : 1;
+    const r = myDel(ct.id);
     return `<div class="fam"><div class="fam-top"><div class="bar"><img src="/evenline/assets/icon-192.png" alt="">Evenline<a href="#/today">Staff view ${ic('arrow')}</a></div>
-      <div class="fam-res"><span class="avatar">${initials(res.name)}</span><div><h2>${esc(res.first)}</h2><p>${esc(f.name)}${res.room ? ' · ' + pk.unit + ' ' + res.room : ''}</p></div></div>
-      <div class="fam-status"><span class="dot"></span><span>Hi ${esc(ct.first)} — ${esc(res.first)} is having a good day. Lunch was finished and the painting class is at 2:00.</span></div></div>
-      <div class="fam-acts">${[['sim', 'chat', 'Message'], ['famreq', 'wrench', 'Request'], ['famvisit', 'cal', 'Visit'], ['famcall', 'phone', 'Call']].map(([a, i, l]) => `<button data-act="${a}" data-persona="family"><span class="ic">${ic(i)}</span>${l}</button>`).join('')}</div>
+      <div class="fam-res"><span class="avatar">${initials(res.name)}</span><div><h2>${esc(res.first)}</h2><p>${esc(f.name)}${unitOf(res, pk)}</p></div></div>
+      <div class="fam-status"><span class="dot"></span><span>Hi ${esc(ct.first)} — ${esc(FAM_STATUS[pk.id](res.first))}</span></div></div>
+      <div class="fam-acts">${[['sim', 'chat', 'Message'], ['famreq', 'wrench', 'Request'], ['famvisit', 'cal', pk.id === 'home' || pk.id === 'hospice' ? 'Visits' : 'Visit'], ['famcall', 'phone', 'Call']].map(([a, i, l]) => `<button data-act="${a}" data-persona="family"><span class="ic">${ic(i)}</span>${l}</button>`).join('')}</div>
       <div class="fam-sec"><h3>Your requests</h3><div class="card"><div class="rows">${mine.length ? mine.slice(0, 5).map((c) => `<div class="row" style="flex-direction:column;align-items:stretch;gap:10px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(c.title)}</b><span style="color:var(--text-3);font-size:12px;flex:none">${ago(c.opened)}</span></div>
         <div style="display:flex;gap:4px">${steps(c).map((s, i) => `<span style="flex:1"><span style="display:block;height:5px;border-radius:9px;background:${i <= stepIdx(c) ? (stepIdx(c) === 2 ? 'var(--ok)' : 'var(--ember)') : 'var(--hover)'}"></span><span style="font-size:11px;color:${i <= stepIdx(c) ? 'var(--text)' : 'var(--text-3)'};font-weight:600">${esc(s)}</span></span>`).join('')}</div></div>`).join('') : '<div class="empty">No requests yet. Tap Message to send one.</div>'}</div></div></div>
-      <div class="fam-sec"><h3>Updates from ${esc(f.name.replace(/^The /, ''))}</h3><div class="card"><div class="rows">${d.broadcasts.slice().sort((a, b) => b.at - a.at).map((b) => `<div class="row"><span class="ch app">${ic('mega')}</span><span class="t"><b style="white-space:normal">${esc(b.title)}</b><span>${when(b.at)}</span></span></div>`).join('')}</div></div></div>
-      <div class="fam-sec" style="padding-bottom:40px"><h3>Good to know</h3><div class="card"><div class="rows">${d.knowledge.filter((k) => k[2] === 'public').map(([t, a]) => `<div class="row" style="align-items:flex-start"><span class="ch email">${ic('book')}</span><span class="t"><b>${esc(t)}</b><span style="white-space:normal">${esc(a)}</span></span></div>`).join('')}</div></div></div></div>`;
+      <div class="fam-sec"><h3>Updates from ${esc(f.name.replace(/^The /, ''))}</h3><div class="card"><div class="rows">${d.broadcasts.slice().sort((a, b) => b.at - a.at).map((b) => `<div class="row"><span class="ch app">${ic('mega')}</span><span class="t"><b style="white-space:normal">${esc(b.title)}</b><span>${when(b.at)}</span></span></div>`).join('') || '<div class="empty">No updates yet.</div>'}</div></div></div>
+      <div class="fam-sec"><h3>Good to know</h3><div class="card"><div class="rows">${d.knowledge.filter((k) => k[2] === 'public').map(([t, a]) => `<div class="row" style="align-items:flex-start"><span class="ch email">${ic('book')}</span><span class="t"><b>${esc(t)}</b><span style="white-space:normal">${esc(a)}</span></span></div>`).join('')}</div></div></div>
+      <div class="fam-sec" style="padding-bottom:calc(40px + env(safe-area-inset-bottom))"><h3>Account</h3>${delBanner(r)}<div class="card"><div class="rows">
+        <div class="row"><span class="avatar" style="width:36px;height:36px;font-size:12px;background:${hue(ct.name)}">${initials(ct.name)}</span><span class="t"><b>${esc(ct.name)}</b><span>${esc(ct.relation)} of ${esc(res.name)} · ${esc(ct.phone)}</span></span>${ct.verified ? `<span class="r"><span class="tag ok">${ic('check')}Verified</span></span>` : ''}</div>
+        ${extLink(LINKS.privacy, 'Privacy policy', 'doc')}${extLink(LINKS.terms, 'Terms of service', 'doc')}
+        ${r ? '' : `<button class="row danger" data-act="delstart" data-who="family"><span class="ch">${ic('trash')}</span><span class="t"><b>Delete my account</b><span>${esc(f.name)} completes it within 30 days</span></span><span class="r">${ic('arrow')}</span></button>`}</div></div></div></div>`;
+  }
+
+  /* ---------- account deletion sheet (staff in Settings, family in #/family) */
+  function delSubject(kind) {
+    if (kind === 'family') { const ct = famContact(); const res = residentOf(ct.residentId); return { userId: ct.id, name: ct.name, contact: ct.phone + ' · ' + ct.email, role: ct.relation + ' of ' + res.name, res }; }
+    const u = me(); return { userId: u.id, name: u.name, contact: u.email, role: u.role };
+  }
+  function delSheet() {
+    const st = ui.del; const s = delSubject(st.kind); const org = store.db.org.name; const f = store.fac(); const pk = store.pack();
+    const due = fullDate(now() + 30 * DAY);
+    const kept = st.kind === 'family'
+      ? `Messages and calls about ${esc(s.res.first)}'s care, requests and concerns you raised, and the audit trail stay with ${esc(f.name)} for as long as the law requires. ${esc(s.res.first)}'s own ${esc(pk.term.toLowerCase())} record is not affected.`
+      : 'Case histories and notes you wrote, grievance and incident logs, and the audit trail of who did what and when stay with the community for as long as the law requires. Your name stays on those entries.';
+    const body = st.step === 1
+      ? `<div class="drawer-b del-b"><div class="del-ic">${ic('trash')}</div><h4>What happens</h4><p>Your request goes to ${esc(st.kind === 'family' ? f.name : org)}'s administrator, who completes it <b>within 30 days</b> (by ${due}). You'll get an email when it's done, and you can cancel until then.</p>
+          <h4>What is deleted</h4><p>Your sign-in, profile, contact details${st.kind === 'family' ? ', passcode' : ''}, notification settings and device push tokens.</p>
+          <h4>What is kept, and why</h4><p>${kept}</p>
+          ${st.kind === 'family' ? '<p class="hint">To stop texts right away, reply STOP to any message from Evenline.</p>' : ''}</div>
+        <div class="drawer-f"><button class="btn ghost" data-act="close">Cancel</button><button class="btn primary" data-act="delnext" style="margin-left:auto">Continue</button></div>`
+      : `<div class="drawer-b del-b"><h4>Confirm</h4><p>Request deletion of the Evenline account for <b>${esc(s.name)}</b> (${esc(s.contact)})?</p>
+          <label class="lbl" for="del-why">Reason <span class="opt">optional</span></label><select class="sel wide" id="del-why"><option value="">Prefer not to say</option><option>I no longer work here</option><option>I don't use the app</option><option>Privacy</option><option>Other</option></select>
+          <p class="hint" style="margin-top:14px">Nothing is deleted until the administrator completes the request.</p></div>
+        <div class="drawer-f"><button class="btn ghost" data-act="delback">Back</button><button class="btn danger" data-act="delconfirm" style="margin-left:auto">${ic('trash')} Request deletion</button></div>`;
+    return `<div class="drawer sheet" role="dialog" aria-modal="true" aria-labelledby="del-t"><div class="drawer-h"><div style="flex:1"><span class="tag">${st.step === 1 ? 'Step 1 of 2' : 'Step 2 of 2'}</span><h3 id="del-t">${st.kind === 'family' ? 'Delete my account' : 'Request account deletion'}</h3></div><button class="btn ghost icon sm" data-act="close" aria-label="Close">${ic('x')}</button></div>${body}</div>`;
+  }
+  function delOpen(kind) { ui.del = { kind, step: 1 }; closeDrawer(true); openDrawer(delSheet()); }
+  function delStep(step) { ui.del.step = step; const old = $('#drawer'); if (!old) return; const tmp = document.createElement('div'); tmp.innerHTML = delSheet(); const nd = tmp.firstElementChild; nd.id = 'drawer'; nd.tabIndex = -1; nd.style.animation = 'none'; old.replaceWith(nd); nd.focus({ preventScroll: true }); }
+  function delConfirm() {
+    const st = ui.del; if (!st) return; const s = delSubject(st.kind); const f = store.fac(); const why = ($('#del-why') || {}).value || '';
+    const rec = { id: 'del-' + store.nextId(), kind: st.kind, userId: s.userId, name: s.name, contact: s.contact, role: s.role, facility: f.id, facilityName: st.kind === 'family' ? f.name : 'All buildings', reason: why, requestedAt: now(), dueAt: now() + 30 * DAY, status: 'pending' };
+    store.db.deletionRequests = store.db.deletionRequests || []; store.db.deletionRequests.push(rec);
+    ui.del = null; opener = null; closeDrawer(true); store.save(); const cb = $('[data-act="delcancel"]'); if (cb) cb.focus({ preventScroll: true });
+    toast('Deletion requested', delWho(rec) + ' will complete it by ' + fullDate(rec.dueAt) + '. You can cancel until then.', 'ok');
   }
 
   /* ================================================================== Simulator */
   const PERSONAS = [['family', 'Family member'], ['prospect', 'New family'], ['referral', 'Hospital'], ['staff', 'Staff call-off'], ['resident', 'Resident']];
-  function openSim(persona) {
-    const d = store.d();
-    const ct = famContact(); const res = residentOf(ct.residentId);
-    persona = persona || (ui.sim && ui.sim.persona) || 'family';
-    const who = { family: [ct.name, ct.relation + ' of ' + res.name, ct], prospect: ['Laura Bennett', 'Prospect · Phone (Evenline)', null], referral: ['Dana Price, RN', 'Case manager · St. Brendan Medical Center', null], staff: ['Tasha W.', 'Staff · Care partner', null], resident: [res.name, store.pack().term + (res.room ? ' · ' + store.pack().unit + ' ' + res.room : ''), null] }[persona];
-    ui.sim = { persona, name: who[0], who: who[1], contact: who[2], res, state: {}, convId: null, msgs: [], voice: ui.sim ? ui.sim.voice : false };
-    renderSim();
+  function simWho(persona) {
+    const pk = store.pack(); const ct = famContact(); const res = residentOf(ct.residentId);
+    const ref = pk.id === 'adc' ? ['Ana Ellis, LCSW', 'Social worker · Crestline Family Medicine', 'Crestline Family Medicine'] : pk.id === 'home' ? ['Dana Price, RN', 'Discharge planner · St. Brendan Medical Center', 'St. Brendan Medical Center'] : ['Dana Price, RN', 'Case manager · St. Brendan Medical Center', 'St. Brendan Medical Center'];
+    return { family: [ct.name, ct.relation + ' of ' + res.name, ct, null], prospect: ['Laura Bennett', 'Prospect · Phone (Evenline)', null, null], referral: [ref[0], ref[1], null, ref[2]],
+      staff: ['Tasha W.', 'Staff · ' + pk.defaultRole, null, null], resident: [res.name, pk.term + unitOf(res, pk), null, null] }[persona].concat([res]);
   }
-  function renderSim() {
+  let simOpener = null;
+  function openSim(persona) {
+    persona = PERSONAS.some(([k]) => k === persona) ? persona : (ui.sim && ui.sim.persona) || 'family';
+    const w = simWho(persona);
+    ui.sim = { persona, fac: store.db.current, name: w[0], who: w[1], contact: w[2], partner: w[3] || null, res: w[4], state: {}, convId: null, voice: ui.sim ? ui.sim.voice : false };
+    buildSim();
+  }
+  /** Builds the panel once per conversation. Replies are appended, so typing and focus survive. */
+  function buildSim() {
     const s = ui.sim; let el = $('#sim');
     document.body.classList.toggle('sim-open', !!s);
-    if (!s) { if (el) el.remove(); return; }
+    if (!s) { if (el) el.remove(); if (simOpener && simOpener.isConnected) simOpener.focus({ preventScroll: true }); simOpener = null; return; }
+    const keep = $('#sim input[name=t]'); const typed = keep ? keep.value : ''; const hadFocus = keep && document.activeElement === keep;
     if (!el) { el = document.createElement('div'); el.id = 'sim'; el.className = 'sim'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Talk to Evenline'); document.body.appendChild(el); }
-    const f = store.fac();
+    const f = store.fac(); const pk = store.pack();
     el.innerHTML = `<div class="sim-h"><img src="/evenline/assets/icon-192.png" alt=""><div><b>${esc(f.name)}</b><span>${esc(f.phone)} · answered by Evenline</span></div><button class="x" data-act="simclose" aria-label="Close">${ic('x')}</button></div>
-      <div class="personas" role="group" aria-label="Who is calling">${PERSONAS.map(([k, l]) => `<button data-act="persona" data-v="${k}" aria-pressed="${s.persona === k}">${l}</button>`).join('')}</div>
-      <div class="msgs" id="simmsgs">${s.msgs.length ? '' : `<div class="sys">${ic('user')}You are ${esc(s.name)} · ${esc(s.who)}</div>`}${s.msgs.map((m) => m.a === 'sys' ? `<div class="sys ${m.k === 'p1' ? 'p1' : ''}">${esc(m.b)}</div>` : `<div class="bub ${m.a}">${esc(m.b)}</div>`).join('')}</div>
-      <div class="chips">${(window.EVC.SAMPLES[s.persona] || []).map((t) => `<button data-act="chip" title="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-      <div class="voice"><button class="switch" role="switch" aria-checked="${!!s.voice}" data-act="voice" aria-label="Speak replies"></button> Speak replies aloud (voice line preview)</div>
+      <div class="personas" role="group" aria-label="Who is calling">${PERSONAS.map(([k, l]) => `<button data-act="persona" data-v="${k}" aria-pressed="${s.persona === k}">${k === 'resident' ? esc(pk.term) : l}</button>`).join('')}</div>
+      <div class="msgs" id="simmsgs" aria-live="polite" aria-relevant="additions"><div class="sys">${ic('user')}You are ${esc(s.name)} · ${esc(s.who)}</div></div>
+      <div class="chips" aria-label="Try saying">${samplesFor(pk.id, s.persona).map((t) => `<button data-act="chip" title="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+      <div class="voice"><button class="switch" role="switch" aria-checked="${!!s.voice}" data-act="voice" aria-label="Speak replies aloud"></button> Speak replies aloud (voice line preview)</div>
       <form data-form="sim"><input name="t" placeholder="Text the line…" autocomplete="off" aria-label="Message"><button type="submit" aria-label="Send">${ic('send')}</button></form>`;
-    const m = $('#simmsgs'); m.scrollTop = m.scrollHeight;
+    const inp = $('#sim input[name=t]'); if (typed) inp.value = typed; if (hadFocus) inp.focus();
+  }
+  function simAppend(m) {
+    const box = $('#simmsgs'); if (!box) return;
+    const div = document.createElement('div'); div.className = m.a === 'sys' ? 'sys' + (m.k === 'p1' ? ' p1' : '') : 'bub ' + m.a; div.textContent = m.b;
+    const ty = $('.typing', box); box.insertBefore(div, ty || null); box.scrollTop = box.scrollHeight;
   }
   function simSend(text) {
-    const s = ui.sim; if (!s || !text.trim()) return;
-    s.msgs.push({ a: 'caller', b: text }); renderSim();
-    const m = $('#simmsgs'); const ty = document.createElement('div'); ty.className = 'typing'; ty.innerHTML = '<i></i><i></i><i></i>'; m.appendChild(ty); m.scrollTop = m.scrollHeight;
-    const conv = ensureConv(s); conv.msgs.push({ a: 'caller', t: now(), b: text });
+    const s = ui.sim; if (!s || !String(text || '').trim()) return;
+    simAppend({ a: 'caller', b: text });
+    const box = $('#simmsgs'); const ty = document.createElement('div'); ty.className = 'typing'; ty.setAttribute('aria-hidden', 'true'); ty.innerHTML = '<i></i><i></i><i></i>'; box.appendChild(ty); box.scrollTop = box.scrollHeight;
+    const conv = ensureConv(s); conv.msgs.push({ a: 'caller', t: now(), b: text }); conv.at = now();
     setTimeout(() => {
-      const r = runConcierge(text, s.persona, s.contact, s.res, s.state, s.name);
-      s.msgs.push({ a: 'ai', b: r.reply });
+      ty.remove();
+      // The line always answers and records in the caller's own building, even if the panel closed or the building changed meanwhile.
+      const r = runConcierge(text, s);
       conv.msgs.push({ a: 'ai', t: now(), b: r.reply });
-      const sys = applyActions(conv, r, s.name);
-      sys.forEach((x) => s.msgs.push(x));
-      store.save(); renderSim();
-      if (s.voice && 'speechSynthesis' in window) { try { const u = new SpeechSynthesisUtterance(r.reply); u.rate = 1.02; u.lang = r.lang === 'Spanish' ? 'es-US' : 'en-US'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { /* voice optional */ } }
+      const sys = applyActions(conv, r, s.name, { quiet: true });
+      const live = ui.sim === s;
+      if (live) { simAppend({ a: 'ai', b: r.reply }); sys.forEach(simAppend); }
+      store.save();
+      if (live && s.voice && 'speechSynthesis' in window) { try { const u = new SpeechSynthesisUtterance(r.reply); u.rate = 1.02; u.lang = r.lang === 'Spanish' ? 'es-US' : 'en-US'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { /* voice optional */ } }
     }, 650 + Math.min(900, text.length * 12));
   }
   function ensureConv(s) {
-    const d = store.d();
+    const d = store.d(s.fac);
     if (s.convId) { const c = d.convos.find((x) => x.id === s.convId); if (c) return c; }
-    const conv = { id: 'sim-' + store.nextId(), facility: store.db.current, channel: s.voice ? 'voice' : s.persona === 'family' ? 'app' : 'sms', contactId: s.contact ? s.contact.id : null, name: s.name, who: s.who, at: now(), status: 'open', handled: 'ai', lang: 'English', sentiment: 'neutral', intent: 'general', summary: 'Conversation in progress…', msgs: [] };
+    const conv = { id: 'sim-' + store.nextId(), facility: s.fac, channel: s.voice ? 'voice' : s.persona === 'family' ? 'app' : 'sms', contactId: s.contact ? s.contact.id : null, name: s.name, who: s.who, at: now(), status: 'open', handled: 'ai', lang: 'English', sentiment: 'neutral', intent: 'general', summary: 'Conversation in progress…', msgs: [] };
     d.convos.push(conv); s.convId = conv.id; return conv;
   }
-  function runConcierge(text, persona, contact, res, state, name) {
-    const f = store.fac(); const pk = Object.assign({}, store.pack()); pk.route = Object.assign({}, pk.route, f.route || {});
-    return window.EVC.respond(text, { persona, verified: !!(contact && contact.verified), pack: pk, fac: f, knowledge: store.d().knowledge, settings: store.db.settings, state, residentFirst: res ? res.first : '', callerName: name, openBeds: f.capacity - f.occupied, partner: 'St. Brendan Medical Center' });
+  function runConcierge(text, o) {
+    const f = store.db.facilities.find((x) => x.id === o.fac) || store.fac(); const pk = Object.assign({}, store.pack(f)); pk.route = Object.assign({}, pk.route, f.route || {});
+    return window.EVC.respond(text, { persona: o.persona, verified: !!(o.contact && o.contact.verified), pack: pk, fac: f, knowledge: store.d(f.id).knowledge, settings: store.db.settings, state: o.state, residentFirst: o.res ? o.res.first : '', callerName: o.name, openBeds: f.capacity - f.occupied, partner: o.partner || 'St. Brendan Medical Center', channel: o.channel });
   }
-  /** Apply concierge actions to the store. Returns system messages for the conversation. */
-  function applyActions(conv, r, name) {
-    const d = store.d(), pk = store.pack(); const sys = []; const t = now();
+  /** When a slot like {day: 6, min: 600} next falls (day -1 = today, -2 = tomorrow). */
+  function slotTime(slot) { const d = new Date(); if (slot.day === -2) d.setDate(d.getDate() + 1); else if (slot.day >= 0) { do { d.setDate(d.getDate() + 1); } while (d.getDay() !== slot.day); } d.setHours(Math.floor(slot.min / 60), slot.min % 60, 0, 0); return d.getTime(); }
+  /** Apply concierge actions to the conversation's own building. Returns system lines for the simulator. */
+  function applyActions(conv, r, name, opts) {
+    opts = opts || {}; const quiet = !!opts.quiet;
+    const fid = conv.facility; const fac = store.db.facilities.find((x) => x.id === fid) || store.fac(); const d = store.d(fid); const pk = store.pack(fac);
+    const dn = (id) => store.deptName(id, fac); const sys = []; const t = now();
+    const say = (k, b, cb) => { sys.push({ a: 'sys', k, b }); conv.msgs.push({ a: 'sys', t: t + 2, k, b: cb || b }); };
+    const T = (title, sub, kind) => toast(title, sub, kind, { quiet });
     conv.intent = r.intent; conv.lang = r.lang; if (r.sentiment !== 'neutral') conv.sentiment = r.sentiment === 'urgent' ? 'urgent' : r.sentiment;
-    const LBL = { admissions: 'New inquiry', referral: 'Hospital referral', staffing: 'Staff call-off', emergency: 'Emergency', clinical: 'Clinical question → nurse', grievance: 'Formal concern', handoff: 'Asked for a person', compliment: 'Compliment', faq: 'Question answered', scheduling: 'Scheduling', dining: 'Dining request', laundry: 'Laundry', housekeeping: 'Housekeeping', maintenance: 'Maintenance', billing: 'Billing question', activities: 'Activities', visit: 'Visit', transport: 'Transportation', social: 'Care conference' };
-    if (r.intent !== 'general' && (!conv.keyMsg || r.priority < (conv.keyPri || 9))) { conv.keyMsg = (conv.msgs.filter((m) => m.a === 'caller').slice(-1)[0] || { b: '' }).b; conv.keyPri = r.priority; conv.keyLbl = LBL[r.intent] || r.intent; }
+    const LBL = { admissions: 'New inquiry', referral: 'Hospital referral', staffing: 'Staff call-off', emergency: 'Emergency', clinical: 'Clinical question → nurse', grievance: 'Formal concern', handoff: 'Asked for a person', compliment: 'Compliment', faq: 'Question answered', scheduling: 'Scheduling', dining: 'Dining request', laundry: 'Laundry', housekeeping: 'Housekeeping', maintenance: 'Maintenance', billing: 'Billing question', activities: 'Activities', visit: 'Visit', transport: 'Transportation', social: 'Care conference', missing: 'Missing person', optout: 'Opted out of texts' };
+    if (r.intent !== 'general' && (!conv.keyMsg || r.priority < (conv.keyPri || 9))) { conv.keyMsg = (conv.msgs.filter((m) => m.a === 'caller').slice(-1)[0] || { b: '' }).b; conv.keyPri = r.priority; conv.keyLbl = LBL[r.intent] || cap1(r.intent); }
     conv.summary = conv.keyMsg ? conv.keyLbl + ' — “' + conv.keyMsg.slice(0, 90) + '”' : 'Conversation in progress';
+    const lastCaller = () => (conv.msgs.filter((m) => m.a === 'caller').slice(-1)[0] || { b: '' }).b;
+    const leadOf = () => (conv.leadId ? d.leads.find((l) => l.id === conv.leadId) : null);
     r.actions.forEach((a) => {
       if (a.type === 'case') {
-        const id = store.nextId(); const slaMin = [0, 15, 120, 1440, 4320][a.priority];
-        const c = { id, facility: store.db.current, convId: conv.id, title: a.title, category: a.category, dept: a.dept, priority: a.priority, status: a.autoResolve ? 'resolved' : 'new', opened: t, resolvedAt: a.autoResolve ? t + 1000 : null,
-          slaDue: t + slaMin * MIN, assignee: null, contactId: conv.contactId, residentId: conv.contactId ? (contactOf(conv.contactId) || {}).residentId : null, grievance: !!a.grievance, satisfaction: null, channel: conv.channel,
-          log: [{ t, k: 'open', b: 'Opened by Evenline AI from ' + chanName(conv.channel) }, { t: t + 1, k: 'route', b: 'Routed to ' + store.deptName(a.dept) }] };
+        const id = store.nextId();
+        const c = { id, facility: fid, convId: conv.id, title: a.title, category: a.category, dept: a.dept, priority: a.priority, status: a.autoResolve ? 'resolved' : 'new', opened: t, resolvedAt: a.autoResolve ? t + 1000 : null,
+          slaDue: t + SLA_MIN[a.priority] * MIN, assignee: null, contactId: conv.contactId, residentId: conv.contactId ? (contactOf(conv.contactId, fid) || {}).residentId : null, grievance: !!a.grievance, satisfaction: null, channel: conv.channel,
+          log: [{ t, k: 'open', b: 'Opened by Evenline AI from ' + chanName(conv.channel) }, { t: t + 1, k: 'route', b: 'Routed to ' + dn(a.dept) }] };
+        if (a.report) c.log.push({ t: t + 2, k: 'page', b: 'Allegation: ' + pk.admin + ' notified · state reporting clock started' });
         if (a.autoResolve) c.log.push({ t: t + 1000, k: 'resolve', b: 'Shared with the team · closed automatically' });
         d.cases.push(c);
-        if (c.grievance) d.grievances.push({ caseId: id, received: t, complainant: name, issue: a.title, investigation: '', findings: '', decision: '', decisionSent: null, closed: null });
-        sys.push({ a: 'sys', k: a.priority === 1 ? 'p1' : 'case', b: `Case #${id} → ${store.deptName(a.dept)} · P${a.priority}${c.grievance ? ' · grievance' : ''}` });
-        conv.msgs.push({ a: 'sys', t: t + 2, k: a.priority === 1 ? 'p1' : 'case', b: `Case #${id} opened → ${store.deptName(a.dept)} · P${a.priority}` });
-        toast(`New case #${id} → ${store.deptName(a.dept)}`, a.title, a.priority === 1 ? 'bad' : null);
+        if (c.grievance) { const ct = contactOf(conv.contactId, fid); d.grievances.push({ caseId: id, facility: fid, received: t, complainant: name, relation: ct ? ct.relation : (conv.who || ''), issue: a.title, investigation: '', findings: '', decision: '', corrective: '', decisionSent: null, closed: null }); }
+        say(a.priority === 1 ? 'p1' : 'case', `Case #${id} → ${dn(a.dept)} · P${a.priority}${c.grievance ? ' · grievance' : ''}`, `Case #${id} opened → ${dn(a.dept)} · P${a.priority}`);
+        T(`New case #${id} → ${dn(a.dept)}`, a.title, a.priority === 1 ? 'bad' : null);
       } else if (a.type === 'lead') {
-        const lead = { id: store.db.current + '-sl' + store.nextId(), facility: store.db.current, convId: conv.id, name: a.name, forWhom: a.forWhom, stage: 0, source: a.source, partner: a.partner || null, need: a.need, payer: pk.payers[0], created: t, stageSince: t,
-          firstResponse: 3, phone: '(901) 555-0' + (100 + Math.floor(Math.random() * 899)), next: 'Call back within the hour', nextAt: t + HOUR, hot: !!a.hot, value: 5200 };
-        d.leads.push(lead); if (ui.sim) ui.sim.state.leadId = lead.id;
-        sys.push({ a: 'sys', k: 'lead', b: `Lead created · ${a.source}${a.hot ? ' · hot' : ''}` }); conv.msgs.push({ a: 'sys', t: t + 2, k: 'lead', b: `New lead in Admissions · first reply in 3 s` });
-        toast('New lead in Admissions', (a.partner ? a.partner + ' · ' : '') + a.need, null);
-      } else if (a.type === 'leadUpdate' || a.type === 'tour') {
-        const lead = d.leads.find((l) => ui.sim && l.id === ui.sim.state.leadId); if (!lead) return;
-        if (a.type === 'leadUpdate') { if (a.field === 'forWhom') lead.forWhom = a.value; if (a.field === 'need') lead.need = a.value.slice(0, 40); if (a.field === 'timing') lead.timing = a.value; lead.stage = Math.max(lead.stage, 1); }
-        else { const si = pk.stages.findIndex((s) => /tour|visit|discovery/i.test(s)); lead.stage = si >= 0 ? si : 1; lead.next = 'Tour ' + a.when; lead.nextAt = t + 2 * DAY; sys.push({ a: 'sys', k: 'lead', b: 'Tour booked · ' + a.when + ' · reminder scheduled' }); toast('Tour booked', a.when, 'ok'); }
+        let lead = leadOf();
+        if (lead) { if (a.need) lead.need = String(a.need).slice(0, 40); if (a.forWhom) lead.forWhom = a.forWhom; if (a.hot) lead.hot = true; return; } // one lead per conversation
+        lead = { id: fid + '-sl' + store.nextId(), facility: fid, convId: conv.id, name: a.name || name, forWhom: a.forWhom, stage: 0, stageKey: pk.stages[0], source: a.source, partner: a.partner || null, need: String(a.need || 'To be assessed').slice(0, 40), payer: pk.payers[0], created: t, stageSince: t,
+          firstResponse: 3, phone: '(901) 555-0' + (100 + Math.floor(Math.random() * 899)), next: (pk.next[0] || 'Call back') + ' today', nextAt: t + 2 * HOUR, lost: false, waitlist: false, hot: !!a.hot, notes: [], value: 5200 };
+        d.leads.push(lead); conv.leadId = lead.id;
+        say('lead', `Lead created · ${a.source}${a.hot ? ' · hot' : ''}`, 'New lead in Admissions · first reply in 3 s');
+        T('New lead in Admissions', (a.partner ? a.partner + ' · ' : '') + (a.need || a.source), null);
+      } else if (a.type === 'leadUpdate' || a.type === 'leadNote' || a.type === 'tour') {
+        const lead = leadOf(); if (!lead) return;
+        if (a.type === 'leadNote') { (lead.notes = lead.notes || []).push({ t, b: a.value }); return; }
+        if (a.type === 'leadUpdate') {
+          if (a.field === 'forWhom') lead.forWhom = a.value; else if (a.field === 'need') lead.need = String(a.value).slice(0, 40); else if (a.field === 'timing') lead.timing = a.value; else if (a.field === 'next') { lead.next = a.value; lead.nextAt = t + 2 * HOUR; }
+          if (lead.stage === 0 && pk.stages[1] === 'Contacted') { lead.stage = 1; lead.stageKey = pk.stages[1]; lead.stageSince = t; }
+          return;
+        }
+        lead.stage = Math.max(lead.stage, pk.kpiStage); lead.stageKey = pk.stages[lead.stage]; lead.stageSince = t;
+        lead.next = cap1(pk.tour.noun) + ' · ' + a.when; lead.nextAt = a.slot ? slotTime(a.slot) : t + 2 * DAY;
+        say('lead', cap1(pk.tour.noun) + ' booked · ' + a.when + ' · reminder scheduled'); T(cap1(pk.tour.noun) + ' booked', a.when, 'ok');
       } else if (a.type === 'calloff') {
-        const co = { id: store.db.current + '-sco' + store.nextId(), facility: store.db.current, staff: name, role: a.role, shift: a.shift, reason: a.reason, at: t, status: 'open', texted: 0, declined: 0, coveredBy: null, fillMin: null };
-        d.callOffs.push(co); sys.push({ a: 'sys', k: 'shift', b: `Call-off logged · ${a.shift} · filling shift` }); conv.msgs.push({ a: 'sys', t: t + 2, k: 'shift', b: 'Call-off logged · replacement list texted' });
-        toast('Call-off logged', a.role + ' · ' + a.shift + ' — texting replacements', null);
+        const co = { id: fid + '-sco' + store.nextId(), facility: fid, staff: name, role: a.role, shift: a.shift, reason: a.reason, at: t, status: 'open', texted: 0, declined: 0, coveredBy: null, fillMin: null };
+        d.callOffs.push(co); say('shift', `Call-off logged · ${a.shift} · filling shift`, 'Call-off logged · replacement list texted');
+        T('Call-off logged', a.role + ' · ' + a.shift + ' — texting replacements', null);
+        // Replacement comes from this building's own staff; updates go only to the conversation that started it.
+        const pool = Array.from(new Set(d.callOffs.map((x) => x.coveredBy || x.staff).filter((n) => n && n !== name)));
+        const who = pool.length ? pool[Math.floor(Math.random() * pool.length)] : 'the next available ' + String(a.role || 'teammate').toLowerCase();
+        const convId = conv.id;
         setTimeout(() => { co.status = 'offered'; co.texted = 5; store.save(); }, 2500);
         setTimeout(() => { co.declined = 1; store.save(); }, 6000);
-        setTimeout(() => { co.status = 'covered'; co.coveredBy = 'Monica R.'; co.fillMin = 7; store.save(); toast('Shift covered', 'Monica R. accepted the ' + a.shift + ' shift', 'ok'); if (ui.sim) { ui.sim.msgs.push({ a: 'sys', k: 'shift', b: 'Shift covered by Monica R. · scheduler notified' }); renderSim(); } }, 11000);
+        setTimeout(() => {
+          co.status = 'covered'; co.coveredBy = who; co.fillMin = 7; conv.msgs.push({ a: 'sys', t: now(), k: 'shift', b: 'Shift covered by ' + who + ' · scheduler notified' });
+          const inSim = ui.sim && ui.sim.convId === convId; if (inSim) simAppend({ a: 'sys', k: 'shift', b: 'Shift covered by ' + who + ' · scheduler notified' });
+          store.save(); toast('Shift covered', who + ' accepted the ' + a.shift + ' shift', 'ok', { quiet: !!ui.sim });
+        }, 11000);
       } else if (a.type === 'page') {
-        sys.push({ a: 'sys', k: 'p1', b: 'Paged: ' + a.who }); conv.msgs.push({ a: 'sys', t: t + 3, k: 'p1', b: 'Paged ' + a.who }); toast('Paged ' + a.who, conv.name + ': ' + (conv.msgs.filter((m) => m.a === 'caller').slice(-1)[0] || { b: '' }).b.slice(0, 70), 'bad');
+        say('p1', 'Paged ' + roleText(a.who)); T('Paged ' + a.who, conv.name + ': ' + lastCaller().slice(0, 70), 'bad');
+      } else if (a.type === 'notify') {
+        say('case', 'Notified ' + roleText(a.who)); T('Notified ' + a.who, conv.name + ': ' + lastCaller().slice(0, 70), null);
       } else if (a.type === 'handoff') {
-        conv.status = 'waiting'; conv.handled = 'human'; sys.push({ a: 'sys', k: 'case', b: 'Handed to on-call staff · they can see this whole conversation' }); conv.msgs.push({ a: 'sys', t: t + 4, k: 'case', b: 'Hand-off requested — waiting for staff' });
-        toast('Caller wants a person', conv.name + ' is waiting on the Line', 'bad');
-      } else if (a.type === 'reviewAsk') { sys.push({ a: 'sys', k: 'case', b: 'Review request sent by text' }); }
+        conv.status = 'waiting'; conv.handled = 'human'; say('case', 'Handed to ' + (a.to ? roleText(a.to) : 'on-call staff') + ' · they can see this whole conversation', 'Hand-off requested — waiting for staff');
+        T('Caller wants a person', conv.name + ' is waiting on the Line', null);
+      } else if (a.type === 'reviewAsk') { say('case', 'Review request sent by text');
+      } else if (a.type === 'faq') { sys.push({ a: 'sys', k: 'case', b: 'Answered from the knowledge base · ' + a.topic });
+      } else if (a.type === 'optout' || a.type === 'optin') {
+        const ct = contactOf(conv.contactId, fid); if (ct) ct.sms = a.type === 'optin';
+        say('case', a.type === 'optout' ? 'Opted out of texts (STOP) · consent updated' : 'Opted back in to texts (START)');
+      }
     });
     return sys;
   }
 
   /* ------------------------------------------------------------------ ambient live traffic (demo) */
+  const AMBIENT = {
+    facility: (r) => [`The TV in ${r}'s room isn't working`, `Is there a way to get extra towels for ${r}?`, `Can ${r} sign up for the music program?`, 'What are the visiting hours this weekend?', "I have a question about this month's invoice"],
+    home: () => ["Can we move Thursday's visit to 2 pm?", 'The caregiver was late again this morning', "I have a question about this week's bill"],
+    hospice: () => ['Can the chaplain visit this week?', 'Can the social worker call me about respite care?', "I have a question about this month's statement"],
+    adc: (r) => [`${r} will be out Friday for a doctor's appointment`, `Can ${r} join the Thursday music group?`, "I have a question about this month's statement"],
+  };
+  const AMBIENT_STAFF = { facility: ["Calling out sick for tonight's shift", "My kid is sick, can't make day shift tomorrow"], home: ["I'm sick and can't make my morning visit", 'Car trouble, I can\'t make my afternoon visit'], hospice: ["I'm sick and can't do my visits today"], adc: ["I'm sick and can't drive the morning van route", 'Calling out sick today'] };
   function ambient() {
     if (!ui.live || document.hidden || store.db.current == null) return;
-    const d = store.d(); const f = store.fac();
+    const d = store.d(); const f = store.fac(); const pk = store.pack(); const style = ['home', 'hospice', 'adc'].includes(pk.id) ? pk.id : 'facility';
+    const pick = (a) => a[Math.floor(Math.random() * a.length)];
     const kind = Math.random();
-    const ct = d.contacts[Math.floor(Math.random() * d.contacts.length)]; const res = residentOf(ct.residentId);
+    const ct = pick(d.contacts); const res = residentOf(ct.residentId);
     let persona = 'family', text, name = ct.name, who = ct.relation + ' of ' + res.name, contact = ct;
-    if (kind < 0.62) { const pool = f.care === 'home' ? ['Can we move Thursday\'s visit to 2 pm?', 'The caregiver was late again this morning', 'Question about this week\'s bill'] : ["The TV in " + (res.first) + "'s room isn't working", 'Is there a way to get extra towels for ' + res.first + '?', 'Can ' + res.first + ' sign up for the music program?', 'What are the visiting hours this weekend?', 'Missing a pair of slippers since laundry day', 'Question about the November invoice'];
-      text = pool[Math.floor(Math.random() * pool.length)]; }
-    else if (kind < 0.85) { persona = 'prospect'; name = ['Rachel Ortega', 'Brian Keller', 'Monica Sutton', 'Andre Bishop'][Math.floor(Math.random() * 4)]; who = 'Prospect · Website chat'; contact = null; text = ['Do you have availability next month?', 'What does assisted living cost here?', 'Looking for a place for my father, can we tour?'][Math.floor(Math.random() * 3)]; }
-    else { persona = 'staff'; name = ['Jamal T.', 'Erin K.', 'Carlos M.'][Math.floor(Math.random() * 3)]; who = 'Staff · Care partner'; contact = null; text = ['Calling out sick for tonight\'s shift', 'My kid is sick, can\'t make day shift tomorrow'][Math.floor(Math.random() * 2)]; }
-    const conv = { id: 'amb-' + store.nextId(), facility: store.db.current, channel: persona === 'prospect' ? 'chat' : Math.random() < 0.5 ? 'sms' : 'voice', contactId: contact ? contact.id : null, name, who, at: now(), status: 'open', handled: 'ai', lang: 'English', sentiment: 'neutral', intent: 'general', summary: '', msgs: [{ a: 'caller', t: now(), b: text }] };
+    if (kind < 0.62) text = pick(AMBIENT[style](res.first));
+    else if (kind < 0.85) { persona = 'prospect'; name = pick(['Rachel Ortega', 'Brian Keller', 'Monica Sutton', 'Andre Bishop']); who = 'Prospect · Website chat'; contact = null; text = pick(samplesFor(pk.id, 'prospect')); }
+    else { persona = 'staff'; name = pick(['Jamal T.', 'Erin K.', 'Carlos M.']); who = 'Staff · ' + pk.defaultRole; contact = null; text = pick(AMBIENT_STAFF[style]); }
+    const conv = { id: 'amb-' + store.nextId(), facility: f.id, channel: persona === 'prospect' ? 'chat' : Math.random() < 0.5 ? 'sms' : 'voice', contactId: contact ? contact.id : null, name, who, at: now(), status: 'open', handled: 'ai', lang: 'English', sentiment: 'neutral', intent: 'general', summary: '', msgs: [{ a: 'caller', t: now(), b: text }] };
     d.convos.push(conv);
-    const savedSim = ui.sim; ui.sim = null; // keep sim lead state isolated
-    const r = runConcierge(text, persona, contact, res, {}, name);
+    const st = {}; const r = runConcierge(text, { fac: f.id, persona, contact, res, state: st, name, channel: conv.channel });
     conv.msgs.push({ a: 'ai', t: now() + 3000, b: r.reply });
-    applyActions(conv, r, name);
-    ui.sim = savedSim;
-    if (!r.actions.some((a) => a.type === 'case' || a.type === 'lead' || a.type === 'calloff')) { conv.status = 'resolved'; toast('Answered by Evenline', name + ': “' + text + '”', 'ok'); }
+    if (persona === 'staff' && r.actions.every((a) => a.type !== 'calloff')) { // a call-off that still needs the shift: answer the follow-up like a real caller would
+      const r2 = runConcierge(pk.shifts[0], { fac: f.id, persona, contact, res, state: st, name, channel: conv.channel }); conv.msgs.push({ a: 'caller', t: now() + 20000, b: pk.shifts[0] }, { a: 'ai', t: now() + 23000, b: r2.reply }); r.actions = r.actions.concat(r2.actions);
+    }
+    applyActions(conv, r, name, { quiet: !!ui.sim });
+    if (r.intent !== 'general' && !r.actions.some((a) => a.type === 'case' || a.type === 'lead' || a.type === 'calloff' || a.type === 'handoff')) { conv.status = 'resolved'; toast('Answered by Evenline', name + ': “' + text + '”', 'ok', { quiet: !!ui.sim }); }
     store.save();
   }
 
   /* ================================================================== router & render */
-  function parse() { const h = location.hash.replace(/^#\/?/, ''); const [r, p] = h.split('/'); ui.route = r || 'today'; ui.param = p ? decodeURIComponent(p) : null; }
-  let drawerFor = null;
+  // #/route/param?fac=<building>. Records are looked up across the portfolio (the extension deep-links into any building).
+  function parse() {
+    const h = location.hash.replace(/^#\/?/, ''); const qi = h.indexOf('?'); const path = qi >= 0 ? h.slice(0, qi) : h;
+    const parts = path.split('/'); ui.route = parts[0] || 'today'; ui.param = parts[1] ? decodeURIComponent(parts[1]) : null;
+    ui.query = {}; (qi >= 0 ? h.slice(qi + 1) : '').split('&').forEach((kv) => { if (!kv) return; const i = kv.indexOf('='); ui.query[decodeURIComponent(i < 0 ? kv : kv.slice(0, i))] = i < 0 ? '' : decodeURIComponent(kv.slice(i + 1)); });
+  }
+  function resolveRecord() {
+    const db = store.db; let changed = false;
+    const fac = ui.query.fac; if (fac && fac !== db.current && db.facilities.some((f) => f.id === fac)) { db.current = fac; changed = true; }
+    if (!ui.param || ui.param === 'new' || !['cases', 'admissions', 'line'].includes(ui.route)) return changed;
+    const has = { cases: (d) => d.cases.some((x) => String(x.id) === String(ui.param)), admissions: (d) => d.leads.some((x) => x.id === ui.param), line: (d) => d.convos.some((x) => x.id === ui.param) }[ui.route];
+    if (has(store.d())) return changed;
+    const hit = ui.route === 'cases' ? store.findCase(ui.param) : ui.route === 'admissions' ? store.findLead(ui.param) : store.findConv(ui.param);
+    if (hit) { if (hit.fac !== db.current) { db.current = hit.fac; changed = true; } return changed; }
+    if (ui.lastMissing !== location.hash) { ui.lastMissing = location.hash; const what = { cases: 'cases', admissions: 'leads', line: 'conversations' }[ui.route]; setTimeout(() => toast("This record isn't in this demo", 'Showing ' + what + ' for ' + store.fac().name, null), 0); }
+    return changed;
+  }
+  function resetForFacility() { ui.caseDept = 'all'; ui.famAll = false; ui.pendingPack = null; ui.leadView = 'board'; if (ui.sim) openSim(ui.sim.persona); }
+  let drawerFor = null, muted = false, lastKey = null, opener = null;
+  const TITLES = { today: 'Today', line: 'The Line', cases: 'Cases', admissions: 'Admissions', census: 'Census', staffing: 'Staffing', families: 'Families', reputation: 'Reputation', compliance: 'Compliance', portfolio: 'Portfolio', settings: 'Settings', more: 'More' };
+  function focusSig() {
+    const a = document.activeElement; if (!a || a === document.body || !a.closest || !a.closest('#view, #famroot, #drawer')) return null;
+    return ['data-act', 'data-v', 'data-id', 'data-cat', 'data-ch', 'data-who', 'href', 'name', 'id'].filter((k) => a.hasAttribute(k)).map((k) => `[${k}="${CSS.escape(a.getAttribute(k))}"]`).join('') || null;
+  }
+  function restoreFocus(sig) { if (!sig) return; try { const el = $(sig); if (el && el !== document.activeElement) el.focus({ preventScroll: true }); } catch (e) { /* stale selector */ } }
+  function drawerHtml(w) { return !w ? '' : w[0] === 'c' ? caseDrawer(w.slice(2)) : w[0] === 'l' ? leadDrawer(w.slice(2)) : w[0] === 'n' ? newCaseDrawer() : ''; }
   function render() {
     parse();
-    if (ui.route === 'family') { document.body.classList.add('is-family'); $('#shell').hidden = true; $('#famroot').hidden = false; $('#famroot').innerHTML = familyView(); document.title = 'Evenline · Family'; return; }
+    if (resolveRecord()) { resetForFacility(); muted = true; store.save(); muted = false; }
+    const sig = focusSig(); const ae = document.activeElement; const prevHref = ae && ae.getAttribute ? ae.getAttribute('href') : null;
+    if (ui.route === 'family') {
+      document.body.classList.add('is-family'); $('#shell').hidden = true; $('#famroot').hidden = false; const fr = $('#famroot'); const y = window.scrollY; fr.innerHTML = familyView(); document.title = 'Evenline · Family';
+      if (lastKey !== 'family') window.scrollTo(0, 0); else { window.scrollTo(0, y); restoreFocus(sig); } lastKey = 'family'; return;
+    }
     document.body.classList.remove('is-family'); $('#shell').hidden = false; $('#famroot').hidden = true;
-    const viewName = ['cases', 'admissions'].includes(ui.route) ? ui.route : ui.route;
-    const fn = V[viewName] || V.today;
+    const fn = V[ui.route] || V.today;
     renderSide();
-    const titles = { today: 'Today', line: 'The Line', cases: 'Cases', admissions: 'Admissions', census: 'Census', staffing: 'Staffing', families: 'Families', reputation: 'Reputation', compliance: 'Compliance', portfolio: 'Portfolio', settings: 'Settings', more: 'More' };
-    $('#ttl').textContent = titles[ui.route] || 'Today';
-    document.title = 'Evenline · ' + (titles[ui.route] || 'Today');
-    const view = $('#view'); const keepScroll = view.dataset.route === ui.route ? window.scrollY : 0;
+    $('#ttl').textContent = TITLES[ui.route] || 'Today'; document.title = 'Evenline · ' + (TITLES[ui.route] || 'Today');
+    const view = $('#view'); const key = ui.route + (['settings', 'families'].includes(ui.route) ? '/' + (ui.param || '') : '');
+    const changed = lastKey !== key; const y = window.scrollY;
     view.className = ui.route === 'line' ? '' : 'page'; view.dataset.route = ui.route;
     view.innerHTML = fn();
-    if (keepScroll) window.scrollTo(0, keepScroll);
-    // drawers
-    const want = ui.route === 'cases' && ui.param ? 'c:' + ui.param : ui.route === 'admissions' && ui.param ? 'l:' + ui.param : null;
+    if (changed) { window.scrollTo(0, 0); if (lastKey !== null && !(ui.route === 'families' && ui.param)) view.focus({ preventScroll: true }); } else { window.scrollTo(0, y); restoreFocus(sig); }
+    lastKey = key;
+    if (ui.route === 'families' && ui.param) { const row = $('#ct-' + CSS.escape(ui.param)); if (row) { row.scrollIntoView({ block: 'center' }); row.tabIndex = -1; row.focus({ preventScroll: true }); } }
+    // drawers follow the hash
+    const want = ui.route === 'cases' && ui.param ? (ui.param === 'new' ? 'n:new' : 'c:' + ui.param) : ui.route === 'admissions' && ui.param ? 'l:' + ui.param : null;
     closeDrawer(true);
-    if (want) { const html = want[0] === 'c' ? caseDrawer(ui.param) : leadDrawer(ui.param); if (html) openDrawer(html); }
+    if (want) { const html = drawerHtml(want); if (html) { if (prevHref && !opener) opener = { href: prevHref }; openDrawer(html); if (want[0] === 'n') setTimeout(() => { const t = $('#nc-title'); if (t) t.focus(); }, 60); } }
+    else if (opener && opener.href) restoreOpener();
     drawerFor = want;
     const msgs = $('#msgs'); if (msgs) msgs.scrollTop = msgs.scrollHeight;
+    fitBoards();
   }
-  function openDrawer(html) { const s = document.createElement('div'); s.className = 'scrim'; s.dataset.act = 'close'; s.id = 'scrim'; document.body.appendChild(s); document.body.insertAdjacentHTML('beforeend', html); const d = $('.drawer'); d.id = 'drawer'; d.tabIndex = -1; d.focus({ preventScroll: true }); }
-  function closeDrawer(silent) { const a = $('#scrim'), b = $('#drawer'); if (a) a.remove(); if (b) b.remove(); if (!silent && drawerFor) { location.hash = '#/' + ui.route; } }
+  function fitBoards() { $$('.board').forEach((b) => { const over = b.scrollWidth > b.clientWidth + 4; b.classList.toggle('scrolls', over); b.classList.toggle('at-end', !over || b.scrollLeft + b.clientWidth >= b.scrollWidth - 4); }); }
+  function openDrawer(html) {
+    const ae = document.activeElement; if (!opener && ae && ae !== document.body && !ae.closest('#drawer')) opener = { el: ae, href: ae.getAttribute('href') };
+    const s = document.createElement('div'); s.className = 'scrim'; s.dataset.act = 'close'; s.id = 'scrim'; document.body.appendChild(s);
+    document.body.insertAdjacentHTML('beforeend', html); const d = $$('.drawer').pop(); d.id = 'drawer'; d.tabIndex = -1; d.focus({ preventScroll: true });
+  }
+  function restoreOpener() {
+    const o = opener; opener = null; if (!o) return;
+    let el = o.el && o.el.isConnected ? o.el : null;
+    if (!el && o.href) el = $$('a[href]').find((a) => a.getAttribute('href') === o.href && a.offsetParent !== null);
+    if (el) el.focus({ preventScroll: true });
+  }
+  function closeDrawer(silent) {
+    const a = $('#scrim'), b = $('#drawer'); if (a) a.remove(); if (b) b.remove();
+    if (silent) return;
+    ui.del = null;
+    if (drawerFor) { drawerFor = null; location.hash = '#/' + ui.route; } else restoreOpener();
+  }
   function rerender() {
-    // On data changes keep drawers/inputs stable: only re-render when no input is focused.
-    const ae = document.activeElement; if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && !ae.closest('#sim')) { renderSide(); return; }
-    if (ae && ae.closest && ae.closest('#sim')) { renderSide(); if (!$('#drawer')) softRefresh(); return; }
-    if ($('#drawer')) { renderSide(); const html = drawerFor && (drawerFor[0] === 'c' ? caseDrawer(ui.param) : leadDrawer(ui.param)); if (html) { const old = $('#drawer'); const tmp = document.createElement('div'); tmp.innerHTML = html; const nd = tmp.firstElementChild; nd.id = 'drawer'; nd.style.animation = 'none'; old.replaceWith(nd); } return; }
+    if (muted) return;
+    // Keep what the user is doing stable: never rebuild under a focused field or an edited form.
+    const ae = document.activeElement;
+    if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT') && !ae.closest('#sim')) { renderSide(); return; }
+    if ($('#drawer')) {
+      renderSide(); if (!drawerFor || drawerFor[0] === 'n' || $('#drawer form[data-dirty]')) return;
+      const html = drawerHtml(drawerFor); if (!html) return; const sig = focusSig(); const old = $('#drawer'); const tmp = document.createElement('div'); tmp.innerHTML = html; const nd = tmp.firstElementChild; nd.id = 'drawer'; nd.tabIndex = -1; nd.style.animation = 'none'; const sc = ($('.drawer-b', old) || {}).scrollTop || 0; old.replaceWith(nd); const nb = $('.drawer-b', nd); if (nb) nb.scrollTop = sc; if (sig) restoreFocus(sig); else if (ae && ae.closest && ae.closest('#drawer')) nd.focus({ preventScroll: true }); return;
+    }
     render();
   }
-  function softRefresh() { if (ui.route === 'family') return; const view = $('#view'); const y = window.scrollY; const fn = V[ui.route] || V.today; view.innerHTML = fn(); window.scrollTo(0, y); const msgs = $('#msgs'); if (msgs) msgs.scrollTop = msgs.scrollHeight; }
+
+  /* ------------------------------------------------------------------ menus (building switcher, search) */
+  let menuAnchor = null;
+  function openMenu(m, anchor) {
+    closeMenu(); m.classList.add('menu'); m.setAttribute('role', 'menu');
+    $$('button', m).forEach((b) => { b.setAttribute('role', 'menuitem'); b.tabIndex = -1; });
+    document.body.appendChild(m); menuAnchor = anchor; if (anchor.hasAttribute('aria-haspopup')) anchor.setAttribute('aria-expanded', 'true');
+    return m;
+  }
+  function closeMenu(focusAnchor) { const m = $('.menu'); if (m) m.remove(); if (menuAnchor) { if (menuAnchor.hasAttribute('aria-expanded')) menuAnchor.setAttribute('aria-expanded', 'false'); if (focusAnchor && menuAnchor.isConnected) menuAnchor.focus(); } menuAnchor = null; }
+  function facMenu(anchor) {
+    if ($('.menu') && menuAnchor === anchor) { closeMenu(); return; }
+    const m = document.createElement('div'); m.setAttribute('aria-label', 'Buildings');
+    m.innerHTML = store.db.facilities.map((f) => `<button data-act="pickfac" data-v="${f.id}" aria-current="${f.id === store.db.current}"><span class="avatar" style="width:30px;height:30px;font-size:11px;border-radius:8px;background:${hue(f.name)}">${initials(f.name.replace(/^The /, ''))}</span><span><b style="font-weight:600">${esc(f.name)}</b><small>${esc(PACKS[f.care].label)} · ${esc(f.city)}</small></span></button>`).join('') +
+      `<div style="border-top:1px solid var(--border);margin:6px 0" role="separator"></div><button data-act="go" data-v="#/portfolio">${ic('building')}<span><b style="font-weight:600">All buildings</b><small>Portfolio roll-up</small></span></button>`;
+    openMenu(m, anchor); const r = anchor.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(r.left, innerWidth - 310)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
+    ($('button[aria-current="true"]', m) || $('button', m)).focus();
+  }
+  function searchMenu(input) {
+    const q = input.value.trim().toLowerCase(); if (q.length < 2) { closeMenu(); return; }
+    const d = store.d(); const pk = store.pack(); const res = [];
+    d.cases.filter((c) => c.title.toLowerCase().includes(q) || String(c.id) === q).slice(0, 4).forEach((c) => res.push(['#/cases/' + c.id, 'inbox', '#' + c.id + ' ' + c.title, store.deptName(c.dept)]));
+    d.leads.filter((l) => (l.name + ' ' + l.forWhom).toLowerCase().includes(q)).slice(0, 3).forEach((l) => res.push(['#/admissions/' + l.id, 'userplus', l.forWhom || l.name, 'Lead · ' + pk.stages[l.stage]]));
+    d.contacts.filter((c) => c.name.toLowerCase().includes(q)).slice(0, 3).forEach((c) => res.push(['#/families/' + c.id, 'user', c.name, c.relation + ' · ' + (residentOf(c.residentId) || {}).name]));
+    d.residents.filter((r) => r.name.toLowerCase().includes(q)).slice(0, 3).forEach((r) => { const c = d.contacts.find((x) => x.residentId === r.id); res.push([c ? '#/families/' + c.id : '#/families', 'heart', r.name, pk.term + unitOf(r, pk)]); });
+    const m = document.createElement('div'); m.setAttribute('aria-label', 'Search results'); m.id = 'qmenu';
+    m.innerHTML = res.length ? res.map(([h, i, t, s]) => `<button data-act="go" data-v="${h}">${ic(i)}<span><b style="font-weight:600">${esc(t)}</b><small>${esc(s)}</small></span></button>`).join('') : '<div class="empty" style="padding:16px" role="status">No matches</div>';
+    const keep = document.activeElement; openMenu(m, input); if (keep === input) input.focus();
+    const r = input.closest('.search').getBoundingClientRect(); m.style.left = Math.max(8, r.right - 320) + 'px'; m.style.top = (r.bottom + 6) + 'px'; m.style.width = '320px';
+  }
+
+  /* ------------------------------------------------------------------ actions */
+  function applyPack(v) {
+    const f = store.fac(), d = store.d(), op = PACKS[f.care], np = PACKS[v]; if (!np || f.care === v) return;
+    ui.undoPack = { fac: f.id, care: f.care, route: f.route ? Object.assign({}, f.route) : null, cases: d.cases.map((c) => [c.id, c.dept]), leads: d.leads.map((l) => [l.id, l.stage, l.stageKey, l.next, l.nextAt]) };
+    f.care = v; delete f.route;
+    d.cases.forEach((c) => { if (!np.departments.some((x) => x.id === c.dept)) c.dept = np.route[c.category] || np.route[c.grievance ? 'grievance' : 'clinical'] || np.departments[0].id; });
+    // Stages map by name (kept in stageKey), so switching packs and back restores every lead exactly.
+    const ol = op.stages.length - 1, nl = np.stages.length - 1;
+    d.leads.forEach((l) => { const key = l.stageKey || op.stages[l.stage]; l.stageKey = key; const i = np.stages.indexOf(key);
+      l.stage = i >= 0 ? i : l.stage >= ol ? nl : Math.min(nl - 1, Math.round((l.stage / ol) * nl)); l.next = l.stage === nl ? null : np.next[l.stage] || l.next; if (!l.next) l.nextAt = null; });
+    ui.pendingPack = null; ui.caseDept = 'all'; ui.leadView = 'board'; if (ui.sim) openSim(ui.sim.persona);
+    store.save(); toast('Now configured for ' + np.label, np.departments.length + ' departments · routing and pipeline updated', 'ok', { action: { label: 'Undo', act: 'packundo' } });
+  }
+  function undoPack() {
+    const u = ui.undoPack; if (!u) return; const f = store.db.facilities.find((x) => x.id === u.fac); const d = store.d(u.fac);
+    f.care = u.care; if (u.route) f.route = u.route; else delete f.route;
+    const cm = new Map(u.cases); d.cases.forEach((c) => { if (cm.has(c.id)) c.dept = cm.get(c.id); });
+    const lm = new Map(u.leads.map((x) => [x[0], x])); d.leads.forEach((l) => { const x = lm.get(l.id); if (x) { l.stage = x[1]; l.stageKey = x[2]; l.next = x[3]; l.nextAt = x[4]; } });
+    ui.undoPack = null; ui.caseDept = 'all'; if (ui.sim) openSim(ui.sim.persona); store.save(); toast('Care type restored', PACKS[u.care].label, 'ok');
+  }
+  function famText(kind) {
+    const pk = store.pack(); const r = (ui.sim && ui.sim.res ? ui.sim.res.first : 'Mom');
+    const T = { request: { home: 'Can we add an extra visit on Saturday morning?', hospice: 'Could the aide come a little earlier on Thursday?', adc: `Can ${r}'s van pickup move to 8:30?` },
+      visit: { home: "Can we move Thursday's visit to 2 pm?", hospice: 'Can the chaplain visit this week?', adc: `${r} will be out Friday for a doctor's appointment` } };
+    return (T[kind] && T[kind][pk.id]) || (kind === 'request' ? `Can someone fix the closet door in ${r}'s ${pk.unitWord}? It won't close.` : "We'd like to visit Sunday afternoon with the grandkids");
+  }
 
   /* ------------------------------------------------------------------ events */
   document.addEventListener('click', (e) => {
+    const tt = e.target.closest('.toast'); if (tt && !e.target.closest('[data-act]')) { dismissToast(tt); return; }
+    const menuEl = e.target.closest('.menu');
+    if (!menuEl && $('.menu') && !e.target.closest('[data-act="facmenu"]') && e.target.id !== 'q') closeMenu();
+    if (e.target.closest('a[href]')) return; // real links navigate themselves
     const tr = e.target.closest('tr[data-href]'); if (tr) { location.hash = tr.dataset.href; return; }
-    const fr = e.target.closest('tr[data-fac]'); if (fr) { store.db.current = fr.dataset.fac; store.save(); location.hash = '#/today'; return; }
-    const el = e.target.closest('[data-act]'); if (!el) { if (!e.target.closest('.menu') && $('.menu')) $('.menu').remove(); return; }
+    const fr = e.target.closest('tr[data-fac]'); if (fr) { location.hash = '#/today?fac=' + fr.dataset.fac; return; }
+    const el = e.target.closest('[data-act]'); if (!el) return;
     const act = el.dataset.act, id = el.dataset.id, v = el.dataset.v; const d = store.d();
     const C = () => d.cases.find((x) => String(x.id) === String(id));
     switch (act) {
       case 'close': closeDrawer(); break;
-      case 'sim': openSim(el.dataset.persona); setTimeout(() => { const i = $('#sim input[name=t]'); if (i) i.focus(); }, 50); break;
-      case 'simclose': ui.sim = null; renderSim(); if ('speechSynthesis' in window) speechSynthesis.cancel(); break;
+      case 'toastx': dismissToast(el.closest('.toast')); break;
+      case 'sim': if (!ui.sim) simOpener = el; openSim(el.dataset.persona); setTimeout(() => { const i = $('#sim input[name=t]'); if (i) i.focus(); }, 50); break;
+      case 'simclose': ui.sim = null; buildSim(); if ('speechSynthesis' in window) speechSynthesis.cancel(); break;
       case 'persona': openSim(v); break;
       case 'chip': simSend(el.getAttribute('title')); break;
-      case 'voice': ui.sim.voice = !ui.sim.voice; renderSim(); break;
+      case 'voice': ui.sim.voice = !ui.sim.voice; el.setAttribute('aria-checked', String(ui.sim.voice)); break;
       case 'family': location.hash = '#/family'; break;
-      case 'famreq': openSim('family'); setTimeout(() => simSend('Can someone fix the closet door in ' + (ui.sim.res.first) + "'s room? It won't close."), 200); break;
-      case 'famvisit': openSim('family'); setTimeout(() => simSend('We\'d like to visit Sunday afternoon with the grandkids'), 200); break;
+      case 'famreq': simOpener = el; openSim('family'); setTimeout(() => simSend(famText('request')), 200); break;
+      case 'famvisit': simOpener = el; openSim('family'); setTimeout(() => simSend(famText('visit')), 200); break;
       case 'famcall': toast('Calling ' + store.fac().phone, 'Evenline answers in seconds, any hour', 'ok'); break;
       case 'linef': ui.lineFilter = v; render(); break;
+      case 'lineinfo': { const c = d.convos.find((x) => x.id === id); if (c) openDrawer(infoDrawer(c)); break; }
       case 'casev': ui.caseView = v; render(); break;
-      case 'takeover': { const c = d.convos.find((x) => x.id === id); c.handled = 'human'; c.status = 'open'; c.msgs.push({ a: 'sys', t: now(), k: 'case', b: 'Kendra Mills joined — Evenline paused' }); store.save(); toast('You have the conversation', 'Evenline is paused for this caller', 'ok'); break; }
+      case 'leadv': ui.leadView = v; render(); break;
+      case 'takeover': { const c = d.convos.find((x) => x.id === id); c.handled = 'human'; c.status = 'open'; c.msgs.push({ a: 'sys', t: now(), k: 'case', b: me().name + ' joined — Evenline paused' }); store.save(); toast('You have the conversation', 'Evenline is paused for this caller', 'ok'); break; }
       case 'handback': { const c = d.convos.find((x) => x.id === id); c.handled = 'ai'; c.msgs.push({ a: 'sys', t: now(), k: 'case', b: 'Handed back to Evenline' }); store.save(); break; }
       case 'convresolve': { const c = d.convos.find((x) => x.id === id); c.status = 'resolved'; c.msgs.push({ a: 'sys', t: now(), k: 'case', b: 'Conversation resolved' }); store.save(); toast('Resolved', c.name, 'ok'); break; }
-      case 'cstatus': { const c = C(); c.status = v; if (v === 'assigned' && !c.assignee) c.assignee = 'Kendra Mills';
-        c.log.push({ t: now(), k: v === 'resolved' ? 'resolve' : 'note', b: v === 'resolved' ? 'Resolved by ' + (c.assignee || 'Kendra Mills') + ' · family notified by text and asked to rate' : v === 'closed' ? 'Closed' : STATUS[v] + ' · ' + (c.assignee || 'Kendra Mills') });
-        if (v === 'resolved') { c.resolvedAt = now(); const cv = d.convos.find((x) => x.id === c.convId); if (cv) { cv.msgs.push({ a: 'ai', t: now(), b: 'Good news — ' + store.deptName(c.dept) + ' has taken care of this. How did we do? Reply 1–5.' }); cv.status = 'resolved'; } toast('Resolved · family notified', c.title, 'ok'); }
-        if (v === 'closed') { const g = d.grievances.find((x) => x.caseId === c.id); if (g && !g.closed) { if (!g.decision) { g.investigation = g.investigation || 'Reviewed with department lead.'; g.decision = 'Resolved with family; follow-up scheduled.'; g.decisionSent = now(); } g.closed = now(); } }
+      case 'cstatus': { const c = C(); if (!c) break;
+        if (v === 'closed') { const g = d.grievances.find((x) => x.caseId === c.id); if (g && !String(g.decision || '').trim()) { toast('Record the written decision first', 'A grievance closes only with a written decision on file', null); const f = $('#g-decision'); if (f) f.focus(); break; } if (g && !g.closed) g.closed = now(); }
+        if ((v === 'assigned' || v === 'progress') && !c.assignee) c.assignee = me().name;
+        c.status = v;
+        c.log.push({ t: now(), k: v === 'resolved' ? 'resolve' : 'note', b: v === 'resolved' ? 'Resolved by ' + (c.assignee || me().name) + (c.contactId ? ' · family notified by text and asked to rate' : '') : v === 'closed' ? 'Closed by ' + me().name : STATUS[v] + ' · ' + c.assignee });
+        if (v === 'resolved') { c.resolvedAt = now(); const cv = d.convos.find((x) => x.id === c.convId); if (cv) { cv.msgs.push({ a: 'ai', t: now(), b: 'Good news — ' + store.deptName(c.dept) + ' has taken care of this. How did we do? Reply 1–5.' }); cv.status = 'resolved'; } toast(c.contactId ? 'Resolved · family notified' : 'Resolved', c.title, 'ok'); }
         store.save(); break; }
-      case 'grievance': { const c = C(); c.grievance = true; c.log.push({ t: now(), k: 'note', b: 'Marked as a grievance — added to the grievance log' }); const ct = contactOf(c.contactId);
-        d.grievances.push({ caseId: c.id, received: c.opened, complainant: ct ? ct.name : '—', issue: c.title, investigation: '', findings: '', decision: '', decisionSent: null, closed: null }); store.save(); toast('Added to grievance log', 'Case #' + c.id, null); break; }
-      case 'newcase': { const pk = store.pack(); const id2 = store.nextId(); const ct = d.contacts[0];
-        d.cases.push({ id: id2, facility: store.db.current, convId: null, title: 'New request', category: 'maintenance', dept: pk.departments[0].id, priority: 3, status: 'new', opened: now(), resolvedAt: null, slaDue: now() + 1440 * MIN, assignee: null, contactId: ct.id, residentId: ct.residentId, grievance: false, satisfaction: null, channel: 'email', log: [{ t: now(), k: 'open', b: 'Opened by Kendra Mills' }] });
-        store.save(); location.hash = '#/cases/' + id2; break; }
-      case 'newlead': openSim('prospect'); break;
-      case 'advance': { const l = d.leads.find((x) => x.id === id); l.stage += 1; l.stageSince = now(); store.save(); toast('Moved to ' + store.pack().stages[l.stage], l.forWhom || l.name, 'ok'); break; }
-      case 'leadcall': toast('Calling ' + (d.leads.find((x) => x.id === id) || {}).phone, 'Call recorded and summarized into this lead', 'ok'); break;
+      case 'grievance': { const c = C(); c.grievance = true; c.log.push({ t: now(), k: 'note', b: 'Marked as a grievance by ' + me().name + ' — added to the grievance log' }); const ct = contactOf(c.contactId);
+        d.grievances.push({ caseId: c.id, facility: store.db.current, received: c.opened, complainant: ct ? ct.name : '—', relation: ct ? ct.relation : '', issue: c.title, investigation: '', findings: '', decision: '', corrective: '', decisionSent: null, closed: null }); store.save(); toast('Added to grievance log', 'Case #' + c.id + ' · record the investigation in the case', null); break; }
+      case 'newcase': location.hash = '#/cases/new'; break;
+      case 'newlead': simOpener = el; openSim('prospect'); break;
+      case 'advance': { const pk = store.pack(); const l = d.leads.find((x) => x.id === id); l.stage += 1; l.stageKey = pk.stages[l.stage]; l.stageSince = now(); const done = l.stage === lastStage(pk);
+        l.next = done ? null : pk.next[l.stage] || null; l.nextAt = l.next ? now() + DAY : null; if (done) l.waitlist = false; store.save(); toast('Moved to ' + pk.stages[l.stage], l.forWhom || l.name, 'ok'); break; }
+      case 'waitlist': { const l = d.leads.find((x) => x.id === id); l.waitlist = !l.waitlist; if (l.waitlist) { l.next = 'Call when a ' + (store.pack().unitWord || 'spot') + ' opens'; l.nextAt = null; } (l.notes = l.notes || []).push({ t: now(), b: (l.waitlist ? 'Added to' : 'Removed from') + ' the waitlist by ' + me().name }); store.save(); toast(l.waitlist ? 'Added to waitlist' : 'Removed from waitlist', l.forWhom || l.name, 'ok'); break; }
+      case 'leadcall': { const l = d.leads.find((x) => x.id === id); (l.notes = l.notes || []).push({ t: now(), b: 'Call logged by ' + me().name }); store.save(); toast('Calling ' + l.phone, 'Call logged and summarized into this lead', 'ok'); break; }
       case 'leadtext': toast('Text sent', 'Evenline will follow up if there is no reply in 24 hours', 'ok'); break;
-      case 'postreply': { const r = d.reviews.find((x) => x.id === id); r.replyStatus = 'posted'; store.save(); toast('Reply posted to ' + r.source, '', 'ok'); break; }
+      case 'postreply': { const r = d.reviews.find((x) => x.id === id); r.replyStatus = 'posted'; store.save(); toast('Reply approved', 'Ready to post on ' + r.source + ' · demo data, nothing is published', 'ok'); break; }
       case 'polish': { const ta = $('textarea[name=body]'); const ti = $('input[name=title]'); const base = ta.value.trim() || ti.value.trim() || 'Join us for our holiday concert';
         ta.value = 'Hi families! ' + base.replace(/\.?$/, '.') + ' We’d love to see you there — reply to this message with any questions. Warmly, the team at ' + store.fac().name + '.'; toast('Polished', 'Checked for privacy and tone', 'ok'); break; }
-      case 'pack': { const f = store.fac(); if (f.care === v) break; const np = PACKS[v]; f.care = v; delete f.route;
-        d.cases.forEach((c) => { c.dept = np.route[c.category] || np.departments[0].id; }); d.leads.forEach((l) => { l.stage = Math.min(l.stage, np.stages.length - 1); });
-        store.save(); toast('Now configured for ' + np.label, np.departments.length + ' departments · routing and pipeline updated', 'ok'); break; }
-      case 'route': break;
+      case 'famall': ui.famAll = true; render(); break;
+      case 'pack': if (store.fac().care !== v) { ui.pendingPack = v; render(); setTimeout(() => { const b = $('[data-act="packgo"]'); if (b) b.focus(); }, 0); } break;
+      case 'packgo': applyPack(ui.pendingPack); break;
+      case 'packcancel': ui.pendingPack = null; render(); break;
+      case 'packundo': dismissToast(el.closest('.toast')); undoPack(); break;
       case 'toggle': if (v === 'live') { ui.live = !ui.live; render(); } else { store.db.settings[v] = !store.db.settings[v]; store.save(); } break;
-      case 'reset': store.reset(); toast('Demo data reset', '', 'ok'); break;
+      case 'ntoggle': { if (el.dataset.cat === 'p1') { toast('P1 emergencies are always on', 'They reach every channel while you are on call. Your administrator sets the on-call ladder.', null); break; }
+        const N = store.db.notify; N[el.dataset.cat] = N[el.dataset.cat] || {}; N[el.dataset.cat][el.dataset.ch] = !N[el.dataset.cat][el.dataset.ch]; el.setAttribute('aria-checked', String(N[el.dataset.cat][el.dataset.ch])); store.save(); break; }
+      case 'ntest': { const N = store.db.notify.cases || {}; const on = NCH.filter(([k]) => N[k]).map(([, l]) => l); const dp = store.pack().departments[0]; toast(on.length ? 'Test sent · ' + on.join(', ') : 'Nothing to send', on.length ? 'Sample: new case → ' + dp.name + ' · “Call back about Thursday’s schedule”' : 'Turn on a channel for new cases first', on.length ? 'ok' : null); break; }
+      case 'delstart': delOpen(el.dataset.who === 'family' ? 'family' : 'staff'); break;
+      case 'delnext': delStep(2); break;
+      case 'delback': delStep(1); break;
+      case 'delconfirm': delConfirm(); break;
+      case 'delcancel': { const r = (store.db.deletionRequests || []).find((x) => x.id === id); if (r) { r.status = 'cancelled'; store.save(); toast('Deletion request cancelled', 'Your account stays as it is', 'ok'); } break; }
+      case 'deldone': { const r = (store.db.deletionRequests || []).find((x) => x.id === id); if (r) { r.status = 'done'; r.doneAt = now(); store.save(); toast('Marked completed', r.name + ' · confirmation emailed', 'ok'); } break; }
+      case 'reset': ui.sim = null; buildSim(); ui.undoPack = null; resetForFacility(); store.reset(); toast('Demo data reset', store.fac().name, 'ok'); break;
       case 'print': window.print(); break;
       case 'theme': { const r = document.documentElement; const cur = r.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); r.dataset.theme = cur === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('evenline-theme', r.dataset.theme); } catch (er) { /* ignore */ } break; }
       case 'facmenu': facMenu(el); break;
-      case 'go': if ($('.menu')) $('.menu').remove(); location.hash = v; break;
-      case 'pickfac': store.db.current = v; store.save(); $('.menu') && $('.menu').remove(); if (ui.route === 'line' && ui.param) location.hash = '#/line'; break;
+      case 'go': closeMenu(); location.hash = v; break;
+      case 'pickfac': { closeMenu(true); if (v === store.db.current) break; store.db.current = v; resetForFacility();
+        const base = '#/' + ui.route + (ui.param && !['line', 'cases', 'admissions', 'families'].includes(ui.route) ? '/' + ui.param : '');
+        if (location.hash !== base) { muted = true; store.save(); muted = false; location.hash = base; } else store.save();
+        toast('Now viewing ' + store.fac().name, store.pack().label, 'ok'); break; }
     }
   });
   document.addEventListener('change', (e) => {
     const el = e.target.closest('[data-act]'); if (!el) return; const d = store.d(); const act = el.dataset.act;
     if (act === 'casedept') { ui.caseDept = el.value; render(); }
+    if (act === 'bcreach') { const form = el.form; $('#reach').textContent = reachText(form.aud.value, form.ch.value); }
     if (act === 'assign') { const c = d.cases.find((x) => String(x.id) === el.dataset.id); c.assignee = el.value || null; if (c.status === 'new' && c.assignee) c.status = 'assigned'; c.log.push({ t: now(), k: 'assign', b: 'Assigned to ' + (c.assignee || 'nobody') }); store.save(); }
     if (act === 'redept') { const c = d.cases.find((x) => String(x.id) === el.dataset.id); c.dept = el.value; c.log.push({ t: now(), k: 'route', b: 'Re-routed to ' + store.deptName(c.dept) }); store.save(); }
     if (act === 'route') { const f = store.fac(); f.route = f.route || {}; f.route[el.dataset.v] = el.value; store.save(); toast('Routing updated', 'New calls follow this rule immediately', 'ok'); }
   });
   document.addEventListener('submit', (e) => {
     const form = e.target.closest('[data-form]'); if (!form) return; e.preventDefault(); const d = store.d(); const k = form.dataset.form;
-    if (k === 'sim') { const i = form.querySelector('input'); const t = i.value; i.value = ''; simSend(t); setTimeout(() => { const j = $('#sim input[name=t]'); if (j) j.focus(); }, 0); }
-    if (k === 'reply') { const i = form.querySelector('input'); const t = i.value.trim(); if (!t) return; const c = d.convos.find((x) => x.id === form.dataset.id); c.msgs.push({ a: 'staff', who: 'Kendra Mills', t: now(), b: t }); c.handled = 'human'; if (c.status === 'waiting') c.status = 'open'; i.value = ''; i.blur(); store.save(); }
-    if (k === 'note') { const i = form.querySelector('input'); const t = i.value.trim(); if (!t) return; const c = d.cases.find((x) => String(x.id) === form.dataset.id); c.log.push({ t: now(), k: 'note', b: 'Kendra Mills: ' + t }); i.value = ''; i.blur(); store.save(); }
-    if (k === 'broadcast') { const fd = new FormData(form); const n = d.contacts.length; d.broadcasts.push({ id: 'b' + store.nextId(), title: fd.get('title'), audience: fd.get('aud'), channel: fd.get('ch'), at: now(), sent: n, read: 0 }); form.reset(); document.activeElement.blur(); store.save(); toast('Update sent to ' + n + ' families', 'Read receipts will appear here', 'ok'); }
+    if (k === 'sim') { const i = form.querySelector('input'); const t = i.value; i.value = ''; simSend(t); i.focus(); }
+    if (k === 'reply') { const i = form.querySelector('input'); const t = i.value.trim(); if (!t) return; const c = d.convos.find((x) => x.id === form.dataset.id); c.msgs.push({ a: 'staff', who: me().name, t: now(), b: t }); c.handled = 'human'; if (c.status === 'waiting') c.status = 'open'; i.value = ''; i.blur(); store.save(); }
+    if (k === 'note') { const i = form.querySelector('input'); const t = i.value.trim(); if (!t) return; const c = d.cases.find((x) => String(x.id) === form.dataset.id); c.log.push({ t: now(), k: 'note', b: me().name + ': ' + t }); i.value = ''; i.blur(); store.save(); }
+    if (k === 'broadcast') { const fd = new FormData(form); const aud = fd.get('aud'), ch = fd.get('ch'); const n = reachable(audience(aud), ch).length; const label = form.aud.options[form.aud.selectedIndex].text;
+      if (!n) { toast('No one to send to', 'No families in that audience can be reached on ' + AUD_CH[ch], null); return; }
+      d.broadcasts.push({ id: 'b' + store.nextId(), title: fd.get('title'), audience: label, channel: AUD_CH[ch], at: now(), sent: n, read: 0 }); form.reset(); $('#reach').textContent = reachText('all', 'all'); document.activeElement.blur(); store.save(); toast('Update sent to ' + plural(n, 'family', 'families'), label + ' · ' + AUD_CH[ch] + ' · read receipts will appear here', 'ok'); }
+    if (k === 'grievance') {
+      const c = d.cases.find((x) => String(x.id) === form.dataset.id); const g = d.grievances.find((x) => x.caseId === c.id); const fd = new FormData(form);
+      ['investigation', 'findings', 'decision', 'corrective'].forEach((f) => { g[f] = String(fd.get(f) || '').trim(); });
+      const sent = fromIsoDay(fd.get('decisionSent')); const closed = fromIsoDay(fd.get('closed'));
+      if (closed && !g.decision) { toast('Record the written decision first', 'A grievance closes only with a written decision on file', null); $('#g-decision', form).focus(); return; }
+      if (sent && !g.decision) { toast('Add the written decision', 'The sent date belongs to a written decision', null); $('#g-decision', form).focus(); return; }
+      g.decisionSent = sent; g.closed = closed;
+      if (closed && open(c)) { c.status = 'closed'; c.resolvedAt = c.resolvedAt || now(); }
+      c.log.push({ t: now(), k: 'note', b: 'Grievance record updated by ' + me().name + (closed ? ' · closed' : sent ? ' · decision sent' : '') });
+      delete form.dataset.dirty; document.activeElement.blur(); store.save(); toast('Grievance record saved', 'Case #' + c.id + (closed ? ' · closed' : ''), 'ok');
+    }
+    if (k === 'newcase') {
+      const fd = new FormData(form); const title = String(fd.get('title') || '').trim(); if (!title) { $('#nc-title').focus(); return; }
+      const who = String(fd.get('who') || '').trim(); const ct = who ? d.contacts.find((c) => who === c.name || who.startsWith(c.name + ' · ')) : null;
+      if (who && !ct) { toast('Pick a contact from the list', 'Or leave it empty for an internal case', null); $('#nc-who').focus(); return; }
+      const pri = Math.min(4, Math.max(1, +fd.get('pri') || 3)); const id = store.nextId(); const t = now(); const details = String(fd.get('details') || '').trim();
+      const c = { id, facility: store.db.current, convId: null, title: title.slice(0, 90), category: 'staff', dept: fd.get('dept'), priority: pri, status: 'new', opened: t, resolvedAt: null, slaDue: t + SLA_MIN[pri] * MIN, assignee: null,
+        contactId: ct ? ct.id : null, residentId: ct ? ct.residentId : null, grievance: false, satisfaction: null, channel: 'staff', log: [{ t, k: 'open', b: 'Opened by ' + me().name }, { t: t + 1, k: 'route', b: 'Routed to ' + store.deptName(fd.get('dept')) }] };
+      if (details) c.log.push({ t: t + 2, k: 'note', b: me().name + ': ' + details });
+      d.cases.push(c); closeDrawer(true); drawerFor = null; store.save(); location.hash = '#/cases/' + id; toast('Case #' + id + ' created', store.deptName(c.dept) + ' · P' + pri, 'ok');
+    }
+    if (k === 'invite') { const fd = new FormData(form); store.db.users.push({ id: 'u-' + store.nextId(), name: String(fd.get('name')).trim(), title: fd.get('role'), role: fd.get('role'), scope: store.fac().name, email: String(fd.get('email')).trim(), last: now(), invited: true }); form.reset(); document.activeElement.blur(); store.save(); toast('Invite sent', fd.get('email') + ' · ' + fd.get('role'), 'ok'); }
+    if (k === 'hours') { const v = String(new FormData(form).get('hours') || '').trim(); if (!v) return; store.fac().hours = v; document.activeElement.blur(); store.save(); toast('Office hours saved', v, 'ok'); }
+  });
+  document.addEventListener('input', (e) => {
+    const f = e.target.closest && e.target.closest('#drawer form'); if (f) f.dataset.dirty = '1';
+    if (e.target.id === 'q') searchMenu(e.target);
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { if ($('.menu')) $('.menu').remove(); else if ($('#drawer')) closeDrawer(); else if (ui.sim) { ui.sim = null; renderSim(); } }
+    const m = $('.menu');
+    if (m) {
+      const items = $$('[role="menuitem"]', m); const i = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (!items.length) return; e.preventDefault(); const n = e.key === 'ArrowDown' ? (i + 1) % items.length : (i <= 0 ? items.length - 1 : i - 1); items[n].focus(); return; }
+      if (e.key === 'Home' || e.key === 'End') { if (i >= 0) { e.preventDefault(); items[e.key === 'Home' ? 0 : items.length - 1].focus(); } return; }
+      if (e.key === 'Enter' && e.target.id === 'q') { e.preventDefault(); if (items[0]) items[0].click(); return; }
+      if (e.key === 'Escape') { e.preventDefault(); closeMenu(true); return; }
+      if (e.key === 'Tab') closeMenu();
+    }
+    if (e.key === 'Escape') { if ($('#drawer')) { closeDrawer(); return; } if (ui.sim) { ui.sim = null; buildSim(); return; } }
+    if (e.key === 'Tab' && $('#drawer')) {
+      const dr = $('#drawer'); const f = $$('a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])', dr).filter((x) => x.offsetParent !== null || x === document.activeElement);
+      if (!f.length) { e.preventDefault(); dr.focus(); return; }
+      const first = f[0], last = f[f.length - 1]; const a = document.activeElement;
+      if (!dr.contains(a)) { e.preventDefault(); first.focus(); } else if (e.shiftKey && (a === first || a === dr)) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
+    }
+    if (e.key === 'Enter' && e.target.matches && e.target.matches('tr[data-href]')) location.hash = e.target.dataset.href;
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); const s = $('#q'); if (s) s.focus(); }
   });
-  function facMenu(anchor) {
-    if ($('.menu')) { $('.menu').remove(); return; }
-    const m = document.createElement('div'); m.className = 'menu'; m.setAttribute('role', 'menu');
-    m.innerHTML = store.db.facilities.map((f) => `<button data-act="pickfac" data-v="${f.id}" aria-current="${f.id === store.db.current}"><span class="avatar" style="width:30px;height:30px;font-size:11px;border-radius:8px;background:${hue(f.name)}">${initials(f.name.replace(/^The /, ''))}</span><span><b style="font-weight:600">${esc(f.name)}</b><small>${esc(PACKS[f.care].label)} · ${esc(f.city)}</small></span></button>`).join('') +
-      `<div style="border-top:1px solid var(--border);margin:6px 0"></div><button data-act="go" data-v="#/portfolio">${ic('building')}<span><b style="font-weight:600">All buildings</b><small>Portfolio roll-up</small></span></button>`;
-    document.body.appendChild(m); const r = anchor.getBoundingClientRect(); m.style.left = Math.min(r.left, innerWidth - 310) + 'px'; m.style.top = (r.bottom + 6) + 'px';
-  }
-  // search
-  document.addEventListener('input', (e) => {
-    if (e.target.id !== 'q') return; const q = e.target.value.trim().toLowerCase(); const old = $('.menu'); if (old) old.remove(); if (q.length < 2) return;
-    const d = store.d(); const res = [];
-    d.cases.filter((c) => c.title.toLowerCase().includes(q)).slice(0, 4).forEach((c) => res.push(['#/cases/' + c.id, 'inbox', '#' + c.id + ' ' + c.title, store.deptName(c.dept)]));
-    d.leads.filter((l) => (l.name + ' ' + l.forWhom).toLowerCase().includes(q)).slice(0, 3).forEach((l) => res.push(['#/admissions/' + l.id, 'userplus', l.forWhom || l.name, 'Lead · ' + store.pack().stages[l.stage]]));
-    d.contacts.filter((c) => c.name.toLowerCase().includes(q)).slice(0, 3).forEach((c) => { const cv = d.convos.find((x) => x.contactId === c.id); res.push([cv ? '#/line/' + cv.id : '#/families', 'user', c.name, c.relation + ' · ' + (residentOf(c.residentId) || {}).name]); });
-    d.residents.filter((r) => r.name.toLowerCase().includes(q)).slice(0, 3).forEach((r) => res.push(['#/families', 'heart', r.name, store.pack().term + (r.room ? ' · ' + store.pack().unit + ' ' + r.room : '')]));
-    const m = document.createElement('div'); m.className = 'menu'; m.innerHTML = res.length ? res.map(([h, i, t, s]) => `<button data-act="go" data-v="${h}">${ic(i)}<span><b style="font-weight:600">${esc(t)}</b><small>${esc(s)}</small></span></button>`).join('') : '<div class="empty" style="padding:16px">No matches</div>';
-    document.body.appendChild(m); const r = e.target.closest('.search').getBoundingClientRect(); m.style.left = (r.right - 320) + 'px'; m.style.top = (r.bottom + 6) + 'px'; m.style.width = '320px';
-  });
+  // swipe a toast away
+  let swipe = null;
+  document.addEventListener('pointerdown', (e) => { const t = e.target.closest && e.target.closest('.toast'); swipe = t ? { el: t, x: e.clientX, y: e.clientY } : null; }, { passive: true });
+  document.addEventListener('pointerup', (e) => { if (!swipe) return; const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y; if (Math.abs(dx) > 48 || dy < -32) dismissToast(swipe.el); swipe = null; }, { passive: true });
+  document.addEventListener('scroll', (e) => { if (e.target.classList && e.target.classList.contains('board')) fitBoards(); }, { capture: true, passive: true });
+  window.addEventListener('resize', fitBoards, { passive: true });
   window.addEventListener('scroll', () => { const t = $('.top'); if (t) t.classList.toggle('scrolled', window.scrollY > 4); }, { passive: true });
-  window.addEventListener('hashchange', render);
+  window.addEventListener('hashchange', () => { closeMenu(); render(); });
   store.on(rerender);
 
   // boot
@@ -706,5 +1158,5 @@
   setInterval(() => { $$('[data-sla]').forEach((el) => { const c = store.d().cases.find((x) => String(x.id) === el.dataset.sla); if (c) el.outerHTML = sla(c); }); }, 30000);
   setTimeout(() => { ambient(); setInterval(ambient, 55000); }, 18000);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/evenline/app/sw.js').catch(() => {});
-  window.EVAPP = { openSim, simSend, render };
+  window.EVAPP = { openSim, simSend, render, ambient };
 })();

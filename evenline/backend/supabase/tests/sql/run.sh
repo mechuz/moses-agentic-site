@@ -16,8 +16,11 @@ run() { PGOPTIONS="-c client_min_messages=warning" psql "$test_url" -v ON_ERROR_
 run "$here/00_plain_postgres_stub.sql"
 run "$root/migrations/0001_evenline_core.sql"
 run "$root/migrations/0002_care_packs.sql"
+run "$root/migrations/0003_channels_and_hardening.sql"
 run "$root/seed.sql" > /dev/null
 # NOTICE lines carry the per-assertion "ok" output; any failed assertion raises and stops the run.
-psql "$test_url" -v ON_ERROR_STOP=1 -q -f "$here/10_rls_and_rules.sql" 2>&1 >/dev/null \
-  | grep -v "already been granted" | sed 's/^psql:[^ ]* NOTICE:  //'
+for f in "$here/10_rls_and_rules.sql" "$here/20_channels_and_hardening.sql"; do
+  psql "$test_url" -v ON_ERROR_STOP=1 -q -f "$f" 2>&1 >/dev/null \
+    | grep -v "already been granted" | sed 's/^psql:[^ ]* NOTICE:  //'
+done
 echo "ALL TESTS PASSED"

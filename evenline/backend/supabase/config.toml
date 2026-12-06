@@ -20,11 +20,15 @@ sql_paths = ["./seed.sql"]
 enabled = true
 site_url = "http://localhost:3000"
 
-# Twilio cannot send a Supabase JWT, so the platform JWT check is off for these functions. Each function
-# authenticates its callers itself:
-#   line-inbound: X-Twilio-Signature (HMAC-SHA1 with TWILIO_AUTH_TOKEN)
-#   notify:       x-evenline-secret (server-to-server) or a user JWT verified via auth.getUser + RLS
-#   sla-sweeper:  x-evenline-secret
+# The platform JWT check is off for every function: Twilio cannot send a Supabase JWT, the website chat is
+# anonymous, and the others accept either a server secret or a user JWT. Each function authenticates its
+# callers itself:
+#   line-inbound:   X-Twilio-Signature (HMAC-SHA1 with TWILIO_AUTH_TOKEN)
+#   line-chat:      anonymous web chat (per-session / per-IP / per-facility rate limits, CORS allow-list, never any
+#                   resident data) or a family-app user JWT verified via auth.getUser + the members -> contact link
+#   notify:         x-evenline-secret (server-to-server) or a user JWT verified via auth.getUser + RLS
+#   broadcast-send: x-evenline-secret, or a user JWT whose user is an owner/admin/director of the facility
+#   sla-sweeper:    x-evenline-secret
 [functions.line-inbound]
 verify_jwt = false
 
@@ -32,4 +36,10 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.sla-sweeper]
+verify_jwt = false
+
+[functions.line-chat]
+verify_jwt = false
+
+[functions.broadcast-send]
 verify_jwt = false

@@ -53,3 +53,13 @@ export async function background(p: Promise<unknown>): Promise<void> {
   }
   await p.catch(() => {});
 }
+
+/**
+ * Starts `p` without waiting for it: kept alive past the response with EdgeRuntime.waitUntil when available
+ * (Supabase), otherwise left running on the event loop (plain Deno keeps serving, so it still completes).
+ */
+export function detach(p: Promise<unknown>): void {
+  const guarded = p.catch(() => {});
+  const rt = (globalThis as unknown as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } }).EdgeRuntime;
+  rt?.waitUntil?.(guarded);
+}

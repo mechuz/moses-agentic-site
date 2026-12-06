@@ -139,13 +139,24 @@ export function gather(action: string, l: VoiceLang, prompt?: TwimlNode | TwimlN
   );
 }
 
-export function dial(number: string, opts: { action: string; timeout?: number; callerId?: string }): TwimlNode {
+/**
+ * <Dial> one number. With `screenUrl`, Twilio runs that TwiML on the answered leg before bridging (call
+ * screening): a voicemail greeting cannot press 1, so an unattended phone is not counted as answered.
+ */
+export function dial(number: string, opts: { action: string; timeout?: number; callerId?: string; screenUrl?: string }): TwimlNode {
   return el(
     "Dial",
     { action: opts.action, method: "POST", timeout: opts.timeout ?? 25, callerId: opts.callerId, answerOnBridge: true },
-    el("Number", {}, number),
+    el("Number", opts.screenUrl ? { url: opts.screenUrl, method: "POST" } : {}, number),
   );
 }
+
+/** <Gather> for one key press (call screening). */
+export function gatherDigits(action: string, prompt: TwimlNode | TwimlNode[], timeout = 8): TwimlNode {
+  return el("Gather", { input: "dtmf", numDigits: 1, action, method: "POST", timeout, actionOnEmptyResult: true }, ...(Array.isArray(prompt) ? prompt : [prompt]));
+}
+
+export const redirect = (url: string) => el("Redirect", { method: "POST" }, url);
 
 export const hangup = () => el("Hangup");
 export const message = (body: string) => el("Message", {}, body);

@@ -1,7 +1,30 @@
 # App Store Connect: Evenline (iOS / iPadOS)
 
-Everything to paste into App Store Connect for the first submission. Limits are App Store Connect's. "Evenline"
-is a working name with the trademark search pending (SPEC); clear it before the name is reserved here.
+Everything to paste into App Store Connect. Limits are App Store Connect's. "Evenline" is a working name with the
+trademark search pending (SPEC); clear it before the name is reserved here.
+
+## Read first: which build goes where
+
+The answers on this page must match the build you upload. Two switches in `package.json` decide what the build
+does, and `npm run sync` keeps the native projects in step with them:
+
+```json
+"evenline": { "liveSignIn": false, "appLinks": false }
+```
+
+**Today (`liveSignIn: false`): a demo build.** No sign-in. It opens with fictional sample data (a fictional
+operator, residents and phone numbers), and nothing leaves the device: the console's Content Security Policy only
+allows `connect-src 'self'`, there is no analytics or crash SDK, and it never asks for notification permission.
+`sync-web` refuses to build if the console could reach a server while `liveSignIn` is false.
+
+- Ship it through **TestFlight**: internal testers, and external testers (prospects, a public link) after Beta App
+  Review. Use the [TestFlight](#testflight-demo-build) answers below.
+- **Do not submit it for App Store review.** Guideline 2.2 sends demos to TestFlight, and a demo-only wrapper of a
+  web console invites a 4.2 (minimum functionality) rejection.
+
+**Later (`liveSignIn: true`): the App Store release.** Staff and families sign in with the account their community
+gives them. Switch the privacy answers to [When live sign-in ships](#when-live-sign-in-ships) and set up the reviewer
+account there. `patch-native` then declares the collected data in `PrivacyInfo.xcprivacy` as well.
 
 ## App information
 
@@ -16,7 +39,7 @@ is a working name with the trademark search pending (SPEC); clear it before the 
 | Secondary category | Productivity |
 | Content rights | Does not contain, show or access third-party content |
 | Age rating | see below (expected 4+) |
-| Price | Free (requires an Evenline subscription for a live account; demo works without one) |
+| Price | Free. Communities subscribe to Evenline directly; nothing is sold in the app. |
 | Availability | United States first |
 
 ### Category: Business, not Medical
@@ -24,8 +47,8 @@ is a working name with the trademark search pending (SPEC); clear it before the 
 Recommend **Business** (secondary **Productivity**):
 
 - **What the app is.** Evenline is operations and communication software for senior care businesses: a call and
-  message queue, routed cases with SLA clocks, an admissions pipeline, staffing call-offs, family updates. Its
-  buyers and main users are the operator's staff, and it is sold per building, B2B.
+  message queue, routed cases with response-time targets, an admissions pipeline, staffing call-offs, family
+  updates. Its buyers and main users are the operator's staff, and it is sold per building, B2B.
 - **What it is not.** It does not diagnose, treat, monitor vitals or give medical advice; the concierge rules
   forbid clinical advice and hand clinical questions to the nurse on duty (SPEC §5). Apple's Medical category is
   for apps with medical content and functionality, and App Review checks those under guideline 1.4.1 (accuracy
@@ -34,8 +57,8 @@ Recommend **Business** (secondary **Productivity**):
 - **Where buyers look.** Administrators and admissions directors expect it next to other business tools
   (CRMs, scheduling, answering services). Families install it because their community sends an invite link, not
   through category browsing.
-- **Fit with privacy answers.** Declaring Health data in the privacy label (below) is about the data handled, not
-  the category; it does not require the Medical category.
+- **Fit with privacy answers.** Declaring Health data in the privacy label (live build) is about the data handled,
+  not the category; it does not require the Medical category.
 
 ## Version information
 
@@ -44,15 +67,15 @@ Recommend **Business** (secondary **Productivity**):
 
 *(165 characters)*
 
-**Description** (4,000)
+**Description** (4,000). Written for what the app shows; the last two paragraphs change when live sign-in ships.
 
 > Evenline answers every call, text, web chat, family message and referral for your senior living or care community, around the clock, with a person always one step away. The Evenline app puts that line in your pocket.
 >
 > THE LINE
-> See every conversation as it happens: who is calling, how they are related to the resident, and a one-line summary of what they need. Waiting conversations count up against their hand-off time and turn amber, then red, before anyone is left waiting too long. Take over any conversation in one tap.
+> See every conversation as it happens: who is calling, how they are related to the resident, and a one-line summary of what they need. See who is waiting and for how long, and take over any conversation in one tap.
 >
 > CASES WITH A CLOCK
-> Every request and concern becomes a case routed to the right department, with an owner and an SLA. P1 emergencies come first, with the emergency steps on screen. Mark a concern as a grievance and it moves into the grievance log, ready for surveyors.
+> Every request and concern becomes a case routed to the right department, with an owner and a response-time target. P1 emergencies come first, with the emergency steps on screen. Mark a concern as a grievance and it moves into the grievance log, ready for surveyors.
 >
 > ADMISSIONS
 > Inquiries and hospital referrals land in your pipeline with their source, so you can see speed to lead, book tours and follow up the same day.
@@ -66,23 +89,27 @@ Recommend **Business** (secondary **Productivity**):
 > FOR EVERY KIND OF SENIOR CARE
 > Skilled nursing, assisted living, memory care, CCRC, home care, hospice and adult day, each with its own departments, vocabulary and admissions stages.
 >
-> NOTIFICATIONS THAT MATTER
-> Get an alert the moment a P1 case opens or a hand-off is about to be late. Notifications never show resident details on your lock screen.
+> PRIVATE BY DESIGN
+> No ads, no tracking, no third-party analytics. This version runs on fictional sample data, and nothing you do in it leaves your device.
 >
+> Explore every screen with a fictional senior care operator: no account needed. Made by Moses Agentic.
+
+When live sign-in ships, replace the last two paragraphs with:
+
 > PRIVATE BY DESIGN
 > Role-based access, encryption in transit and at rest, a full audit log, and a BAA for every customer. No ads, no tracking, no third-party analytics.
 >
-> Evenline requires an Evenline account from your community. You can explore the app in demo mode with fictional sample data first.
->
-> Made by Moses Agentic. https://mosesagentic.com/evenline/
+> Sign in with the account your community gives you. Made by Moses Agentic.
 
 **Keywords** (100, comma-separated, no spaces after commas; do not repeat name/subtitle words)
 `senior living,assisted living,nursing home,memory care,hospice,home care,answering,admissions,CRM` (97)
 
-**Support URL**: https://mosesagentic.com/support/
-**Marketing URL**: https://mosesagentic.com/evenline/
-**Privacy Policy URL**: https://mosesagentic.com/privacy/ (add an Evenline app section: data listed below, push tokens, BAA)
-**Copyright**: 2026 Moses Agentic
+| URL | Value |
+|---|---|
+| Support URL | https://mosesagentic.com/evenline/support.html |
+| Marketing URL | https://mosesagentic.com/evenline/ |
+| Privacy Policy URL | https://mosesagentic.com/evenline/privacy.html (covers the iPhone and Android apps, push tokens, deletion) |
+| Copyright | 2026 Moses Agentic |
 
 **What's New** (first version): *Not shown for 1.0.*
 
@@ -98,7 +125,8 @@ current console, not old images, right before submitting. Up to 10 per device si
 | iPad 13" | **2064 x 2752** (or 2048 x 2732) | **Yes**, because the app runs on iPad (`TARGETED_DEVICE_FAMILY 1,2`) | `ipad-13/` |
 
 Smaller devices are scaled from these. Suggested order: Today (dark), The Line, Cases, Admissions, Family view,
-The Line (dark). Screenshots must show the real app; captions on a coloured frame are allowed.
+The Line (dark). Screenshots must show the real app; captions on a coloured frame are allowed. Every name, building
+and number in them is fictional sample data.
 
 App icon: the 1024 x 1024 icon comes from the build (`Assets.xcassets/AppIcon`), opaque RGB, no rounded corners.
 
@@ -111,9 +139,9 @@ questionnaire computes rather than adjusting answers.
 |---|---|
 | Parental controls | No |
 | Age assurance | No |
-| Unrestricted web access | No (marketing links open in Safari; no in-app browser) |
+| Unrestricted web access | No (support, privacy and security pages open in Safari; no in-app browser) |
 | User-generated content | No public UGC. Content is private to a care community's staff and its verified families. |
-| Messaging and chat | **Yes**: families and staff of the same community message each other; no contact with strangers |
+| Messaging and chat | Demo build: **No** (conversations are simulated on the device). Live build: **Yes**: families and staff of the same community message each other; no contact with strangers. |
 | Advertising | No |
 | Profanity or crude humor | None |
 | Horror / fear themes | None |
@@ -129,8 +157,25 @@ questionnaire computes rather than adjusting answers.
 
 ## App Privacy ("nutrition label")
 
-Applies to a connected account. Demo mode keeps its fictional data on the device and transmits nothing. No
-third-party SDKs (no analytics, ads or crash reporting) are in the app.
+### This build (`liveSignIn: false`): Data Not Collected
+
+**Do you or your third-party partners collect data from this app?** **No** -> the label reads **Data Not
+Collected**.
+
+Why that is true for this build: the console is bundled in the app and runs on fictional sample data; its CSP
+allows network requests only to the app itself (`connect-src 'self'`), so nothing is sent to Moses Agentic or anyone
+else. The theme setting is kept in UserDefaults through `@capacitor/preferences`, on the device only. No analytics,
+advertising or crash-reporting SDK is in the app. The app never asks for notification permission, so no push token
+exists. Links to the support, privacy and security pages open in Safari.
+
+`PrivacyInfo.xcprivacy` (generated by `patch-native`, in Copy Bundle Resources) says the same: no tracking, no
+tracking domains, no collected data, and one required-reason API: **UserDefaults, reason CA92.1** (data read and
+written only by the app). Capacitor's own privacy manifest declares no required-reason APIs; the other plugins
+(App, Haptics, Push Notifications, Splash Screen) use none.
+
+### When live sign-in ships
+
+Set `"liveSignIn": true`, run `npm run sync` (the privacy manifest then lists the types below), and answer:
 
 **Do you or your third-party partners collect data from this app?** Yes.
 
@@ -148,34 +193,67 @@ third-party SDKs (no analytics, ads or crash reporting) are in the app.
 | Location, Financial Info, Contacts, Browsing/Search History, Purchases, Sensitive Info, Diagnostics, Other | No | | | |
 
 Notes: Health covers residents' care needs and requests that staff and families enter or that come through the
-line. Device ID is declared conservatively for the push token. **Tracking: No** (no data is linked with
-third-party data for advertising, and no data broker sharing), so no App Tracking Transparency prompt.
+line. Device ID covers the push token once the app lets users turn notifications on. **Tracking: No** (no data is
+linked with third-party data for advertising, and no data broker sharing), so no App Tracking Transparency prompt.
 
-## App Review information
+Reviewer account for the live build: create `appreview@mosesagentic.com` on a demo organisation with fictional
+residents only (Supabase Auth), set its password in App Store Connect only (never in git), and check it signs in on
+the day you submit. Then set **Sign-in required: Yes** and add a line to the notes below.
 
-**Sign-in required:** Yes for live data. Provide a reviewer account on a demo organisation (fictional residents only):
+## TestFlight (demo build)
+
+**Test information** (TestFlight > Test Information):
 
 | Field | Value |
 |---|---|
-| User name | `appreview@mosesagentic.com` *(create in Supabase Auth on a demo org before submitting)* |
-| Password | *(set in App Store Connect only; never in git)* |
-| Contact | Moses Agentic support, phone and email of the person on call during review |
+| Beta App Description | Evenline for senior living and care teams: the 24/7 line, cases, admissions and the family view, with fictional sample data. No sign-in. |
+| Feedback email | the Evenline support address on call |
+| Marketing URL | https://mosesagentic.com/evenline/ |
+| Privacy Policy URL | https://mosesagentic.com/evenline/privacy.html |
+| Sign-in required | **No** |
+
+**What to Test**
+> Explore Evenline with a fictional senior care operator. Try Today > "Talk to Evenline", open the Line and take over a waiting conversation, and open the Family app preview from More.
+
+## App Review information
+
+**Sign-in required: No.** No sign-in; opens with fictional sample data. (Beta App Review for external TestFlight
+testers uses the same answers.)
+
+| Field | Value |
+|---|---|
+| Contact | Moses Agentic: name, phone and email of the person on call during review |
+| Demo account | Not needed |
 
 **Notes for the reviewer** (paste into App Review Information > Notes):
 
-> Evenline is a B2B operations app for senior living and care communities (assisted living, nursing homes, memory care, home care, hospice). Staff use it to see and answer the community's 24/7 phone, text and chat line, handle cases with response-time targets, and manage admissions inquiries. Families of residents use the family view (tap "Family app" on the Today screen).
+> Evenline is a B2B operations app for senior living and care communities (assisted living, nursing homes, memory care, home care, hospice). Staff use it to see and answer the community's 24/7 phone, text and chat line, handle cases with response-time targets, and manage admissions inquiries. Families of residents have their own view.
 >
-> All data you will see is fictional sample data. You can use the app without signing in: it opens in demo mode. The account above shows the same features against our demo organisation.
+> No sign-in: the app opens with fictional sample data (a fictional operator, its residents, families and phone numbers). Nothing you do leaves the device.
 >
-> Things to try: Today > "Talk to Evenline" simulates a phone call answered by the AI concierge; The Line lists conversations; Cases shows routed requests with SLA timers; "Family app" shows the family experience.
+> Things to try: Today > "Talk to Evenline" simulates a phone call answered by the AI concierge. Line lists conversations; choose Waiting to see who is waiting and for how long, open one and tap Take over. Cases shows routed requests with response-time targets. Leads (Admissions in the iPad sidebar) shows admissions inquiries and referrals. More > Family app preview shows the family experience.
 >
-> Push notifications are used only for urgent operational alerts (emergency cases, conversations waiting too long). The app asks for permission only when the user turns notifications on.
->
-> Accounts are created by each community's administrator, not in the app; there is no in-app sign-up. Users can ask for their account to be deleted through their community administrator or at https://mosesagentic.com/support/.
+> Account deletion: staff use Settings > Account > Request account deletion (on iPhone: More > Account; on iPad also Account & privacy in the sidebar). Family members use Account > Delete my account at the bottom of the family app. Both take two steps and can be cancelled. In this build the request stays on the device; on the live service the community administrator completes it within 30 days. Web route: https://mosesagentic.com/evenline/support.html#delete-account
 >
 > The app does not provide medical advice. Clinical questions are routed to the community's nurse on duty.
 
 **Attachment**: none needed. If asked for a demo video, record the steps above on a device.
+
+## Account deletion (guideline 5.1.1(v))
+
+Accounts are created by each community's administrator, not in the app, so 5.1.1(v) does not strictly apply. The
+app offers deletion anyway, in the app and on the web:
+
+| Who | In the app | What happens |
+|---|---|---|
+| Staff | **Settings > Account > Request account deletion** (iPhone: More > Account) | Two-step sheet: what is deleted, what the community must keep, optional reason, confirm. A banner shows the due date, with **Cancel request**. |
+| Family members | Family app > **Account** > **Delete my account** | Same sheet, plus "reply STOP to stop texts right away". |
+
+The community administrator completes the request **within 30 days** and the person gets an email when it is done.
+Deleted: sign-in, profile, contact details, notification settings, device push tokens and, for family members, the
+passcode. Kept, because care communities must keep them by law: messages and call transcripts about a resident's
+care, requests and concerns raised, grievance and incident records, and the audit trail. Web route (no app
+needed): https://mosesagentic.com/evenline/support.html#delete-account (email from the account's address).
 
 ## Other questions in App Store Connect
 
@@ -183,28 +261,33 @@ third-party data for advertising, and no data broker sharing), so no App Trackin
 |---|---|
 | Export compliance | Uses encryption: exempt (HTTPS only). Already declared in the build: `ITSAppUsesNonExemptEncryption = NO`. |
 | Advertising identifier (IDFA) | No |
-| Sign in with Apple | Not required: no third-party or social login, accounts are issued by the employer/community. |
-| Account deletion (5.1.1(v)) | Applies to apps that let users create accounts; Evenline accounts are issued by the community. Still offer a deletion path: the support URL now, and an in-app "Delete my account" request in the PWA's settings before 1.0 if possible. |
+| Sign in with Apple | Not required: no third-party or social login; accounts are issued by the employer or community. |
 | Content rights | No third-party content |
 | Regulated medical device | No |
 | Kids category | No |
 
 ## Review risks and how the build handles them
 
-- **4.2 Minimum functionality** (web wrapper): the console ships inside the binary and works offline, and uses
-  native push, haptics, status bar, deep links and the Android back button. Keep the bundled mode (not
-  `server.url`) for submission.
-- **2.1 App completeness**: the reviewer must be able to reach every feature; demo mode plus the reviewer account
-  cover that. Make sure the reviewer account works the day you submit.
-- **5.1.1 Data collection**: push permission is requested in context, never at launch (the bridge never prompts
-  on its own).
-- **3.1.1 Payments**: no purchases or subscription upsell inside the app; subscriptions are sold B2B outside it.
-  Do not link to pricing from inside the app.
+- **2.2 Beta testing**: the demo build is TestFlight-only (see "Read first").
+- **4.2 Minimum functionality** (web wrapper): the console ships inside the binary and works offline, with the
+  Android back button, haptics, system bars that follow the page, the `evenline://` scheme and a native splash. The
+  strong case for 4.2 is the live build (real data, a signed-in team); keep the bundled mode (not `server.url`).
+- **2.1 App completeness**: every screen is reachable without an account; deletion is reachable in two taps.
+- **2.3.1 Accurate metadata**: the description promises only what the build shows. No push notification claims
+  until the console has a notifications switch that calls `EvenlineNative.push.enable()`.
+- **5.1.1 Data collection**: this build collects nothing (above). The live build asks for notification permission
+  only when the user turns notifications on; the bridge never prompts by itself.
+- **3.1.1 / 3.1.3(c) Payments**: Evenline is sold to organisations for their staff (3.1.3(c), enterprise
+  services), and the app has no purchase flow, price list or upsell. In-app links go to the support, privacy and
+  security pages, not to the marketing home or pricing. Those pages carry the site's standard navigation, which is
+  fine for a B2B service; do not add a "buy" or pricing call to action inside the app.
 
 ## Release checklist
 
-1. `npm run sync`, Xcode: bump Build, Archive, upload.
-2. TestFlight: internal testers on at least one iPhone and one iPad; check push (production APNs for TestFlight),
-   dark mode, rotation on iPad, deep link `evenline://cases`.
-3. Fill in this page's fields, attach the build, screenshots, age rating, privacy label.
-4. Submit for review; choose manual release for 1.0.
+1. Xcode 27 or later on macOS (Capacitor 9's minimum; App Store Connect has required the iOS 26 SDK since
+   28 Apr 2026). `npm run sync`, Xcode: bump Build, Archive, upload.
+2. TestFlight: internal testers on at least one iPhone and one iPad; dark mode, rotation on iPad, deep link
+   `evenline://cases`, the deletion sheet, Safari opening for support/privacy links.
+3. External TestFlight group with the test information above; Beta App Review.
+4. App Store review only with the live build: switch the privacy answers, add the reviewer account, attach the
+   build, screenshots, age rating; choose manual release for 1.0.

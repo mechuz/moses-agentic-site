@@ -262,3 +262,48 @@ kbd {
 }
 .tab-badge.hot { background: var(--bad); color: #fff; }
 .tab-badge[hidden] { display: none; }
+
+/* ---------- connection state ---------- */
+.live-dot.bad, .live-dot.bad::after { background: var(--bad); }
+.live-dot.bad::after { animation: none; opacity: 0; }
+.queue.stale .q-card { opacity: .62; filter: saturate(.4); }
+.queue.stale .q-sla .t { color: var(--text-3); }
+.empty .btn { margin-top: 10px; height: 34px; font-size: 13px; }
+
+/* ---------- focus from a notification ---------- */
+.q-item.is-focus .q-card, .banner.is-focus { animation: ring 1.2s var(--ease) 2; }
+.q-item.is-focus .q-card { border-color: var(--ember); }
+@keyframes ring {
+  0% { box-shadow: 0 0 0 0 rgba(245, 158, 43, .55); }
+  70% { box-shadow: 0 0 0 9px rgba(245, 158, 43, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(245, 158, 43, 0); }
+}
+.banner.is-focus { animation-name: ringBad; }
+@keyframes ringBad {
+  0% { box-shadow: 0 0 0 0 rgba(229, 72, 77, .5); }
+  70% { box-shadow: 0 0 0 9px rgba(229, 72, 77, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .q-item.is-focus .q-card, .banner.is-focus { animation: none; box-shadow: var(--focus); } }
+
+/* ---------- alert outcome after logging a call ---------- */
+.outcome {
+  display: flex; gap: 10px; align-items: flex-start; width: 100%; margin-top: 10px; padding: 12px;
+  border-radius: 12px; text-align: left; background: var(--fill);
+}
+.outcome > .ic { flex: none; margin-top: 1px; }
+.outcome div { display: grid; gap: 2px; min-width: 0; }
+.outcome b { font-size: 13px; font-weight: 650; }
+.outcome span { font-size: 12.5px; color: var(--text-2); line-height: 1.45; }
+.outcome-ok > .ic { color: var(--ok-text); }
+.outcome-info > .ic { color: var(--ember); }
+.outcome-warn { background: var(--ember-soft); }
+.outcome-warn > .ic { color: var(--accent-text); }
+.outcome-bad { background: var(--bad); color: #fff; }
+.outcome-bad > .ic, .outcome-bad span { color: #fff; }
+.outcome-bad span { opacity: .92; }
+
+/* ---------- opened in a tab instead of the side panel ---------- */
+.in-tab body { background: var(--fill); }
+.in-tab .app { max-width: 460px; margin: 0 auto; border-left: 1px solid var(--hair); border-right: 1px solid var(--hair); background: var(--bg); }
+.perm-actions .btn .ic { width: 16px; height: 16px; }

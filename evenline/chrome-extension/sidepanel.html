@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Evenline</title>
+  <link rel="stylesheet" href="lib/tokens.css">
+  <link rel="stylesheet" href="lib/base.css">
+  <link rel="stylesheet" href="sidepanel.css">
+  <script src="lib/theme-boot.js"></script>
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="brand" id="brand"><span class="brand-word">Evenline</span></div>
+      <div class="top-actions">
+        <span class="pill pill-ember mode-pill" id="modePill" hidden>Demo</span>
+        <button class="icon-btn" id="openApp" type="button" title="Open Evenline" aria-label="Open Evenline" data-icon="external"></button>
+        <button class="icon-btn" id="openOptions" type="button" title="Settings" aria-label="Settings" data-icon="settings"></button>
+      </div>
+    </header>
+
+    <div class="facility">
+      <div class="fac-btn" aria-hidden="true">
+        <span class="fac-ic" data-icon="building"></span>
+        <span class="fac-name" id="facName">Loading…</span>
+        <span class="fac-chip" id="facChip"></span>
+        <span class="fac-chev" data-icon="chevronDown"></span>
+      </div>
+      <select class="fac-select" id="facSelect" aria-label="Building"></select>
+    </div>
+
+    <main class="main" id="main">
+      <!-- LINE -->
+      <section class="view" id="v-line" role="tabpanel" aria-labelledby="t-line">
+        <div id="alerts"></div>
+        <div class="kpis card">
+          <div class="kpis-head">
+            <span>Right now</span>
+            <span class="live"><i class="live-dot" id="liveDot"></i><span id="updated">Connecting…</span></span>
+          </div>
+          <div class="kpi-row">
+            <button class="kpi" type="button" id="kpiWaiting" data-route="line"><span class="kpi-num num" id="kWaiting">–</span><span class="kpi-label">Waiting</span></button>
+            <button class="kpi" type="button" id="kpiCases" data-route="cases"><span class="kpi-num num" id="kCases">–</span><span class="kpi-label">Open cases</span></button>
+            <button class="kpi" type="button" id="kpiInq" data-route="admissions"><span class="kpi-num num" id="kInq">–</span><span class="kpi-label">Inquiries today</span></button>
+          </div>
+        </div>
+        <div class="section-head">
+          <h2>Waiting now</h2>
+          <button class="link-btn" type="button" id="openLine">Open the Line<span data-icon="chevronRight"></span></button>
+        </div>
+        <ol class="queue" id="queue" aria-live="polite"></ol>
+      </section>
+
+      <!-- CAPTURE REFERRAL -->
+      <section class="view" id="v-capture" role="tabpanel" aria-labelledby="t-capture" hidden>
+        <div id="capStart">
+          <div class="hero card">
+            <div class="hero-ic" data-icon="capture"></div>
+            <h2>Capture a referral</h2>
+            <p>Turn a hospital discharge referral, portal page or email into an admissions lead. You review every detail before it's saved.</p>
+            <div class="hero-actions">
+              <button class="btn btn-primary" type="button" id="readPage"><span data-icon="scan"></span>Read this page</button>
+              <button class="btn btn-secondary" type="button" id="pasteText"><span data-icon="paste"></span>Paste text</button>
+            </div>
+          </div>
+          <div class="perm card" id="permCard" hidden>
+            <div class="perm-ic" data-icon="alert"></div>
+            <div class="perm-body">
+              <b id="permTitle">Allow Evenline to read this site?</b>
+              <p id="permText">Chrome needs your OK before Evenline can read this page. It only reads when you ask.</p>
+              <div class="perm-actions">
+                <button class="btn btn-primary" type="button" id="permAllow">Allow on this site</button>
+                <button class="btn btn-ghost" type="button" id="permPaste">Paste instead</button>
+              </div>
+            </div>
+          </div>
+          <ul class="tips">
+            <li><span data-icon="sparkle"></span><span>Select text on any page, right-click, choose <b>Capture referral with Evenline</b>.</span></li>
+            <li><span data-icon="scan"></span><span>Or press <kbd>Alt</kbd><kbd>Shift</kbd><kbd>L</kbd> on the referral.</span></li>
+            <li><span data-icon="checkCircle"></span><span>Parsing happens in your browser. Nothing leaves it until you save.</span></li>
+          </ul>
+        </div>
+
+        <div id="capPaste" hidden>
+          <div class="card form-card">
+            <div class="field">
+              <label for="srcText">Referral text</label>
+              <textarea class="textarea" id="srcText" rows="10" placeholder="Paste a discharge referral, fax text or email…"></textarea>
+            </div>
+            <div class="row-actions">
+              <button class="btn btn-secondary" type="button" id="pasteCancel">Cancel</button>
+              <button class="btn btn-primary" type="button" id="parseBtn"><span data-icon="sparkle"></span>Find details</button>
+            </div>
+          </div>
+        </div>
+
+        <form id="capForm" novalidate hidden>
+          <div class="source card">
+            <span class="source-ic" data-icon="capture"></span>
+            <div class="source-body">
+              <div class="source-title" id="srcTitle">Pasted text</div>
+              <div class="source-meta" id="srcMeta"></div>
+            </div>
+            <button class="link-btn" type="button" id="srcToggle">Show text</button>
+          </div>
+          <pre class="source-text" id="srcPreview" hidden></pre>
+
+          <div class="card form-card">
+            <div class="field">
+              <label for="fName">Name <span class="found" data-icon="sparkle" data-found="name">Found</span></label>
+              <input class="input" id="fName" name="name" autocomplete="off" placeholder="Patient or prospect name" required>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="fAge">Age <span class="found" data-icon="sparkle" data-found="age">Found</span></label>
+                <input class="input num" id="fAge" name="age" inputmode="numeric" autocomplete="off" placeholder="—">
+              </div>
+              <div class="field">
+                <label for="fPhone">Phone <span class="found" data-icon="sparkle" data-found="phone">Found</span></label>
+                <input class="input num" id="fPhone" name="phone" inputmode="tel" autocomplete="off" placeholder="(555) 555-0100">
+              </div>
+            </div>
+            <div class="field">
+              <label for="fNeed">Care need <span class="found" data-icon="sparkle" data-found="careNeed">Found</span></label>
+              <input class="input" id="fNeed" name="careNeed" autocomplete="off" placeholder="Short-term rehab, memory care…">
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="fPayer">Payer <span class="found" data-icon="sparkle" data-found="payer">Found</span></label>
+                <input class="input" id="fPayer" name="payer" list="payerList" autocomplete="off" placeholder="Medicare A">
+                <datalist id="payerList"></datalist>
+              </div>
+              <div class="field">
+                <label for="fDischarge">Discharge <span class="found" data-icon="sparkle" data-found="dischargeDate">Found</span></label>
+                <input class="input" id="fDischarge" name="dischargeDate" type="date">
+              </div>
+            </div>
+            <div class="field">
+              <label for="fReferrer">Referred by <span class="found" data-icon="sparkle" data-found="referrer">Found</span></label>
+              <input class="input" id="fReferrer" name="referrer" autocomplete="off" placeholder="Hospital · case manager">
+            </div>
+            <div class="field">
+              <label for="fNotes">Notes</label>
+              <textarea class="textarea" id="fNotes" name="notes" rows="3" placeholder="Diagnosis, services needed, family contact"></textarea>
+            </div>
+          </div>
+          <p class="form-foot" id="stageNote"></p>
+          <div class="row-actions sticky-actions">
+            <button class="btn btn-secondary" type="button" id="capDiscard">Discard</button>
+            <button class="btn btn-primary" type="submit" id="capSave">Save as lead</button>
+          </div>
+        </form>
+
+        <div class="done card" id="capDone" hidden></div>
+      </section>
+
+      <!-- LOG A CALL -->
+      <section class="view" id="v-call" role="tabpanel" aria-labelledby="t-call" hidden>
+        <form id="callForm" novalidate>
+          <div class="card form-card">
+            <div class="form-title">
+              <h2>Log a call</h2>
+              <p>Creates a case routed to the right department, with an SLA clock.</p>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="cCaller">Caller</label>
+                <input class="input" id="cCaller" name="caller" autocomplete="off" placeholder="Name and relation">
+              </div>
+              <div class="field">
+                <label for="cPhone">Phone</label>
+                <input class="input num" id="cPhone" name="phone" inputmode="tel" autocomplete="off" placeholder="Optional">
+              </div>
+            </div>
+            <div class="field">
+              <label for="cReason">Reason for the call</label>
+              <textarea class="textarea" id="cReason" name="reason" rows="3" placeholder="What do they need? The first line becomes the case title."></textarea>
+            </div>
+            <div class="field">
+              <span class="label" id="deptLabel">Department</span>
+              <div class="dept-grid" id="deptGrid" role="radiogroup" aria-labelledby="deptLabel"></div>
+            </div>
+            <div class="field">
+              <span class="label" id="prioLabel">Priority <span class="sla-hint num" id="slaHint"></span></span>
+              <div class="seg prio" id="prioSeg" role="radiogroup" aria-labelledby="prioLabel"></div>
+            </div>
+            <div class="p1-warn" id="p1Warn" hidden>
+              <span data-icon="alert"></span>
+              <p><b>Someone in danger?</b> Tell the caller to hang up and dial 911. Saving a P1 pages the on-duty charge nurse and the administrator.</p>
+            </div>
+            <button class="btn btn-primary btn-block" type="submit" id="callSave">Create case</button>
+          </div>
+        </form>
+        <div class="done card" id="callDone" hidden></div>
+      </section>
+    </main>
+
+    <nav class="tabs" role="tablist" aria-label="Evenline">
+      <button class="tab" role="tab" type="button" id="t-line" data-tab="line" aria-controls="v-line" aria-selected="true">
+        <span class="tab-ic" data-icon="line"></span><span class="tab-label">Line</span><b class="tab-badge num" id="tabBadge" hidden></b>
+      </button>
+      <button class="tab" role="tab" type="button" id="t-capture" data-tab="capture" aria-controls="v-capture" aria-selected="false">
+        <span class="tab-ic" data-icon="capture"></span><span class="tab-label">Capture</span>
+      </button>
+      <button class="tab" role="tab" type="button" id="t-call" data-tab="call" aria-controls="v-call" aria-selected="false">
+        <span class="tab-ic" data-icon="logCall"></span><span class="tab-label">Log call</span>
+      </button>
+    </nav>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>

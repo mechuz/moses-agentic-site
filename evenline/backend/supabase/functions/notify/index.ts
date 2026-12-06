@@ -1,0 +1,152 @@
+// notify — outbound notifications on demand.
+//
+// POST JSON, one of:
+//   { "type": "case_alert",      "case_id": "…" }                 new-case alert to the owning department
+//   { "type": "escalation",      "case_id": "…", "level"?: 2 }    escalate one step up the on-call ladder now
+//   { "type": "call_off_offers", "call_off_id": "…" }             text the replacement list (first YES wins)
+//   { "type": "review_request",  "case_id": "…" }                 review request / service recovery after a rating
+//
+// Callers:
+//   - server-to-server (database webhooks, pg_net, other functions): header x-evenline-secret = EVENLINE_INTERNAL_SECRET
+//   - the console / family app: Authorization: Bearer <user JWT>. The row is first read through RLS with the
+//     user's own token, so a user can only trigger notifications for cases / call-offs they can see; escalation
+//     and call-off offers additionally require a staff role at that facility.
+// SMS goes through Twilio REST, email through Brevo (see _shared/notify-core.ts).
+import { serviceClient, userClient } from "../_shared/db.ts";
+import { optEnv } from "../_shared/env.ts";
+import { bearer, hasInternalSecret, json } from "../_shared/http.ts";
+import { logger } from "../_shared/log.ts";
+import { audit } from "../_shared/audit.ts";
+import {
+  type Ctx,
+  escalateCase,
+  facilityWithPack,
+  notifyDepartment,
+  reputationFollowUp,
+  startCallOffOffers,
+} from "../_shared/notify-core.ts";
+import type { CaseRow } from "../_shared/types.ts";
+import { CASE_COLS } from "../_shared/types.ts";
+
+const log = logger("notify");
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+type Kind = "case_alert" | "escalation" | "call_off_offers" | "review_request";
+const KINDS: Kind[] = ["case_alert", "escalation", "call_off_offers", "review_request"];
+
+function cors(req: Request): Record<string, string> {
+  const allowed = (optEnv("EVENLINE_CONSOLE_ORIGINS") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const origin = req.headers.get("origin") ?? "";
+  return allowed.includes(origin)
+    ? {
+      "Access-Control-Allow-Origin": origin,
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
+      Vary: "Origin",
+    }
+    : {};
+}
+
+Deno.serve(async (req) => {
+  const h = cors(req);
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
+  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405, h);
+
+  let body: Record<string, unknown>;
+  try {
+    body = await req.json();
+  } catch {
+    return json({ error: "invalid_json" }, 400, h);
+  }
+  const type = body.type as Kind;
+  if (!KINDS.includes(type)) return json({ error: "unknown_type" }, 400, h);
+  const id = String(type === "call_off_offers" ? body.call_off_id ?? "" : body.case_id ?? "");
+  if (!UUID.test(id)) return json({ error: "invalid_id" }, 400, h);
+
+  // ---- who is asking? --------------------------------------------------------------------------------
+  let actor = "svc:notify";
+  let userId: string | null = null;
+  if (!hasInternalSecret(req)) {
+    const jwt = bearer(req);
+    if (!jwt) return json({ error: "unauthorized" }, 401, h);
+    try {
+      const uc = userClient(jwt);
+      const { data: u, error } = await uc.auth.getUser(jwt);
+      if (error || !u.user) return json({ error: "unauthorized" }, 401, h);
+      userId = u.user.id;
+      const table = type === "call_off_offers" ? "call_offs" : "cases";
+      const row = await uc.from(table).select("id, facility_id").eq("id", id).maybeSingle();
+      if (row.error || !row.data) return json({ error: "not_found" }, 404, h); // invisible under RLS = not found
+      if (type === "escalation" || type === "call_off_offers") {
+        const staff = await uc.rpc("is_facility_staff", { p_facility: row.data.facility_id });
+        if (staff.error || staff.data !== true) return json({ error: "forbidden" }, 403, h);
+      }
+      actor = `notify.user:${userId}`;
+    } catch (e) {
+      log.error("auth_failed", { err: e instanceof Error ? e.message : String(e) });
+      return json({ error: "unavailable" }, 503, h);
+    }
+  }
+
+  const db = serviceClient(actor);
+  const ctx: Ctx = { db, actor: userId ? `user:${userId}` : "svc:notify", log };
+  try {
+    const result = await run(ctx, type, id, body);
+    log.info("notify", { type, id, via: userId ? "user" : "internal", result });
+    return json({ ok: true, ...result }, 200, h);
+  } catch (e) {
+    log.error("notify_failed", { type, id, err: e instanceof Error ? e.message : String(e) });
+    return json({ error: "failed" }, 500, h);
+  }
+});
+
+async function run(ctx: Ctx, type: Kind, id: string, body: Record<string, unknown>): Promise<Record<string, unknown>> {
+  if (type === "call_off_offers") {
+    const co = await ctx.db.from("call_offs").select("facility_id").eq("id", id).maybeSingle();
+    if (!co.data) return { skipped: "not_found" };
+    const fp = await facilityWithPack(ctx.db, co.data.facility_id);
+    if (!fp) return { skipped: "facility_not_found" };
+    return await startCallOffOffers(ctx, fp.facility, id);
+  }
+
+  const r = await ctx.db.from("cases").select(CASE_COLS).eq("id", id).maybeSingle();
+  const c = r.data as CaseRow | null;
+  if (!c) return { skipped: "not_found" };
+  const fp = await facilityWithPack(ctx.db, c.facility_id);
+  if (!fp) return { skipped: "facility_not_found" };
+  const { facility, pack } = fp;
+
+  switch (type) {
+    case "case_alert": {
+      // Once per case: a second call (e.g. webhook retry) is a no-op.
+      const prior = await ctx.db.from("case_events").select("id").eq("case_id", c.id).eq("kind", "notification").limit(1);
+      if (prior.data?.length) return { skipped: "already_notified" };
+      return { sent: await notifyDepartment(ctx, facility, pack, c) };
+    }
+    case "escalation": {
+      if (["resolved", "closed"].includes(c.status)) return { skipped: "case_closed" };
+      const requested = Number(body.level);
+      const level = Number.isInteger(requested) && requested > 0 && requested <= 10 ? requested : c.escalation_level + 1;
+      // Optimistic concurrency: only one escalator (this call or the sweeper) moves the ladder.
+      const claimed = await ctx.db
+        .from("cases")
+        .update({ escalation_level: level, last_escalated_at: new Date().toISOString() })
+        .eq("id", c.id)
+        .eq("escalation_level", c.escalation_level)
+        .select("id");
+      if (!claimed.data?.length) return { skipped: "concurrent_escalation" };
+      const sent = await escalateCase(ctx, facility, c, level);
+      await audit(ctx.db, ctx.actor, {
+        org_id: facility.org_id,
+        facility_id: facility.id,
+        action: "case_escalated_manual",
+        entity: "cases",
+        entity_id: c.id,
+        detail: { level, sent },
+      }, ctx.log);
+      return { level, sent };
+    }
+    case "review_request":
+      return { result: await reputationFollowUp(ctx, facility, c) };
+  }
+  return {};
+}

@@ -1,0 +1,35 @@
+# Supabase CLI configuration for the Evenline backend (local dev + function settings for deploy).
+project_id = "evenline"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+
+# Twilio cannot send a Supabase JWT, so the platform JWT check is off for these functions. Each function
+# authenticates its callers itself:
+#   line-inbound: X-Twilio-Signature (HMAC-SHA1 with TWILIO_AUTH_TOKEN)
+#   notify:       x-evenline-secret (server-to-server) or a user JWT verified via auth.getUser + RLS
+#   sla-sweeper:  x-evenline-secret
+[functions.line-inbound]
+verify_jwt = false
+
+[functions.notify]
+verify_jwt = false
+
+[functions.sla-sweeper]
+verify_jwt = false

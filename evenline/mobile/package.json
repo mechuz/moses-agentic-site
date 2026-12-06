@@ -1,0 +1,43 @@
+{
+  "name": "evenline-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Evenline for iOS and Android: Capacitor shell around the Evenline PWA (public/evenline/app).",
+  "license": "UNLICENSED",
+  "scripts": {
+    "sync:web": "bash scripts/sync-web.sh",
+    "sync": "npm run sync:web && cap sync && node scripts/patch-native.cjs",
+    "resources": "node scripts/render-resources.cjs",
+    "assets": "node scripts/render-resources.cjs --stage && capacitor-assets generate --ios --android --assetPath assets --iconBackgroundColor '#0A0E1A' --iconBackgroundColorDark '#0A0E1A' --splashBackgroundColor '#0A0E1A' --splashBackgroundColorDark '#0A0E1A'",
+    "native:patch": "node scripts/patch-native.cjs",
+    "add:android": "npm run sync:web && cap add android && npm run assets && node scripts/patch-native.cjs",
+    "add:ios": "npm run sync:web && cap add ios && npm run assets && node scripts/patch-native.cjs",
+    "android": "npm run sync && cap open android",
+    "ios": "npm run sync && cap open ios",
+    "run:android": "npm run sync && cap run android",
+    "run:ios": "npm run sync && cap run ios",
+    "build:android": "npm run sync && cd android && ./gradlew assembleDebug",
+    "bundle:android": "npm run sync && cd android && ./gradlew bundleRelease",
+    "test": "node tests/www.test.cjs",
+    "doctor": "cap doctor"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/app": "^6.0.3",
+    "@capacitor/core": "^6.2.4",
+    "@capacitor/haptics": "^6.0.3",
+    "@capacitor/ios": "^6.2.4",
+    "@capacitor/preferences": "^6.0.4",
+    "@capacitor/push-notifications": "^6.0.5",
+    "@capacitor/splash-screen": "^6.0.4",
+    "@capacitor/status-bar": "^6.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^6.2.4",
+    "typescript": "^5.6.3"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

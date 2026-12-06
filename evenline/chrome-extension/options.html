@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Evenline · Settings</title>
+  <link rel="icon" href="icons/icon-32.png">
+  <link rel="stylesheet" href="lib/tokens.css">
+  <link rel="stylesheet" href="lib/base.css">
+  <link rel="stylesheet" href="options.css">
+  <script src="lib/theme-boot.js"></script>
+</head>
+<body>
+  <main class="wrap">
+    <header class="hero">
+      <img src="icons/icon-128.png" width="72" height="72" alt="">
+      <div>
+        <h1>Evenline for Chrome</h1>
+        <p><span id="modeLine">Demo mode · fictional sample data</span> · <span class="num" id="version"></span></p>
+      </div>
+    </header>
+
+    <!-- ACCOUNT -->
+    <section>
+      <h2>Account</h2>
+      <div class="group card">
+        <div class="row status-row">
+          <span class="status-ic" id="statusIc"></span>
+          <div class="row-body">
+            <b id="statusTitle">Exploring with sample data</b>
+            <span id="statusText">Everything works with fictional residents and families. Connect your Evenline account to see your real Line.</span>
+          </div>
+          <button class="btn btn-secondary" type="button" id="disconnect" hidden>Disconnect</button>
+        </div>
+        <form class="connect" id="connectForm" autocomplete="off" novalidate>
+          <div class="field">
+            <label for="apiBase">API URL</label>
+            <input class="input" id="apiBase" type="url" placeholder="https://your-project.supabase.co" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="anonKey">Publishable key</label>
+            <input class="input mono" id="anonKey" placeholder="eyJhbGciOi… or sb_publishable_…" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="accessToken">Access token <button class="link-btn" type="button" id="toggleToken">Show</button></label>
+            <input class="input mono" id="accessToken" type="password" placeholder="Copy from Evenline → Settings → Browser extension" spellcheck="false">
+          </div>
+          <p class="hint">Your token stays in this browser profile and is only sent to the API URL above. Chrome will ask once to allow that address.</p>
+          <div class="actions">
+            <span class="result" id="connectResult" role="status"></span>
+            <button class="btn btn-primary" type="submit" id="connectBtn">Connect</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- BUILDING -->
+    <section>
+      <h2>Building</h2>
+      <div class="group card" id="facilityList" role="radiogroup" aria-label="Building"></div>
+      <p class="foot">The panel, badge and alerts follow the building you choose.</p>
+    </section>
+
+    <!-- NOTIFICATIONS -->
+    <section>
+      <h2>Notifications</h2>
+      <div class="group card" id="notifyGroup">
+        <label class="row toggle"><div class="row-body"><b>New P1 cases</b><span>Emergencies: falls with injury, missing resident, change in condition.</span></div><span class="switch"><input type="checkbox" data-k="notify.p1"><span></span></span></label>
+        <label class="row toggle"><div class="row-body"><b>Keep P1 alerts on screen</b><span>Stay until you open or dismiss them.</span></div><span class="switch"><input type="checkbox" data-k="notify.p1Sticky"><span></span></span></label>
+        <label class="row toggle"><div class="row-body"><b>Hand-off SLA passed</b><span>A conversation has waited longer than its target.</span></div><span class="switch"><input type="checkbox" data-k="notify.slaBreach"><span></span></span></label>
+        <label class="row toggle"><div class="row-body"><b>Every new conversation</b><span>Useful on the front desk; noisy everywhere else.</span></div><span class="switch"><input type="checkbox" data-k="notify.newConversation"><span></span></span></label>
+        <label class="row toggle"><div class="row-body"><b>Show details in alerts</b><span>Off keeps names and rooms off your screen (PHI-safe). Details are always in the panel.</span></div><span class="switch"><input type="checkbox" data-k="notify.details"><span></span></span></label>
+        <label class="row toggle"><div class="row-body"><b>Waiting count on the toolbar icon</b><span>Turns red when a P1 is open or an SLA has passed.</span></div><span class="switch"><input type="checkbox" data-k="notify.badge"><span></span></span></label>
+        <div class="row">
+          <div class="row-body"><b>Check for updates</b><span>How often Evenline refreshes in the background.</span></div>
+          <select class="select compact" id="pollMinutes" aria-label="Check for updates">
+            <option value="0.5">Every 30 s</option>
+            <option value="1">Every minute</option>
+            <option value="2">Every 2 min</option>
+            <option value="5">Every 5 min</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- APPEARANCE -->
+    <section>
+      <h2>Appearance</h2>
+      <div class="group card">
+        <div class="row">
+          <div class="row-body"><b>Theme</b><span>Follows your system unless you pick one.</span></div>
+          <div class="seg theme-seg" id="themeSeg" role="radiogroup" aria-label="Theme">
+            <button type="button" role="radio" data-theme="system">System</button>
+            <button type="button" role="radio" data-theme="light">Light</button>
+            <button type="button" role="radio" data-theme="dark">Dark</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DEMO -->
+    <section id="demoSection">
+      <h2>Demo</h2>
+      <div class="group card">
+        <label class="row toggle"><div class="row-body"><b>Live activity</b><span>New sample conversations arrive and get picked up while you watch.</span></div><span class="switch"><input type="checkbox" data-k="demoActivity"><span></span></span></label>
+        <div class="row">
+          <div class="row-body"><b>Simulate a P1 case</b><span>See the alert, badge and banner your team would get.</span></div>
+          <button class="btn btn-secondary" type="button" id="simulate">Simulate</button>
+        </div>
+        <div class="row">
+          <div class="row-body"><b>Reset sample data</b><span>Start the demo fresh. Leads and cases you added are cleared.</span></div>
+          <button class="btn btn-secondary" type="button" id="resetDemo">Reset</button>
+        </div>
+      </div>
+      <p class="foot">Sample data is fictional: Northbrook Senior Living and its buildings, residents and families do not exist.</p>
+    </section>
+
+    <!-- SHORTCUTS + ADVANCED -->
+    <section>
+      <h2>Shortcuts</h2>
+      <div class="group card">
+        <div class="row" id="shortcutRows"></div>
+        <div class="row">
+          <div class="row-body"><b>Change shortcuts</b><span>Chrome manages keyboard shortcuts for every extension.</span></div>
+          <button class="btn btn-secondary" type="button" id="openShortcuts">Open</button>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Advanced</h2>
+      <div class="group card">
+        <div class="row stacked">
+          <div class="field">
+            <label for="appUrl">Evenline web app</label>
+            <input class="input" id="appUrl" type="url" spellcheck="false">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="page-foot">
+      <a href="https://mosesagentic.com/evenline/" target="_blank" rel="noopener">Evenline</a>
+      <a href="https://mosesagentic.com/evenline/security.html" target="_blank" rel="noopener">Security</a>
+      <a href="https://mosesagentic.com/privacy/" target="_blank" rel="noopener">Privacy</a>
+      <a href="https://mosesagentic.com/support/" target="_blank" rel="noopener">Support</a>
+      <span>© Moses Agentic</span>
+    </footer>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

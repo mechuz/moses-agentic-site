@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0A0E1A">
+  <meta name="color-scheme" content="light">
+  <title>Security and HIPAA | Evenline</title>
+  <meta name="description" content="How Evenline protects resident and family information: BAA, encryption in transit and at rest, role-based access, an append-only audit log, PHI rules for the AI, data retention and our subprocessors.">
+  <link rel="canonical" href="https://mosesagentic.com/evenline/security.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Evenline by Moses Agentic">
+  <meta property="og:title" content="Evenline security and HIPAA">
+  <meta property="og:description" content="BAA, encryption, role-based access, an append-only audit log and PHI-safe AI rules, in plain language.">
+  <meta property="og:url" content="https://mosesagentic.com/evenline/security.html">
+  <meta property="og:image" content="https://mosesagentic.com/evenline/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Evenline. The line that never sleeps. A glowing ember line on a night sky.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://mosesagentic.com/evenline/og.png">
+  <link rel="icon" type="image/svg+xml" href="/evenline/assets/icon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/evenline/assets/icon-32.png">
+  <link rel="apple-touch-icon" href="/evenline/assets/icon-180.png">
+  <link rel="stylesheet" href="/evenline/assets/tokens.css?v=1">
+  <link rel="stylesheet" href="/evenline/assets/site.css?v=1">
+  <script src="/evenline/assets/site.js?v=1"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<nav class="nav" aria-label="Evenline">
+  <div class="nav-in">
+    <a class="brand" href="/evenline/" aria-label="Evenline home">
+      <svg class="brand-mark" viewBox="0 0 40 28" aria-hidden="true"><defs><linearGradient id="nm" x1="0" x2="1"><stop offset="0" stop-color="#F59E2B"/><stop offset="1" stop-color="#FFC46B"/></linearGradient></defs><rect x="1" y="20" width="34" height="4.5" rx="2.25" fill="url(#nm)"/><circle cx="29" cy="8" r="4.5" fill="#FFC46B"/></svg>
+      <span>Evenline</span>
+    </a>
+    <div class="nav-links" id="nav-links">
+      <a href="/evenline/#platform">Platform</a>
+      <a href="/evenline/#care-types">Care types</a>
+      <a href="/evenline/security.html" aria-current="page">Security</a>
+      <a href="/evenline/#pricing">Pricing</a>
+      <a class="nav-demo" href="/evenline/app/">Open live demo</a>
+    </div>
+    <div class="nav-cta">
+      <a class="nav-live" href="/evenline/app/">Open live demo</a>
+      <a class="btn btn-ember btn-sm" href="mailto:welcome@mosesagentic.com?subject=Evenline%20demo">Book a demo</a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Menu"><span></span><span></span></button>
+    </div>
+  </div>
+</nav>
+
+<header class="sub-hero">
+  <div class="hero-sky" aria-hidden="true"></div>
+  <div class="hero-line" aria-hidden="true"><i></i></div>
+  <div class="wrap">
+    <p class="eyebrow on-dark">Security and HIPAA</p>
+    <h1>Guarded like it’s our own&nbsp;family.</h1>
+    <p class="lede">Evenline handles some of the most sensitive conversations a family can have. Here is how we protect them, in plain language.</p>
+  </div>
+</header>
+
+<main id="main">
+  <section class="sec sec-white" aria-labelledby="glance-h">
+    <div class="wrap">
+      <div class="sec-head" data-reveal>
+        <p class="eyebrow">At a glance</p>
+        <h2 id="glance-h" class="h-lg">Six commitments, on every&nbsp;plan.</h2>
+      </div>
+      <ul class="glance">
+        <li data-reveal><span class="g-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3H6.5A2.5 2.5 0 0 0 4 5.5v13A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V9z"/><path d="M14 3v6h6M8.5 15.5l2.5 2 4.5-5"/></svg></span><h3>BAA with every customer</h3><p>We sign a Business Associate Agreement before any protected health information flows.</p></li>
+        <li data-reveal><span class="g-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></span><h3>Encrypted everywhere</h3><p>TLS 1.2 or higher in transit. AES-256 at rest for databases, files, backups and recordings.</p></li>
+        <li data-reveal><span class="g-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-5.5 6.5-5.5s6.5 1.9 6.5 5.5"/><path d="M16.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2.2.6 3.5 2.4 3.5 5.2"/></svg></span><h3>Role-based access</h3><p>People see only what their role, building and department allow. Nothing more.</p></li>
+        <li data-reveal><span class="g-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/></svg></span><h3>Append-only audit log</h3><p>Every AI action and every change is recorded with who, what and when. Entries can’t be edited.</p></li>
+        <li data-reveal><span class="g-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.4-3.1 8.2-7.5 9.5-4.4-1.3-7.5-5.1-7.5-9.5V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg></span><h3>PHI-safe AI</h3><p>Resident details only for verified contacts. Never in voicemail. Never used to train models.</p></li>
+        <li data-reveal><span class="g-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M7 7v12.5A1.5 1.5 0 0 0 8.5 21h7a1.5 1.5 0 0 0 1.5-1.5V7M9.5 7V4.5h5V7"/></svg></span><h3>Your data, your rules</h3><p>You set retention. Export on request. Deletion when your contract ends.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec sec-mist" aria-label="Security details">
+    <div class="wrap doc">
+      <div class="doc-row" data-reveal>
+        <h2>HIPAA and the BAA</h2>
+        <div class="doc-body">
+          <p>Evenline is built for HIPAA-covered entities and the operators who serve them: skilled nursing, hospice, home care, assisted living and memory care. We sign a Business Associate Agreement with every customer during onboarding, before your line goes live.</p>
+          <p>We require HIPAA-grade terms from every subprocessor that may handle PHI, and we apply the minimum-necessary standard: staff and the AI see only what they need for the task in front of them.</p>
+        </div>
+      </div>
+
+      <div class="doc-row" data-reveal>
+        <h2>Encryption</h2>
+        <div class="doc-body">
+          <ul>
+            <li><b>In transit.</b> All traffic uses TLS 1.2 or higher: the console, the apps, our API and the webhooks from our telephony provider.</li>
+            <li><b>At rest.</b> Databases, file storage, backups and call recordings are encrypted with AES-256.</li>
+            <li><b>Family passcodes</b> are stored only as salted hashes. Staff can’t read them, and neither can the AI.</li>
+            <li><b>Credentials and keys</b> live in a managed secrets store, never in source code.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="doc-row" data-reveal>
+        <h2>Who can see what</h2>
+        <div class="doc-body">
+          <ul>
+            <li><b>Roles.</b> Owner, administrator, director, staff, on-call and family, each scoped to the buildings and departments that person works in.</li>
+            <li><b>Enforced by the database.</b> Every record carries its organization and building, and row-level security in the database refuses any request outside a person’s membership.</li>
+            <li><b>Single sign-on</b> is available on the Portfolio plan.</li>
+            <li><b>Offboarding</b> takes one step. A former employee loses access immediately.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="doc-row" data-reveal>
+        <h2>The audit log</h2>
+        <div class="doc-body">
+          <p>Every AI action, and every change to cases, contacts, settings, roles and permissions, is written to an append-only audit log: who did it, what changed, when, and on which record. Entries can’t be edited or deleted, by your staff or by us. Administrators can review the log at any time.</p>
+        </div>
+      </div>
+
+      <div class="doc-row" id="ai" data-reveal>
+        <h2>How the AI handles PHI</h2>
+        <div class="doc-body">
+          <ul>
+            <li><b>Verified contacts only.</b> Resident information is shared only with contacts who have a passcode on file.</li>
+            <li><b>Never in voicemail,</b> and never to an unverified caller. Unverified callers get general information only.</li>
+            <li><b>Your answers, your rules.</b> The AI answers from the knowledge base your building approves. Topics marked “verified only” are never shared with unverified callers. Rates are shared only if you turn that on.</li>
+            <li><b>No medical advice.</b> Clinical questions go to the nurse on duty. Emergencies get 911 guidance, immediate pages to the charge nurse and administrator, and a P1 case.</li>
+            <li><b>A human when it matters.</b> The AI hands off when a caller asks for a person, when sentiment drops, or when its confidence falls below 0.7.</li>
+            <li><b>Not used for training.</b> Your conversations are not used to train AI models. Under Anthropic’s commercial terms, API inputs and outputs are not used to train its models.</li>
+            <li><b>On the record.</b> Every AI action is written to the audit log.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="doc-row" data-reveal>
+        <h2>Retention and deletion</h2>
+        <div class="doc-body">
+          <ul>
+            <li><b>You set retention</b> for conversations, recordings, cases and grievance records, so you can match your state’s record-keeping rules and your own policies.</li>
+            <li><b>The audit log</b> is kept for at least six years, in line with HIPAA documentation requirements.</li>
+            <li><b>When your contract ends,</b> we return your data on request in standard formats (CSV and JSON), delete it from production systems within 30 days, and let it expire from backups on their normal schedule.</li>
+            <li><b>The live demo</b> uses fictional data stored only in your own browser. Nothing you enter there is sent to us.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="doc-row" data-reveal>
+        <h2>Subprocessors</h2>
+        <div class="doc-body">
+          <p>These are the companies that process customer data to run Evenline. We’ll notify customers before adding a new subprocessor that handles PHI.</p>
+          <table class="subp">
+            <thead><tr><th scope="col">Company</th><th scope="col">What it does for Evenline</th><th scope="col">Data it handles</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Supabase</th><td data-l="Role">Database, authentication, file storage and server functions</td><td data-l="Data">All customer data in the platform, including PHI</td></tr>
+              <tr><th scope="row">Twilio</th><td data-l="Role">Phone numbers, voice calls and text messages</td><td data-l="Data">Phone numbers, call audio and message content, which may include PHI</td></tr>
+              <tr><th scope="row">Anthropic</th><td data-l="Role">The Claude AI model behind the concierge</td><td data-l="Data">Conversation text and approved knowledge-base excerpts needed to answer; not used for model training</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="doc-row" data-reveal>
+        <h2>If something goes wrong</h2>
+        <div class="doc-body">
+          <p>If we discover a breach of unsecured PHI, we notify affected customers without unreasonable delay and within the timeframe set in our BAA, with what we know, so you can meet your own breach-notification duties.</p>
+        </div>
+      </div>
+
+      <div class="doc-row" data-reveal>
+        <h2>What we don’t claim</h2>
+        <div class="doc-body">
+          <p>Evenline has not completed a SOC 2 or HITRUST audit. We won’t show badges we haven’t earned. We’re happy to complete your security questionnaire and walk your team through every control on this page.</p>
+          <p class="note">Questions about security or our BAA? Email <a href="mailto:welcome@mosesagentic.com?subject=Evenline%20security%20question">welcome@mosesagentic.com</a>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec sec-white sec-tight" id="disclosure" aria-labelledby="disc-h">
+    <div class="wrap">
+      <div class="disclose" data-reveal>
+        <div>
+          <h2 id="disc-h">Responsible disclosure</h2>
+          <p>Found a vulnerability? Email <b>welcome@mosesagentic.com</b> with the subject “Security” and steps to reproduce. Please don’t access data that isn’t yours, and give us reasonable time to fix the issue before you disclose it. We’ll acknowledge your report within three business days and keep you updated until it’s resolved.</p>
+        </div>
+        <a class="btn btn-ember btn-lg" href="mailto:welcome@mosesagentic.com?subject=Security">Report a vulnerability</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-top">
+      <a class="brand brand-foot" href="/evenline/" aria-label="Evenline home">
+        <svg class="brand-mark" viewBox="0 0 40 28" aria-hidden="true"><rect x="1" y="20" width="34" height="4.5" rx="2.25" fill="#F59E2B"/><circle cx="29" cy="8" r="4.5" fill="#FFC46B"/></svg>
+        <span>Evenline</span>
+      </a>
+      <nav class="foot-cols" aria-label="Footer">
+        <div><p>Product</p><a href="/evenline/#platform">Platform</a><a href="/evenline/#care-types">Care types</a><a href="/evenline/#pricing">Pricing</a><a href="/evenline/app/">Live demo</a></div>
+        <div><p>Company</p><a href="/">Moses Agentic</a><a href="/marketplace/">Marketplace</a><a href="mailto:welcome@mosesagentic.com?subject=Evenline">Contact</a></div>
+        <div><p>Legal</p><a href="/privacy/">Privacy</a><a href="/evenline/security.html">Security</a><a href="/terms/">Terms</a></div>
+      </nav>
+    </div>
+    <div class="foot-legal">
+      <p><b>SMS terms.</b> By texting your community’s Evenline number, you agree to receive replies and updates about your request by text message. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help. Consent is not a condition of any purchase. See our <a href="/privacy/">Privacy Policy</a>.</p>
+      <p>Evenline does not provide medical advice. In an emergency, call 911. Supabase, Twilio, Anthropic and Claude are trademarks of their respective owners.</p>
+    </div>
+    <p class="foot-copy"><span>© 2026 Moses Agentic. All rights reserved.</span><span>Evenline is a product of <a href="/">Moses Agentic</a>.</span></p>
+  </div>
+</footer>
+</body>
+</html>

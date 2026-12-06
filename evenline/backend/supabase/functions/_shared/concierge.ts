@@ -1,0 +1,1300 @@
+// The Evenline concierge brain: one caller turn in, one reply out.
+//
+// Order of operations (SPEC §5 rules are enforced in code, not only in the prompt):
+//   1. passcode check (when we asked for one) — the digits are redacted before anything is stored
+//   2. persist the inbound message (idempotent on the Twilio id)
+//   3. deterministic emergency detector -> P1 case + pages to charge nurse & administrator BEFORE the model
+//   4. "human"/"operator" -> hand-off, no model call
+//   5. staff took over an SMS thread -> stay silent
+//   6. Claude (Messages API) with tools: open_case, create_lead, log_call_off, book_tour, handoff_to_human,
+//      emergency_page; final answer is schema-constrained JSON (reply, intent, sentiment, confidence, …)
+//   7. post-checks: confidence/sentiment hand-off, PHI output gate, clinical questions always reach the nurse
+//   8. persist the reply, update the conversation, audit the decision
+//
+// PHI design: the model never gets a lookup tool. Resident details, the caller's open cases and "verified"
+// knowledge are only placed in the prompt after the caller has been verified by passcode, so an unverified
+// caller cannot talk the model into disclosing them. The output gate below is defence in depth.
+import { type Db, must, routeIntent } from "./db.ts";
+import { anthropicModel, env, optEnv } from "./env.ts";
+import type { Logger } from "./log.ts";
+import { maskPhone } from "./log.ts";
+import { audit } from "./audit.ts";
+import {
+  type Ctx,
+  notifyDepartment,
+  notifyHandoff,
+  notifyLead,
+  pageEmergency,
+  startCallOffOffers,
+} from "./notify-core.ts";
+import { background } from "./http.ts";
+import {
+  detectClinical,
+  detectEmergency,
+  detectHumanRequest,
+  type EmergencyKind,
+  emergencyLabel,
+  emergencyScript,
+  extractPasscode,
+  mentionsAny,
+  ub,
+} from "./safety.ts";
+import {
+  addDaysISO,
+  formatLocal,
+  hhmm,
+  inLocalWindow,
+  isOpen,
+  localDateISO,
+  parseISODate,
+  weekdayOfISO,
+  zonedToUtc,
+} from "./time.ts";
+import type { CarePack, CaseRow, Contact, Conversation, Facility, Priority } from "./types.ts";
+import { CASE_COLS } from "./types.ts";
+
+export const CONCIERGE_ACTOR = "svc:ai:concierge";
+
+export interface TurnInput {
+  db: Db;
+  log: Logger;
+  facility: Facility;
+  pack: CarePack;
+  conversation: Conversation;
+  contact: Contact | null;
+  channel: "voice" | "sms";
+  /** What the caller said/typed this turn. */
+  text: string;
+  callerPhone: string;
+  /** Twilio MessageSid, or CallSid + turn number, for idempotent message storage. */
+  externalRef?: string | null;
+  /** Epoch ms by which a reply must be ready (Twilio waits 15 s for webhook responses). */
+  deadline: number;
+}
+
+export type TurnAction = "continue" | "handoff" | "emergency" | "end";
+
+export interface TurnResult {
+  reply: string;
+  action: TurnAction;
+  /** Number to <Dial> on hand-off/emergency (voice). */
+  transferNumber: string | null;
+  language: string;
+  caseIds: string[];
+  /** True when nothing should be sent back (staff has taken over the thread, or a duplicate webhook). */
+  silent: boolean;
+}
+
+type HandoffReason = "caller_request" | "clinical" | "complaint" | "upset" | "low_confidence" | "billing" | "passcode" | "error" | "other";
+
+interface TurnState {
+  conv: Conversation;
+  contact: Contact | null;
+  lang: string;
+  verified: boolean;
+  caseIds: string[];
+  tools: string[];
+  handoff: HandoffReason | null;
+  emergency: EmergencyKind | null;
+  inboundAt: number;
+  passcodeNote: string | null;
+}
+
+// ============================================================================ entry point
+
+export async function handleTurn(inp: TurnInput): Promise<TurnResult> {
+  const ctx: Ctx = { db: inp.db, actor: CONCIERGE_ACTOR, log: inp.log };
+  const st: TurnState = {
+    conv: { ...inp.conversation },
+    contact: inp.contact,
+    lang: guessLanguage(inp.text) ?? inp.conversation.language ?? inp.contact?.language ?? "en",
+    verified: !!inp.conversation.verified_at,
+    caseIds: [],
+    tools: [],
+    handoff: null,
+    emergency: null,
+    inboundAt: Date.now(),
+    passcodeNote: null,
+  };
+  let text = (inp.text ?? "").replace(/\s+/g, " ").trim().slice(0, 2000);
+
+  // ---- 1. passcode -----------------------------------------------------------------------------------
+  let passcodeReply: string | null = null;
+  if (st.conv.awaiting_passcode && inp.contact?.has_passcode) {
+    const pc = extractPasscode(text);
+    if (pc) {
+      text = pc.redacted;
+      passcodeReply = await verifyPasscode(ctx, inp, st, pc.code);
+    }
+  }
+
+  // ---- 2. persist inbound ----------------------------------------------------------------------------
+  const ins = await inp.db.from("messages").insert({
+    conversation_id: st.conv.id,
+    author: "caller",
+    body: text || "(no speech detected)",
+    external_ref: inp.externalRef ?? null,
+    meta: { channel: inp.channel },
+  });
+  if (ins.error) {
+    if (ins.error.code === "23505") return silentResult(st); // Twilio retry of a message we already handled
+    throw new Error(`store inbound message: ${ins.error.message}`);
+  }
+
+  // ---- 3. emergencies first --------------------------------------------------------------------------
+  const hit = detectEmergency(text);
+  if (hit) {
+    await runEmergency(ctx, inp, st, hit.kind, hit.matched, "detector");
+    return await finish(ctx, inp, st, {
+      reply: emergencyScript(hit.kind, st.lang, { elopement: elopement(inp, hit.kind), voice: inp.channel === "voice" }),
+      intent: "emergency",
+      sentiment: null,
+      confidence: 1,
+      summary: `Emergency detected (${emergencyLabel(hit.kind)}); staff paged.`,
+      end: false,
+    });
+  }
+
+  if (passcodeReply !== null) {
+    if (st.handoff && inp.channel === "sms") await ensureCallbackCase(ctx, inp, st, text);
+    return await finish(ctx, inp, st, { reply: passcodeReply, intent: st.conv.intent, sentiment: null, confidence: 1, summary: null, end: false });
+  }
+
+  // ---- 4. caller asked for a person ------------------------------------------------------------------
+  if (detectHumanRequest(text)) {
+    st.handoff = "caller_request";
+    if (inp.channel === "sms") await ensureCallbackCase(ctx, inp, st, text, "Caller asked for a team member.");
+    return await finish(ctx, inp, st, {
+      reply: handoffPhrase(inp.channel, st.lang),
+      intent: st.conv.intent,
+      sentiment: null,
+      confidence: 1,
+      summary: "Caller asked for a team member.",
+      end: false,
+    });
+  }
+
+  // ---- 5. staff owns this SMS thread -----------------------------------------------------------------
+  if (inp.channel === "sms" && st.conv.handled_by === "human") {
+    await audit(inp.db, CONCIERGE_ACTOR, {
+      org_id: inp.facility.org_id,
+      facility_id: inp.facility.id,
+      action: "ai_silent_staff_owned",
+      entity: "conversations",
+      entity_id: st.conv.id,
+    }, inp.log);
+    return silentResult(st);
+  }
+
+  // ---- 6. model ---------------------------------------------------------------------------------------
+  let out: FinalOutput | null = null;
+  try {
+    out = await runModel(ctx, inp, st);
+  } catch (e) {
+    inp.log.error("concierge_model_failed", { err: e instanceof Error ? e.message : String(e), conversation_id: st.conv.id });
+  }
+  if (st.emergency) {
+    return await finish(ctx, inp, st, {
+      reply: emergencyScript(st.emergency, st.lang, { elopement: elopement(inp, st.emergency), voice: inp.channel === "voice" }),
+      intent: "emergency",
+      sentiment: out?.sentiment ?? null,
+      confidence: 1,
+      summary: out?.summary ?? `Emergency reported (${emergencyLabel(st.emergency)}); staff paged.`,
+      end: false,
+    });
+  }
+  if (!out) {
+    // Model unavailable / timed out / refused: never leave the caller hanging.
+    st.handoff = "error";
+    if (inp.channel === "sms") await ensureCallbackCase(ctx, inp, st, text);
+    return await finish(ctx, inp, st, {
+      reply: inp.channel === "voice"
+        ? t(st.lang, "I'm sorry, let me connect you with a member of our team.", "Disculpe, le comunico con un miembro de nuestro equipo.")
+        : t(
+          st.lang,
+          "Thanks for your message. A member of our team will follow up shortly. If this is an emergency, call 911.",
+          "Gracias por su mensaje. Un miembro de nuestro equipo le responderá pronto. Si es una emergencia, llame al 911.",
+        ),
+      intent: st.conv.intent,
+      sentiment: null,
+      confidence: 0,
+      summary: "AI unavailable; handed to staff.",
+      end: false,
+    });
+  }
+
+  // ---- 7. post-checks ---------------------------------------------------------------------------------
+  st.lang = normLang(out.language) ?? st.lang;
+  let reply = out.reply.trim();
+  const ai = inp.facility.settings.ai ?? {};
+  const confFloor = ai.confidence_threshold ?? 0.7;
+  const sentFloor = ai.sentiment_handoff_threshold ?? -0.6;
+
+  // PHI output gate: an unverified caller must not receive the linked resident's name/unit unless they said it.
+  if (!st.verified && st.contact?.resident_id) {
+    const r = await inp.db.from("residents").select("name, unit").eq("id", st.contact.resident_id).maybeSingle();
+    const res = r.data as { name: string; unit: string | null } | null;
+    if (res) {
+      // Words the caller said themselves (this conversation) are fine to echo back.
+      const said = ((await inp.db.from("messages").select("body").eq("conversation_id", st.conv.id).eq("author", "caller").limit(50)).data ?? [])
+        .map((m: { body: string }) => m.body).join(" ");
+      const fromDb = [res.name, ...res.name.split(/\s+/).filter((w) => w.length >= 4), res.unit].filter((x) => x && !mentionsAny(said, [x]));
+      if (mentionsAny(reply, fromDb)) {
+        inp.log.warn("phi_gate_blocked", { conversation_id: st.conv.id });
+        await audit(inp.db, CONCIERGE_ACTOR, {
+          org_id: inp.facility.org_id,
+          facility_id: inp.facility.id,
+          action: "ai_phi_gate_blocked",
+          entity: "conversations",
+          entity_id: st.conv.id,
+        }, inp.log);
+        reply = passcodeAsk(st);
+        out.needs_passcode = true;
+      }
+    }
+  }
+
+  // Clinical questions always reach the nurse (SPEC §5), whatever the model decided.
+  const clinicalIntent = CLINICAL_INTENTS.has(out.intent);
+  const familyLike = !st.contact || ["family", "resident", "unknown"].includes(st.contact.kind);
+  if (
+    !st.handoff && (clinicalIntent || (detectClinical(text) && familyLike && !NON_CLINICAL_INTENTS.has(out.intent))) &&
+    !(await hasClinicalCase(ctx, inp, st))
+  ) {
+    const dep = routeIntent(inp.facility, inp.pack, "clinical_question");
+    const id = await createCase(ctx, inp, st, {
+      intent: clinicalIntent ? out.intent : "clinical_question",
+      title: "Clinical question for the nurse",
+      details: out.summary || "Caller asked a clinical question; see the conversation transcript.",
+      priority: "P2",
+    });
+    if (id && !/\b(nurse|enfermer)/i.test(reply)) {
+      reply += " " + t(st.lang, `I've passed this to the ${dep === "Nursing" ? "nurse on duty" : dep + " team"}, who will follow up with you.`,
+        "Ya se lo pasé a la enfermera de turno, quien le dará seguimiento.");
+    }
+  }
+
+  if (!st.handoff && out.confidence < confFloor) {
+    st.handoff = "low_confidence";
+    reply = inp.channel === "voice"
+      ? t(st.lang, "I want to make sure you get the right answer, so I'm connecting you with a member of our team.",
+        "Quiero asegurarme de darle la respuesta correcta, así que le comunico con un miembro de nuestro equipo.")
+      : t(st.lang, "I want to make sure you get the right answer, so I've asked a member of our team to follow up with you shortly.",
+        "Quiero asegurarme de darle la respuesta correcta; le pedí a un miembro de nuestro equipo que le responda pronto.");
+  } else if (!st.handoff && out.sentiment <= sentFloor) {
+    st.handoff = "upset";
+    reply = `${reply} ${handoffPhrase(inp.channel, st.lang)}`;
+  } else if (st.handoff) {
+    // Model called handoff_to_human: make sure the caller is told.
+    if (!/\b(connect|team member|staff|equipo|comunico)\b/i.test(reply)) reply = `${reply} ${handoffPhrase(inp.channel, st.lang)}`;
+  }
+
+  if (!st.verified && out.needs_passcode && st.contact?.has_passcode) {
+    st.conv.awaiting_passcode = true;
+  }
+  if (st.handoff && inp.channel === "sms") await ensureCallbackCase(ctx, inp, st, text, out.summary);
+
+  return await finish(ctx, inp, st, {
+    reply,
+    intent: out.intent,
+    sentiment: out.sentiment,
+    confidence: out.confidence,
+    summary: out.summary,
+    end: out.end_conversation && !st.handoff,
+  });
+}
+
+// ============================================================================ steps
+
+async function verifyPasscode(_ctx: Ctx, inp: TurnInput, st: TurnState, code: string): Promise<string | null> {
+  const r = await inp.db.rpc("verify_contact_passcode", { p_contact: inp.contact!.id, p_passcode: code });
+  const result = (r.error ? "error" : r.data) as "verified" | "invalid" | "locked" | "no_passcode" | "error";
+  st.passcodeNote = result;
+  if (result === "verified") {
+    st.verified = true;
+    st.conv.verified_at = new Date().toISOString();
+    st.conv.awaiting_passcode = false;
+    st.conv.passcode_attempts = 0;
+    return null; // continue to the model, which now sees the caller as verified and answers the pending question
+  }
+  if (result === "invalid") {
+    st.conv.passcode_attempts += 1;
+    if (st.conv.passcode_attempts < 3) {
+      return t(st.lang, "That passcode doesn't match our records. Please try again, or ask for a team member.",
+        "Ese código no coincide con nuestros registros. Inténtelo de nuevo o pida hablar con un miembro del equipo.");
+    }
+  }
+  // locked, too many attempts, or an error: stop asking and hand to a person.
+  st.conv.awaiting_passcode = false;
+  st.handoff = "passcode";
+  return t(st.lang, "For your security I can't verify you right now. ", "Por su seguridad no puedo verificarle en este momento. ") +
+    handoffPhrase(inp.channel, st.lang);
+}
+
+function elopement(inp: TurnInput, kind: EmergencyKind): boolean {
+  return kind === "missing_resident" && !!inp.pack.emergency_rules.elopement_protocol;
+}
+
+async function runEmergency(ctx: Ctx, inp: TurnInput, st: TurnState, kind: EmergencyKind, matched: string, source: "detector" | "model") {
+  st.emergency = kind;
+  // One P1 per conversation per 10 minutes: repeated "help!" must not spawn duplicate pages.
+  const since = new Date(Date.now() - 10 * 60_000).toISOString();
+  const existing = must(
+    await inp.db.from("cases").select(CASE_COLS).eq("conversation_id", st.conv.id).eq("priority", "P1").gte("created_at", since).limit(1),
+    "recent P1",
+  ) as CaseRow[];
+  let c = existing[0];
+  if (!c) {
+    c = must(
+      await inp.db
+        .from("cases")
+        .insert({
+          facility_id: inp.facility.id,
+          conversation_id: st.conv.id,
+          contact_id: st.contact?.id ?? null,
+          resident_id: st.contact?.resident_id ?? null,
+          title: `Emergency: ${emergencyLabel(kind)}`,
+          description: `Reported by ${inp.channel} caller ${maskPhone(inp.callerPhone)}. Detected phrase: "${matched}".`,
+          category: "emergency",
+          department: routeIntent(inp.facility, inp.pack, "emergency"),
+          priority: "P1",
+          source: "ai",
+        })
+        .select(CASE_COLS)
+        .single(),
+      "create P1",
+    ) as CaseRow;
+    const pages = pageEmergency(ctx, { facility: inp.facility, pack: inp.pack, caseRow: c, kind, callerPhone: inp.callerPhone });
+    // Wait (up to 6 s, within the Twilio deadline) so pages are on their way before we answer;
+    // whatever is still in flight continues in the background.
+    const wait = Math.max(500, Math.min(6000, inp.deadline - Date.now() - 1500));
+    await Promise.race([pages.catch(() => {}), new Promise((r) => setTimeout(r, wait))]);
+    await background(pages);
+  }
+  st.caseIds.push(c.id);
+  await audit(inp.db, CONCIERGE_ACTOR, {
+    org_id: inp.facility.org_id,
+    facility_id: inp.facility.id,
+    action: "ai_emergency_detected",
+    entity: "cases",
+    entity_id: c.id,
+    detail: { kind, source, deduplicated: existing.length > 0, conversation_id: st.conv.id },
+  }, inp.log);
+}
+
+interface NewCase {
+  intent: string;
+  title: string;
+  details: string;
+  priority: Priority;
+}
+
+async function createCase(ctx: Ctx, inp: TurnInput, st: TurnState, n: NewCase): Promise<string | null> {
+  const department = routeIntent(inp.facility, inp.pack, n.intent);
+  const r = await inp.db
+    .from("cases")
+    .insert({
+      facility_id: inp.facility.id,
+      conversation_id: st.conv.id,
+      contact_id: st.contact?.id ?? null,
+      resident_id: st.contact?.resident_id ?? null,
+      title: n.title.slice(0, 300) || "Request from the line",
+      description: n.details.slice(0, 4000),
+      category: n.intent,
+      department,
+      priority: n.priority,
+      source: "ai",
+    })
+    .select(CASE_COLS)
+    .single();
+  if (r.error) {
+    inp.log.error("case_create_failed", { code: r.error.code, intent: n.intent });
+    return null;
+  }
+  const c = r.data as CaseRow;
+  st.caseIds.push(c.id);
+  await background(notifyDepartment(ctx, inp.facility, inp.pack, c));
+  return c.id;
+}
+
+async function hasClinicalCase(_ctx: Ctx, inp: TurnInput, st: TurnState): Promise<boolean> {
+  const dep = routeIntent(inp.facility, inp.pack, "clinical_question");
+  const r = await inp.db
+    .from("cases")
+    .select("id")
+    .eq("conversation_id", st.conv.id)
+    .eq("department", dep)
+    .in("status", ["new", "assigned", "in_progress"])
+    .limit(1);
+  return (r.data?.length ?? 0) > 0;
+}
+
+/** SMS hand-off: make sure there is an open case so the request has an owner and an SLA, then page on-call. */
+async function ensureCallbackCase(ctx: Ctx, inp: TurnInput, st: TurnState, text: string, summary?: string | null) {
+  if (!st.caseIds.length) {
+    const r = await inp.db.from("cases").select("id").eq("conversation_id", st.conv.id).in("status", ["new", "assigned", "in_progress"]).limit(1);
+    if (!r.data?.length) {
+      await createCase(ctx, inp, st, {
+        intent: detectClinical(text) ? "clinical_question" : (st.conv.intent && inp.pack.intents[st.conv.intent] ? st.conv.intent : "other"),
+        title: "Text conversation needs a team member",
+        details: summary || "The AI handed this text conversation to staff. See the conversation transcript.",
+        priority: "P2",
+      });
+    }
+  }
+  await background(notifyHandoff(ctx, inp.facility, st.conv, st.handoff ?? "other"));
+}
+
+interface FinishInput {
+  reply: string;
+  intent: string | null;
+  sentiment: number | null;
+  confidence: number | null;
+  summary: string | null;
+  end: boolean;
+}
+
+async function finish(_ctx: Ctx, inp: TurnInput, st: TurnState, f: FinishInput): Promise<TurnResult> {
+  const max = inp.channel === "voice" ? 700 : 640;
+  const reply = clip(f.reply, max);
+  const action: TurnAction = st.emergency ? "emergency" : st.handoff ? "handoff" : f.end ? "end" : "continue";
+
+  const { error: mErr } = await inp.db.from("messages").insert({
+    conversation_id: st.conv.id,
+    author: "ai",
+    body: reply,
+    meta: {
+      intent: f.intent,
+      confidence: f.confidence,
+      sentiment: f.sentiment,
+      action,
+      tools: st.tools,
+      case_ids: st.caseIds,
+    },
+  });
+  if (mErr) inp.log.error("store_ai_message_failed", { code: mErr.code });
+
+  const patch: Record<string, unknown> = {
+    language: st.lang,
+    verified_at: st.conv.verified_at,
+    awaiting_passcode: st.conv.awaiting_passcode,
+    passcode_attempts: st.conv.passcode_attempts,
+  };
+  if (f.intent) patch.intent = f.intent;
+  if (f.sentiment != null) patch.sentiment = clamp(f.sentiment, -1, 1);
+  if (f.confidence != null) patch.confidence = clamp(f.confidence, 0, 1);
+  if (f.summary) patch.ai_summary = clip(f.summary, 1000);
+  if (st.emergency || st.handoff) {
+    patch.status = "handed_off";
+    patch.handoff_reason = st.emergency ? `emergency:${st.emergency}` : st.handoff;
+  }
+  const { error: cErr } = await inp.db.from("conversations").update(patch).eq("id", st.conv.id);
+  if (cErr) inp.log.error("update_conversation_failed", { code: cErr.code });
+
+  await audit(inp.db, CONCIERGE_ACTOR, {
+    org_id: inp.facility.org_id,
+    facility_id: inp.facility.id,
+    action: "ai_reply",
+    entity: "conversations",
+    entity_id: st.conv.id,
+    detail: {
+      channel: inp.channel,
+      action,
+      intent: f.intent,
+      confidence: f.confidence,
+      sentiment: f.sentiment,
+      tools: st.tools,
+      case_ids: st.caseIds,
+      handoff: st.handoff,
+      emergency: st.emergency,
+      verified: st.verified,
+      passcode: st.passcodeNote,
+    },
+  }, inp.log);
+
+  return {
+    reply,
+    action,
+    transferNumber: action === "handoff" || action === "emergency" ? transferNumberFor(inp.facility, st) : null,
+    language: st.lang,
+    caseIds: st.caseIds,
+    silent: false,
+  };
+}
+
+function silentResult(st: TurnState): TurnResult {
+  return { reply: "", action: "continue", transferNumber: null, language: st.lang, caseIds: [], silent: true };
+}
+
+/** Emergencies and clinical hand-offs go to the charge nurse; others may go to the overnight partner team. */
+export function transferNumberFor(f: Facility, st: Pick<TurnState, "emergency" | "handoff">): string | null {
+  const oc = f.settings.oncall ?? {};
+  const nurse = oc.charge_nurse?.phone ?? oc.transfer_number ?? null;
+  if (st.emergency || st.handoff === "clinical") return nurse;
+  const p = f.settings.overnight_partner;
+  if (p?.enabled && p.phone && inLocalWindow(new Date(), f.timezone, p.start, p.end)) return p.phone;
+  return oc.transfer_number ?? nurse;
+}
+
+// ============================================================================ model
+
+const CLINICAL_INTENTS = new Set(["clinical_question", "medication", "care_concern", "symptom_crisis", "behavior_change"]);
+const NON_CLINICAL_INTENTS = new Set([
+  "admissions_inquiry",
+  "tour_request",
+  "hospital_referral",
+  "general_info",
+  "employment",
+  "vendor",
+  "staff_call_off",
+  "billing",
+  "insurance",
+  "dining",
+  "activities",
+  "visiting",
+]);
+
+interface FinalOutput {
+  reply: string;
+  intent: string;
+  sentiment: number;
+  confidence: number;
+  language: string;
+  needs_passcode: boolean;
+  end_conversation: boolean;
+  summary: string;
+}
+
+type Block =
+  | { type: "text"; text: string }
+  | { type: "tool_use"; id: string; name: string; input: Record<string, unknown> }
+  | { type: "thinking" | "redacted_thinking" | "fallback"; [k: string]: unknown }
+  | { type: string; [k: string]: unknown };
+
+interface ApiMessage {
+  role: "user" | "assistant";
+  content: string | Block[] | ToolResult[];
+}
+interface ToolResult {
+  type: "tool_result";
+  tool_use_id: string;
+  content: string;
+  is_error?: boolean;
+}
+interface ApiResponse {
+  id: string;
+  model: string;
+  stop_reason: string | null;
+  content: Block[];
+  usage?: Record<string, unknown>;
+}
+
+const MAX_STEPS = 4;
+
+async function runModel(ctx: Ctx, inp: TurnInput, st: TurnState): Promise<FinalOutput | null> {
+  const [knowledge, resident, openCases, history] = await Promise.all([
+    loadKnowledge(inp, st.verified),
+    st.verified && st.contact?.resident_id
+      ? inp.db.from("residents").select("name, unit, level_of_care, status").eq("id", st.contact.resident_id).maybeSingle().then((r) => r.data)
+      : Promise.resolve(null),
+    st.verified && st.contact
+      ? inp.db.from("cases").select("number, title, department, status, created_at").eq("contact_id", st.contact.id)
+        .in("status", ["new", "assigned", "in_progress", "resolved"]).order("created_at", { ascending: false }).limit(5).then((r) => r.data ?? [])
+      : Promise.resolve([]),
+    loadHistory(inp, st),
+  ]);
+
+  const intents = Object.keys(inp.pack.intents);
+  const system = [
+    { type: "text", text: stablePrompt(inp, knowledge.public), cache_control: { type: "ephemeral" } },
+    { type: "text", text: volatilePrompt(inp, st, knowledge.verified, resident, openCases as Record<string, unknown>[]) },
+  ];
+  const tools = toolDefs(inp, intents);
+  const messages: ApiMessage[] = history;
+
+  for (let step = 0; step < MAX_STEPS; step++) {
+    const remaining = inp.deadline - Date.now();
+    if (remaining < 2500) {
+      inp.log.warn("concierge_deadline", { step, conversation_id: st.conv.id });
+      return null;
+    }
+    const resp = await callClaude(inp.log, {
+      model: anthropicModel(),
+      max_tokens: 8192,
+      system,
+      messages,
+      tools,
+      tool_choice: { type: "auto" },
+      output_config: { effort: "low", format: { type: "json_schema", schema: finalSchema(intents) } },
+    }, inp.deadline);
+    if (!resp) return null;
+
+    if (resp.stop_reason === "refusal") {
+      inp.log.warn("concierge_refusal", { conversation_id: st.conv.id });
+      return null;
+    }
+    const content = echoable(resp.content);
+    messages.push({ role: "assistant", content });
+
+    if (resp.stop_reason === "tool_use") {
+      const results: ToolResult[] = [];
+      for (const b of content) {
+        if (b.type !== "tool_use") continue;
+        const tu = b as { id: string; name: string; input: Record<string, unknown> };
+        st.tools.push(tu.name);
+        let res: Record<string, unknown>;
+        try {
+          res = await runTool(ctx, inp, st, tu.name, tu.input ?? {});
+        } catch (e) {
+          inp.log.error("tool_failed", { tool: tu.name, err: e instanceof Error ? e.message : String(e) });
+          res = { ok: false, error: "internal_error", instruction: "Apologize briefly and offer to have a team member follow up." };
+        }
+        await audit(inp.db, CONCIERGE_ACTOR, {
+          org_id: inp.facility.org_id,
+          facility_id: inp.facility.id,
+          action: `ai_tool:${tu.name}`,
+          entity: "conversations",
+          entity_id: st.conv.id,
+          detail: { ok: res.ok !== false, ids: res._ids ?? null, error: res.error ?? null },
+        }, inp.log);
+        delete res._ids;
+        results.push({ type: "tool_result", tool_use_id: tu.id, content: JSON.stringify(res), is_error: res.ok === false });
+      }
+      // An emergency reported to the model is answered with the deterministic script; don't spend more time.
+      if (st.emergency) return null;
+      messages.push({ role: "user", content: results });
+      continue;
+    }
+
+    if (resp.stop_reason === "end_turn" || resp.stop_reason === "stop_sequence") {
+      return parseFinal(content, intents);
+    }
+    inp.log.warn("concierge_stop", { stop_reason: resp.stop_reason });
+    return null; // max_tokens / pause_turn / unknown
+  }
+  return null;
+}
+
+/**
+ * Assistant content to echo back on the next request. Thinking blocks are kept (Sonnet 5.5 preserves them
+ * across tool calls). After a mid-output server-side fallback, thinking / redacted_thinking / tool_use blocks
+ * that appear before the last `fallback` block are omitted, and the `fallback` block stays where it was.
+ */
+export function echoable(content: Block[]): Block[] {
+  let last = -1;
+  content.forEach((b, i) => {
+    if (b.type === "fallback") last = i;
+  });
+  if (last < 0) return content;
+  return content.filter((b, i) => i >= last || !["thinking", "redacted_thinking", "tool_use", "server_tool_use"].includes(b.type));
+}
+
+function parseFinal(content: Block[], intents: string[]): FinalOutput | null {
+  const raw = content.filter((b) => b.type === "text").map((b) => (b as { text: string }).text).join("").trim();
+  if (!raw) return null;
+  let o: Record<string, unknown>;
+  try {
+    o = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (typeof o.reply !== "string" || !o.reply.trim()) return null;
+  return {
+    reply: o.reply,
+    intent: typeof o.intent === "string" && intents.includes(o.intent) ? o.intent : "other",
+    sentiment: typeof o.sentiment === "number" ? clamp(o.sentiment, -1, 1) : 0,
+    confidence: typeof o.confidence === "number" ? clamp(o.confidence, 0, 1) : 0,
+    language: typeof o.language === "string" ? o.language : "en",
+    needs_passcode: o.needs_passcode === true,
+    end_conversation: o.end_conversation === true,
+    summary: typeof o.summary === "string" ? o.summary : "",
+  };
+}
+
+const RETRYABLE = new Set([408, 429, 500, 502, 503, 504, 529]);
+let serverFallbackSupported = optEnv("ANTHROPIC_SERVER_FALLBACK", "on") !== "off";
+
+/** POST /v1/messages with one retry on overload/5xx, bounded by the caller's deadline. Logs metadata only. */
+async function callClaude(log: Logger, body: Record<string, unknown>, deadline: number): Promise<ApiResponse | null> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const remaining = deadline - Date.now() - 1200; // keep time to persist + answer Twilio
+    if (remaining < 1500) return null;
+    const headers: Record<string, string> = {
+      "x-api-key": env("ANTHROPIC_API_KEY"),
+      "anthropic-version": "2023-06-01",
+      "content-type": "application/json",
+    };
+    const payload: Record<string, unknown> = { ...body };
+    if (serverFallbackSupported) {
+      // Server-side fallback: a policy decline is re-run on Anthropic's recommended fallback model.
+      headers["anthropic-beta"] = "server-side-fallback-2026-07-01";
+      payload.fallbacks = "default";
+    }
+    let r: Response;
+    try {
+      r = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(remaining),
+      });
+    } catch (e) {
+      log.warn("claude_network", { attempt, err: e instanceof Error ? e.name : "error" });
+      continue;
+    }
+    const requestId = r.headers.get("request-id");
+    if (!r.ok) {
+      const err = await r.json().catch(() => ({})) as { error?: { type?: string; message?: string } };
+      log.warn("claude_http_error", { status: r.status, request_id: requestId, type: err.error?.type });
+      if (r.status === 400 && serverFallbackSupported && /fallback/i.test(err.error?.message ?? "")) {
+        serverFallbackSupported = false; // account/model without the beta: retry once without it
+        continue;
+      }
+      if (RETRYABLE.has(r.status) && attempt === 0) {
+        const ra = Number(r.headers.get("retry-after"));
+        await new Promise((res) => setTimeout(res, Math.min(Number.isFinite(ra) && ra > 0 ? ra * 1000 : 400, 1000)));
+        continue;
+      }
+      return null;
+    }
+    const data = await r.json() as ApiResponse;
+    log.info("claude_call", {
+      status: r.status,
+      request_id: requestId,
+      model: data.model,
+      stop_reason: data.stop_reason,
+      usage: pickUsage(data.usage),
+    });
+    return data;
+  }
+  return null;
+}
+
+function pickUsage(u?: Record<string, unknown>) {
+  if (!u) return null;
+  return {
+    input_tokens: u.input_tokens,
+    output_tokens: u.output_tokens,
+    cache_read_input_tokens: u.cache_read_input_tokens,
+    cache_creation_input_tokens: u.cache_creation_input_tokens,
+  };
+}
+
+// ============================================================================ prompts
+
+async function loadKnowledge(inp: TurnInput, verified: boolean): Promise<{ public: KRow[]; verified: KRow[] }> {
+  const r = await inp.db
+    .from("knowledge")
+    .select("topic, category, answer, share_with, language")
+    .eq("facility_id", inp.facility.id)
+    .eq("active", true)
+    .order("category")
+    .order("topic")
+    .limit(120);
+  const rows = (r.data ?? []) as KRow[];
+  const pricingOk = !!inp.facility.settings.ai?.share_pricing;
+  const visible = rows.filter((k) => k.category !== "pricing" || pricingOk);
+  return {
+    public: visible.filter((k) => k.share_with === "public"),
+    verified: verified ? visible.filter((k) => k.share_with === "verified") : [],
+  };
+}
+interface KRow {
+  topic: string;
+  category: string;
+  answer: string;
+  share_with: "public" | "verified";
+  language: string;
+}
+
+async function loadHistory(inp: TurnInput, st: TurnState): Promise<ApiMessage[]> {
+  const r = await inp.db
+    .from("messages")
+    .select("author, body, at")
+    .eq("conversation_id", st.conv.id)
+    .order("at", { ascending: false })
+    .limit(24);
+  const rows = ((r.data ?? []) as { author: string; body: string }[]).reverse();
+  // Prior turns are replayed as plain text (no thinking blocks): each turn is its own request.
+  const out: { role: "user" | "assistant"; content: string }[] = [];
+  for (const m of rows) {
+    const role = m.author === "caller" ? "user" : "assistant";
+    const body = (m.author === "staff" ? "(Team member) " : "") + clip(m.body, 1500);
+    const prev = out[out.length - 1];
+    if (prev && prev.role === role) prev.content += "\n" + body;
+    else out.push({ role, content: body });
+  }
+  while (out.length && out[0].role === "assistant") out.shift();
+  if (!out.length || out[out.length - 1].role !== "user") out.push({ role: "user", content: "(no speech detected)" });
+  return out;
+}
+
+function stablePrompt(inp: TurnInput, publicKnowledge: KRow[]): string {
+  const f = inp.facility;
+  const p = inp.pack;
+  const v = p.vocabulary;
+  const ai = f.settings.ai ?? {};
+  const deps = f.settings.departments?.length ? f.settings.departments : p.departments;
+  const voice = inp.channel === "voice";
+  const tour = p.emergency_rules.tour_label ?? "tour";
+  return `You are the 24/7 virtual concierge for ${f.name}, a ${p.name.toLowerCase()} ${v.home}. You answer its ${voice ? "phone line (your words are spoken aloud by text-to-speech)" : "text-message line"} for ${v.term_plural}, families, prospective ${v.term_plural}, referral partners, staff and vendors. You are an AI assistant; say so plainly if asked. Use the word "${v.term}" for the people the ${v.home} serves.
+
+# Non-negotiable rules
+1. Emergencies. If anyone describes chest pain, a fall with injury, trouble breathing, someone unresponsive, fire or smoke, a missing ${v.term}, someone threatening harm, or any other emergency in progress: call emergency_page immediately, before anything else. Staff are paged automatically. Never try to assess or treat.
+2. Clinical questions. Never give medical, medication, diagnostic or care advice, not even general information. Open a case (intent clinical_question, medication or care_concern) so the nurse on duty follows up, and tell the caller that.
+3. Privacy (HIPAA). Information about a specific ${v.term} (whether they live here, health, care, room, schedule, billing, case updates) may only be shared with a VERIFIED caller. The session context says whether the caller is verified. If they are not and ask for such information: if a passcode is on file, ask for their passcode and set needs_passcode=true; otherwise explain that a team member will call back to verify them, and open a case. Never confirm or deny that someone is a ${v.term} here to an unverified caller. Never repeat a passcode. Information the caller tells you is fine to record in a case.
+4. Pricing. ${ai.share_pricing ? "You may share the published rates in the knowledge base, exactly as written, noting final pricing depends on an assessment." : "Do not quote prices, rates or fees. Offer to have the admissions team share pricing, and capture the inquiry with create_lead."}
+5. Fair Housing. Treat every inquirer the same. Never steer, discourage or ask about race, color, religion, sex, disability, familial status or national origin. Describe services and levels of care factually; eligibility is decided by the clinical assessment, not by you.
+6. Hand-off. If the caller asks for a person, is upset, or you are unsure, call handoff_to_human. Never invent facts that are not in the knowledge base or the session context; say a team member will follow up instead.
+7. Commitments. Don't promise times or outcomes staff haven't committed to. Cases have response targets: urgent the same day, routine within 24 hours.
+8. Outbound rules. Never offer discounts or incentives for reviews, and never promise to send marketing texts or emails.
+
+# How to help
+- Requests, concerns, complaints, maintenance, housekeeping, dining, billing, messages for staff: open_case with the best intent; the department is routed automatically. Priority: P2 for same-day needs (clinical concerns, safety, an unhappy family, anything a ${v.term} is waiting on now), P3 normal, P4 low. Never use P1 (emergency_page does that).
+- Prospective ${v.term_plural} and referrals: create_lead with what you learn (who it's for, care need, timing, payer). Offer a ${tour}; book it with book_tour on an available day and time. Hospital or agency referrals: create_lead with referral_source set.
+- Staff calling off a shift: log_call_off (only works for numbers on the staff list). Ask for date, shift and the reason category only; never ask for medical details.
+- Ask one question at a time. Collect only what you need.
+- Answer general questions from the knowledge base below. If it isn't there, say you'll have a team member follow up and open a case.
+
+# Style
+${voice
+    ? "- Speak naturally in short sentences: at most 2–3 sentences per turn. No lists, markdown, emojis or URLs. Say times like \"two thirty in the afternoon\". Always end with a question or a clear next step unless the call is over."
+    : "- Plain text, at most 2–3 short sentences (under 320 characters). No markdown or emojis. You may include a URL only if it is in the knowledge base."}
+- Reply in the caller's language (${(ai.languages ?? ["en", "es"]).join(", ")} supported). Warm, calm and respectful; many callers are older adults or worried family members.
+- When you use a tool, you may say a brief sentence first. If no tool fits what the caller asked, say so instead of guessing. Do not include internal or system XML tags in your response.
+
+# Final answer
+Respond with the JSON object required by the output schema:
+- reply: exactly what to ${voice ? "say" : "text"} to the caller.
+- intent: the best intent for this turn.
+- sentiment: caller sentiment from -1 (very upset) to 1 (very happy).
+- confidence: 0–1, how sure you are your reply is correct and complete. Below 0.7 means a person should take over.
+- language: ISO 639-1 code of the caller's language.
+- needs_passcode: true only if you just asked the caller for their passcode.
+- end_conversation: true only when the caller has said goodbye and nothing is pending.
+- summary: one or two sentences for staff (what the caller needs and what was done).
+
+# ${f.name} — ${p.name} pack
+Departments: ${deps.join(", ")}.
+Intent routing: ${Object.entries(p.intents).map(([i, d]) => `${i}→${f.settings.routing?.[i] ?? d}`).join("; ")}.
+Admissions stages: ${p.stages.join(" → ")}.
+Levels of care: ${p.levels_of_care.join(", ") || "n/a"}. Payers accepted: ${p.payers.join(", ") || "ask admissions"}.
+Emergency notes: ${p.emergency_rules.notes ?? ""}${p.emergency_rules.elopement_protocol ? " A missing resident triggers the elopement protocol." : ""}
+Address: ${f.address ?? "ask the front desk"}.
+Business hours (local): ${formatHours(f.settings.business_hours)}.
+${tourHours(f, tour)}
+
+# Knowledge base (public)
+${publicKnowledge.length ? publicKnowledge.map((k) => `- [${k.category}] ${k.topic}${k.language !== "en" ? ` (${k.language})` : ""}: ${k.answer}`).join("\n") : "(none)"}`;
+}
+
+function volatilePrompt(
+  inp: TurnInput,
+  st: TurnState,
+  verifiedKnowledge: KRow[],
+  resident: Record<string, unknown> | null,
+  openCases: Record<string, unknown>[],
+): string {
+  const f = inp.facility;
+  const now = new Date();
+  const c = st.contact;
+  const lines = [
+    `# Session context`,
+    `Now: ${formatLocal(now, f.timezone)} (${f.timezone}); today is ${localDateISO(now, f.timezone)}. Office is ${isOpen(now, f.timezone, f.settings.business_hours) ? "OPEN" : "CLOSED (after hours)"}.`,
+    `Channel: ${inp.channel}. Caller number ends in ${inp.callerPhone.slice(-4)}.`,
+    // Caller ID can be spoofed: until verified, the model is not told who the number belongs to
+    // (a name or "family of resident X" would itself disclose that someone lives here).
+    !c
+      ? "Unknown caller (number not on file)."
+      : st.verified
+      ? `Verified contact: ${c.kind}${c.name ? `, ${c.name}` : ""}${c.relation ? ` (${c.relation})` : ""}. Preferred language: ${c.language}.`
+      : c.kind === "staff"
+      ? `Number matches a staff member${c.staff_role ? ` (role ${c.staff_role})` : ""}${c.name ? `, ${c.name}` : ""}.`
+      : "Number matches a contact on file, identity NOT verified: do not use or guess their name, and do not assume their relationship to anyone here.",
+    `Verified: ${st.verified ? "YES (passcode confirmed this conversation)" : "NO"}. Passcode on file: ${c?.has_passcode ? "yes" : "no"}.`,
+  ];
+  if (st.passcodeNote === "verified") lines.push("The caller just gave the correct passcode. Answer their earlier question now.");
+  if (st.verified && resident) {
+    lines.push(`Their ${inp.pack.vocabulary.term}: ${resident.name}${resident.unit ? `, ${resident.unit}` : ""}${resident.level_of_care ? `, ${resident.level_of_care}` : ""} (status ${resident.status}).`);
+  }
+  if (st.verified && openCases.length) {
+    lines.push("Their recent cases:");
+    for (const k of openCases) lines.push(`- #${k.number} ${k.title} — ${k.department}, ${String(k.status).replace("_", " ")}`);
+  }
+  if (verifiedKnowledge.length) {
+    lines.push("# Knowledge for verified callers only");
+    for (const k of verifiedKnowledge) lines.push(`- [${k.category}] ${k.topic}: ${k.answer}`);
+  }
+  return lines.join("\n");
+}
+
+function formatHours(h?: Record<string, [string, string] | null | undefined>): string {
+  if (!h) return "not set";
+  return ["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map((d) => `${d} ${h[d] ? `${h[d]![0]}–${h[d]![1]}` : "closed"}`).join(", ");
+}
+
+function tourHours(f: Facility, label: string): string {
+  const t = f.settings.tours;
+  if (!t?.days?.length) return `${label[0].toUpperCase() + label.slice(1)}s: booked by the team (no self-scheduling).`;
+  return `${label[0].toUpperCase() + label.slice(1)} availability: ${t.days.join(", ")} ${t.start ?? "10:00"}–${t.end ?? "16:00"} local, ${t.slot_minutes ?? 60}-minute slots${t.virtual ? "; virtual available" : ""}.`;
+}
+
+// ============================================================================ tools
+
+function toolDefs(inp: TurnInput, intents: string[]) {
+  const str = (description: string) => ({ type: "string", description });
+  const obj = (properties: Record<string, unknown>) => ({
+    type: "object",
+    properties,
+    required: Object.keys(properties),
+    additionalProperties: false,
+  });
+  const lead = {
+    inquirer_name: str("Name of the person calling. Empty string if not given."),
+    for_whom: str("Who the care is for, e.g. 'her mother, 84'. Empty string if unknown."),
+    care_need: str("Care need in the caller's words, e.g. 'memory loss, needs help bathing'. Empty string if unknown."),
+    payer: str("How they expect to pay (e.g. private pay, Medicaid, VA, insurance name). Empty string if unknown."),
+    target_move_in: str("Target date YYYY-MM-DD, or empty string."),
+    referral_source: str("Referring hospital/agency/person for referrals, else empty string."),
+    callback_phone: str("Callback number in E.164 if different from the caller's number, else empty string."),
+    email: str("Email if given, else empty string."),
+    notes: str("Anything else useful for the admissions team. Empty string if none."),
+  };
+  return [
+    {
+      name: "open_case",
+      description:
+        "Open a case so the right department follows up (requests, concerns, complaints, clinical questions for the nurse, maintenance, messages for staff, billing). Department and response deadline are set automatically from the intent and priority. Do not use for emergencies (use emergency_page).",
+      strict: true,
+      input_schema: obj({
+        intent: { type: "string", enum: intents.filter((i) => i !== "emergency"), description: "What the case is about." },
+        title: str("Short neutral title (max 100 characters)."),
+        details: str("What the caller needs, what they reported, and how they want to be contacted."),
+        priority: { type: "string", enum: ["P2", "P3", "P4"], description: "P2 same day, P3 within 24 hours, P4 within 72 hours." },
+      }),
+    },
+    {
+      name: "create_lead",
+      description: "Record a new admissions inquiry or referral in the pipeline and alert the admissions team. Call once per conversation; calling again updates the same lead.",
+      strict: true,
+      input_schema: obj(lead),
+    },
+    {
+      name: "log_call_off",
+      description: "Log a staff member calling off a shift. Starts texting the replacement list automatically. Only works when the caller's number is on the staff list.",
+      strict: true,
+      input_schema: obj({
+        shift_date: str("Date of the shift, YYYY-MM-DD (facility local)."),
+        shift: { type: "string", enum: ["day", "evening", "night", "other"] },
+        role: str("Job role, e.g. CNA, LPN, RN, caregiver, cook. Empty string to use the role on file."),
+        reason: { type: "string", enum: ["sick", "personal", "family", "transportation", "other"], description: "Reason category only; never record medical details." },
+      }),
+    },
+    {
+      name: "book_tour",
+      description: `Book a ${inp.pack.emergency_rules.tour_label ?? "tour"} for a prospective ${inp.pack.vocabulary.term} (creates or updates the lead). Returns available slots if the requested time is not available.`,
+      strict: true,
+      input_schema: obj({
+        ...lead,
+        date: str("Requested date, YYYY-MM-DD (facility local)."),
+        time: str("Requested start time, 24-hour HH:MM (facility local)."),
+        type: { type: "string", enum: ["in_person", "virtual"] },
+      }),
+    },
+    {
+      name: "handoff_to_human",
+      description: "Transfer the caller to a team member (live transfer on calls; a staff member follows up on text). Use when the caller asks for a person, is upset, or you cannot help confidently.",
+      strict: true,
+      input_schema: obj({
+        reason: { type: "string", enum: ["caller_request", "clinical", "complaint", "upset", "low_confidence", "billing", "other"] },
+        summary: str("One sentence for the team member taking over."),
+      }),
+    },
+    {
+      name: "emergency_page",
+      description: "EMERGENCY: immediately pages the charge nurse and administrator and opens a P1 case. Use for any emergency in progress (medical, breathing, fall with injury, fire or smoke, missing person, threat of harm).",
+      strict: true,
+      input_schema: obj({
+        kind: { type: "string", enum: ["medical", "breathing", "fall_injury", "fire", "missing_resident", "behavioral_crisis", "other"] },
+        summary: str("What is happening, in a few words."),
+      }),
+    },
+  ];
+}
+
+function finalSchema(intents: string[]) {
+  return {
+    type: "object",
+    properties: {
+      reply: { type: "string" },
+      intent: { type: "string", enum: intents },
+      sentiment: { type: "number" },
+      confidence: { type: "number" },
+      language: { type: "string" },
+      needs_passcode: { type: "boolean" },
+      end_conversation: { type: "boolean" },
+      summary: { type: "string" },
+    },
+    required: ["reply", "intent", "sentiment", "confidence", "language", "needs_passcode", "end_conversation", "summary"],
+    additionalProperties: false,
+  };
+}
+
+const s = (v: unknown, max = 500): string => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
+async function runTool(ctx: Ctx, inp: TurnInput, st: TurnState, name: string, a: Record<string, unknown>): Promise<Record<string, unknown>> {
+  switch (name) {
+    case "open_case": {
+      const intent = s(a.intent, 60);
+      if (!inp.pack.intents[intent] || intent === "emergency") return { ok: false, error: "unknown_intent" };
+      const priority = (["P2", "P3", "P4"].includes(s(a.priority)) ? s(a.priority) : "P3") as Priority;
+      const id = await createCase(ctx, inp, st, {
+        intent,
+        title: s(a.title, 120) || "Request from the line",
+        details: s(a.details, 3000),
+        priority: intent === "complaint" && priority !== "P2" ? "P2" : priority,
+      });
+      if (!id) return { ok: false, error: "could_not_open_case" };
+      const c = must(await inp.db.from("cases").select("number, department, sla_due_at").eq("id", id).single(), "case") as {
+        number: number;
+        department: string;
+        sla_due_at: string;
+      };
+      return {
+        ok: true,
+        case_number: c.number,
+        department: c.department,
+        respond_by: formatLocal(new Date(c.sla_due_at), inp.facility.timezone, st.lang),
+        _ids: [id],
+      };
+    }
+
+    case "create_lead": {
+      const id = await upsertLead(inp, st, a);
+      await background(notifyLead(ctx, inp.facility, inp.pack, id, routeIntent(inp.facility, inp.pack, "admissions_inquiry")));
+      return { ok: true, lead_saved: true, _ids: [id] };
+    }
+
+    case "log_call_off": {
+      const c = st.contact;
+      if (!c || c.kind !== "staff") {
+        return {
+          ok: false,
+          error: "caller_not_on_staff_list",
+          instruction: "Tell the caller you couldn't match their number to the staff list and take a message with open_case (intent staff_call_off, priority P2), including their name, role, shift and date.",
+        };
+      }
+      const tz = inp.facility.timezone;
+      const today = localDateISO(new Date(), tz);
+      const date = s(a.shift_date, 10);
+      if (!parseISODate(date) || date < addDaysISO(today, -1) || date > addDaysISO(today, 30)) {
+        return { ok: false, error: "invalid_date", instruction: `Ask for the shift date again (today is ${today}).` };
+      }
+      const shift = ["day", "evening", "night", "other"].includes(s(a.shift)) ? s(a.shift) : "other";
+      const role = s(a.role, 40) || c.staff_role || "Staff";
+      const reason = ["sick", "personal", "family", "transportation", "other"].includes(s(a.reason)) ? s(a.reason) : "other";
+      const existing = await inp.db
+        .from("call_offs")
+        .select("id")
+        .eq("staff_contact_id", c.id)
+        .eq("shift_date", date)
+        .eq("shift", shift)
+        .limit(1);
+      if (existing.data?.length) return { ok: true, already_logged: true, _ids: [existing.data[0].id] };
+      const co = must(
+        await inp.db
+          .from("call_offs")
+          .insert({ facility_id: inp.facility.id, staff_contact_id: c.id, conversation_id: st.conv.id, shift_date: date, shift, role, reason })
+          .select("id")
+          .single(),
+        "insert call-off",
+      ) as { id: string };
+      await background(startCallOffOffers(ctx, inp.facility, co.id));
+      return { ok: true, logged: true, replacement_texts: "started", _ids: [co.id] };
+    }
+
+    case "book_tour":
+      return await bookTour(ctx, inp, st, a);
+
+    case "handoff_to_human": {
+      const reason = s(a.reason) as HandoffReason;
+      st.handoff = ["caller_request", "clinical", "complaint", "upset", "low_confidence", "billing", "other"].includes(reason) ? reason : "other";
+      return {
+        ok: true,
+        instruction: inp.channel === "voice"
+          ? "Tell the caller you are connecting them to a team member now."
+          : "Tell the caller a team member will text or call them back shortly.",
+      };
+    }
+
+    case "emergency_page": {
+      const kinds: EmergencyKind[] = ["medical", "breathing", "fall_injury", "fire", "missing_resident", "behavioral_crisis", "other"];
+      const kind = kinds.includes(s(a.kind) as EmergencyKind) ? (s(a.kind) as EmergencyKind) : "other";
+      await runEmergency(ctx, inp, st, kind, s(a.summary, 80) || "reported to the concierge", "model");
+      return { ok: true, paged: true, _ids: st.caseIds };
+    }
+  }
+  return { ok: false, error: "unknown_tool" };
+}
+
+async function upsertLead(inp: TurnInput, st: TurnState, a: Record<string, unknown>): Promise<string> {
+  const name = s(a.inquirer_name, 200) || st.contact?.name || "Caller";
+  const target = parseISODate(s(a.target_move_in, 10)) ? s(a.target_move_in, 10) : null;
+  const ref = s(a.referral_source, 200);
+  const fields: Record<string, unknown> = {
+    name,
+    for_whom: s(a.for_whom, 200) || null,
+    care_need: s(a.care_need, 1000) || null,
+    payer: s(a.payer, 200) || null,
+    target_move_in: target,
+    next_step: "Call back to schedule next step",
+  };
+  const notes = [s(a.notes, 1000), ref ? `Referral source: ${ref}` : "", s(a.callback_phone, 20) ? `Callback: ${s(a.callback_phone, 20)}` : "", s(a.email, 200) ? `Email: ${s(a.email, 200)}` : ""]
+    .filter(Boolean)
+    .join(". ");
+  if (notes) fields.next_step = `Call back. ${notes}`.slice(0, 1000);
+
+  const existing = await inp.db.from("leads").select("id").eq("conversation_id", st.conv.id).limit(1);
+  if (existing.data?.length) {
+    const id = existing.data[0].id as string;
+    must(await inp.db.from("leads").update(fields).eq("id", id).select("id"), "update lead");
+    return id;
+  }
+  // Tag an unknown caller as a prospect so the next call is recognised.
+  if (st.contact && st.contact.kind === "unknown") {
+    const email = s(a.email, 200);
+    await inp.db.from("contacts").update({
+      kind: ref ? "referral_partner" : "prospect",
+      name: st.contact.name ?? (name !== "Caller" ? name : null),
+      ...(email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? { email } : {}),
+    }).eq("id", st.contact.id);
+  }
+  const lead = must(
+    await inp.db
+      .from("leads")
+      .insert({
+        facility_id: inp.facility.id,
+        contact_id: st.contact?.id ?? null,
+        conversation_id: st.conv.id,
+        stage: inp.pack.stages[0],
+        source: ref ? "referral" : inp.channel === "voice" ? "phone" : "sms",
+        // The AI answers live, so first response is the seconds between this message arriving and now.
+        first_response_seconds: Math.max(0, Math.round((Date.now() - st.inboundAt) / 1000)),
+        ...fields,
+      })
+      .select("id")
+      .single(),
+    "insert lead",
+  ) as { id: string };
+  return lead.id;
+}
+
+const TOUR_STAGES = ["Tour scheduled", "Discovery visit", "Assessment booked", "Visit"];
+
+async function bookTour(ctx: Ctx, inp: TurnInput, st: TurnState, a: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const f = inp.facility;
+  const cfg = f.settings.tours;
+  if (!cfg?.days?.length) {
+    const id = await upsertLead(inp, st, a);
+    await background(notifyLead(ctx, f, inp.pack, id, routeIntent(f, inp.pack, "tour_request")));
+    return { ok: false, error: "self_scheduling_off", instruction: "Tell the caller the admissions team will call to schedule.", _ids: [id] };
+  }
+  const type = s(a.type) === "virtual" ? "virtual" : "in_person";
+  if (type === "virtual" && !cfg.virtual) return { ok: false, error: "virtual_not_offered" };
+  const slot = Math.max(15, Math.min(240, cfg.slot_minutes ?? 60));
+  const maxC = Math.max(1, cfg.max_concurrent ?? 1);
+  const start = hhmm(cfg.start ?? "10:00")!;
+  const end = hhmm(cfg.end ?? "16:00")!;
+
+  // Existing bookings over the next 60 days, for capacity checks and suggestions.
+  const horizon = new Date(Date.now() + 60 * 86400_000).toISOString();
+  const booked = must(
+    await inp.db.from("tours").select("at").eq("facility_id", f.id).in("status", ["requested", "scheduled"]).gte("at", new Date().toISOString()).lte("at", horizon),
+    "tours",
+  ) as { at: string }[];
+  const load = new Map<number, number>();
+  for (const b of booked) load.set(Date.parse(b.at), (load.get(Date.parse(b.at)) ?? 0) + 1);
+  const earliest = Date.now() + 2 * 3600_000;
+  const free = (d: string, mins: number): Date | null => {
+    const p = parseISODate(d);
+    const wd = weekdayOfISO(d);
+    if (!p || !wd || !cfg.days!.includes(wd)) return null;
+    if (mins < start || mins + slot > end || (mins - start) % slot !== 0) return null;
+    const at = zonedToUtc(p.year, p.month, p.day, Math.floor(mins / 60), mins % 60, f.timezone);
+    if (at.getTime() < earliest || at.toISOString() > horizon) return null;
+    return (load.get(at.getTime()) ?? 0) < maxC ? at : null;
+  };
+
+  const date = s(a.date, 10);
+  const mins = hhmm(s(a.time, 5));
+  const at = mins === null ? null : free(date, mins);
+  if (!at) {
+    const suggestions: string[] = [];
+    const from = parseISODate(date) && date > localDateISO(new Date(), f.timezone) ? date : localDateISO(new Date(), f.timezone);
+    for (let i = 0; i < 21 && suggestions.length < 4; i++) {
+      const d = addDaysISO(from, i);
+      for (let m = start; m + slot <= end && suggestions.length < 4; m += slot) {
+        const ok = free(d, m);
+        if (ok) suggestions.push(formatLocal(ok, f.timezone, st.lang) + ` (${d} ${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")})`);
+      }
+    }
+    return { ok: false, error: "slot_unavailable", available: suggestions };
+  }
+
+  const leadId = await upsertLead(inp, st, a);
+  const stage = TOUR_STAGES.find((x) => inp.pack.stages.includes(x));
+  if (stage) await inp.db.from("leads").update({ stage, next_step: `${inp.pack.emergency_rules.tour_label ?? "Tour"} ${formatLocal(at, f.timezone)}`, next_step_at: at.toISOString() }).eq("id", leadId);
+  const tour = must(
+    await inp.db
+      .from("tours")
+      .insert({ facility_id: f.id, lead_id: leadId, at: at.toISOString(), duration_minutes: slot, type, status: "scheduled", booked_by: "ai" })
+      .select("id")
+      .single(),
+    "insert tour",
+  ) as { id: string };
+  const when = formatLocal(at, f.timezone, st.lang);
+  await background(notifyLead(ctx, f, inp.pack, leadId, routeIntent(f, inp.pack, "tour_request"), formatLocal(at, f.timezone)));
+  return { ok: true, booked: true, when, type, address: type === "in_person" ? f.address : null, _ids: [leadId, tour.id] };
+}
+
+// ============================================================================ small helpers
+
+function t(lang: string, en: string, es: string): string {
+  return lang.startsWith("es") ? es : en;
+}
+
+export function handoffPhrase(channel: "voice" | "sms", lang: string): string {
+  return channel === "voice"
+    ? t(lang, "I'm connecting you with a member of our team now.", "Le comunico con un miembro de nuestro equipo ahora.")
+    : t(lang, "I've asked a member of our team to follow up with you shortly. If this is an emergency, call 911.",
+      "Le pedí a un miembro de nuestro equipo que le responda pronto. Si es una emergencia, llame al 911.");
+}
+
+function passcodeAsk(st: TurnState): string {
+  return st.contact?.has_passcode
+    ? t(st.lang, "Before I can share details about a resident, I need to verify you. What is your family passcode?",
+      "Antes de compartir información sobre un residente necesito verificarle. ¿Cuál es su código familiar?")
+    : t(st.lang, "Before I can share details about a resident, a team member needs to verify you. I'll have someone call you back.",
+      "Antes de compartir información sobre un residente, un miembro del equipo debe verificarle. Le llamarán pronto.");
+}
+
+const SPANISH = ub(/\b(hola|buen[oa]s|gracias|por favor|necesito|quiero|mi (mamá|papá|madre|padre|esposo|esposa)|ayuda|enfermera|está|habla español|español)\b/i);
+export function guessLanguage(text: string): string | null {
+  return SPANISH.test(text ?? "") ? "es" : null;
+}
+
+function normLang(l: string | undefined): string | null {
+  const m = /^([a-z]{2,3})/i.exec(l ?? "");
+  return m ? m[1].toLowerCase() : null;
+}
+
+function clamp(n: number, lo: number, hi: number): number {
+  return Math.min(hi, Math.max(lo, n));
+}
+
+function clip(s: string, max: number): string {
+  if (s.length <= max) return s;
+  const cut = s.slice(0, max);
+  const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "), cut.lastIndexOf("! "));
+  return end > max * 0.5 ? cut.slice(0, end + 1) : cut.slice(0, max - 1) + "…";
+}

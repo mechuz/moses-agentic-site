@@ -1,0 +1,22 @@
+# Dependencies and build output
+node_modules/
+# built from public/evenline by npm run sync:web
+/www/
+# staged inputs for @capacitor/assets (npm run assets)
+/assets/
+*.log
+.DS_Store
+
+# Regenerated per release / per run (scripts/store-screenshots.cjs, tests/www.test.cjs)
+/store/screenshots/
+/tests/screens/
+
+# Native projects ARE committed (android/, ios/): they are small and hold signing, capability and manifest
+# settings. Their own .gitignore files keep out builds, Pods, synced web assets and secrets.
+# Signing material never goes in git:
+*.p8
+*.p12
+*.mobileprovision
+*.jks
+*.keystore
+keystore.properties

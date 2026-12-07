@@ -57,6 +57,7 @@ $$;
 -- True for null or text with nothing visible in it (spaces, tabs, line breaks, no-break and zero-width spaces).
 -- Wherever a written record is required: the resolve gate, the grievance close gate, the "cannot be emptied"
 -- guard (sections 4 and 9). btrim() alone strips only spaces, so a lone tab used to count as written.
+-- Redefined in 0005: written = at least one letter or digit in any script, the same under any ctype.
 create function public.is_blank(p_text text)
 returns boolean
 language sql immutable parallel safe
@@ -565,6 +566,8 @@ comment on function public.rate_case(uuid, integer) is
 --     be emptied (null or blank); while it is closed, the record stays closed; a record never moves to
 --     another case. Rewording is allowed: the audit log records which fields changed.
 -- The only way to delete these records is erase_org_records() at contract end (below).
+-- 0005 tightens this: once written, the record is never emptied whatever the status; timelines are append-only
+-- and their entries never move to another case; the erasure needs its per-call token and the whole org.
 
 -- True only inside a contract-end erasure of p_org: the role really doing the delete is the database owner
 -- (or a superuser), the transaction named the org in evenline.erase_org, and the 'erase' audit row for the

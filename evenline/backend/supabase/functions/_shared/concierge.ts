@@ -41,6 +41,9 @@ import {
 } from "./notify-core.ts";
 import { background } from "./http.ts";
 import {
+  ALLEGATION_TYPES,
+  type AllegationCategory,
+  allegationCategory,
   allegationScript,
   clinicalReply,
   detectAllegation,
@@ -82,7 +85,11 @@ import type {
   TurnChannel,
 } from "./types.ts";
 import { CALL_OFF_COLS, CASE_COLS } from "./types.ts";
-import { emergencyCaseCategory, isAllegationCategory } from "./care-rules.ts";
+import {
+  ALLEGATION_CATEGORIES,
+  emergencyCaseCategory,
+  isAllegationCategory,
+} from "./care-rules.ts";
 
 export const CONCIERGE_ACTOR = "svc:ai:concierge";
 
@@ -226,7 +233,7 @@ export async function handleTurn(inp: TurnInput): Promise<TurnResult> {
       hit.floor ? "floor" : "detector",
     );
     return await finish(ctx, inp, st, {
-      reply: emergencyScript(hit.kind, st.lang, scriptOpts(inp, hit.kind)),
+      reply: emergencyScript(hit.kind, st.lang, scriptOpts(inp, st, hit.kind)),
       intent: "emergency",
       sentiment: null,
       confidence: 1,
@@ -237,9 +244,20 @@ export async function handleTurn(inp: TurnInput): Promise<TurnResult> {
   const allegation = detectAllegation(text);
   if (allegation) {
     if (allegation.lang === "es") st.lang = "es";
-    await runAllegation(ctx, inp, st, allegation.matched, "detector");
+    await runAllegation(
+      ctx,
+      inp,
+      st,
+      allegation.matched,
+      "detector",
+      allegation.category,
+    );
     return await finish(ctx, inp, st, {
-      reply: allegationScript(st.lang, inp.channel === "voice") +
+      reply: allegationScript(
+        st.lang,
+        inp.channel === "voice",
+        staffCaller(inp, st),
+      ) +
         chatContactAsk(inp, st),
       intent: "abuse_allegation",
       sentiment: null,
@@ -264,6 +282,7 @@ export async function handleTurn(inp: TurnInput): Promise<TurnResult> {
         voice: inp.channel === "voice",
         hospice: isHospice(inp.pack),
         pronoun: fallPronoun(text),
+        staff: st.contact?.kind === "staff",
       }),
       intent: "clinical_question",
       sentiment: null,
@@ -571,11 +590,24 @@ export function isHospice(pack: CarePack): boolean {
     pack.emergency_rules.advise_911 === false;
 }
 
-function scriptOpts(inp: TurnInput, kind: EmergencyKind) {
+/** A team member on file is reporting: the scripts tell them what to do now (SPEC §5, staff scripts). */
+function staffCaller(
+  inp: TurnInput,
+  st: TurnState,
+): { term: string } | undefined {
+  return st.contact?.kind === "staff"
+    ? { term: inp.pack.vocabulary?.term || "resident" }
+    : undefined;
+}
+
+function scriptOpts(inp: TurnInput, st: TurnState, kind: EmergencyKind) {
+  const staff = staffCaller(inp, st);
   return {
     elopement: elopement(inp, kind),
     voice: inp.channel === "voice",
     hospice: isHospice(inp.pack),
+    staff: !!staff,
+    term: staff?.term,
   };
 }
 
@@ -596,12 +628,22 @@ function chatContactAsk(inp: TurnInput, st: TurnState): string {
  * coordinator and the charge nurse (see pageAllegation), and the state-report deadline is recorded on the case.
  * One per conversation per 30 minutes.
  */
+/** Case titles by allegation category. */
+const ALLEGATION_TITLE: Record<AllegationCategory, string> = {
+  abuse_allegation: "Allegation of abuse (reportable)",
+  neglect_allegation: "Allegation of neglect (reportable)",
+  exploitation_allegation: "Allegation of exploitation (reportable)",
+  mistreatment_allegation: "Allegation of mistreatment (reportable)",
+  allegation: "Allegation of abuse or neglect (reportable)",
+};
+
 async function runAllegation(
   ctx: Ctx,
   inp: TurnInput,
   st: TurnState,
   matched: string,
   source: PageSource,
+  category: AllegationCategory = "allegation",
 ) {
   st.handoff = "allegation";
   const since = new Date(Date.now() - 30 * 60_000).toISOString();
@@ -609,7 +651,8 @@ async function runAllegation(
     await inp.db.from("cases").select(CASE_COLS).eq(
       "conversation_id",
       st.conv.id,
-    ).eq("category", "abuse_allegation").gte("created_at", since).limit(1),
+    ).in("category", [...ALLEGATION_CATEGORIES]).gte("created_at", since)
+      .limit(1),
     "recent allegation",
   ) as CaseRow[];
   let c = existing[0];
@@ -622,13 +665,13 @@ async function runAllegation(
           conversation_id: st.conv.id,
           contact_id: st.contact?.id ?? null,
           resident_id: st.verified ? st.contact?.resident_id ?? null : null,
-          title: "Allegation of abuse or neglect (reportable)",
+          title: ALLEGATION_TITLE[category],
           description:
             `Reported by a ${inp.channel} caller${
               inp.callerPhone ? ` ${maskPhone(inp.callerPhone)}` : ""
             }. Detected phrase: "${matched}". ` +
             "Read the full transcript, protect the resident, and decide on the state report within 2 hours.",
-          category: "abuse_allegation",
+          category,
           department: routeIntent(inp.facility, inp.pack, "abuse_allegation"),
           priority: "P1",
           is_grievance: true,
@@ -663,6 +706,7 @@ async function runAllegation(
     entity_id: c.id,
     detail: {
       source,
+      category,
       deduplicated: existing.length > 0,
       conversation_id: st.conv.id,
       channel: inp.channel,
@@ -774,7 +818,7 @@ async function finishPaged(
       reply: emergencyScript(
         st.emergency,
         st.lang,
-        scriptOpts(inp, st.emergency),
+        scriptOpts(inp, st, st.emergency),
       ),
       intent: "emergency",
       sentiment: out?.sentiment ?? null,
@@ -785,7 +829,8 @@ async function finishPaged(
     });
   }
   return await finish(ctx, inp, st, {
-    reply: allegationScript(st.lang, inp.channel === "voice") +
+    reply:
+      allegationScript(st.lang, inp.channel === "voice", staffCaller(inp, st)) +
       chatContactAsk(inp, st),
     intent: "abuse_allegation",
     sentiment: out?.sentiment ?? null,
@@ -899,12 +944,14 @@ async function safetyScreen(
         "screen",
       );
     } else {
+      const summary = s(tu.input?.summary, 120) || "reported to the concierge";
       await runAllegation(
         ctx,
         inp,
         st,
-        s(tu.input?.summary, 120) || "reported to the concierge",
+        summary,
         "screen",
+        allegationCategory(summary, "", tu.input?.type),
       );
     }
     await audit(inp.db, CONCIERGE_ACTOR, {
@@ -2019,6 +2066,12 @@ function toolDefs(inp: TurnInput, intents: string[]) {
         `Report an allegation or suspicion of abuse, neglect, exploitation, mistreatment or a resident being hurt or left unattended by staff or anyone else. Opens a P1 grievance, pages the administrator and starts the state-report clock. Use it whenever someone describes this, even if unsure or second-hand. Never investigate or ask for proof.`,
       strict: true,
       input_schema: obj({
+        type: {
+          type: "string",
+          enum: [...ALLEGATION_TYPES, "unclear"],
+          description:
+            "What the act is: abuse (hitting, rough handling, sexual, threats, yelling), neglect (not changed, fed or helped, left alone), exploitation (money, belongings, medication taken), mistreatment (restraint, sedation or hidden medication, seclusion, punishment, photos). unclear when the caller does not say.",
+        },
         summary: str(
           "What was reported, in the caller's words, without adding judgement (max 120 characters).",
         ),
@@ -2278,12 +2331,14 @@ async function runTool(
     }
 
     case "report_allegation": {
+      const summary = s(a.summary, 120) || "reported to the concierge";
       await runAllegation(
         ctx,
         inp,
         st,
-        s(a.summary, 120) || "reported to the concierge",
+        summary,
         "model",
+        allegationCategory(summary, "", a.type),
       );
       return {
         ok: true,

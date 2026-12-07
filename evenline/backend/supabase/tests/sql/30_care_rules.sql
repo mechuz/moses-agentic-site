@@ -12,8 +12,9 @@
 --      single-field change; what a check cannot see (flag + category in one statement, department, delete) is
 --      pinned as the database's limit.
 --   4. Grievance and allegation cases, grievance records and timelines are never deleted or truncated (superuser,
---      service role, owner, admin); an ordinary case can be. A resolved or closed record keeps its written
---      investigation and decision (rewording allowed and audited); a closed case's record stays closed.
+--      service role, owner, admin); an ordinary case can be. A written investigation and decision stay written,
+--      open, reopened, resolved or closed (rewording allowed and audited; 0005); a closed case's record stays
+--      closed. Timelines, the 0005 definition of "written" and the erasure binding: 50_record_integrity.sql.
 --   5. A logged outbound message cannot be turned into a review request afterwards (update guard).
 --   6. Contract-end erasure (erase_org_records): database owner only, org named first, audited, stays in its org.
 \set ON_ERROR_STOP 1
@@ -168,8 +169,11 @@ begin; select test.login('a0000000-0000-4000-8000-000000000003');
 select test.expect_error('a grievance cannot be resolved without its written decision',
   $$update public.cases set status = 'resolved' where id = '60000000-0000-4000-8000-000000000003'$$,
   'Case #% is a grievance: write the investigation summary and the decision on the grievance record before resolving it');
-update public.grievances set investigation = '' where case_id = '60000000-0000-4000-8000-000000000003';
-select test.expect_error('...nor with a blank investigation',
+select test.expect_error('the written investigation cannot be emptied, even while the grievance is open (0005)',
+  $$update public.grievances set investigation = '' where case_id = '60000000-0000-4000-8000-000000000003'$$,
+  'Case #%: the written investigation summary cannot be emptied');
+update public.grievances set decision = E'\u200C' where case_id = '60000000-0000-4000-8000-000000000003';
+select test.expect_error('...nor resolved with a decision that is only an invisible character (0005)',
   $$update public.cases set status = 'resolved' where id = '60000000-0000-4000-8000-000000000003'$$, '%before resolving it');
 update public.grievances set investigation = 'Reviewed call-light logs; interviewed night staff.',
                              decision = 'Float CNA added on nights; family informed in writing.'
@@ -621,7 +625,7 @@ select test.expect_text('set-up: one resolved allegation, one closed grievance',
 
 select test.expect_error('superuser: the investigation of a resolved allegation cannot be emptied',
   $$update public.grievances set investigation = null where case_id = (select id from public.cases where title = 'rec alleg')$$,
-  'Case #% is resolved: the written investigation summary and decision cannot be emptied');
+  'Case #%: the written investigation summary cannot be emptied');
 select test.expect_error('superuser: nor the decision (spaces only)',
   $$update public.grievances set decision = '   ' where case_id = (select id from public.cases where title = 'rec alleg')$$, '%cannot be emptied');
 select test.login(null, 'service_role');
@@ -637,7 +641,7 @@ select test.expect_error('owner: empty strings (round-3 attack)',
 select test.login('a0000000-0000-4000-8000-000000000002');
 select test.expect_error('admin: a closed grievance''s investigation cannot be emptied either',
   $$update public.grievances set investigation = ' ' where case_id = (select id from public.cases where title = 'rec closed')$$,
-  'Case #% is closed: the written investigation summary and decision cannot be emptied');
+  'Case #%: the written investigation summary cannot be emptied');
 select test.expect_error('admin: a closed case''s grievance record stays closed',
   $$update public.grievances set closed_at = null where case_id = (select id from public.cases where title = 'rec closed')$$,
   'Case #% is closed: its grievance record stays closed');
@@ -654,14 +658,19 @@ reset role;
 select test.expect('...and the audit log records each write of the investigation (first draft, correction)',
   (select count(*) from public.audit_log where entity = 'grievances' and action = 'update' and detail -> 'changed' ? 'investigation'
       and entity_id = (select id from public.cases where title = 'rec alleg')), 2);
--- Reopened, the record is a draft again, and the resolve gate applies once more.
+-- Reopened, the record stays written (0005): it can be reworded, not emptied, and resolved again.
 update public.cases set status = 'in_progress' where title = 'rec alleg';
-update public.grievances set decision = null where case_id = (select id from public.cases where title = 'rec alleg');
-select test.expect_error('reopened and reworked: it cannot be resolved again until the decision is written',
-  $$update public.cases set status = 'resolved' where title = 'rec alleg'$$, '%before resolving it');
--- While the case is open, an empty record is fine (it is still being written).
+select test.expect_error('reopened: the decision still cannot be emptied (round-4 attack: reopen, then empty)',
+  $$update public.grievances set decision = null where case_id = (select id from public.cases where title = 'rec alleg')$$,
+  'Case #%: the written decision cannot be emptied');
+update public.grievances set decision = 'Not substantiated after the second review; family told in writing.'
+ where case_id = (select id from public.cases where title = 'rec alleg');
+update public.cases set status = 'resolved' where title = 'rec alleg';
+select test.expect_text('reopened, reworded and resolved again', (select status::text from public.cases where title = 'rec alleg'), 'resolved');
+-- A field that was never written can still be drafted blank while the case is open.
+update public.grievances set findings = '' where case_id = (select id from public.cases where title = 'rec alleg');
 select test.expect('open grievances can still be drafted with empty fields',
-  (select count(*) from public.grievances where case_id = (select id from public.cases where title = 'rec alleg') and decision is null), 1);
+  (select count(*) from public.grievances where case_id = (select id from public.cases where title = 'rec alleg') and findings = ''), 1);
 rollback;
 
 -- ============================================================================ 5. outbound review guard on update

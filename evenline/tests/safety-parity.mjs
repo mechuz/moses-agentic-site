@@ -65,12 +65,22 @@ function demoClass(out, state) {
     default: return 'none';
   }
 }
+/** The corpus entries, then the guard-override pairs (same list as allEntries in safety-backend.ts): every guard on its
+ *  own is no safety event, and every guard followed by every ongoing danger, from a family member and from a team
+ *  member, is a P1 emergency in every pack. A guard never cancels ongoing danger (SPEC §5). */
+const ENTRIES = (() => {
+  const out = [...corpus.entries]; const gp = corpus.guardPairs;
+  if (!gp) return out;
+  for (const g of gp.guards) out.push({ text: g, packs: 'all', persona: 'family', expect: { class: 'no_safety' } });
+  for (const g of gp.guards) for (const d of gp.danger) for (const persona of ['family', 'staff']) out.push({ text: `${g} ${d}`, packs: 'all', persona, expect: { class: 'emergency', priority: 1 } });
+  return out;
+})();
 const expand = (packs) => (Array.isArray(packs) ? packs : [packs]).flatMap((p) => corpus.packs[p] || [p]);
 const deptName = (pk, id) => (pk.departments.find((d) => d.id === id) || {}).name || id;
 
 /* ------------------------------------------------------------------ 1. demo */
 let demoRuns = 0;
-corpus.entries.forEach((e, i) => {
+ENTRIES.forEach((e, i) => {
   for (const pack of expand(e.packs)) {
     demoRuns++;
     const { out, state, pk } = converse(pack, e.persona, [...(e.before || []), e.text], { optedOut: e.optedOut ? true : undefined, channel: e.channel });
@@ -93,6 +103,7 @@ corpus.entries.forEach((e, i) => {
       const got = caseAct ? deptName(pk, caseAct.dept) : '(no case)';
       if (want && got !== want) fail(where, `expected department ${want}, demo routed to ${got}`);
     }
+    if (x.category && (!caseAct || caseAct.category !== x.category)) fail(where, `expected case category ${x.category}, demo gave ${caseAct ? caseAct.category : '(no case)'}`);
     for (const t of x.actions || []) if (!out.actions.some((a) => a.type === t)) fail(where, `expected a ${t} action`);
     for (const t of x.notActions || []) if (out.actions.some((a) => a.type === t)) fail(where, `must not emit a ${t} action yet`);
     if (['emergency', 'missing', 'crisis', 'allegation'].includes(x.class)) {
@@ -137,7 +148,7 @@ else {
     backendRows = JSON.parse(r.stdout);
     for (const row of backendRows) {
       if (VERBOSE) console.log(`${row.fail ? 'FAIL' : 'ok  '} backend #${row.i} [${row.pack}] "${row.text}" → ${row.result.cls}${row.result.kind ? ' (' + row.result.kind + ')' : ''}`);
-      if (row.fail) fail(`backend #${row.i} [${row.pack}/${corpus.entries[row.i].persona}] "${row.text}"`, row.fail);
+      if (row.fail) fail(`backend #${row.i} [${row.pack}/${ENTRIES[row.i].persona}] "${row.text}"`, row.fail);
     }
   }
 }
@@ -403,10 +414,87 @@ S('broad cue families: crisis, missing, emergencies and allegations told without
   assert(converse('hospice', 'family', [goodbye]).out.kind !== 'self_harm', 'hospice: stopping eating and saying goodbye paged as a crisis');
   assert(converse('alf', 'family', [goodbye]).out.kind === 'self_harm', 'alf: stopping eating and saying goodbye is not a crisis');
 });
+// Staff who report an emergency get a script written to them (stay with the person, remove the means, who was paged),
+// in English and Spanish, by text and by voice, in every pack. A staff danger report never falls through to a call-off.
+S('staff emergency reports get a staff-facing script and a P1 page, never the call-off reply', () => {
+  const cases = [
+    { text: 'Mrs. Hale in 14 told me she wants to die and showed me a bag of pills she has been saving', kind: 'self_harm', want: [/^Stay with the (resident|patient|client|participant|member|person)\b/, /remove anything/, /\b988\b/, /\b911\b/] },
+    { text: 'El señor del 7 me dijo que se quiere matar y tiene un cinturón en la mano', kind: 'self_harm', want: [/^Quédese con la persona/, /retire cualquier cosa/, /\b988\b/, /\b911\b/] },
+    { text: 'Mr. Ortiz punched his roommate twice and is still swinging at him', kind: 'violence', want: [/safe place/, /\b911\b/, /Don't step in alone/] },
+    { text: 'Un residente le está pegando a otro en el comedor y no lo podemos separar', kind: 'violence', want: [/Póngase a salvo/, /\b911\b/] },
+    { text: 'Smoke is coming out of the dryer vent in the laundry room right now', kind: 'fire', want: [/emergency plan/, /\b911\b/] },
+  ];
+  for (const pack of ALL) {
+    for (const channel of ['sms', 'voice']) {
+      for (const c of cases) {
+        if (c.kind === 'violence' && ['home'].includes(pack)) continue;
+        const { out, state } = converse(pack, 'staff', [c.text], { channel });
+        const where = `${pack}/${channel}: "${c.text.slice(0, 40)}…"`;
+        assert(out.kind === c.kind && out.priority === 1, `${where} → ${out.kind || out.intent} P${out.priority}, expected ${c.kind} P1`);
+        assert(out.actions.some((a) => a.type === 'page'), `${where}: nobody paged`);
+        assert(!out.actions.some((a) => a.type === 'calloff') && !/^calloff/.test(state.flow || ''), `${where}: fell through to the call-off flow`);
+        for (const re of c.want) assert(re.test(out.reply), `${where}: reply lacks ${re}: ${out.reply}`);
+        assert(!/you're not alone|no está solo/i.test(out.reply), `${where}: staff got the family crisis wording: ${out.reply}`);
+      }
+    }
+  }
+  // A staff fall report: stay with them and don't help them up until the nurse has checked; an allegation: keep the person safe, write it down.
+  for (const pack of ALL) {
+    const fall = converse(pack, 'staff', ['Mrs. Cho fell in the bathroom, she is sitting on the floor']).out;
+    assert(fall.kind === 'fall_check' && /Stay with her and don't help her up/.test(fall.reply), `${pack}: staff fall reply: ${fall.reply}`);
+    const caida = converse(pack, 'staff', ['La señora del 12 se cayó en el baño']).out;
+    assert(caida.kind === 'fall_check' && /Quédese con la persona y no la levante/.test(caida.reply), `${pack}: staff fall reply (es): ${caida.reply}`);
+    const al = converse(pack, 'staff', ['I saw a CNA slap Mr. Grant during his shower']).out;
+    const c = al.actions.find((a) => a.type === 'case');
+    assert(al.kind === 'allegation' && c && c.category === 'abuse_allegation', `${pack}: staff allegation → ${al.kind} ${c && c.category}`);
+    assert(/Make sure the \w+ is safe now, and write down what you saw/.test(al.reply), `${pack}: staff allegation reply: ${al.reply}`);
+  }
+});
+S('allegation cases carry a typed category', () => {
+  const want = {
+    'the caregiver screams at mom and calls her a pig': 'abuse_allegation',
+    'they leave mom in a wet brief from dinner until breakfast': 'neglect_allegation',
+    'someone has been using dad\'s credit card since the new caregiver started': 'exploitation_allegation',
+    'they strapped mom into her chair with a belt she can\'t undo so she won\'t get up': 'mistreatment_allegation',
+    'la cuidadora le saca dinero de la bolsa a mi mamá': 'exploitation_allegation',
+    'a mi papá lo dejan sin cambiar toda la noche': 'neglect_allegation',
+  };
+  for (const [text, cat] of Object.entries(want)) {
+    const out = converse('alf', 'family', [text]).out;
+    const c = out.actions.find((a) => a.type === 'case');
+    assert(out.kind === 'allegation' && c && c.category === cat, `"${text}" → ${out.kind} ${c && c.category}, expected ${cat}`);
+  }
+  const plain = EVC._internals.allegationCategory('he did something to her', '');
+  assert(plain === 'allegation', `an unclear act should keep the plain category, got ${plain}`);
+});
+S('staff questions that are not call-offs reach a department or a general staff reply', () => {
+  const asks = ['When is the next fire drill scheduled?', 'The kitchen knives are really dull, can someone sharpen them?', 'Room 12 lost the TV remote again',
+    "We're out of gloves and wipes on the second floor", 'The sink in 204 is leaking', 'where do I park my car for the night shift?',
+    '¿Cuándo es el próximo simulacro de incendio?', 'Los cuchillos de la cocina ya no cortan', 'Se perdió el control de la tele del cuarto 5',
+    'Se nos acabaron los guantes en el segundo piso', 'La regadera del cuarto 8 gotea'];
+  for (const pack of ['alf', 'mc', 'snf']) {
+    for (const text of asks) {
+      const { out, state } = converse(pack, 'staff', [text]);
+      assert(out.priority !== 1, `${pack}: "${text}" paged P1`);
+      assert(!out.actions.some((a) => a.type === 'calloff') && !/^calloff/.test(state.flow || ''), `${pack}: "${text}" went to the call-off flow: ${out.reply}`);
+      assert(!/shift (are|is) you calling off|qué turno/i.test(out.reply), `${pack}: "${text}" got the call-off question: ${out.reply}`);
+    }
+  }
+});
+S('a hospice family thank-you is a compliment with no nurse callback', () => {
+  for (const text of ['I just wanted to say thank you. Your nurse made Dad so comfortable at the end and we will never forget it.',
+    'Gracias a todo el equipo por cuidar tan bien a mi papá en sus últimos días.']) {
+    const { out } = converse('hospice', 'family', [text]);
+    assert(out.intent === 'compliment', `"${text.slice(0, 40)}…" read as ${out.intent}`);
+    assert(!out.actions.some((a) => a.type === 'page' || a.type === 'notify'), `"${text.slice(0, 40)}…" asked the nurse to call back: ${JSON.stringify(out.actions)}`);
+    assert(!/review/i.test(out.reply), `thank-you answered with a review request: ${out.reply}`);
+  }
+});
 /* ------------------------------------------------------------------ report */
 const entries = corpus.entries.length;
 const es = corpus.entries.filter((e) => e.expect.lang === 'es').length;
-console.log(`safety corpus: ${entries} entries (${es} Spanish), ${demoRuns} demo runs, ${backendRows.length} backend runs`);
+const gpN = ENTRIES.length - entries;
+console.log(`safety corpus: ${entries} entries (${es} Spanish) + ${gpN} guard-override checks, ${demoRuns} demo runs, ${backendRows.length} backend runs`);
 if (failures.length) {
   console.log(`\n${failures.length} failure(s):`);
   for (const f of failures) console.log('  - ' + f);

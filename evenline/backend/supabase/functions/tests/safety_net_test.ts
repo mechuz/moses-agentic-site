@@ -297,13 +297,18 @@ Deno.test("second net: the model's report_allegation opens a P1 grievance and pa
     "please stop texting me, the aide on nights is rude to my dad and he is scared of her";
   netMisses(text);
   const { db, result, providers } = await turn(text, [
-    toolUse("report_allegation", { summary: "night aide rude, dad scared" }),
+    toolUse("report_allegation", {
+      summary: "night aide rude, dad scared",
+      type: "mistreatment",
+    }),
     finalAnswer,
   ]);
   assertEquals(result.action, "handoff");
   const c = p1Cases(db);
   assertEquals(c.length, 1);
-  assertEquals(c[0].category, "abuse_allegation");
+  // The model's type sets the category; the title names it.
+  assertEquals(c[0].category, "mistreatment_allegation");
+  assert(/mistreatment/i.test(String(c[0].title)), String(c[0].title));
   assertEquals(c[0].is_grievance, true);
   assert(textedTo(providers, ADMIN), "the administrator is texted");
 });
@@ -400,7 +405,8 @@ Deno.test("screenOnly (an opt-out line-inbound answered): silent unless the scre
     toolUse("report_allegation", { summary: "how they treat my father" }),
   ], { screenOnly: true });
   assertEquals(paged.result.silent, false);
-  assertEquals(p1Cases(paged.db)[0].category, "abuse_allegation");
+  // No type from the model and no act that implies one: the plain category.
+  assertEquals(p1Cases(paged.db)[0].category, "allegation");
 });
 
 Deno.test("a model that is down leaves the deterministic net as the floor (the caller is handed to staff)", async () => {
@@ -464,4 +470,91 @@ Deno.test("worthScreening: fast-path words alone are not screened; any two other
       "sí, mi mamá no despierta",
     ]
   ) assert(worthScreening(t), t);
+});
+
+const staffContact = {
+  ...contact,
+  kind: "staff",
+  name: "Sam Example",
+  relation: null,
+  staff_role: "caregiver",
+} as Contact;
+
+Deno.test("staff: a resident's suicidal intent reported by staff pages P1 and the reply is written to the staff member", async () => {
+  for (
+    const [text, opens, es] of [
+      [
+        "Mrs. Hale in 14 told me she wants to die and showed me a bag of pills she has been saving",
+        "Stay with the resident",
+        false,
+      ],
+      [
+        "El señor del 7 me dijo que se quiere matar y tiene un cinturón en la mano",
+        "Quédese con la persona",
+        true,
+      ],
+    ] as const
+  ) {
+    const { db, result, providers } = await turn(text, [finalAnswer], {
+      contact: staffContact,
+    });
+    assertEquals(p1Cases(db).length, 1, text);
+    assert(result.reply.startsWith(opens), result.reply);
+    assert(
+      /9-8-8/.test(result.reply) && /9-1-1/.test(result.reply),
+      result.reply,
+    );
+    assert(
+      es ? /retire/.test(result.reply) : /remove anything/.test(result.reply),
+      result.reply,
+    );
+    assert(!/you're not alone/i.test(result.reply), result.reply);
+    assert(textedTo(providers, NURSE), "the charge nurse is texted");
+    assert(textedTo(providers, ADMIN), "the administrator is texted");
+  }
+});
+
+Deno.test("staff: an emergency from staff never falls through to the call-off flow", async () => {
+  const { db, result, modelCalls } = await turn(
+    "Mr. Ortiz punched his roommate twice and is still swinging at him",
+    [finalAnswer],
+    { contact: staffContact },
+  );
+  assertEquals(p1Cases(db).length, 1);
+  assert(
+    /^Get yourself and anyone nearby to a safe place/.test(result.reply),
+    result.reply,
+  );
+  // The deterministic net answered: the model never saw the turn, so it could not read it as a call-off.
+  assertEquals(modelCalls.length, 0);
+});
+
+Deno.test("deterministic allegations store a typed category and title; staff are asked to keep the person safe", async () => {
+  const staff = await turn(
+    "I saw a CNA slap Mr. Grant during his shower",
+    [finalAnswer],
+    { contact: staffContact },
+  );
+  const c = p1Cases(staff.db);
+  assertEquals(c.length, 1);
+  assertEquals(c[0].category, "abuse_allegation");
+  assertEquals(c[0].title, "Allegation of abuse (reportable)");
+  assert(
+    /Make sure the resident is safe now/.test(staff.result.reply),
+    staff.result.reply,
+  );
+
+  const family = await turn(
+    "the night aide took forty dollars out of mom's wallet",
+    [finalAnswer],
+  );
+  assertEquals(p1Cases(family.db)[0].category, "exploitation_allegation");
+  assert(!/write down/.test(family.result.reply), family.result.reply);
+  const audit = audits(family.db, "ai_allegation_detected");
+  assert(
+    audit.length === 0 ||
+      (audit[0].detail as Record<string, unknown>).category ===
+        "exploitation_allegation",
+    JSON.stringify(audit),
+  );
 });

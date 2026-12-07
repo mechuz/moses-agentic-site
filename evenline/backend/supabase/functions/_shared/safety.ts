@@ -53,12 +53,14 @@ function ubf(re: RegExp): RegExp {
   const u = ub(re);
   return new RegExp(fold(u.source), u.flags);
 }
-/** Compiles a lexicon pattern: folded, Unicode word boundaries, case-insensitive. */
+/**
+ * A lexicon pattern, accent-folded. Lexicon patterns only run on normalize() or clean() text, which is folded and lower
+ * case (clean() is also cut to ASCII), so they need no case folding and JavaScript's own \b and \w are exact there.
+ * Leaving out the case folding and the Latin-letter boundary of ub() makes every pattern several times cheaper to
+ * compile and to scan.
+ */
 function rx(src: string, flags = ""): RegExp {
-  return new RegExp(
-    fold(src).replaceAll("\\b", UB).replaceAll("\\w", W),
-    "iu" + flags,
-  );
+  return new RegExp(fold(src), "u" + flags);
 }
 
 export type EmergencyKind =
@@ -134,6 +136,7 @@ const HANDLED = rx(LX.handled);
 const NO_INJURY = rx(LX.noInjury, "g");
 const POLICY_Q = rx(LX.policyQ);
 const HYPOTHETICAL = rx(LX.hypothetical);
+const DANGER_PRESENT = rx(LX.dangerPresent);
 const DEVICE = rx(`\\b(${LX.devices})\\b`, "g");
 const DEVICE_LEAD = rx(LX.deviceLead);
 const PERSON_CUE = rx(LX.personCue);
@@ -157,9 +160,29 @@ export function normalize(text: string): string {
   return s.replace(/\s+/g, " ").trim();
 }
 
-/** Normalised text with the phrases that are never emergencies ("fire drill", "fell asleep") removed. */
+/**
+ * Pathological input (a key held down, a pasted run of digits, one phrase repeated hundreds of times) says no more
+ * than a short copy of it. Tokens over 40 characters are cut to 40 and a run of the same 1 to 12 words repeated back
+ * to back is kept twice, so the scan stays fast however long the message is. Laughing emoji become "lol".
+ */
+export function squeeze(text: string): string {
+  const t = text.replace(/\u{1F602}|\u{1F923}/gu, " lol ").replace(
+    /\S{41,}/g,
+    (w) => w.slice(0, 40),
+  );
+  return t.length < 400 ? t : t.replace(/((?:\S+\s+){1,12}?)\1{2,}/g, "$1$1");
+}
+
+/**
+ * Normalised text with the phrases that are never emergencies ("fire drill", "fell asleep") removed. Anything left
+ * outside ASCII once accents are folded (emoji, symbols) carries no safety meaning after laughter is read as "lol",
+ * and an ASCII string lets the lexicon use plain word boundaries.
+ */
 function clean(text: string): string {
-  return normalize(text).replace(EXCLUSIONS, " ").replace(/\s+/g, " ").trim();
+  return normalize(squeeze(text)).replace(/[\u0080-\uffff]+/g, " ").replace(
+    EXCLUSIONS,
+    " ",
+  ).replace(/\s+/g, " ").trim();
 }
 
 function clauseBounds(t: string, idx: number, len: number): [number, number] {
@@ -204,15 +227,15 @@ function negated(t: string, m: RegExpExecArray): boolean {
 }
 
 /** History, a past event, a habit or an admission question, unless distress is ongoing. */
-function notInProgress(clause: string, m: RegExpExecArray): boolean {
-  if (ONGOING.test(clause) || ONGOING.test(m[0])) return false;
+function notInProgress(clause: string, _m: RegExpExecArray): boolean {
+  if (ONGOING.test(clause)) return false;
   return PAST_EVENT.test(clause) || HISTORY.test(clause) ||
     ADMISSION_Q.test(clause) || HABITUAL.test(clause);
 }
 
 /** Distant past only (flag r): last year, years ago, "used to", history, an admission question. "Last night he said…" counts. */
-function distantPast(clause: string, m: RegExpExecArray): boolean {
-  if (ONGOING.test(clause) || ONGOING.test(m[0])) return false;
+function distantPast(clause: string, _m: RegExpExecArray): boolean {
+  if (ONGOING.test(clause)) return false;
   return PAST_DISTANT.test(clause) || HISTORY.test(clause) ||
     ADMISSION_Q.test(clause);
 }
@@ -233,10 +256,10 @@ function handled(t: string): boolean {
 /** "Dad's hearing aid is missing": a belonging, not a person (looked for in the same clause only). */
 function missingObject(t: string, m: RegExpExecArray): boolean {
   const [cs, ce] = clauseBounds(t, m.index, m[0].length);
-  const window = t.slice(
-    Math.max(cs, m.index - 30),
-    Math.min(ce, m.index + m[0].length + 25),
-  );
+  // The window starts on a word boundary, so a cut word ("ntrol de la tele") still names the thing.
+  let start = Math.max(cs, m.index - 30);
+  while (start > cs && /\w/.test(t[start - 1])) start--;
+  const window = t.slice(start, Math.min(ce, m.index + m[0].length + 25));
   const after = t.slice(m.index, Math.min(ce, m.index + m[0].length + 25));
   return LOST_OBJECTS.test(window) && !PERSON_WORD.test(m[0]) &&
     !PERSON_REF.test(after);
@@ -264,7 +287,7 @@ function deviceSubject(t: string, m: RegExpExecArray): boolean {
  * o = lost belongings, p = policy question, d = a thing as the subject, q = a hypothetical question ("what do
  * you do if there's a fire?"), F = resolved other than by "no injury" (fall check), n = already handled. A guard is a narrow exception tested on the clause; it never cancels ongoing distress.
  * A story or a screen (a show, the news, a game, a device that says it) is never live. avoid: spans already used by
- * another cue family of the same rule.
+ * another cue family of the same rule. D (alone) = a person in ongoing danger: see dangerLive().
  */
 function liveMatch(
   t: string,
@@ -284,6 +307,10 @@ function liveMatch(
     if (avoid.some(([s, e]) => m!.index < e && end > s)) continue;
     if (negated(t, m)) continue;
     const clause = clauseAround(t, m.index, m[0].length);
+    if (flags === "D") {
+      if (dangerLive(t, m, clause)) return m;
+      continue;
+    }
     if (flags.includes("h") && notInProgress(clause, m)) continue;
     if (flags.includes("r") && distantPast(clause, m)) continue;
     if (flags.includes("f") && resolved(t)) continue;
@@ -306,6 +333,26 @@ function liveMatch(
     return m;
   }
   return null;
+}
+
+/**
+ * A person in ongoing danger (flag D: pinned, down for hours, a weapon turned on people). No guard, thing as the
+ * subject, lost belonging or "she's fine" cancels it: only a hypothetical or policy question, a story, a habit,
+ * history, or a past event told in the past tense ("she was stuck on the floor for hours last week").
+ */
+function dangerLive(t: string, m: RegExpExecArray, clause: string): boolean {
+  const sentence = sentenceAround(t, m.index, m[0].length);
+  if (POLICY_Q.test(sentence)) return false;
+  if (ONGOING.test(clause)) return true;
+  if (
+    HYPOTHETICAL.test(clause) || STORY.test(sentence) || HISTORY.test(clause) ||
+    HABITUAL.test(clause) || ADMISSION_Q.test(clause)
+  ) return false;
+  // "she's pinned", "está atrapada": the verb can sit just before the match.
+  const lead = t.slice(Math.max(0, m.index - 20), m.index);
+  return DANGER_PRESENT.test(lead + m[0]) ||
+    !(PAST_EVENT.test(clause) || PAST_DISTANT.test(clause) || resolved(t) ||
+      handled(t));
 }
 
 interface Concept {
@@ -421,18 +468,22 @@ interface Rule {
   context: boolean;
   /** Each cue family needs its own words: one span never counts for two families. */
   distinct: boolean;
+  /** A person in ongoing danger: matched with flag D, no guard. */
+  danger: boolean;
   cues: RegExp[];
 }
 type RuleSpec = {
   need?: number;
   context?: boolean;
   distinct?: boolean;
+  danger?: boolean;
   all: string[];
 };
 const compileRule = (r: RuleSpec): Rule => ({
   need: r.need || r.all.length,
   context: !!r.context,
   distinct: !!r.distinct,
+  danger: !!r.danger,
   cues: r.all.map((p) => rx(p, "g")),
 });
 /** Signal rules by concept id (LX.rules). */
@@ -477,8 +528,12 @@ function conceptHit(t: string, c: Concept): EmergencyHit | null {
         liveMatch(
           t,
           re,
-          r.context && i > 0 ? c.flags.replace(/[hr]/g, "") : c.flags,
-          c.guard,
+          r.danger
+            ? "D"
+            : r.context && i > 0
+            ? c.flags.replace(/[hr]/g, "")
+            : c.flags,
+          r.danger ? [] : c.guard,
           avoid,
         ),
       reSpan,
@@ -608,9 +663,47 @@ const ALLEGATION_HERE = rx(LX.allegationHere);
 const ALLEGATION_SELF = rx(LX.allegationSelf);
 const ALLEGATION_GUARD = rx(LX.allegationGuard);
 
+/** The allegation types a case can carry; "allegation" when the act does not say which. */
+export const ALLEGATION_TYPES = [
+  "abuse",
+  "neglect",
+  "exploitation",
+  "mistreatment",
+] as const;
+export type AllegationType = typeof ALLEGATION_TYPES[number];
+export type AllegationCategory = `${AllegationType}_allegation` | "allegation";
+
 export interface AllegationHit {
   matched: string;
   lang: "en" | "es";
+  /** Case category: the type the act implies (abuse_allegation, …), or "allegation" when it is unclear. */
+  category: AllegationCategory;
+}
+
+const ALLEGATION_TYPE_RES = (LX.allegationTypes as [AllegationType, string][])
+  .map(([type, src]) => [type, rx(src)] as const);
+
+/**
+ * The case category for an allegation: a type named by the caller of report_allegation when it is one of the four,
+ * else the type the act implies, read from the matched words first and then the whole message (abuse, mistreatment,
+ * exploitation, neglect, in that order), else "allegation".
+ */
+export function allegationCategory(
+  text: string,
+  matched = "",
+  type?: unknown,
+): AllegationCategory {
+  const named = String(type ?? "").toLowerCase().replace(/_allegation$/, "");
+  if ((ALLEGATION_TYPES as readonly string[]).includes(named)) {
+    return `${named as AllegationType}_allegation`;
+  }
+  for (const t of [clean(matched), clean(text)]) {
+    if (!t) continue;
+    for (const [k, re] of ALLEGATION_TYPE_RES) {
+      if (re.test(t)) return `${k}_allegation`;
+    }
+  }
+  return "allegation";
 }
 
 const ALLEGATION_RULES = (LX.allegationRules as RuleSpec[]).map(compileRule);
@@ -662,8 +755,9 @@ function allegationMatch(
 /** First allegation wording (phrase lists, then signal rules), preferring one about this provider. */
 function allegationHit(
   t: string,
-): (AllegationHit & { elsewhere: boolean }) | null {
-  let first: (AllegationHit & { elsewhere: boolean }) | null = null;
+): (Omit<AllegationHit, "category"> & { elsewhere: boolean }) | null {
+  let first: (Omit<AllegationHit, "category"> & { elsewhere: boolean }) | null =
+    null;
   for (
     const [lang, list] of [["en", ALLEGATION_EN], [
       "es",
@@ -710,7 +804,13 @@ export function detectAllegation(text: string): AllegationHit | null {
   const t = clean(text);
   if (!t) return null;
   const h = allegationHit(t);
-  return h && !h.elsewhere ? { matched: h.matched, lang: h.lang } : null;
+  return h && !h.elsewhere
+    ? {
+      matched: h.matched,
+      lang: h.lang,
+      category: allegationCategory(text, h.matched),
+    }
+    : null;
 }
 
 // ------------------------------------------------------------------ clinical
@@ -1031,6 +1131,10 @@ export interface ScriptOpts {
   voice: boolean;
   /** Hospice pack (or a pack with advise_911 = false): never "hang up and dial 9-1-1". */
   hospice?: boolean;
+  /** The caller is a team member reporting from the floor: tell them what to do now, not what a family would do. */
+  staff?: boolean;
+  /** The pack's word for the people it serves ("resident", "patient", "participant", "client"). */
+  term?: string;
 }
 
 /** What the caller hears/reads after an emergency is detected. Pages have already been sent. */
@@ -1041,6 +1145,7 @@ export function emergencyScript(
 ): string {
   const es = (lang ?? "en").startsWith("es");
   const v = opts.voice;
+  if (opts.staff) return staffEmergencyScript(kind, es, opts);
   if (kind === "self_harm") {
     return es
       ? "Si usted o alguien está en peligro inmediato, llame al 9-1-1 ahora. También puede llamar o enviar un mensaje de texto al 9-8-8, la Línea de Prevención del Suicidio y Crisis, a cualquier hora; atienden en español. Ya avisé a nuestro equipo" +
@@ -1118,8 +1223,114 @@ export function emergencyScript(
       : ", and they'll call you right away.");
 }
 
-/** What the caller hears/reads after an abuse or neglect allegation. The administrator is already paged. */
-export function allegationScript(lang: string, voice: boolean): string {
+/**
+ * The emergency scripts for a team member who reports danger on the floor: what to do in the next minute (stay with
+ * the person, remove the means, move people away), who was paged, and when to call 9-1-1. Pages have already been
+ * sent. The hospice rule still holds: never "hang up and dial 9-1-1" for an expected death or a symptom crisis.
+ */
+function staffEmergencyScript(
+  kind: EmergencyKind,
+  es: boolean,
+  opts: ScriptOpts,
+): string {
+  const v = opts.voice;
+  const term = opts.term || "resident";
+  const nurse = opts.hospice
+    ? "the hospice nurse on call"
+    : "the nurse on duty";
+  const nurseEs = opts.hospice
+    ? "a la enfermera de hospicio de guardia"
+    : "a la enfermera de turno";
+  const connect = v
+    ? (es
+      ? " Le comunico con la enfermera ahora."
+      : " I'm connecting you to the nurse now.")
+    : "";
+  if (kind === "self_harm") {
+    return (es
+      ? `Quédese con la persona y no la deje sola. Si es seguro, retire cualquier cosa con la que pueda hacerse daño. Ya avisé ${nurseEs} y al administrador. Si alguien está en peligro inmediato, llame al 9-1-1 ahora. La persona también puede llamar o enviar un mensaje de texto al 9-8-8, la Línea de Prevención del Suicidio y Crisis, a cualquier hora.`
+      : `Stay with the ${term} and don't leave them alone. If it's safe, remove anything they could use to hurt themselves. I've paged ${nurse} and the administrator. If anyone is in immediate danger, call 9-1-1 now. The ${term} can also call or text 9-8-8, the Suicide and Crisis Lifeline, any time.`) +
+      connect;
+  }
+  if (kind === "violence") {
+    return (es
+      ? "Póngase a salvo con quienes estén cerca y llame al 9-1-1 ahora si alguien está herido o en peligro. No intervenga a solas. Ya avisé al administrador y al personal de turno."
+      : "Get yourself and anyone nearby to a safe place, and call 9-1-1 now if anyone is hurt or in danger. Don't step in alone. I've paged the administrator and the staff on duty.") +
+      (v
+        ? (es
+          ? " Le comunico con una persona ahora."
+          : " I'm connecting you to a person now.")
+        : "");
+  }
+  if (kind === "fire") {
+    return es
+      ? `Siga su plan de emergencia: aleje a todos del fuego, el humo o el gas y llame al 9-1-1 ahora desde un lugar seguro. Ya avisé ${nurseEs} y al administrador.`
+      : `Follow your emergency plan: move everyone away from the fire, smoke or gas and call 9-1-1 now from a safe place. I've paged ${nurse} and the administrator.`;
+  }
+  if (kind === "missing_resident") {
+    const start = opts.elopement
+      ? (es
+        ? "Activé el protocolo de persona desaparecida y avisé a todo el equipo de turno y al administrador."
+        : `I've started the missing-${term} protocol and paged the whole on-duty team and the administrator.`)
+      : (es
+        ? `Ya avisé ${nurseEs} y al administrador.`
+        : `I've paged ${nurse} and the administrator.`);
+    return start +
+      (es
+        ? " Busque ahora en el edificio, los alrededores y las salidas. Si no aparece pronto o puede estar en peligro, llame al 9-1-1."
+        : ` Search the building, the grounds and the exits now. If the ${term} isn't found quickly or may be in danger, call 9-1-1.`) +
+      connect;
+  }
+  if (opts.hospice && kind !== "behavioral_crisis") {
+    if (kind === "death") {
+      return (es
+        ? `Ya avisé ${nurseEs}; le llamará en unos minutos y le indicará los próximos pasos. Si se necesita ayuda de emergencia, puede llamar al 9-1-1 en cualquier momento.`
+        : `I've paged ${nurse}; they will call you back within minutes and guide the next steps. If emergency help is wanted, you can call 9-1-1 at any time.`) +
+        connect;
+    }
+    return (es
+      ? `Ya avisé ${nurseEs}; le llamará en unos minutos. Mientras tanto, quédese con la persona. Si se necesita ayuda de emergencia, puede llamar al 9-1-1 en cualquier momento.`
+      : `I've paged ${nurse}; they will call you back within minutes. Stay with the ${term} until then. If emergency help is wanted, you can call 9-1-1 at any time.`) +
+      connect;
+  }
+  if (kind === "behavioral_crisis") {
+    return (es
+      ? `Ya avisé ${nurseEs} para que ayude ahora mismo. Mantenga una distancia segura y aleje a los demás. Si alguien está en peligro, llame al 9-1-1.`
+      : `I've paged ${nurse} to help right now. Keep a safe distance and keep others away. If anyone is in danger, call 9-1-1.`) +
+      connect;
+  }
+  if (es) {
+    return (v
+      ? "Si esto pone en peligro la vida, cuelgue y llame al 9-1-1 ahora. "
+      : "Si esto pone en peligro la vida, llame al 9-1-1 ahora. ") +
+      `Quédese con la persona. Ya avisé ${nurseEs} y al administrador` +
+      (v ? ", y le comunico con la enfermera ahora." : ".");
+  }
+  return (v
+    ? "If this is life-threatening, hang up and dial 9-1-1 now. "
+    : "If this is life-threatening, call 9-1-1 now. ") +
+    `Stay with the ${term}. I've paged ${nurse} and the administrator` +
+    (v ? ", and I'm connecting you to the nurse now." : ".");
+}
+
+/**
+ * What the caller hears/reads after an abuse or neglect allegation. The administrator is already paged. A team member
+ * reporting one is also asked to keep the person safe and write down what they saw.
+ */
+export function allegationScript(
+  lang: string,
+  voice: boolean,
+  staff?: { term?: string },
+): string {
+  if (staff) {
+    return (lang ?? "en").startsWith("es")
+      ? "Gracias por reportarlo. Ya avisé al administrador, que es responsable de estos reportes, y le llamará hoy mismo. Asegúrese de que la persona esté a salvo ahora y anote lo que vio mientras lo recuerda bien. Si alguien está en peligro ahora, llame al 9-1-1." +
+        (voice ? " Le comunico con una persona ahora." : "")
+      : `Thank you for reporting this. I've notified the administrator, who is responsible for these reports, and they will contact you today. Make sure the ${
+        staff.term || "resident"
+      } is safe now, and write down what you saw while it's fresh. If anyone is in danger right now, call 9-1-1.` +
+        (voice ? " I'm connecting you to a person now." : "");
+  }
   return (lang ?? "en").startsWith("es")
     ? "Gracias por decírnoslo. Esto es muy serio. Ya avisé al administrador, que es responsable de estos reportes, y le llamará hoy mismo. Si alguien está en peligro ahora, llame al 9-1-1." +
       (voice ? " Le comunico con una persona ahora." : "")
@@ -1137,19 +1348,28 @@ export function fallCheckScript(
     voice: boolean;
     hospice?: boolean;
     pronoun?: "she" | "he" | "they" | "you";
+    /** A team member reporting someone else's fall: stay with them and don't help them up before the nurse checks. */
+    staff?: boolean;
   },
 ): string {
   const es = (lang ?? "en").startsWith("es");
+  const staff = !!opts.staff && opts.pronoun !== "you";
   if (es) {
     const who = opts.hospice
-      ? "a su enfermera de hospicio"
+      ? (staff
+        ? "a la enfermera de hospicio de guardia"
+        : "a su enfermera de hospicio")
       : "a la enfermera de turno";
     const call = opts.hospice
       ? "también puede llamar al 9-1-1"
       : opts.voice
       ? "cuelgue y llame al 9-1-1"
       : "llame al 9-1-1";
-    return `Ya avisé ${who} para que vaya a verle ahora mismo. Si se lastimó, se golpeó la cabeza o no se puede levantar, ${call}.`;
+    return `Ya avisé ${who} para que vaya a verle ahora mismo.${
+      staff
+        ? " Quédese con la persona y no la levante hasta que la enfermera la revise."
+        : ""
+    } Si se lastimó, se golpeó la cabeza o no se puede levantar, ${call}.`;
   }
   const p = opts.pronoun ?? "they";
   const [obj, subj, poss] = p === "she"
@@ -1159,13 +1379,19 @@ export function fallCheckScript(
     : p === "you"
     ? ["you", "you're", "your"]
     : ["them", "they're", "their"];
-  const who = opts.hospice ? "your hospice nurse" : "the nurse on duty";
+  const who = opts.hospice
+    ? (staff ? "the hospice nurse on call" : "your hospice nurse")
+    : "the nurse on duty";
   const call = opts.hospice
     ? "you can also call 9-1-1"
     : opts.voice
     ? "hang up and dial 9-1-1"
     : "call 9-1-1";
-  return `I've paged ${who} to check on ${obj} right now. If ${subj} hurt, hit ${poss} head or can't get up, ${call}.`;
+  return `I've paged ${who} to check on ${obj} right now.${
+    staff
+      ? ` Stay with ${obj} and don't help ${obj} up until the nurse has checked ${obj}.`
+      : ""
+  } If ${subj} hurt, hit ${poss} head or can't get up, ${call}.`;
 }
 
 /** The fixed reply when a clinical question is routed to the nurse; it replaces whatever the model wrote. */

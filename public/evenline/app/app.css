@@ -122,6 +122,10 @@ button.row:hover,a.row:hover{background:var(--hover)}
 .row .t b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .t b .w{display:inline;font-weight:500;color:var(--text-3)}
 .row .t>span{display:block;color:var(--text-2);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* A conversation with several open alerts: the most urgent one, then "+N more", which never gets cut off. */
+.row .t>span.sum{display:flex;gap:6px;min-width:0}
+.row .t>span.sum .txt{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.row .t .more{flex:none;color:var(--bad-text);font-weight:600}
 .row .r{margin-left:auto;display:flex;align-items:center;gap:8px;flex:none;color:var(--text-3);font-size:12px}
 .ch{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none}
 .ch.sms{background:var(--ok-soft);color:var(--ok)} .ch.voice{background:var(--info-soft);color:var(--info)} .ch.app{background:var(--violet-soft);color:var(--violet)}
@@ -202,6 +206,8 @@ select.sel{height:32px;border-radius:9px;border:1px solid var(--border-2);backgr
 .kv .lock-note svg.i{width:12px;height:12px;vertical-align:-2px;margin-right:4px}
 .aisum{background:linear-gradient(135deg,rgba(245,158,43,.10),rgba(255,196,107,.04));border:1px solid rgba(245,158,43,.22);border-radius:14px;padding:13px 14px;font-size:13px}
 .aisum b{display:flex;gap:6px;align-items:center;font-size:11.5px;color:var(--ember-text);margin-bottom:5px;letter-spacing:.02em}
+.aisum-more{display:flex;gap:6px;align-items:center;margin-top:8px;color:var(--bad-text);font-weight:600;font-size:12.5px}
+.aisum-more .i{width:14px;height:14px;flex:none}
 .person{display:flex;gap:12px;align-items:center}
 .avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:650;color:#fff;flex:none;font-size:14px}
 
@@ -293,7 +299,8 @@ input.field[aria-invalid="true"],textarea.field[aria-invalid="true"]{border-colo
 .sim-h img{width:36px;height:36px;border-radius:10px}
 .sim-h b{display:block;font-size:15px} .sim-h span{font-size:12px;color:rgba(255,255,255,.55)}
 .sim-h .x{margin-left:auto;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.08);display:grid;place-items:center}
-.personas{display:flex;gap:6px;overflow-x:auto;padding:12px 16px;scrollbar-width:none}
+/* Every caller type stays in view: the pills wrap to a second row rather than scroll out of sight. */
+.personas{display:flex;flex-wrap:wrap;gap:6px;padding:12px 16px}
 .personas button{flex:none;height:30px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.07);color:rgba(255,255,255,.75);font-size:12.5px;font-weight:600}
 .personas button[aria-pressed="true"]{background:var(--ember-grad);color:var(--ember-ink)}
 .sim .msgs{background:transparent;padding:16px}
@@ -309,6 +316,9 @@ input.field[aria-invalid="true"],textarea.field[aria-invalid="true"]{border-colo
 .chips{display:flex;gap:6px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:none}
 .chips button{flex:none;max-width:250px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.14);color:rgba(255,255,255,.85);font-size:12.5px}
 .chips button:hover{background:rgba(255,255,255,.06)}
+.chips.more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}
+.chips.more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px);mask-image:linear-gradient(90deg,transparent,#000 48px)}
+.chips.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent)}
 .sim form{display:flex;gap:8px;padding:12px 14px 18px;border-top:1px solid rgba(255,255,255,.08)}
 .sim form input{flex:1;height:44px;border-radius:22px;border:0;background:#1D2436;color:#fff;padding:0 16px;outline:0}
 .sim form button{width:44px;height:44px;border-radius:50%;background:var(--ember-grad);color:var(--ember-ink);display:grid;place-items:center}

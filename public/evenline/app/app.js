@@ -109,6 +109,15 @@
   const open = (c) => c.status !== 'resolved' && c.status !== 'closed';
   const cap1 = (s) => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
   const plural = (n, one, many) => n + ' ' + (n === 1 ? one : (many || one + 's'));
+  /* A grievance or allegation record field counts as written the way the database counts it (migration 0005, is_blank):
+     at least one Unicode letter or digit, in any script, once the Hangul and halfwidth fillers and the Braille blank are
+     taken out. Spaces, zero-width and other format characters, combining marks, punctuation or emoji alone are not written.
+     The database's list is Unicode 15.1, so the letters and digits later versions added (16 and 17) are taken out too:
+     both answer the same for every code point. */
+  const UNCOUNTED = /[\u115F\u1160\u3164\uFFA0\u2800\u{88F}\u{C5C}\u{CDC}\u{1C89}\u{1C8A}\u{A7CB}-\u{A7CF}\u{A7D2}\u{A7D4}\u{A7DA}-\u{A7DC}\u{A7F1}\u{105C0}-\u{105F3}\u{10940}-\u{10959}\u{10D40}-\u{10D65}\u{10D6F}-\u{10D85}\u{10EC2}-\u{10EC7}\u{11380}-\u{11389}\u{1138B}\u{1138E}\u{11390}-\u{113B5}\u{113B7}\u{113D1}\u{113D3}\u{116D0}-\u{116E3}\u{11BC0}-\u{11BE0}\u{11BF0}-\u{11BF9}\u{11DB0}-\u{11DDB}\u{11DE0}-\u{11DE9}\u{13460}-\u{143FA}\u{16100}-\u{1611D}\u{16130}-\u{16139}\u{16D40}-\u{16D6C}\u{16D70}-\u{16D79}\u{16EA0}-\u{16EB8}\u{16EBB}-\u{16ED3}\u{16FF2}\u{16FF3}\u{187F8}-\u{187FF}\u{18CFF}\u{18D09}-\u{18D1E}\u{18D80}-\u{18DF2}\u{1CCF0}-\u{1CCF9}\u{1E5D0}-\u{1E5ED}\u{1E5F0}-\u{1E5FA}\u{1E6C0}-\u{1E6DE}\u{1E6E0}-\u{1E6E2}\u{1E6E4}\u{1E6E5}\u{1E6E7}-\u{1E6ED}\u{1E6F0}-\u{1E6F4}\u{1E6FE}\u{1E6FF}\u{2B73A}-\u{2B73F}\u{2CEA2}-\u{2CEAD}\u{323B0}-\u{33479}]/gu;
+  const written = (s) => /[\p{L}\p{Nd}]/u.test(String(s == null ? '' : s).replace(UNCOUNTED, ''));
+  /** What a record field keeps: the trimmed text when it is written, otherwise nothing. */
+  const recordText = (s) => (written(s) ? String(s).trim() : '');
 
   /* ------------------------------------------------------------------ ui state */
   const ui = { route: 'today', param: null, query: {}, caseView: 'board', caseDept: 'all', leadView: 'board', lineFilter: 'all', live: true, sim: null,
@@ -278,9 +287,20 @@
           <dt>Family satisfaction</dt><dd>${satAvg} / 5</dd><dt>Open grievances</dt><dd>${d.grievances.filter((g) => !g.closed).length}</dd><dt>After-hours share</dt><dd>${pct(d.hourly.slice(0, 7).reduce((a, b) => a + b, 0) + d.hourly.slice(20).reduce((a, b) => a + b, 0), answered)}%</dd></div></div></div>
     </div>`;
   };
+  /** What the Line says about a conversation. With open alerts (a P1 or P2 case it opened, still open), the most urgent
+      one: P1 before P2, then the latest. more = how many other open alerts it has. */
+  function convSummary(c) {
+    const d = store.d(c.facility) || store.d();
+    const al = (c.alerts || []).map((a) => [a, d.cases.find((x) => x.id === a.id)]).filter(([, x]) => x && open(x) && x.priority <= 2)
+      .sort(([a, x], [b, y]) => x.priority - y.priority || y.opened - x.opened || b.t - a.t);
+    if (!al.length) return { text: c.summary || '', more: 0 };
+    const [a, x] = al[0];
+    return { text: (isAllegation(x) ? allegLabel(x) : a.lbl) + ' — “' + String(a.msg || x.title).slice(0, 90) + '”', more: al.length - 1 };
+  }
+  const moreAlerts = (n) => `<span class="more" title="${plural(n, 'more open alert')} in this conversation">+${n} more<span class="sr"> open ${n === 1 ? 'alert' : 'alerts'}</span></span>`;
   function convRow(c) {
-    const waiting = c.status === 'waiting';
-    return `<a class="row" href="#/line/${c.id}"><span class="ch ${c.channel}">${ic(chIcon[c.channel])}</span><span class="t"><b>${esc(c.name)} <span class="w">· ${esc(c.who)}</span></b><span>${esc(c.summary)}</span></span><span class="r">${waiting ? '<span class="tag warn"><span class="dot ember"></span>Waiting</span>' : c.handled === 'ai' ? '<span class="tag ai">' + ic('spark') + 'AI</span>' : '<span class="tag info">Staff</span>'}<span>${ago(c.at)}</span></span></a>`;
+    const waiting = c.status === 'waiting'; const sm = convSummary(c);
+    return `<a class="row" href="#/line/${c.id}"><span class="ch ${c.channel}">${ic(chIcon[c.channel])}</span><span class="t"><b>${esc(c.name)} <span class="w">· ${esc(c.who)}</span></b><span class="${sm.more ? 'sum' : ''}">${sm.more ? `<span class="txt">${esc(sm.text)}</span>${moreAlerts(sm.more)}` : esc(sm.text)}</span></span><span class="r">${waiting ? '<span class="tag warn"><span class="dot ember"></span>Waiting</span>' : c.handled === 'ai' ? '<span class="tag ai">' + ic('spark') + 'AI</span>' : '<span class="tag info">Staff</span>'}<span>${ago(c.at)}</span></span></a>`;
   }
 
   /* ---------- Line */
@@ -333,10 +353,10 @@
   }
   function detailInner(c) {
     const d = store.d(), pk = store.pack(); const ct = contactOf(c.contactId); const res = ct ? residentOf(ct.residentId) : null;
-    const cs = d.cases.filter((x) => x.convId === c.id); const lead = d.leads.find((l) => l.convId === c.id);
+    const cs = d.cases.filter((x) => x.convId === c.id); const lead = d.leads.find((l) => l.convId === c.id); const sm = convSummary(c);
     return `<h4>Caller</h4><div class="person"><span class="avatar" data-bg="${hue(c.name)}">${initials(c.name)}</span><div><b>${esc(c.name)}</b><br><span data-s="color-var-text-2-font-size-12-5px">${esc(c.who)}</span></div></div>
       ${ct ? `<dl class="kv" data-s="margin-top-14px"><dt>Phone</dt><dd>${ct.deleted ? 'Account deleted' : esc(ct.phone)}</dd><dt>Verified</dt><dd>${ct.verified ? '<span class="tag ok">' + ic('check') + 'Passcode on file</span>' : '<span class="tag warn">Not verified</span>'}</dd><dt>Texts</dt><dd>${ct.sms ? 'Opted in' : 'Opted out (STOP)'}</dd><dt>Language</dt><dd>${esc(ct.lang)}</dd>${res ? `<dt>${esc(pk.term)}</dt><dd>${esc(res.name)}${unitOf(res, pk)}</dd><dt>Level</dt><dd>${esc(res.level)}</dd>` : ''}</dl>` : ''}
-      <h4>AI summary</h4><div class="aisum"><b>${ic('spark')} EVENLINE</b>${esc(c.summary)}</div>
+      <h4>AI summary</h4><div class="aisum"><b>${ic('spark')} EVENLINE</b>${esc(sm.text)}${sm.more ? `<span class="aisum-more">${ic('alert')}${plural(sm.more, 'more open alert')} in this conversation</span>` : ''}</div>
       <dl class="kv" data-s="margin-top-12px"><dt>Intent</dt><dd>${esc(c.intent)}</dd><dt>Sentiment</dt><dd>${c.sentiment === 'positive' ? '<span class="tag ok">Positive</span>' : c.sentiment === 'concerned' || c.sentiment === 'upset' || c.sentiment === 'urgent' ? `<span class="tag bad">${esc(cap1(c.sentiment))}</span>` : '<span class="tag">Neutral</span>'}</dd><dt>Handled by</dt><dd>${c.handled === 'ai' ? 'Evenline AI' : 'Staff'}</dd></dl>
       ${cs.length ? '<h4>Linked cases</h4>' + cs.map((x) => `<a class="tile" href="#/cases/${x.id}" data-s="display-block-margin-bottom-8px"><b>#${x.id} · ${esc(x.title)}</b><span class="m">${deptTag(x.dept)}${prTag(x.priority)}${sla(x)}</span></a>`).join('') : ''}
       ${lead ? `<h4>Linked lead</h4><a class="tile" href="#/admissions/${lead.id}" data-s="display-block"><b>${esc(lead.forWhom || lead.name)}</b><span class="m"><span class="tag ok">${esc(pk.stages[lead.stage])}</span><span>${esc(lead.source)}</span></span></a>` : ''}`;
@@ -400,22 +420,26 @@
     transport: 'Transportation', activities: 'Activities', therapy: 'Therapy', social: 'Social services', visit: 'Visit', compliment: 'Compliment', admissions: 'Admissions',
     staffing: 'Staffing', records: 'Medical records', security: 'Security', crisis: 'Crisis', self_harm: 'Crisis · self-harm', behavioral_crisis: 'Behavioral crisis',
     death_notification: 'Death', symptom_crisis: 'End of life', bereavement: 'Bereavement', grievance: 'Concern', missing: 'Missing person', staff: 'General', general: 'General',
-    allegation: 'Allegation · type not set', abuse_allegation: 'Allegation · abuse', abuse: 'Allegation · abuse', neglect_allegation: 'Allegation · neglect', neglect: 'Allegation · neglect',
+    allegation: 'Allegation', abuse_allegation: 'Allegation · abuse', abuse: 'Allegation · abuse', neglect_allegation: 'Allegation · neglect', neglect: 'Allegation · neglect',
     exploitation_allegation: 'Allegation · exploitation', exploitation: 'Allegation · exploitation', mistreatment_allegation: 'Allegation · mistreatment', mistreatment: 'Allegation · mistreatment' };
   const catLabel = (k) => CAT_LABEL[k] || cap1(String(k || 'general').replace(/_/g, ' '));
   const EVERYDAY_CATS = ['clinical', 'fall', 'medication', 'behavior', 'dining', 'housekeeping', 'laundry', 'maintenance', 'billing', 'scheduling', 'transport', 'activities', 'therapy', 'social', 'visit', 'compliment', 'staff'];
   const ALLEGATION_TYPES = ['abuse_allegation', 'neglect_allegation', 'exploitation_allegation', 'mistreatment_allegation'];
-  /** Category choices. An allegation only offers allegation types (it stays one); any other open case can also become one
-      (a resolved or closed one is followed up in a new case, with its own P1 clock). */
+  const TYPE_LABEL = { abuse_allegation: 'Abuse', neglect_allegation: 'Neglect', exploitation_allegation: 'Exploitation', mistreatment_allegation: 'Mistreatment' };
+  /** Category choices. An allegation only offers allegation types (it stays one); while its type is not known yet the list
+      asks for one. Any other open case can also become one (a resolved or closed one is followed up in a new case, with its
+      own P1 clock). */
   const canonCat = (k) => (['abuse', 'neglect', 'exploitation', 'mistreatment'].includes(k) ? k + '_allegation' : k);
   function catOptions(c, alleg) {
     const cur = canonCat(c.category);
-    const opt = (k) => `<option value="${esc(k)}" ${k === cur ? 'selected' : ''}>${esc(catLabel(k))}</option>`;
-    const types = (alleg && !ALLEGATION_TYPES.includes(cur) ? [cur] : []).concat(ALLEGATION_TYPES);
-    if (alleg) return types.map(opt).join('');
+    const opt = (k, l) => `<option value="${esc(k)}" ${k === cur ? 'selected' : ''}>${esc(l || catLabel(k))}</option>`;
+    const types = ALLEGATION_TYPES.map((k) => opt(k, TYPE_LABEL[k])).join('');
+    if (alleg) return (ALLEGATION_TYPES.includes(cur) ? '' : `<option value="${esc(cur)}" selected disabled>Choose type</option>`) + types;
     const mine = EVERYDAY_CATS.includes(c.category) ? [] : [c.category];
-    return mine.concat(EVERYDAY_CATS).map(opt).join('') + (open(c) ? `<optgroup label="Allegation · stays one">${types.map(opt).join('')}</optgroup>` : '');
+    return mine.concat(EVERYDAY_CATS).map((k) => opt(k)).join('') + (open(c) ? `<optgroup label="Allegation · stays one">${types}</optgroup>` : '');
   }
+  /** "Allegation · abuse", or plain "Allegation" while the type is not known. */
+  const allegLabel = (c) => (ALLEGATION_TYPES.includes(canonCat(c.category)) ? catLabel(canonCat(c.category)) : 'Allegation');
   /** A field the allegation lock holds: shown as locked, with the reason on one line. */
   const lockedField = (why) => ` <span class="tag">${ic('lock')}Locked</span><span class="lock-note">${why}</span>`;
   function caseDrawer(id) {
@@ -424,11 +448,11 @@
     // Every grievance and allegation shows its record, started here when the data came without one (seeded or imported).
     const g = recordFor(d, c); const alleg = isAllegation(c); const ask = ui.recat && ui.recat.id === c.id ? ui.recat.cat : null;
     const adminName = esc(store.deptName(c.dept));
-    return `<div class="drawer" role="dialog" aria-modal="true" aria-label="Case ${c.id}: ${esc(c.title)}"><div class="drawer-h"><div data-s="flex-1"><div data-s="display-flex-gap-6px-flex-wrap-wrap"><span class="tag">#${c.id}</span>${prTag(c.priority)}${deptTag(c.dept)}${alleg ? '<span class="tag bad">Allegation</span>' : ''}${c.grievance ? '<span class="tag bad">Grievance</span>' : ''}</div><h3>${esc(c.title)}</h3></div><button class="btn ghost icon sm" data-act="close" aria-label="Close">${ic('x')}</button></div>
+    return `<div class="drawer" role="dialog" aria-modal="true" aria-label="Case ${c.id}: ${esc(c.title)}"><div class="drawer-h"><div data-s="flex-1"><div data-s="display-flex-gap-6px-flex-wrap-wrap"><span class="tag">#${c.id}</span>${prTag(c.priority)}${deptTag(c.dept)}${alleg ? `<span class="tag bad">${esc(allegLabel(c))}</span>` : ''}${c.grievance ? '<span class="tag bad">Grievance</span>' : ''}</div><h3>${esc(c.title)}</h3></div><button class="btn ghost icon sm" data-act="close" aria-label="Close">${ic('x')}</button></div>
       <div class="drawer-b">
         <dl class="kv"><dt>Status</dt><dd>${STATUS[c.status]}</dd><dt>SLA</dt><dd>${sla(c)} <span data-s="color-var-text-3-font-weight-500">· due ${when(c.slaDue)}</span></dd>
           <dt><label for="c-owner">Owner</label></dt><dd><select class="sel" id="c-owner" data-act="assign" data-id="${c.id}" aria-label="Case owner"><option value="">Unassigned</option>${ownerOptions(c)}</select></dd>
-          <dt><label for="c-cat">Category</label></dt><dd><select class="sel" id="c-cat" data-act="recat" data-id="${c.id}"${alleg ? ' aria-describedby="c-cat-why"' : ''}>${catOptions(c, alleg)}</select>${alleg ? `<span class="lock-note" id="c-cat-why">${ic('lock')}Stays an allegation. If it isn't substantiated, write that finding and resolve it.</span>` : ''}</dd>
+          <dt><label for="c-cat">${alleg ? 'Allegation type' : 'Category'}</label></dt><dd><select class="sel" id="c-cat" data-act="recat" data-id="${c.id}"${alleg ? ' aria-describedby="c-cat-why"' : ''}>${catOptions(c, alleg)}</select>${alleg ? `<span class="lock-note" id="c-cat-why">${ic('lock')}Stays an allegation. If it isn't substantiated, write that finding and resolve it.</span>` : ''}</dd>
           ${alleg ? `<dt>Priority</dt><dd>${prTag(1)}${lockedField('Allegations stay P1.')}</dd>`
             : open(c) ? `<dt><label for="c-pri">Priority</label></dt><dd><select class="sel" id="c-pri" data-act="repri" data-id="${c.id}">${PRI_OPTS.map(([p, l]) => `<option value="${p}" ${p === c.priority ? 'selected' : ''}>${l}</option>`).join('')}</select></dd>`
             : `<dt>Priority</dt><dd>${prTag(c.priority)}</dd>`}
@@ -459,11 +483,28 @@
     const ct = contactOf(c.contactId); g = { caseId: c.id, facility: store.db.current, received: c.opened, complainant: ct ? ct.name : '—', relation: ct ? ct.relation : '', issue: c.title, investigation: '', findings: '', decision: '', corrective: '', decisionSent: null, closed: null };
     d.grievances.push(g); return g;
   }
-  /** Text typed into the open record counts, so staff are not told to write what is already on screen. */
+  const RECORD_FIELDS = ['investigation', 'findings', 'decision', 'corrective'];
+  /** The investigation summary and the decision, once written, can be reworded but never emptied, whatever the case's
+      status (the database refuses it too: migration 0005). */
+  const KEPT = { investigation: 'The investigation summary', decision: 'The written decision' };
+  /** The record as the form would leave it: { vals, errs }. errs = [[field, message], …] for a written field left blank. */
+  function readRecord(form, g) {
+    const vals = {}; const errs = [];
+    RECORD_FIELDS.forEach((k) => {
+      const el = form.elements[k]; if (!el) return; vals[k] = recordText(el.value);
+      if (KEPT[k] && written(g[k]) && !vals[k]) errs.push([k, KEPT[k] + ' is on file. You can reword it, but not empty it.']);
+    });
+    return { vals, errs };
+  }
+  const emptiedSummary = (errs) => (errs.length > 1 ? 'The investigation summary and the decision are on file. You can reword them, but not empty them.' : errs[0][1]);
+  /** Text typed into the open record counts, so staff are not told to write what is already on screen. Returns the
+      fields that would be emptied (then nothing is taken). */
   function takeRecordEdits(g, c) {
-    const form = $('form[data-form="grievance"][data-id="' + c.id + '"]'); if (!form) return;
-    let changed = false; ['investigation', 'findings', 'decision', 'corrective'].forEach((k) => { const el = form.elements[k]; const v = el ? String(el.value || '').trim() : null; if (v != null && v !== (g[k] || '')) { g[k] = v; changed = true; } });
+    const form = $('form[data-form="grievance"][data-id="' + c.id + '"]'); if (!form) return [];
+    const { vals, errs } = readRecord(form, g); if (errs.length) return errs;
+    let changed = false; Object.keys(vals).forEach((k) => { if (vals[k] !== (g[k] || '')) { g[k] = vals[k]; changed = true; } });
     if (changed) { c.log.push({ t: now(), k: 'note', b: 'Grievance record updated by ' + me().name }); delete form.dataset.dirty; }
+    return [];
   }
   /** Resolve: eligible cases ask the family to rate; excluded ones (grievance, allegation, P1, crisis, end of life, flagged) never do. */
   function resolveCase(d, c) {
@@ -508,14 +549,14 @@
   function missingRecord(g, c, doing) {
     const what = feedbackBlock(c) === 'allegation' ? 'this allegation' : 'this grievance';
     const out = [];
-    if (!String(g.investigation || '').trim()) out.push(['investigation', 'Write the investigation summary before you ' + doing + ' ' + what + '.']);
-    if (!String(g.decision || '').trim()) out.push(['decision', 'Write the decision before you ' + doing + ' ' + what + '.']);
+    if (!written(g.investigation)) out.push(['investigation', 'Write the investigation summary before you ' + doing + ' ' + what + '.']);
+    if (!written(g.decision)) out.push(['decision', 'Write the decision before you ' + doing + ' ' + what + '.']);
     return out;
   }
   /** The surveyor-facing record: investigation, findings, written decision, corrective action, dates. */
   function grievanceForm(c, g) {
-    const fld = (k, l, ph, rows) => `<label class="lbl" for="g-${k}">${l}</label><textarea class="field" id="g-${k}" name="${k}" rows="${rows || 2}" placeholder="${ph}">${esc(g[k] || '')}</textarea>`;
-    const state = g.closed ? `Closed ${fullDate(g.closed)}` : g.decision ? (g.decisionSent ? 'Decision sent ' + fullDate(g.decisionSent) : 'Decision drafted — not sent yet') : g.investigation ? 'Investigating' : 'Received ' + fullDate(g.received);
+    const fld = (k, l, ph, rows) => `<label class="lbl" for="g-${k}">${l}</label><textarea class="field" id="g-${k}" name="${k}" rows="${rows || 2}" placeholder="${ph}">${esc(recordText(g[k]))}</textarea>`;
+    const state = g.closed ? `Closed ${fullDate(g.closed)}` : written(g.decision) ? (g.decisionSent ? 'Decision sent ' + fullDate(g.decisionSent) : 'Decision drafted — not sent yet') : written(g.investigation) ? 'Investigating' : 'Received ' + fullDate(g.received);
     return `<section class="gform" aria-labelledby="g-h">${dh('<span id="g-h">Grievance record</span>')}<p class="hint"><span class="tag ${g.closed ? 'ok' : 'warn'}">${esc(state)}</span> What a surveyor reads. It is resolved or closed only with a written investigation summary and decision on file.</p>
       <form data-form="grievance" data-id="${c.id}">
         ${fld('investigation', 'Investigation', 'Who you spoke with and what you reviewed', 3)}
@@ -711,7 +752,7 @@
         <div class="card kpi"><div class="lbl">Open incidents <span class="demo-mark" title="Demo only: the incident log has no backend table yet">Demo</span></div><div class="val">${inc.filter((x) => x.status !== 'closed').length}</div><div class="delta">${inc.length} in the last 40 days</div></div></div>
       <div class="card"><div class="card-h"><h3>Grievance log</h3><span class="meta">${pk.id === 'snf' ? 'Fields required by CMS §483.10(j) / F585' : 'Received, investigation, findings, decision and closure for every concern'}</span></div>
         <div class="scroll-x"><table class="tbl glog" data-s="margin-top-8px"><thead><tr><th>Received</th><th>Complainant</th><th>Concern</th><th>Investigation</th><th>Findings</th><th>Written decision</th><th>Closed</th><th>Status</th></tr></thead><tbody>
-        ${g.length ? g.map((x) => `<tr data-href="#/cases/${x.caseId}"><td>${stamp(x.received)}</td><td>${esc(x.complainant || '—')}${x.relation ? `<br><span class="sub">${esc(x.relation)}</span>` : ''}</td><td><a class="rowlink" href="#/cases/${x.caseId}"><b>${esc(x.issue)}</b></a><br><span class="sub">Case #${x.caseId}</span></td><td>${esc(x.investigation || '—')}</td><td>${esc(x.findings || '—')}</td><td>${esc(x.decision || '—')}${x.corrective ? `<br><span class="sub">Corrective: ${esc(x.corrective)}</span>` : ''}${x.decisionSent ? `<br><span class="sub">Sent ${fullDate(x.decisionSent)}</span>` : ''}</td><td>${x.closed ? fullDate(x.closed) : '—'}</td><td>${x.closed ? '<span class="tag ok">Closed</span>' : x.decisionSent ? '<span class="tag info">Decision sent</span>' : '<span class="tag warn">Investigating</span>'}</td></tr>`).join('') : '<tr><td colspan="8"><div class="empty">No grievances on file.</div></td></tr>'}</tbody></table></div></div>
+        ${g.length ? g.map((x) => `<tr data-href="#/cases/${x.caseId}"><td>${stamp(x.received)}</td><td>${esc(x.complainant || '—')}${x.relation ? `<br><span class="sub">${esc(x.relation)}</span>` : ''}</td><td><a class="rowlink" href="#/cases/${x.caseId}"><b>${esc(x.issue)}</b></a><br><span class="sub">Case #${x.caseId}</span></td><td>${esc(recordText(x.investigation) || '—')}</td><td>${esc(recordText(x.findings) || '—')}</td><td>${esc(recordText(x.decision) || '—')}${written(x.corrective) ? `<br><span class="sub">Corrective: ${esc(recordText(x.corrective))}</span>` : ''}${x.decisionSent ? `<br><span class="sub">Sent ${fullDate(x.decisionSent)}</span>` : ''}</td><td>${x.closed ? fullDate(x.closed) : '—'}</td><td>${x.closed ? '<span class="tag ok">Closed</span>' : x.decisionSent ? '<span class="tag info">Decision sent</span>' : '<span class="tag warn">Investigating</span>'}</td></tr>`).join('') : '<tr><td colspan="8"><div class="empty">No grievances on file.</div></td></tr>'}</tbody></table></div></div>
       <div class="card" data-s="margin-top-16px"><div class="card-h"><h3>Incident log <span class="demo-mark" title="Demo only: the incident log has no backend table yet">Demo</span></h3><span class="meta">Sample records · Falls, medication events, ${pk.elopement ? 'exit-seeking, ' : ''}injuries · who was notified</span></div>
         <div class="scroll-x"><table class="tbl" data-s="margin-top-8px"><thead><tr><th>Date</th><th>${esc(pk.term)}</th><th>Type</th><th>Injury</th><th>Notified</th><th>Follow-up</th><th>Status</th></tr></thead><tbody>
         ${inc.length ? inc.map((x) => { const r = residentOf(x.residentId); return `<tr><td>${stamp(x.at)}</td><td>${esc(r ? r.name : '—')}</td><td><b>${esc(x.type)}</b></td><td>${x.injury === 'None' ? 'None' : `<span class="tag warn">${esc(x.injury)}</span>`}</td><td><div class="ntfs">${yes(x.family, 'Family')}${yes(x.md, 'Physician')}${yes(x.state, 'State')}</div></td><td>${esc(x.followUp)}</td><td>${x.status === 'closed' ? '<span class="tag ok">Closed</span>' : '<span class="tag warn">Open</span>'}</td></tr>`; }).join('') : '<tr><td colspan="7"><div class="empty">No incidents on file.</div></td></tr>'}</tbody></table></div></div>`;
@@ -931,7 +972,7 @@
   }
 
   /* ================================================================== Simulator */
-  const PERSONAS = [['family', 'Family member'], ['prospect', 'New family'], ['referral', 'Hospital'], ['staff', 'Staff call-off'], ['resident', 'Resident']];
+  const PERSONAS = [['family', 'Family member'], ['prospect', 'New family'], ['referral', 'Hospital'], ['staff', 'Staff'], ['resident', 'Resident']];
   function simWho(persona) {
     const pk = store.pack(); const ct = famContact(true); const res = residentOf(ct.residentId);
     const ref = pk.id === 'adc' ? ['Ana Ellis, LCSW', 'Social worker · Crestline Family Medicine', 'Crestline Family Medicine'] : pk.id === 'home' ? ['Dana Price, RN', 'Discharge planner · St. Brendan Medical Center', 'St. Brendan Medical Center'] : ['Dana Price, RN', 'Case manager · St. Brendan Medical Center', 'St. Brendan Medical Center'];
@@ -960,7 +1001,15 @@
       <div class="voice"><button class="switch" role="switch" aria-checked="${!!s.voice}" data-act="voice" aria-label="Speak replies aloud"></button> Speak replies aloud (voice line preview)</div>
       <form data-form="sim"><input name="t" placeholder="Text the line…" autocomplete="off" aria-label="Message"><button type="submit" aria-label="Send">${ic('send')}</button></form>`;
     const inp = $('#sim input[name=t]'); if (typed) inp.value = typed; if (hadFocus) inp.focus();
+    const ch = $('#sim .chips');
+    if (ch) {
+      ch.addEventListener('scroll', () => fadeEdges(ch), { passive: true }); fadeEdges(ch);
+      // A mouse wheel moves the sample lines sideways while there is more to see that way.
+      ch.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return; const max = ch.scrollWidth - ch.clientWidth; const to = Math.max(0, Math.min(max, ch.scrollLeft + e.deltaY)); if (to !== ch.scrollLeft) { ch.scrollLeft = to; e.preventDefault(); } }, { passive: false });
+    }
   }
+  /** A sideways scroller fades at an edge that has more past it, so nothing looks cut off by accident. */
+  function fadeEdges(n) { if (!n) return; n.classList.toggle('more-l', n.scrollLeft > 2); n.classList.toggle('more-r', n.scrollLeft + n.clientWidth < n.scrollWidth - 2); }
   function simAppend(m) {
     const box = $('#simmsgs'); if (!box) return;
     const div = document.createElement('div'); div.className = m.a === 'sys' ? 'sys' + (m.k === 'p1' || m.k === 'p2' ? ' ' + m.k : '') : 'bub ' + m.a; div.textContent = m.b;
@@ -1027,7 +1076,8 @@
   // A bare fall (P2, nurse paged) is filed as a fall check rather than a general clinical question.
   const KIND_CAT = { self_harm: 'self_harm', behavioral_crisis: 'behavioral_crisis', death: 'death_notification', symptom_crisis: 'symptom_crisis', fall_check: 'fall' };
   // What the Line calls a conversation, where the kind says more than the intent.
-  const KIND_LBL = { fall_check: 'Fall check', allegation: 'Allegation' };
+  const KIND_LBL = { fall_check: 'Fall check', allegation: 'Allegation', missing_resident: 'Missing person', self_harm: 'Crisis', behavioral_crisis: 'Behavioral crisis',
+    violence: 'Violence', fire: 'Fire', death: 'Death', symptom_crisis: 'Symptom crisis' };
   /** When a slot like {day: 6, min: 600} next falls (day -1 = today, -2 = tomorrow). */
   function slotTime(slot) { const d = new Date(); if (slot.day === -2) d.setDate(d.getDate() + 1); else if (slot.day >= 0) { do { d.setDate(d.getDate() + 1); } while (d.getDay() !== slot.day); } d.setHours(Math.floor(slot.min / 60), slot.min % 60, 0, 0); return d.getTime(); }
   /** Apply concierge actions to the conversation's own building. Returns system lines for the simulator. */
@@ -1039,7 +1089,11 @@
     const T = (title, sub, kind) => toast(title, sub, kind, { quiet, ambient });
     conv.intent = r.intent; conv.lang = r.lang; if (r.sentiment !== 'neutral') conv.sentiment = r.sentiment === 'urgent' ? 'urgent' : r.sentiment;
     const LBL = { admissions: 'New inquiry', referral: 'Hospital referral', staffing: 'Staff call-off', emergency: 'Emergency', clinical: 'Clinical question → nurse', grievance: 'Formal concern', handoff: 'Asked for a person', compliment: 'Compliment', faq: 'Question answered', scheduling: 'Scheduling', dining: 'Dining request', laundry: 'Laundry', housekeeping: 'Housekeeping', maintenance: 'Maintenance', billing: 'Billing question', activities: 'Activities', visit: 'Visit', transport: 'Transportation', social: 'Care conference', missing: 'Missing person', optout: 'Opted out of texts' };
-    if (r.intent !== 'general' && (!conv.keyMsg || r.priority < (conv.keyPri || 9))) { conv.keyMsg = (conv.msgs.filter((m) => m.a === 'caller').slice(-1)[0] || { b: '' }).b; conv.keyPri = r.priority; conv.keyLbl = KIND_LBL[r.kind] || LBL[r.intent] || cap1(r.intent); }
+    // The line's summary: the most urgent thing said, and of equally urgent alerts (P1/P2 cases), the latest.
+    const caseAct = r.actions.find((a) => a.type === 'case'); const alertAct = r.actions.find((a) => a.type === 'case' && a.priority <= 2);
+    const said = opts.said || (conv.msgs.filter((m) => m.a === 'caller').slice(-1)[0] || { b: '' }).b;
+    const lbl = KIND_LBL[r.kind] || (r.intent === 'general' && caseAct ? catLabel(caseAct.category) : LBL[r.intent] || cap1(r.intent));
+    if ((r.intent !== 'general' || caseAct) && (!conv.keyMsg || r.priority < (conv.keyPri || 9) || (alertAct && r.priority === conv.keyPri))) { conv.keyMsg = said; conv.keyPri = r.priority; conv.keyLbl = lbl; }
     conv.summary = conv.keyMsg ? conv.keyLbl + ' — “' + conv.keyMsg.slice(0, 90) + '”' : 'Conversation in progress';
     const lastCaller = () => (conv.msgs.filter((m) => m.a === 'caller').slice(-1)[0] || { b: '' }).b;
     const leadOf = () => (conv.leadId ? d.leads.find((l) => l.id === conv.leadId) : null);
@@ -1054,6 +1108,7 @@
         const block = feedbackBlock(c); if (block) { c.sensitive = true; c.sensitiveReason = block; c.log.push({ t: t + 3, k: 'note', b: 'Sensitive · ' + FEEDBACK_LABEL[block] + ' · the family is never asked to rate or review this' }); }
         d.cases.push(c);
         if (c.grievance) { const ct = contactOf(conv.contactId, fid); d.grievances.push({ caseId: id, facility: fid, received: t, complainant: name, relation: ct ? ct.relation : (conv.who || ''), issue: a.title, investigation: '', findings: '', decision: '', corrective: '', decisionSent: null, closed: null }); }
+        if (a.priority <= 2) (conv.alerts = conv.alerts || []).push({ id, t, lbl, msg: said.slice(0, 120) });
         say(a.priority === 1 ? 'p1' : 'case', `Case #${id} → ${dn(a.dept)} · P${a.priority}${c.grievance ? ' · grievance' : ''}`, `Case #${id} opened → ${dn(a.dept)} · P${a.priority}`);
         T(`New case #${id} → ${dn(a.dept)}`, a.title, a.priority === 1 ? 'bad' : null);
       } else if (a.type === 'lead') {
@@ -1136,7 +1191,7 @@
       const yes = st.flow === 'calloff-confirm'; const say = yes ? 'YES' : pk.shifts[0]; const r2 = runConcierge(say, yes ? Object.assign({}, o, { channel: 'sms' }) : o);
       conv.msgs.push({ a: 'caller', t: now() + at, b: yes && conv.channel === 'voice' ? 'YES (by text)' : say }, { a: 'ai', t: now() + at + 3000, b: r2.reply }); r.actions = r.actions.concat(r2.actions);
     }
-    applyActions(conv, r, name, { quiet: !!ui.sim, ambient: true });
+    applyActions(conv, r, name, { quiet: !!ui.sim, ambient: true, said: text });
     if (r.intent !== 'general' && !r.actions.some((a) => a.type === 'case' || a.type === 'lead' || a.type === 'calloff' || a.type === 'handoff')) { conv.status = 'resolved'; toast('Answered by Evenline', name + ': “' + text + '”', 'ok', { quiet: !!ui.sim, ambient: true }); }
     store.save();
   }
@@ -1345,7 +1400,8 @@
           // A grievance or allegation is resolved or closed only with a written investigation summary and decision on file.
           const g = recordFor(d, c);
           if (g) {
-            takeRecordEdits(g, c);
+            const emptied = takeRecordEdits(g, c);
+            if (emptied.length) { const form = $('#drawer form[data-form="grievance"][data-id="' + c.id + '"]'); if (form) showFieldErrors(form, emptied, emptiedSummary(emptied)); break; }
             const doing = v === 'closed' ? 'close' : 'resolve'; const miss = missingRecord(g, c, doing);
             if (miss.length) {
               const summary = (miss.length > 1 ? 'Write the investigation summary and the decision first. ' : miss[0][1] + ' ') + (feedbackBlock(c) === 'allegation' ? 'An allegation' : 'A grievance') + ' is ' + (v === 'closed' ? 'closed' : 'resolved') + ' only with both on file.';
@@ -1433,7 +1489,7 @@
       if (isAllegation(c)) {
         if (!ALLEGATION_CATS.includes(v)) { el.value = canonCat(c.category); swapDrawer(true); toast('An allegation stays an allegation', 'If it isn’t substantiated, write that finding on the record and resolve it.', null); return; }
         const kind = (k) => catLabel(k).replace('Allegation · ', '');
-        c.log.push({ t: now(), k: 'note', b: 'Allegation type ' + (canonCat(c.category) === 'allegation' ? 'set to ' : 'changed from ' + kind(c.category) + ' to ') + kind(v) + ' by ' + me().name });
+        c.log.push({ t: now(), k: 'note', b: 'Allegation type ' + (!ALLEGATION_TYPES.includes(canonCat(c.category)) ? 'set to ' : 'changed from ' + kind(c.category) + ' to ') + kind(v) + ' by ' + me().name });
         c.category = v; store.save(); swapDrawer(true); return;
       }
       // Becoming an allegation can't be undone: ask first, in the drawer.
@@ -1452,13 +1508,14 @@
       d.broadcasts.push({ id: 'b' + store.nextId(), title: fd.get('title'), audience: label, channel: AUD_CH[ch], at: now(), sent: n, read: 0 }); form.reset(); $('#reach').textContent = reachText('all', 'all'); document.activeElement.blur(); store.save(); toast('Update sent to ' + plural(n, 'family', 'families'), label + ' · ' + AUD_CH[ch] + ' · read receipts will appear here', 'ok'); }
     if (k === 'grievance') {
       const c = d.cases.find((x) => String(x.id) === form.dataset.id); const g = d.grievances.find((x) => x.caseId === c.id); const fd = new FormData(form);
-      ['investigation', 'findings', 'decision', 'corrective'].forEach((f) => { g[f] = String(fd.get(f) || '').trim(); });
+      const { vals, errs } = readRecord(form, g);
+      if (errs.length) { showFieldErrors(form, errs, emptiedSummary(errs)); return; }
       const sent = fromIsoDay(fd.get('decisionSent')); const closed = fromIsoDay(fd.get('closed'));
-      const miss = closed ? missingRecord(g, c, 'close') : [];
-      if (miss.length) { showFieldErrors(form, miss, (miss.length > 1 ? 'Write the investigation summary and the decision first. ' : miss[0][1] + ' ') + 'A grievance closes only with both on file.'); return; }
-      if (sent && !g.decision) { showFieldErrors(form, [['decision', 'Write the decision first. The date sent belongs to a written decision.']], 'Write the decision first. The date sent belongs to a written decision.'); return; }
+      const miss = closed ? missingRecord(vals, c, 'close') : [];
+      if (miss.length) { showFieldErrors(form, miss, (miss.length > 1 ? 'Write the investigation summary and the decision first. ' : miss[0][1] + ' ') + (feedbackBlock(c) === 'allegation' ? 'An allegation' : 'A grievance') + ' closes only with both on file.'); return; }
+      if (sent && !vals.decision) { showFieldErrors(form, [['decision', 'Write the decision first. The date sent belongs to a written decision.']], 'Write the decision first. The date sent belongs to a written decision.'); return; }
       clearFieldErrors(form);
-      g.decisionSent = sent; g.closed = closed;
+      Object.assign(g, vals); g.decisionSent = sent; g.closed = closed;
       if (closed && open(c)) { c.status = 'closed'; c.resolvedAt = c.resolvedAt || now(); }
       c.log.push({ t: now(), k: 'note', b: 'Grievance record updated by ' + me().name + (closed ? ' · closed' : sent ? ' · decision sent' : '') });
       delete form.dataset.dirty; document.activeElement.blur(); store.save(); toast('Grievance record saved', 'Case #' + c.id + (closed ? ' · closed' : ''), 'ok');
@@ -1478,7 +1535,7 @@
   });
   document.addEventListener('input', (e) => {
     const f = e.target.closest && e.target.closest('#drawer form'); if (f) f.dataset.dirty = '1';
-    if (f && e.target.getAttribute('aria-invalid') === 'true' && String(e.target.value || '').trim()) clearFieldErrors(f, e.target);
+    if (f && e.target.getAttribute('aria-invalid') === 'true' && (f.dataset.form === 'grievance' ? written(e.target.value) : String(e.target.value || '').trim())) clearFieldErrors(f, e.target);
     if (e.target.id === 'q') searchMenu(e.target);
   });
   document.addEventListener('keydown', (e) => {
@@ -1506,7 +1563,7 @@
   document.addEventListener('pointerdown', (e) => { const t = e.target.closest && e.target.closest('.toast'); swipe = t ? { el: t, x: e.clientX, y: e.clientY } : null; }, { passive: true });
   document.addEventListener('pointerup', (e) => { if (!swipe) return; const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y; if (Math.abs(dx) > 48 || dy < -32) dismissToast(swipe.el); swipe = null; }, { passive: true });
   document.addEventListener('scroll', (e) => { if (e.target.classList && e.target.classList.contains('board')) fitBoards(); }, { capture: true, passive: true });
-  window.addEventListener('resize', fitBoards, { passive: true });
+  window.addEventListener('resize', () => { fitBoards(); fadeEdges($('#sim .chips')); }, { passive: true });
   window.addEventListener('scroll', () => { const t = $('.top'); if (t) t.classList.toggle('scrolled', window.scrollY > 4); }, { passive: true });
   window.addEventListener('hashchange', () => { closeMenu(); clearToasts(400); render(); });
   if (NARROW.addEventListener) NARROW.addEventListener('change', placeToasts);

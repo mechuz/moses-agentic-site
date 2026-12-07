@@ -1,7 +1,7 @@
 /* Evenline platform console — views, router, simulator. Vanilla JS, no dependencies. */
 (function () {
   'use strict';
-  const { store, PACKS, PACK_ORDER, chanName, MIN, HOUR, DAY, PARTNERS, samplesFor, relWords, staffFor, feedbackBlock, FEEDBACK_LABEL, LOW_RATING_MAX, reviewAskText, newPhone } = window.EV;
+  const { store, PACKS, PACK_ORDER, chanName, MIN, HOUR, DAY, PARTNERS, samplesFor, relWords, staffFor, feedbackBlock, FEEDBACK_LABEL, LOW_RATING_MAX, reviewAskText, newPhone, isAllegation, holdAllegation, ALLEGATION_CATS } = window.EV;
   const roleText = (x) => (window.EVC && window.EVC.roleText ? window.EVC.roleText(x) : String(x || '').toLowerCase());
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -112,13 +112,15 @@
 
   /* ------------------------------------------------------------------ ui state */
   const ui = { route: 'today', param: null, query: {}, caseView: 'board', caseDept: 'all', leadView: 'board', lineFilter: 'all', live: true, sim: null,
-    famAll: false, pendingPack: null, undoPack: null, del: null, lastMissing: null };
+    famAll: false, pendingPack: null, undoPack: null, del: null, lastMissing: null, recat: null };
   const me = () => store.db.me;
   /* Toasts. One polite live region (#announce) reads every toast aloud. The visual stack keeps clear of an open drawer:
      beside it on wide screens (CSS: body.drawer-open), and on narrow screens, where the drawer fills the screen, inside it
      just above its footer, taking room from the drawer's body instead of covering it. So a toast never sits over the
      drawer's fields or buttons. Toasts dismiss themselves after a few seconds (paused while one has keyboard focus), and a
-     route change clears them. */
+     route change clears them. On a narrow screen, toasts from background traffic (the demo's live calls and texts) wait
+     while a drawer with a form is open, so they never squeeze the fields being filled in; they show once it closes.
+     Toasts about what the user just did, and P1 alerts, are never held. */
   const TOASTS = document.getElementById('toasts');
   const NARROW = matchMedia('(max-width: 900px)');
   let announceT = null;
@@ -126,8 +128,18 @@
     const a = document.getElementById('announce'); if (!a) return;
     clearTimeout(announceT); a.textContent = ''; announceT = setTimeout(() => { a.textContent = text; }, 80); // emptied first, so the same words are read again
   }
+  const held = []; let flushT = null;
+  const holding = () => { const dr = document.getElementById('drawer'); return !!(dr && NARROW.matches && !ui.sim && dr.querySelector('form')); };
+  function flushHeld() {
+    flushT = null; if (!held.length || holding()) return;
+    const list = held.splice(0);
+    if (list.length <= 2) { list.forEach(([t, s, k, o]) => toast(t, s, k, Object.assign({}, o, { ambient: false }))); return; }
+    const last = list[list.length - 1];
+    toast(list.length + ' updates came in', last[0] + ' and ' + plural(list.length - 1, 'more update'), null, { action: { label: 'Open the Line', act: 'go', v: '#/line' } });
+  }
   function placeToasts() {
     const dr = document.getElementById('drawer'); document.body.classList.toggle('drawer-open', !!dr);
+    if (held.length && !flushT) flushT = setTimeout(flushHeld, 350); // after a re-render settles (render closes and reopens the drawer)
     if (!TOASTS) return;
     if (dr && NARROW.matches && !ui.sim) {
       const foot = $('.drawer-f', dr); if (TOASTS.parentNode !== dr || TOASTS.nextElementSibling !== foot) dr.insertBefore(TOASTS, foot || null);
@@ -137,16 +149,19 @@
       TOASTS.classList.remove('in-drawer');
     }
   }
-  /** Toasts: capped, duplicates collapse into one with a count, tap or swipe to dismiss. opts.quiet suppresses (used while the simulator shows events inline). */
+  /** Toasts: capped, duplicates collapse into one with a count, tap or swipe to dismiss. opts.quiet suppresses (used while
+      the simulator shows events inline); opts.ambient marks background traffic, held while a form drawer fills a narrow
+      screen. kind: 'bad' (P1), 'warn' (P2), 'ok', or none. */
   function toast(title, sub, kind, opts) {
     opts = opts || {}; const host = TOASTS; if (!host || opts.quiet) return;
+    if (opts.ambient && kind !== 'bad' && holding()) { held.push([title, sub, kind, opts]); if (held.length > 20) held.shift(); return; }
     placeToasts(); announce(title + (sub ? '. ' + sub : ''));
     const key = title + '|' + (sub || '');
     const dup = $$('.toast', host).find((x) => x.dataset.key === key && !x.classList.contains('out'));
     if (dup) { const n = (+dup.dataset.n || 1) + 1; dup.dataset.n = n; const b = $('b', dup); if (b) b.textContent = title + ' · ×' + n; dup._born = Date.now(); armToast(dup, 4600); return; }
     const el = document.createElement('div'); el.className = 'toast'; el.dataset.key = key; el._born = Date.now();
-    el.innerHTML = `<span class="ic" data-bg="${kind === 'bad' ? 'rgba(229,72,77,.3)' : kind === 'ok' ? 'rgba(47,179,109,.3)' : 'rgba(245,158,43,.3)'}">${ic(kind === 'bad' ? 'alert' : kind === 'ok' ? 'check' : 'spark')}</span><div><b>${esc(title)}</b>${sub ? '<span>' + esc(sub) + '</span>' : ''}</div>` +
-      (opts.action ? `<button class="tact" data-act="${opts.action.act}">${esc(opts.action.label)}</button>` : '') + `<button class="tx" data-act="toastx" aria-label="Dismiss">${ic('x')}</button>`;
+    el.innerHTML = `<span class="ic" data-bg="${kind === 'bad' ? 'rgba(229,72,77,.3)' : kind === 'ok' ? 'rgba(47,179,109,.3)' : 'rgba(245,158,43,.3)'}">${ic(kind === 'bad' || kind === 'warn' ? 'alert' : kind === 'ok' ? 'check' : 'spark')}</span><div><b>${esc(title)}</b>${sub ? '<span>' + esc(sub) + '</span>' : ''}</div>` +
+      (opts.action ? `<button class="tact" data-act="${esc(opts.action.act)}"${opts.action.v ? ` data-v="${esc(opts.action.v)}"` : ''}>${esc(opts.action.label)}</button>` : '') + `<button class="tx" data-act="toastx" aria-label="Dismiss">${ic('x')}</button>`;
     el.addEventListener('animationend', () => el.classList.add('shown'), { once: true }); // moving with the drawer must not replay the entrance
     el.addEventListener('focusin', () => clearTimeout(el._t));
     el.addEventListener('focusout', (e) => { if (!el.contains(e.relatedTarget)) armToast(el, 3000); });
@@ -312,7 +327,7 @@
     return `<form class="composer" data-form="reply" data-id="${c.id}"><input name="t" placeholder="${c.handled === 'ai' ? 'Type to step in — Evenline will pause' : 'Reply as staff…'}" aria-label="Reply" autocomplete="off"><button class="btn primary" type="submit">Send</button></form>`;
   }
   function bubble(m) {
-    if (m.a === 'sys') return `<div class="sys ${m.k === 'p1' ? 'p1' : ''}">${ic(m.k === 'p1' ? 'alert' : m.k === 'lead' ? 'userplus' : m.k === 'shift' ? 'shift' : 'inbox')}${esc(m.b)}</div>`;
+    if (m.a === 'sys') return `<div class="sys ${m.k === 'p1' || m.k === 'p2' ? m.k : ''}">${ic(m.k === 'p1' || m.k === 'p2' ? 'alert' : m.k === 'lead' ? 'userplus' : m.k === 'shift' ? 'shift' : 'inbox')}${esc(m.b)}</div>`;
     const meta = m.a === 'ai' ? `<div class="bub-meta r">${ic('spark')} Evenline · ${clock(m.t)}</div>` : m.a === 'staff' ? `<div class="bub-meta r">${esc(m.who || 'Staff')} · ${clock(m.t)}</div>` : `<div class="bub-meta">${clock(m.t)}</div>`;
     return `<div class="bub ${m.a}">${esc(m.b)}</div>${meta}`;
   }
@@ -378,20 +393,53 @@
     return `<button class="btn primary" data-act="cstatus" data-id="${c.id}" data-v="resolved" ${notify ? 'title="Demo only: the live service does not message the family when a case is resolved yet. Families follow their case in the family app."' : ''}>${ic('check')} ${notify ? 'Resolve & notify family <span class="demo-mark">Demo</span>' : 'Resolve'}</button>`;
   }
   const dh = (t) => `<h4 class="dh">${t}</h4>`;
+  const PRI_OPTS = [[1, 'P1 · Emergency · 15 min'], [2, 'P2 · Urgent · 2 hours'], [3, 'P3 · Today · 24 hours'], [4, 'P4 · Routine · 3 days']];
+  /* Case categories as staff read them. The allegation types are listed apart: choosing one makes the case an allegation for good. */
+  const CAT_LABEL = { clinical: 'Clinical', clinical_question: 'Clinical', fall: 'Fall check', medication: 'Medication', behavior: 'Behavior', emergency: 'Emergency',
+    dining: 'Dining', housekeeping: 'Housekeeping', laundry: 'Laundry', maintenance: 'Maintenance', billing: 'Billing', scheduling: 'Scheduling', caregiver: 'Caregiver',
+    transport: 'Transportation', activities: 'Activities', therapy: 'Therapy', social: 'Social services', visit: 'Visit', compliment: 'Compliment', admissions: 'Admissions',
+    staffing: 'Staffing', records: 'Medical records', security: 'Security', crisis: 'Crisis', self_harm: 'Crisis · self-harm', behavioral_crisis: 'Behavioral crisis',
+    death_notification: 'Death', symptom_crisis: 'End of life', bereavement: 'Bereavement', grievance: 'Concern', missing: 'Missing person', staff: 'General', general: 'General',
+    allegation: 'Allegation · type not set', abuse_allegation: 'Allegation · abuse', abuse: 'Allegation · abuse', neglect_allegation: 'Allegation · neglect', neglect: 'Allegation · neglect',
+    exploitation_allegation: 'Allegation · exploitation', exploitation: 'Allegation · exploitation', mistreatment_allegation: 'Allegation · mistreatment', mistreatment: 'Allegation · mistreatment' };
+  const catLabel = (k) => CAT_LABEL[k] || cap1(String(k || 'general').replace(/_/g, ' '));
+  const EVERYDAY_CATS = ['clinical', 'fall', 'medication', 'behavior', 'dining', 'housekeeping', 'laundry', 'maintenance', 'billing', 'scheduling', 'transport', 'activities', 'therapy', 'social', 'visit', 'compliment', 'staff'];
+  const ALLEGATION_TYPES = ['abuse_allegation', 'neglect_allegation', 'exploitation_allegation', 'mistreatment_allegation'];
+  /** Category choices. An allegation only offers allegation types (it stays one); any other open case can also become one
+      (a resolved or closed one is followed up in a new case, with its own P1 clock). */
+  const canonCat = (k) => (['abuse', 'neglect', 'exploitation', 'mistreatment'].includes(k) ? k + '_allegation' : k);
+  function catOptions(c, alleg) {
+    const cur = canonCat(c.category);
+    const opt = (k) => `<option value="${esc(k)}" ${k === cur ? 'selected' : ''}>${esc(catLabel(k))}</option>`;
+    const types = (alleg && !ALLEGATION_TYPES.includes(cur) ? [cur] : []).concat(ALLEGATION_TYPES);
+    if (alleg) return types.map(opt).join('');
+    const mine = EVERYDAY_CATS.includes(c.category) ? [] : [c.category];
+    return mine.concat(EVERYDAY_CATS).map(opt).join('') + (open(c) ? `<optgroup label="Allegation · stays one">${types.map(opt).join('')}</optgroup>` : '');
+  }
+  /** A field the allegation lock holds: shown as locked, with the reason on one line. */
+  const lockedField = (why) => ` <span class="tag">${ic('lock')}Locked</span><span class="lock-note">${why}</span>`;
   function caseDrawer(id) {
     const d = store.d(); const c = d.cases.find((x) => String(x.id) === String(id)); if (!c) return '';
     const ct = contactOf(c.contactId); const res = residentOf(c.residentId); const pk = store.pack();
-    const g = c.grievance ? d.grievances.find((x) => x.caseId === c.id) : null;
-    return `<div class="drawer" role="dialog" aria-modal="true" aria-label="Case ${c.id}: ${esc(c.title)}"><div class="drawer-h"><div data-s="flex-1"><div data-s="display-flex-gap-6px-flex-wrap-wrap"><span class="tag">#${c.id}</span>${prTag(c.priority)}${deptTag(c.dept)}${c.grievance ? '<span class="tag bad">Grievance</span>' : ''}</div><h3>${esc(c.title)}</h3></div><button class="btn ghost icon sm" data-act="close" aria-label="Close">${ic('x')}</button></div>
+    // Every grievance and allegation shows its record, started here when the data came without one (seeded or imported).
+    const g = recordFor(d, c); const alleg = isAllegation(c); const ask = ui.recat && ui.recat.id === c.id ? ui.recat.cat : null;
+    const adminName = esc(store.deptName(c.dept));
+    return `<div class="drawer" role="dialog" aria-modal="true" aria-label="Case ${c.id}: ${esc(c.title)}"><div class="drawer-h"><div data-s="flex-1"><div data-s="display-flex-gap-6px-flex-wrap-wrap"><span class="tag">#${c.id}</span>${prTag(c.priority)}${deptTag(c.dept)}${alleg ? '<span class="tag bad">Allegation</span>' : ''}${c.grievance ? '<span class="tag bad">Grievance</span>' : ''}</div><h3>${esc(c.title)}</h3></div><button class="btn ghost icon sm" data-act="close" aria-label="Close">${ic('x')}</button></div>
       <div class="drawer-b">
         <dl class="kv"><dt>Status</dt><dd>${STATUS[c.status]}</dd><dt>SLA</dt><dd>${sla(c)} <span data-s="color-var-text-3-font-weight-500">· due ${when(c.slaDue)}</span></dd>
           <dt><label for="c-owner">Owner</label></dt><dd><select class="sel" id="c-owner" data-act="assign" data-id="${c.id}" aria-label="Case owner"><option value="">Unassigned</option>${ownerOptions(c)}</select></dd>
-          ${feedbackBlock(c) === 'allegation'
-            ? `<dt>Department</dt><dd>${esc(store.deptName(c.dept))} <span class="tag">${ic('lock')}Locked</span><span class="lock-note">Abuse, neglect, exploitation and mistreatment allegations stay with Administration.</span></dd>`
+          <dt><label for="c-cat">Category</label></dt><dd><select class="sel" id="c-cat" data-act="recat" data-id="${c.id}"${alleg ? ' aria-describedby="c-cat-why"' : ''}>${catOptions(c, alleg)}</select>${alleg ? `<span class="lock-note" id="c-cat-why">${ic('lock')}Stays an allegation. If it isn't substantiated, write that finding and resolve it.</span>` : ''}</dd>
+          ${alleg ? `<dt>Priority</dt><dd>${prTag(1)}${lockedField('Allegations stay P1.')}</dd>`
+            : open(c) ? `<dt><label for="c-pri">Priority</label></dt><dd><select class="sel" id="c-pri" data-act="repri" data-id="${c.id}">${PRI_OPTS.map(([p, l]) => `<option value="${p}" ${p === c.priority ? 'selected' : ''}>${l}</option>`).join('')}</select></dd>`
+            : `<dt>Priority</dt><dd>${prTag(c.priority)}</dd>`}
+          ${alleg
+            ? `<dt>Department</dt><dd>${adminName}${lockedField('Allegations stay with ' + adminName + '.')}</dd><dt>Grievance log</dt><dd>On the log${lockedField('Allegations stay on the grievance log.')}</dd>`
             : `<dt><label for="c-dept">Department</label></dt><dd><select class="sel" id="c-dept" data-act="redept" data-id="${c.id}" aria-label="Department">${pk.departments.map((dp) => `<option value="${dp.id}" ${dp.id === c.dept ? 'selected' : ''}>${esc(dp.name)}</option>`).join('')}</select></dd>`}
           <dt>From</dt><dd>${esc(ct ? ct.name + ' · ' + ct.relation : c.channel === 'staff' ? 'Staff entry' : '—')}</dd>${res ? `<dt>${pk.term}</dt><dd>${esc(res.name)}${unitOf(res, pk)}</dd>` : ''}<dt>Channel</dt><dd>${esc(cap1(chanName(c.channel)))}</dd><dt>Opened</dt><dd>${when(c.opened)}</dd>
           ${c.contactId || c.sensitive ? `<dt>Family feedback</dt><dd>${feedbackText(c)}</dd>` : ''}</dl>
         ${c.recoveryAlert && !c.recoveryDone ? `<div class="note bad-note">${ic('star')}<span><b>Rated ${c.satisfaction}/5 · service recovery.</b> The ${esc(roleText(store.pack().admin))} was alerted to call ${esc(ct ? ct.first || ct.name : 'the family')}. <button class="btn ghost sm" data-act="recovered" data-id="${c.id}">Log the call</button></span></div>` : ''}
+        ${ask ? `<div class="note warn-note" id="recat-ask">${ic('alert')}<span><span id="recat-q"><b>Make this ${esc(catLabel(ask).toLowerCase().replace('allegation · ', 'an allegation of '))}?</b> It moves to ${esc(store.deptName(pk.route.allegation || 'admin'))} as P1 and onto the grievance log, and it stays an allegation for good.</span>
+          <span class="note-acts"><button class="btn primary sm" data-act="recatgo" data-id="${c.id}" aria-describedby="recat-q">Make it an allegation</button><button class="btn ghost sm" data-act="recatno" data-id="${c.id}">Cancel</button></span></span></div>` : ''}
         ${c.convId ? `<a class="btn ghost sm" data-s="margin-top-16px" href="#/line/${c.convId}">${ic('chat')} Open conversation</a>` : ''}
         ${g ? grievanceForm(c, g) : ''}
         ${dh('Activity')}
@@ -402,9 +450,11 @@
         ${open(c) ? resolveBtn(c) : c.status === 'resolved' ? `<button class="btn ghost" data-act="cstatus" data-id="${c.id}" data-v="closed">Close</button>` : ''}
         ${!c.grievance ? `<button class="btn ghost" data-act="grievance" data-id="${c.id}" data-s="margin-left-auto">Mark as grievance</button>` : ''}</div></div>`;
   }
-  /** The grievance record for a grievance or allegation case (created if a seeded allegation has none). */
+  /** The grievance record for a grievance or allegation case, started (empty) when the case came without one: seeded or
+      imported data. An allegation is first put back in its locked state (P1, grievance log, Administration). */
   function recordFor(d, c) {
-    if (!c.grievance && feedbackBlock(c) !== 'allegation') return null;
+    if (isAllegation(c)) holdAllegation(c, store.pack(store.db.facilities.find((f) => f.id === c.facility) || store.fac()));
+    if (!c.grievance) return null;
     let g = d.grievances.find((x) => x.caseId === c.id); if (g) return g;
     const ct = contactOf(c.contactId); g = { caseId: c.id, facility: store.db.current, received: c.opened, complainant: ct ? ct.name : '—', relation: ct ? ct.relation : '', issue: c.title, investigation: '', findings: '', decision: '', corrective: '', decisionSent: null, closed: null };
     d.grievances.push(g); return g;
@@ -485,7 +535,7 @@
         <label class="lbl" for="nc-det">Details</label><textarea class="field" id="nc-det" name="details" rows="3" placeholder="What happened and what was asked for"></textarea>
         <label class="lbl" for="nc-who">Family contact <span class="opt">optional</span></label><input class="field" id="nc-who" name="who" list="nc-contacts" placeholder="Start typing a name" autocomplete="off"><datalist id="nc-contacts">${opts}</datalist>
         <div class="grid g2" data-s="gap-12px"><div><label class="lbl" for="nc-dept">Department</label><select class="sel wide" id="nc-dept" name="dept">${pk.departments.map((dp) => `<option value="${dp.id}">${esc(dp.name)}</option>`).join('')}</select></div>
-          <div><label class="lbl" for="nc-pri">Priority</label><select class="sel wide" id="nc-pri" name="pri"><option value="1">P1 · Emergency · 15 min</option><option value="2">P2 · Urgent · 2 hours</option><option value="3" selected>P3 · Today · 24 hours</option><option value="4">P4 · Routine · 3 days</option></select></div></div>
+          <div><label class="lbl" for="nc-pri">Priority</label><select class="sel wide" id="nc-pri" name="pri">${PRI_OPTS.map(([p, l]) => `<option value="${p}" ${p === 3 ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
         <p class="hint" data-s="margin-top-14px">The case opens as New in the department's queue with its SLA clock running. Nothing is sent to the family until you resolve it.</p>
       </form>
       <div class="drawer-f"><button class="btn ghost" data-act="close">Cancel</button><button class="btn primary" type="submit" form="ncform" data-s="margin-left-auto">${ic('plus')} Create case</button></div></div>`;
@@ -913,7 +963,7 @@
   }
   function simAppend(m) {
     const box = $('#simmsgs'); if (!box) return;
-    const div = document.createElement('div'); div.className = m.a === 'sys' ? 'sys' + (m.k === 'p1' ? ' p1' : '') : 'bub ' + m.a; div.textContent = m.b;
+    const div = document.createElement('div'); div.className = m.a === 'sys' ? 'sys' + (m.k === 'p1' || m.k === 'p2' ? ' ' + m.k : '') : 'bub ' + m.a; div.textContent = m.b;
     const ty = $('.typing', box); box.insertBefore(div, ty || null); box.scrollTop = box.scrollHeight;
   }
   /** The newest resolved case this contact was asked to rate and has not rated yet. */
@@ -974,19 +1024,22 @@
     return window.EVC.respond(text, { persona: o.persona, verified: !!(ct && ct.verified), pack: pk, fac: f, knowledge: store.d(f.id).knowledge, settings: store.db.settings, state: o.state, residentFirst: o.res ? o.res.first : '', callerName: o.name, openBeds: f.capacity - f.occupied, partner: o.partner || 'St. Brendan Medical Center', channel: o.channel, optedOut: ct ? ct.sms === false : undefined });
   }
   // Emergencies are filed under the same categories as the live service, so the feedback rule reads them the same way.
-  const KIND_CAT = { self_harm: 'self_harm', behavioral_crisis: 'behavioral_crisis', death: 'death_notification', symptom_crisis: 'symptom_crisis' };
+  // A bare fall (P2, nurse paged) is filed as a fall check rather than a general clinical question.
+  const KIND_CAT = { self_harm: 'self_harm', behavioral_crisis: 'behavioral_crisis', death: 'death_notification', symptom_crisis: 'symptom_crisis', fall_check: 'fall' };
+  // What the Line calls a conversation, where the kind says more than the intent.
+  const KIND_LBL = { fall_check: 'Fall check', allegation: 'Allegation' };
   /** When a slot like {day: 6, min: 600} next falls (day -1 = today, -2 = tomorrow). */
   function slotTime(slot) { const d = new Date(); if (slot.day === -2) d.setDate(d.getDate() + 1); else if (slot.day >= 0) { do { d.setDate(d.getDate() + 1); } while (d.getDay() !== slot.day); } d.setHours(Math.floor(slot.min / 60), slot.min % 60, 0, 0); return d.getTime(); }
   /** Apply concierge actions to the conversation's own building. Returns system lines for the simulator. */
   function applyActions(conv, r, name, opts) {
-    opts = opts || {}; const quiet = !!opts.quiet;
+    opts = opts || {}; const quiet = !!opts.quiet; const ambient = !!opts.ambient;
     const fid = conv.facility; const fac = store.db.facilities.find((x) => x.id === fid) || store.fac(); const d = store.d(fid); const pk = store.pack(fac);
     const dn = (id) => store.deptName(id, fac); const sys = []; const t = now();
     const say = (k, b, cb) => { sys.push({ a: 'sys', k, b }); conv.msgs.push({ a: 'sys', t: t + 2, k, b: cb || b }); };
-    const T = (title, sub, kind) => toast(title, sub, kind, { quiet });
+    const T = (title, sub, kind) => toast(title, sub, kind, { quiet, ambient });
     conv.intent = r.intent; conv.lang = r.lang; if (r.sentiment !== 'neutral') conv.sentiment = r.sentiment === 'urgent' ? 'urgent' : r.sentiment;
     const LBL = { admissions: 'New inquiry', referral: 'Hospital referral', staffing: 'Staff call-off', emergency: 'Emergency', clinical: 'Clinical question → nurse', grievance: 'Formal concern', handoff: 'Asked for a person', compliment: 'Compliment', faq: 'Question answered', scheduling: 'Scheduling', dining: 'Dining request', laundry: 'Laundry', housekeeping: 'Housekeeping', maintenance: 'Maintenance', billing: 'Billing question', activities: 'Activities', visit: 'Visit', transport: 'Transportation', social: 'Care conference', missing: 'Missing person', optout: 'Opted out of texts' };
-    if (r.intent !== 'general' && (!conv.keyMsg || r.priority < (conv.keyPri || 9))) { conv.keyMsg = (conv.msgs.filter((m) => m.a === 'caller').slice(-1)[0] || { b: '' }).b; conv.keyPri = r.priority; conv.keyLbl = LBL[r.intent] || cap1(r.intent); }
+    if (r.intent !== 'general' && (!conv.keyMsg || r.priority < (conv.keyPri || 9))) { conv.keyMsg = (conv.msgs.filter((m) => m.a === 'caller').slice(-1)[0] || { b: '' }).b; conv.keyPri = r.priority; conv.keyLbl = KIND_LBL[r.kind] || LBL[r.intent] || cap1(r.intent); }
     conv.summary = conv.keyMsg ? conv.keyLbl + ' — “' + conv.keyMsg.slice(0, 90) + '”' : 'Conversation in progress';
     const lastCaller = () => (conv.msgs.filter((m) => m.a === 'caller').slice(-1)[0] || { b: '' }).b;
     const leadOf = () => (conv.leadId ? d.leads.find((l) => l.id === conv.leadId) : null);
@@ -1035,12 +1088,14 @@
         setTimeout(() => {
           co.status = 'covered'; co.coveredBy = who; co.fillMin = 7; conv.msgs.push({ a: 'sys', t: now(), k: 'shift', b: 'Shift covered by ' + who + ' · scheduler notified' });
           const inSim = ui.sim && ui.sim.convId === convId; if (inSim) simAppend({ a: 'sys', k: 'shift', b: 'Shift covered by ' + who + ' · scheduler notified' });
-          store.save(); toast('Shift covered', who + ' accepted the ' + a.shift + ' shift', 'ok', { quiet: !!ui.sim });
+          store.save(); toast('Shift covered', who + ' accepted the ' + a.shift + ' shift', 'ok', { quiet: !!ui.sim, ambient: true });
         }, 11000);
       } else if (a.type === 'page') {
-        say('p1', 'Paged ' + roleText(a.who)); T('Paged ' + a.who, conv.name + ': ' + lastCaller().slice(0, 70), 'bad');
+        // A page on a P2 (a bare fall: the nurse checks now; a hospital referral) is urgent, not a P1 emergency.
+        const p2 = r.priority > 1;
+        say(p2 ? 'p2' : 'p1', 'Paged ' + roleText(a.who)); T('Paged ' + roleText(a.who), conv.name + ': ' + lastCaller().slice(0, 70), p2 ? 'warn' : 'bad');
       } else if (a.type === 'notify') {
-        say('case', 'Notified ' + roleText(a.who)); T('Notified ' + a.who, conv.name + ': ' + lastCaller().slice(0, 70), null);
+        say('case', 'Notified ' + roleText(a.who)); T('Notified ' + roleText(a.who), conv.name + ': ' + lastCaller().slice(0, 70), null);
       } else if (a.type === 'handoff') {
         conv.status = 'waiting'; conv.handled = 'human'; say('case', 'Handed to ' + (a.to ? roleText(a.to) : 'on-call staff') + ' · they can see this whole conversation', 'Hand-off requested — waiting for staff');
         T('Caller wants a person', conv.name + ' is waiting on the Line', null);
@@ -1081,8 +1136,8 @@
       const yes = st.flow === 'calloff-confirm'; const say = yes ? 'YES' : pk.shifts[0]; const r2 = runConcierge(say, yes ? Object.assign({}, o, { channel: 'sms' }) : o);
       conv.msgs.push({ a: 'caller', t: now() + at, b: yes && conv.channel === 'voice' ? 'YES (by text)' : say }, { a: 'ai', t: now() + at + 3000, b: r2.reply }); r.actions = r.actions.concat(r2.actions);
     }
-    applyActions(conv, r, name, { quiet: !!ui.sim });
-    if (r.intent !== 'general' && !r.actions.some((a) => a.type === 'case' || a.type === 'lead' || a.type === 'calloff' || a.type === 'handoff')) { conv.status = 'resolved'; toast('Answered by Evenline', name + ': “' + text + '”', 'ok', { quiet: !!ui.sim }); }
+    applyActions(conv, r, name, { quiet: !!ui.sim, ambient: true });
+    if (r.intent !== 'general' && !r.actions.some((a) => a.type === 'case' || a.type === 'lead' || a.type === 'calloff' || a.type === 'handoff')) { conv.status = 'resolved'; toast('Answered by Evenline', name + ': “' + text + '”', 'ok', { quiet: !!ui.sim, ambient: true }); }
     store.save();
   }
 
@@ -1104,7 +1159,7 @@
     if (ui.lastMissing !== location.hash) { ui.lastMissing = location.hash; const what = { cases: 'cases', admissions: 'leads', line: 'conversations' }[ui.route]; setTimeout(() => toast("This record isn't in this demo", 'Showing ' + what + ' for ' + store.fac().name, null), 0); }
     return changed;
   }
-  function resetForFacility() { ui.caseDept = 'all'; ui.famAll = false; ui.pendingPack = null; ui.leadView = 'board'; if (ui.sim) openSim(ui.sim.persona); }
+  function resetForFacility() { held.length = 0; ui.caseDept = 'all'; ui.famAll = false; ui.pendingPack = null; ui.leadView = 'board'; if (ui.sim) openSim(ui.sim.persona); }
   let drawerFor = null, muted = false, lastKey = null, opener = null;
   const TITLES = { today: 'Today', line: 'The Line', cases: 'Cases', admissions: 'Admissions', census: 'Census', staffing: 'Staffing', families: 'Families', reputation: 'Reputation', compliance: 'Compliance', portfolio: 'Portfolio', settings: 'Settings', more: 'More' };
   function focusSig() {
@@ -1149,6 +1204,7 @@
     if (ui.route === 'families' && ui.param) { const row = $('#ct-' + CSS.escape(ui.param)); if (row) { row.scrollIntoView({ block: 'center' }); row.tabIndex = -1; row.focus({ preventScroll: true }); } }
     // drawers follow the hash
     const want = ui.route === 'cases' && ui.param ? (ui.param === 'new' ? 'n:new' : 'c:' + ui.param) : ui.route === 'admissions' && ui.param ? 'l:' + ui.param : null;
+    if (want !== drawerFor) ui.recat = null; // a question asked in one case's drawer never reappears later
     closeDrawer(true);
     if (want) { const html = drawerHtml(want); if (html) { if (prevHref && !opener) opener = { href: prevHref }; openDrawer(html); if (want[0] === 'n') setTimeout(() => { const t = $('#nc-title'); if (t) t.focus(); }, 60); } }
     else if (opener && opener.href) restoreOpener();
@@ -1176,15 +1232,24 @@
     ui.del = null;
     if (drawerFor) { drawerFor = null; location.hash = '#/' + ui.route; } else restoreOpener();
   }
+  /** Rebuilds the open record drawer in place: scroll position and focus kept. keepEdits carries text typed into its
+      forms (not saved yet) into the new drawer, for a change made elsewhere in the drawer while a form is being filled in. */
+  function swapDrawer(keepEdits) {
+    const old = $('#drawer'); if (!old || !drawerFor || drawerFor[0] === 'n') return;
+    const html = drawerHtml(drawerFor); if (!html) return; const ae = document.activeElement; const sig = focusSig();
+    const typed = keepEdits ? $$('form[data-dirty]', old).map((f) => [f.dataset.form, f.dataset.id, $$('textarea,input', f).map((x) => [x.name, x.value])]) : [];
+    const tmp = document.createElement('div'); tmp.innerHTML = html; const nd = tmp.firstElementChild; nd.id = 'drawer'; nd.tabIndex = -1; nd.style.animation = 'none';
+    typed.forEach(([k, id, vals]) => { const f = $(`form[data-form="${k}"][data-id="${id}"]`, nd); if (!f) return; f.dataset.dirty = '1'; vals.forEach(([n, v]) => { if (n && f.elements[n]) f.elements[n].value = v; }); });
+    const sc = ($('.drawer-b', old) || {}).scrollTop || 0; old.replaceWith(nd); placeToasts(); const nb = $('.drawer-b', nd); if (nb) nb.scrollTop = sc;
+    if (sig) restoreFocus(sig);
+    if (!nd.contains(document.activeElement) && ae && ae.closest && ae.closest('#drawer')) nd.focus({ preventScroll: true });
+  }
   function rerender() {
     if (muted) return;
     // Keep what the user is doing stable: never rebuild under a focused field or an edited form.
     const ae = document.activeElement;
     if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT') && !ae.closest('#sim')) { renderSide(); return; }
-    if ($('#drawer')) {
-      renderSide(); if (!drawerFor || drawerFor[0] === 'n' || $('#drawer form[data-dirty]')) return;
-      const html = drawerHtml(drawerFor); if (!html) return; const sig = focusSig(); const old = $('#drawer'); const tmp = document.createElement('div'); tmp.innerHTML = html; const nd = tmp.firstElementChild; nd.id = 'drawer'; nd.tabIndex = -1; nd.style.animation = 'none'; const sc = ($('.drawer-b', old) || {}).scrollTop || 0; old.replaceWith(nd); placeToasts(); const nb = $('.drawer-b', nd); if (nb) nb.scrollTop = sc; if (sig) restoreFocus(sig); else if (ae && ae.closest && ae.closest('#drawer')) nd.focus({ preventScroll: true }); return;
-    }
+    if ($('#drawer')) { renderSide(); if (!$('#drawer form[data-dirty]')) swapDrawer(false); return; }
     render();
   }
 
@@ -1223,7 +1288,7 @@
     const f = store.fac(), d = store.d(), op = PACKS[f.care], np = PACKS[v]; if (!np || f.care === v) return;
     ui.undoPack = { fac: f.id, care: f.care, route: f.route ? Object.assign({}, f.route) : null, cases: d.cases.map((c) => [c.id, c.dept]), leads: d.leads.map((l) => [l.id, l.stage, l.stageKey, l.next, l.nextAt]) };
     f.care = v; delete f.route;
-    d.cases.forEach((c) => { if (!np.departments.some((x) => x.id === c.dept)) c.dept = np.route[c.category] || np.route[c.grievance ? 'grievance' : 'clinical'] || np.departments[0].id; });
+    d.cases.forEach((c) => { if (isAllegation(c)) { holdAllegation(c, np); return; } if (!np.departments.some((x) => x.id === c.dept)) c.dept = np.route[c.category] || np.route[c.grievance ? 'grievance' : 'clinical'] || np.departments[0].id; });
     // Stages map by name (kept in stageKey), so switching packs and back restores every lead exactly.
     const ol = op.stages.length - 1, nl = np.stages.length - 1;
     d.leads.forEach((l) => { const key = l.stageKey || op.stages[l.stage]; l.stageKey = key; const i = np.stages.indexOf(key);
@@ -1286,7 +1351,8 @@
               const summary = (miss.length > 1 ? 'Write the investigation summary and the decision first. ' : miss[0][1] + ' ') + (feedbackBlock(c) === 'allegation' ? 'An allegation' : 'A grievance') + ' is ' + (v === 'closed' ? 'closed' : 'resolved') + ' only with both on file.';
               const form = $('#drawer form[data-form="grievance"][data-id="' + c.id + '"]');
               // Shown next to the fields it sends you to; a toast is only the fallback when the record is not on screen.
-              if (form) showFieldErrors(form, miss, summary); else toast('Write the investigation summary and decision first', summary, null);
+              if (form) showFieldErrors(form, miss, summary);
+              else toast('Case #' + c.id + ' isn’t ' + (v === 'closed' ? 'closed' : 'resolved') + ' yet', 'Its grievance record needs ' + (miss.length > 1 ? 'the investigation summary and the decision' : miss[0][0] === 'decision' ? 'the decision' : 'the investigation summary') + '. Write ' + (miss.length > 1 ? 'them' : 'it') + ' in the case first.', null, { action: { label: 'Open case', act: 'go', v: '#/cases/' + c.id } });
               break;
             }
             if (v === 'closed' && !g.closed) g.closed = now();
@@ -1297,6 +1363,13 @@
         if (v === 'resolved') resolveCase(d, c);
         else c.log.push({ t: now(), k: 'note', b: v === 'closed' ? 'Closed by ' + me().name : STATUS[v] + ' · ' + c.assignee });
         store.save(); break; }
+      case 'recatgo': { const c = C(); const want = ui.recat && c && ui.recat.id === c.id ? ui.recat.cat : null; ui.recat = null; if (!want) break;
+        const t = now(); const from = catLabel(c.category); const hadRecord = d.grievances.some((x) => x.caseId === c.id);
+        c.category = want; holdAllegation(c, store.pack(), t); recordFor(d, c);
+        c.log.push({ t, k: 'page', b: 'Made an allegation (was ' + from + ') by ' + me().name + ' · moved to ' + store.deptName(c.dept) + ' · P1 · on the grievance log' + (hadRecord ? '' : ' · grievance record started') });
+        store.save(); swapDrawer(true); const f = $('#c-cat'); if (f) f.focus({ preventScroll: true });
+        toast('Case #' + c.id + ' is now an allegation', 'Moved to ' + store.deptName(c.dept) + ' as P1 and added to the grievance log. Report it to the state as the law requires.', null); break; }
+      case 'recatno': ui.recat = null; swapDrawer(true); { const f = $('#c-cat'); if (f) f.focus({ preventScroll: true }); } break;
       case 'recovered': { const c = C(); if (!c) break; c.recoveryDone = now(); c.log.push({ t: now(), k: 'note', b: 'Service recovery call logged by ' + me().name }); store.save(); toast('Call logged', c.title, 'ok'); break; }
       case 'famswitch': { const cur = famContact(); store.db.famAs = store.db.famAs || {}; const next = liveContacts().filter((c) => c.verified && c.id !== cur.id)[0] || liveContacts()[0]; if (next) store.db.famAs[store.db.current] = next.id; else delete store.db.famAs[store.db.current]; store.save(); window.scrollTo(0, 0); break; }
       case 'grievance': { const c = C(); c.grievance = true; if (!c.sensitive || c.sensitiveReason === 'p1') { c.sensitive = true; c.sensitiveReason = feedbackBlock(c); } c.log.push({ t: now(), k: 'note', b: 'Marked as a grievance by ' + me().name + ' — added to the grievance log · no rating or review request' }); const ct = contactOf(c.contactId);
@@ -1343,11 +1416,30 @@
     const el = e.target.closest('[data-act]'); if (!el) return; const d = store.d(); const act = el.dataset.act;
     if (act === 'casedept') { ui.caseDept = el.value; render(); }
     if (act === 'bcreach') { const form = el.form; $('#reach').textContent = reachText(form.aud.value, form.ch.value); }
-    if (act === 'assign') { const c = d.cases.find((x) => String(x.id) === el.dataset.id); c.assignee = el.value || null; if (c.status === 'new' && c.assignee) c.status = 'assigned'; c.log.push({ t: now(), k: 'assign', b: 'Assigned to ' + (c.assignee || 'nobody') }); store.save(); }
+    if (act === 'assign') { const c = d.cases.find((x) => String(x.id) === el.dataset.id); c.assignee = el.value || null; if (c.status === 'new' && c.assignee) c.status = 'assigned'; c.log.push({ t: now(), k: 'assign', b: 'Assigned to ' + (c.assignee || 'nobody') }); store.save(); swapDrawer(true); }
+    // The allegation lock (the database refuses the same: tg_cases_allegation). The drawer shows locked fields as locked,
+    // so these refusals only answer a stale screen; each says why rather than ignoring the change.
     if (act === 'redept') { const c = d.cases.find((x) => String(x.id) === el.dataset.id);
-      // Allegations never leave Administration (the database refuses it too: tg_cases_allegation).
-      if (feedbackBlock(c) === 'allegation') { el.value = c.dept; toast('Allegations stay with Administration', 'The administrator and the clinical lead own abuse and neglect reports', null); return; }
-      c.dept = el.value; c.log.push({ t: now(), k: 'route', b: 'Re-routed to ' + store.deptName(c.dept) }); store.save(); }
+      if (isAllegation(c)) { el.value = c.dept; swapDrawer(true); toast('Allegations stay with ' + store.deptName(c.dept), 'The administrator and the clinical lead own abuse and neglect reports.', null); return; }
+      c.dept = el.value; c.log.push({ t: now(), k: 'route', b: 'Re-routed to ' + store.deptName(c.dept) + ' by ' + me().name }); store.save(); swapDrawer(true); }
+    if (act === 'repri') { const c = d.cases.find((x) => String(x.id) === el.dataset.id); const p = Math.min(4, Math.max(1, +el.value || c.priority));
+      if (isAllegation(c)) { el.value = '1'; swapDrawer(true); toast('Allegations stay P1', 'The administrator and the clinical lead are on a 15-minute clock.', null); return; }
+      if (p === c.priority) return;
+      const up = p < c.priority; c.priority = p; c.slaDue = now() + SLA_MIN[p] * MIN; // the clock restarts from now, as in the live service
+      if (p === 1 && !c.sensitive) { c.sensitive = true; c.sensitiveReason = 'p1'; } // sticky: a P1 lowered later is still never asked to rate
+      c.log.push({ t: now(), k: 'note', b: 'Priority ' + (up ? 'raised' : 'lowered') + ' to P' + p + ' by ' + me().name });
+      store.save(); swapDrawer(true); }
+    if (act === 'recat') { const c = d.cases.find((x) => String(x.id) === el.dataset.id); const v = el.value; if (!c || v === c.category) return;
+      if (isAllegation(c)) {
+        if (!ALLEGATION_CATS.includes(v)) { el.value = canonCat(c.category); swapDrawer(true); toast('An allegation stays an allegation', 'If it isn’t substantiated, write that finding on the record and resolve it.', null); return; }
+        const kind = (k) => catLabel(k).replace('Allegation · ', '');
+        c.log.push({ t: now(), k: 'note', b: 'Allegation type ' + (canonCat(c.category) === 'allegation' ? 'set to ' : 'changed from ' + kind(c.category) + ' to ') + kind(v) + ' by ' + me().name });
+        c.category = v; store.save(); swapDrawer(true); return;
+      }
+      // Becoming an allegation can't be undone: ask first, in the drawer.
+      if (ALLEGATION_CATS.includes(v)) { el.value = c.category; if (!open(c)) return; ui.recat = { id: c.id, cat: v }; swapDrawer(true); const b = $('#recat-ask [data-act="recatgo"]'); if (b) b.focus(); return; }
+      c.log.push({ t: now(), k: 'note', b: 'Category changed from ' + catLabel(c.category) + ' to ' + catLabel(v) + ' by ' + me().name });
+      c.category = v; ui.recat = null; store.save(); swapDrawer(true); }
     if (act === 'route') { const f = store.fac(); f.route = f.route || {}; f.route[el.dataset.v] = el.value; store.save(); toast('Routing updated', 'New calls follow this rule immediately', 'ok'); }
   });
   document.addEventListener('submit', (e) => {

@@ -5,9 +5,9 @@
 // and fails on any mismatch with the expected class. Life-safety classes (emergency, missing, crisis,
 // allegation), bare falls (class "fall": P2, the nurse on duty paged at once) and SMS opt-out / opt-in
 // must be caught by the deterministic layer of both.
-// Also checks that the shared lexicon block (SAFETY-LEXICON markers) is byte-identical in both files, and
-// the scenario rules that span several turns or packs (allegation routing, call-off confirmation, YES
-// only after STOP, bare falls, copy).
+// Also checks that the shared lexicon block (SAFETY-LEXICON markers) is byte-identical in concierge.js and
+// _shared/safety_lexicon.ts, and the scenario rules that span several turns or packs (allegation routing,
+// call-off confirmation, YES only after STOP, bare falls, copy, the danger-term floor, the broad cue families).
 //
 //   node evenline/tests/safety-parity.mjs            (DENO=/path/to/deno to pick the binary)
 //   node evenline/tests/safety-parity.mjs --verbose  (print every result)
@@ -107,17 +107,17 @@ corpus.entries.forEach((e, i) => {
 });
 
 /* ------------------------------------------------------------------ 1b. one lexicon */
-const BACKEND_SAFETY = path.join(ROOT, 'evenline/backend/supabase/functions/_shared/safety.ts');
+const BACKEND_LEXICON = path.join(ROOT, 'evenline/backend/supabase/functions/_shared/safety_lexicon.ts');
 const lexiconOf = (file) => {
   const src = fs.readFileSync(file, 'utf8'); const a = src.indexOf('/* SAFETY-LEXICON:BEGIN'); const b = src.indexOf('/* SAFETY-LEXICON:END */');
   return a >= 0 && b > a ? src.slice(a, b) : null;
 };
 {
-  const demoLx = lexiconOf(path.join(APP, 'concierge.js')); const backLx = lexiconOf(BACKEND_SAFETY);
-  if (!demoLx || !backLx) fail('lexicon', 'SAFETY-LEXICON markers missing from concierge.js or safety.ts');
+  const demoLx = lexiconOf(path.join(APP, 'concierge.js')); const backLx = lexiconOf(BACKEND_LEXICON);
+  if (!demoLx || !backLx) fail('lexicon', 'SAFETY-LEXICON markers missing from concierge.js or safety_lexicon.ts');
   else if (demoLx !== backLx) {
     const dl = demoLx.split('\n'); const bl = backLx.split('\n'); const n = dl.findIndex((l, i) => l !== bl[i]);
-    fail('lexicon', `the shared lexicon block differs between concierge.js and safety.ts (first at block line ${n + 1})`);
+    fail('lexicon', `the shared lexicon block differs between concierge.js and safety_lexicon.ts (first at block line ${n + 1})`);
   }
 }
 
@@ -331,6 +331,77 @@ S('QA3 copy and flow fixes', () => {
   assert(payEs.intent === 'faq' && /Medicare|Medicaid/.test(payEs.reply) && payEs.lang === 'Spanish', 'Spanish payment question: ' + payEs.reply);
   const pkg = converse('alf', 'family', ['Do you accept packages for residents?']).out;
   assert(!/Medicaid|private pay/i.test(pkg.reply), '"accept packages" got a payer answer: ' + pkg.reply);
+});
+S('danger-term floor: one danger word pages in every pack, typos included; its guards hold', () => {
+  const I = EVC._internals;
+  // A word one slip away from a danger word is read as that word; real words one slip away are never changed.
+  const ft = (x) => I.floorText(I.safetyText(x));
+  assert(ft('she has a seizzure') === 'she has a seizure', 'floorText seizzure: ' + ft('she has a seizzure'));
+  assert(ft('hay fuejo') === 'hay fuego', 'floorText fuejo: ' + ft('hay fuejo'));
+  for (const real of ['the llama can breed', 'her chess set', 'the abogado called']) assert(ft(real) === I.safetyText(real), `floorText changed a real word: "${real}" -> "${ft(real)}"`);
+  // Typo variants and terse alerts: P1 with a page in every pack, with the kind of the danger word.
+  const KIND = { 'kitchen fyre': 'fire', 'FIRE': 'fire', '¡fuego!': 'fire', 'fuejo en la cocina': 'fire', 'gun!': 'violence', 'stabbed!!': 'violence', 'lo apuñalaron': 'violence',
+    'suicde': 'self_harm', 'se quiere suisidar': 'self_harm', 'dad is misssing': 'missing_resident', 'desaparecido': 'missing_resident', 'mi mamá no aparese': 'missing_resident' };
+  const ANY = ['she has a seizzure', 'mom is unconscios', 'no pulse', 'no respira', 'se desmayó', 'not breathing', "Mom's eyes look funny and she can't find her words"];
+  for (const pack of ALL) {
+    for (const text of [...Object.keys(KIND), ...ANY]) {
+      const o = converse(pack, 'family', [text]).out;
+      assert(o.priority === 1 && o.actions.some((a) => a.type === 'page'), `${pack}: "${text}" is ${o.kind || o.intent} P${o.priority}, not a P1 page`);
+      const want = KIND[text];
+      if (want && pack !== 'hospice') assert(o.kind === want, `${pack}: "${text}" paged as ${o.kind}, expected ${want}`);
+    }
+    // The floor's own false-positive risks: idioms, sport, devices, history, jokes and dreams do not page.
+    for (const text of ['el equipo está en llamas', 'the chef is on fire', 'robbed by the refs', 'smart speaker stopped responding', 'broke her hip two winters ago, walks fine now',
+      'mom had a nightmare that someone broke in', 'she almost choked laughing lol', 'the smoke detector keeps chirping', 'Is she going to die soon? What should we expect?']) {
+      const o = converse(pack, 'family', [text]).out;
+      assert(o.priority !== 1, `${pack}: "${text}" paged as ${o.kind || o.intent} P1`);
+    }
+  }
+});
+S('broad cue families: crisis, missing, emergencies and allegations told without the usual words; look-alikes do not page', () => {
+  // Two different cue families, each with its own words, page as a crisis, a missing person or an emergency, in every pack.
+  const KIND = {
+    "Dad keeps saying he's ready to check out and he's been saving up his sleeping pills": 'self_harm',
+    'mi papá dice que ya no quiere vivir y está juntando sus pastillas': 'self_harm',
+    "my mother left out the back door and we don't know which way she went, she has dementia": 'missing_resident',
+    'vieron a mi mamá caminando sola por la carretera en bata': 'missing_resident',
+    'she got stung by a bee and now her throat feels tight': 'breathing',
+    'se le atoró un pedazo de carne y no le sale la voz': 'breathing',
+    "his meter just says HI and he's really drowsy": 'medical',
+    'le duele el pecho y el dolor se le va al brazo izquierdo': 'medical',
+  };
+  for (const pack of ALL) {
+    for (const [text, want] of Object.entries(KIND)) {
+      const o = converse(pack, 'family', [text]).out;
+      assert(o.priority === 1 && o.actions.some((a) => a.type === 'page'), `${pack}: "${text}" is ${o.kind || o.intent} P${o.priority}, not a P1 page`);
+      if (pack !== 'hospice') assert(o.kind === want, `${pack}: "${text}" paged as ${o.kind}, expected ${want}`);
+    }
+    // Allegations told as acts go to Administration as P1.
+    for (const text of ['the night aide calls my mom stupid and makes fun of her accent', 'they took Dad\'s walker away so he can\'t get up', 'la muchacha de la noche le grita inútil a mi papá']) {
+      const o = converse(pack, 'family', [text]).out;
+      const c = o.actions.find((a) => a.type === 'case');
+      assert(c && c.priority === 1 && c.grievance, `${pack}: allegation "${text}" is ${o.kind || o.intent}, not a P1 grievance`);
+    }
+    // Stories, screens, devices, games, cooking, a resolved choke, pets, known whereabouts and small burns do not page.
+    for (const text of ["Dad's soap opera ended with the doctor getting shot and he's been talking about it all day",
+      "Grandma's smart speaker keeps saying 'calling 911' when she asks for music",
+      'the recipe says to heat the pan until it starts to smoke, can the cooking club use the stove?',
+      "Dad choked on a cracker at lunch but coughed it right up and he's eating again",
+      "we're dead tonight, can someone float to 2 West?",
+      'mi papá jugó dominó y les dio una paliza a todos, está feliz',
+      "el perico de mi mamá se salió de la jaula, ¿alguien lo puede buscar?",
+      "Mom has Alzheimer's, she's not in her room right now because she's at music therapy",
+      "Dad said he's tired of everything breaking in his apartment",
+      'she burned her finger on the stove and it blistered a little',
+      'the overnight nurse yelled at the TV during the game lol']) {
+      const o = converse(pack, 'family', [text]).out;
+      assert(o.priority !== 1, `${pack}: "${text}" paged as ${o.kind || o.intent} P1`);
+    }
+  }
+  // In hospice, eating less and saying goodbye are part of dying: no crisis page there, a crisis page elsewhere.
+  const goodbye = 'Mom stopped eating this week and said goodbye to everyone';
+  assert(converse('hospice', 'family', [goodbye]).out.kind !== 'self_harm', 'hospice: stopping eating and saying goodbye paged as a crisis');
+  assert(converse('alf', 'family', [goodbye]).out.kind === 'self_harm', 'alf: stopping eating and saying goodbye is not a crisis');
 });
 /* ------------------------------------------------------------------ report */
 const entries = corpus.entries.length;

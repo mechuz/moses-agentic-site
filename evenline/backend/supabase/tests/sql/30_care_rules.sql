@@ -8,7 +8,14 @@
 --      clinical lead are named for paging; never Business Office / Billing. Once a case has been an allegation
 --      (cases.is_allegation, sticky) it cannot be recategorised, lowered below P1, taken off the grievance log or
 --      moved out of Administration, open or resolved, alone or combined, by the superuser, the service role, the
---      owner or the clinical lead.
+--      owner or the clinical lead. With triggers off (replica mode) the check constraint still refuses each
+--      single-field change; what a check cannot see (flag + category in one statement, department, delete) is
+--      pinned as the database's limit.
+--   4. Grievance and allegation cases, grievance records and timelines are never deleted or truncated (superuser,
+--      service role, owner, admin); an ordinary case can be. A resolved or closed record keeps its written
+--      investigation and decision (rewording allowed and audited); a closed case's record stays closed.
+--   5. A logged outbound message cannot be turned into a review request afterwards (update guard).
+--   6. Contract-end erasure (erase_org_records): database owner only, org named first, audited, stays in its org.
 \set ON_ERROR_STOP 1
 set client_min_messages = notice;
 
@@ -333,7 +340,44 @@ select test.expect_error('superuser skipping triggers (replica mode): the check 
       set local session_replication_role = replica;
       update public.cases set category = 'general', priority = 'P4' where title = 'lock alf';
     end $do$$sql$, '%cases_allegation_sticky%');
+-- Replica mode, one field at a time: the check refuses each.
+select test.expect_error('replica mode: clearing the flag alone is refused (check constraint)',
+  $sql$do $do$ begin set local session_replication_role = replica;
+      update public.cases set is_allegation = false where title = 'lock alf'; end $do$$sql$, '%cases_allegation_sticky%');
+select test.expect_error('replica mode: the category alone is refused',
+  $sql$do $do$ begin set local session_replication_role = replica;
+      update public.cases set category = 'billing' where title = 'lock alf'; end $do$$sql$, '%cases_allegation_sticky%');
+select test.expect_error('replica mode: the priority alone is refused',
+  $sql$do $do$ begin set local session_replication_role = replica;
+      update public.cases set priority = 'P3' where title = 'lock alf'; end $do$$sql$, '%cases_allegation_sticky%');
+select test.expect_error('replica mode: taking it off the grievance log alone is refused',
+  $sql$do $do$ begin set local session_replication_role = replica;
+      update public.cases set is_grievance = false where title = 'lock alf'; end $do$$sql$, '%cases_allegation_sticky%');
+select test.expect_error('replica mode: an ordinary case cannot carry the flag either',
+  $sql$do $do$ begin set local session_replication_role = replica;
+      update public.cases set is_allegation = true, priority = 'P1', is_grievance = true where title = 'lock plain'; end $do$$sql$,
+  '%cases_allegation_sticky%');
+-- The limit, pinned: a check sees only the new row, so with triggers off these go through (each attempt is rolled
+-- back by the "went through" error). SPEC section 3 and the README say this is outside what the database enforces.
+select test.expect_error('replica mode (limit): flag + category + priority + grievance + department in one statement',
+  $sql$do $do$ begin set local session_replication_role = replica;
+      update public.cases set is_allegation = false, category = 'billing', priority = 'P4', is_grievance = false,
+                              department = 'Business Office' where title = 'lock alf';
+      raise exception 'went through'; end $do$$sql$, 'went through');
+select test.expect_error('replica mode (limit): a department move alone (the check cannot see the pack)',
+  $sql$do $do$ begin set local session_replication_role = replica;
+      update public.cases set department = 'Business Office' where title = 'lock alf';
+      raise exception 'went through'; end $do$$sql$, 'went through');
+select test.expect_error('replica mode (limit): deleting the timeline, the grievance record and the case',
+  $sql$do $do$ begin set local session_replication_role = replica;
+      delete from public.case_events where case_id = (select id from public.cases where title = 'lock alf');
+      delete from public.grievances where case_id = (select id from public.cases where title = 'lock alf');
+      delete from public.cases where title = 'lock alf';
+      raise exception 'went through'; end $do$$sql$, 'went through');
 set local session_replication_role = origin;
+select test.expect_text('...each of those was rolled back: still the same allegation',
+  (select category || ':' || priority::text || ':' || is_grievance::text || ':' || department || ':' || is_allegation::text
+     from public.cases where title = 'lock alf'), 'abuse_allegation:P1:true:Administration:true');
 -- Allowed: moving between allegation categories, and ordinary edits.
 update public.cases set category = 'mistreatment' where title = 'lock alf';
 update public.cases set status = 'in_progress', description = 'Statements being taken.' where title = 'lock alf';
@@ -404,12 +448,20 @@ rollback;
 
 \echo '--- 0004: an allegation row from before 0004 (not P1, wrong department, no flag) is fixed by the backfill update'
 begin;
+-- Same order as the migration: the old row exists before the check constraint, the backfill fixes it, and only
+-- then is the constraint added (and it must validate).
+select pg_get_constraintdef(oid) as sticky_def from pg_constraint
+ where conrelid = 'public.cases'::regclass and conname = 'cases_allegation_sticky' \gset
+alter table public.cases drop constraint cases_allegation_sticky;
 set local session_replication_role = replica;   -- write the old shape without the 0004 triggers
 insert into public.cases (org_id, facility_id, title, category, department, priority, source, sla_due_at) values
   ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000002', 'legacy alf', 'abuse_allegation',
    'Business Office', 'P3', 'staff', now() + interval '24 hours');
 set local session_replication_role = origin;
 update public.cases set category = category where title = 'legacy alf';   -- what 0004 section 7 runs
+alter table public.cases add constraint cases_allegation_sticky :sticky_def;
+select test.expect('the check constraint validates after the backfill',
+  (select count(*) from pg_constraint where conrelid = 'public.cases'::regclass and conname = 'cases_allegation_sticky' and convalidated), 1);
 select test.expect_text('legacy allegation -> flagged, sensitive P1 grievance in Administration',
   (select priority::text || ':' || is_grievance::text || ':' || department || ':' || is_allegation::text || ':' || sensitive_reason
      from public.cases where title = 'legacy alf'), 'P1:true:Administration:true:allegation');
@@ -431,6 +483,286 @@ select test.expect_error('a family still cannot open other P1s',
   $$insert into public.cases (facility_id, contact_id, title, department, priority, source)
     values ('20000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000001', 'x', 'Nursing', 'P1', 'family')$$,
   '%row-level security%');
+rollback;
+
+-- ============================================================================ 4. records are kept
+\echo '--- 0004: grievance and allegation records are never deleted, by any role in normal operation'
+begin;
+insert into public.cases (facility_id, title, category, department, priority, source) values
+  ('20000000-0000-4000-8000-000000000002', 'keep alleg',    'abuse_allegation', 'Administration', 'P1', 'ai'),
+  ('20000000-0000-4000-8000-000000000001', 'keep griev',    'complaint',        'Nursing',        'P3', 'staff'),
+  ('20000000-0000-4000-8000-000000000001', 'keep resolved', 'neglect',          'Nursing',        'P2', 'staff'),
+  ('20000000-0000-4000-8000-000000000001', 'keep plain',    'housekeeping',     'Housekeeping',   'P3', 'staff'),
+  ('20000000-0000-4000-8000-000000000001', 'keep plain 2',  'dining',           'Dietary',        'P4', 'staff');
+update public.cases set is_grievance = true where title = 'keep griev';
+update public.grievances set investigation = 'Statements from both shifts; care plan reviewed.', decision = 'Not substantiated; family told in writing.'
+ where case_id = (select id from public.cases where title = 'keep resolved');
+update public.cases set status = 'resolved' where title = 'keep resolved';
+-- A grievance record written by hand on a case not marked as one (any grievance record is kept).
+insert into public.grievances (case_id, complainant, issue)
+  select id, 'Front desk', 'Laundry went missing twice' from public.cases where title = 'keep plain 2';
+
+-- Superuser (this session), normal operation.
+select test.expect_error('superuser: an open allegation cannot be deleted',
+  $$delete from public.cases where title = 'keep alleg'$$,
+  'Case #% is an allegation of abuse, neglect, exploitation or mistreatment: it is kept and cannot be deleted');
+select test.expect_error('superuser: nor a grievance',
+  $$delete from public.cases where title = 'keep griev'$$, 'Case #% is a grievance: it is kept and cannot be deleted');
+select test.expect_error('superuser: nor a resolved allegation',
+  $$delete from public.cases where title = 'keep resolved'$$, '%is an allegation%it is kept and cannot be deleted');
+select test.expect_error('superuser: a grievance record cannot be deleted (case left marked, round-3 attack)',
+  $$delete from public.grievances where case_id = (select id from public.cases where title = 'keep griev')$$,
+  'The grievance record of case #% is kept and cannot be deleted');
+select test.expect_error('superuser: nor a resolved allegation''s record',
+  $$delete from public.grievances where case_id = (select id from public.cases where title = 'keep resolved')$$, 'The grievance record of case #%');
+select test.expect_error('superuser: nor a record on a case not marked as a grievance',
+  $$delete from public.grievances where case_id = (select id from public.cases where title = 'keep plain 2')$$, 'The grievance record of case #%');
+select test.expect_error('superuser: an allegation''s timeline cannot be deleted',
+  $$delete from public.case_events where case_id = (select id from public.cases where title = 'keep alleg')$$,
+  'Case #% is a grievance or an allegation: its timeline is kept and cannot be deleted');
+select test.expect_error('superuser: timeline, record and case in one transaction (round-3 attack)',
+  $q$do $d$ begin
+      delete from public.case_events where case_id = (select id from public.cases where title = 'keep alleg');
+      delete from public.grievances where case_id = (select id from public.cases where title = 'keep alleg');
+      delete from public.cases where title = 'keep alleg';
+    end $d$$q$, '%is kept and cannot be deleted');
+select test.expect_error('superuser: truncating grievances is refused', $$truncate public.grievances$$,
+  'public.grievances cannot be truncated: it holds grievance and allegation records');
+select test.expect_error('superuser: truncating cases (cascade) is refused',
+  $q$do $d$ begin set local client_min_messages = warning; truncate public.cases cascade; end $d$$q$, '%cannot be truncated%');
+select test.expect_error('superuser: truncating case_events is refused', $$truncate public.case_events$$, '%cannot be truncated%');
+select test.expect_error('superuser: naming the org in evenline.erase_org alone opens nothing (no erase audit row)',
+  $q$do $d$ begin
+      perform set_config('evenline.erase_org', '10000000-0000-4000-8000-000000000001', true);
+      delete from public.grievances where case_id = (select id from public.cases where title = 'keep griev');
+    end $d$$q$, 'The grievance record of case #%');
+
+-- The service role (edge functions; bypasses RLS).
+select test.login(null, 'service_role');
+select test.expect_error('service role: an open allegation cannot be deleted',
+  $$delete from public.cases where title = 'keep alleg'$$, '%is an allegation%it is kept and cannot be deleted');
+select test.expect_error('service role: nor a grievance', $$delete from public.cases where title = 'keep griev'$$, 'Case #% is a grievance: it is kept%');
+select test.expect_error('service role: a grievance record cannot be deleted (round-3 attack)',
+  $$delete from public.grievances where case_id = (select id from public.cases where title = 'keep griev')$$, 'The grievance record of case #%');
+select test.expect_error('service role: nor a timeline',
+  $$delete from public.case_events where case_id = (select id from public.cases where title = 'keep resolved')$$, '%its timeline is kept%');
+select test.expect_error('service role: timeline, record and case in one transaction (round-3 attack)',
+  $q$do $d$ begin
+      delete from public.case_events where case_id = (select id from public.cases where title = 'keep alleg');
+      delete from public.grievances where case_id = (select id from public.cases where title = 'keep alleg');
+      delete from public.cases where title = 'keep alleg';
+    end $d$$q$, '%is kept and cannot be deleted');
+select test.expect_error('service role: setting evenline.erase_org and writing an erase audit row does not open it',
+  $q$do $d$ begin
+      perform set_config('evenline.erase_org', '10000000-0000-4000-8000-000000000001', true);
+      insert into public.audit_log (org_id, actor, action, entity, entity_id)
+        values ('10000000-0000-4000-8000-000000000001', 'svc:test', 'erase', 'orgs', '10000000-0000-4000-8000-000000000001');
+      delete from public.grievances where case_id = (select id from public.cases where title = 'keep griev');
+    end $d$$q$, 'The grievance record of case #%');
+select test.expect_error('service role: cannot run erase_org_records',
+  $$select public.erase_org_records('10000000-0000-4000-8000-000000000001')$$, 'permission denied for function erase_org_records');
+select test.expect_error('service role: cannot truncate', $$truncate public.grievances$$, 'permission denied%');
+-- Allowed: an ordinary case (no app path does this) goes, timeline first.
+with d as (delete from public.case_events where case_id = (select id from public.cases where title = 'keep plain') returning 1)
+  select test.expect('service role: an ordinary case''s timeline can be deleted', ((select count(*) from d) > 0)::int, 1);
+with d as (delete from public.cases where title = 'keep plain' returning 1)
+  select test.expect('...and then the ordinary case', (select count(*) from d), 1);
+
+-- Signed-in owner and admin: no delete policy, so nothing goes (and no function either).
+select test.login('a0000000-0000-4000-8000-000000000001');
+with d as (delete from public.cases where title like 'keep %' returning 1)
+  select test.expect('owner: deleting cases removes nothing', (select count(*) from d), 0);
+with d as (delete from public.grievances returning 1) select test.expect('owner: deleting grievance records removes nothing', (select count(*) from d), 0);
+with d as (delete from public.case_events returning 1) select test.expect('owner: deleting timelines removes nothing', (select count(*) from d), 0);
+select test.expect_error('owner: cannot run erase_org_records',
+  $$select public.erase_org_records('10000000-0000-4000-8000-000000000001')$$, 'permission denied for function erase_org_records');
+select test.expect_error('owner: cannot truncate', $$truncate public.grievances$$, 'permission denied%');
+select test.login('a0000000-0000-4000-8000-000000000002');
+with d as (delete from public.cases where title like 'keep %' returning 1)
+  select test.expect('admin: deleting cases removes nothing', (select count(*) from d), 0);
+with d as (delete from public.grievances returning 1) select test.expect('admin: deleting grievance records removes nothing', (select count(*) from d), 0);
+with d as (delete from public.case_events returning 1) select test.expect('admin: deleting timelines removes nothing', (select count(*) from d), 0);
+select test.expect_error('admin: cannot run erase_org_records',
+  $$select public.erase_org_records('10000000-0000-4000-8000-000000000001')$$, 'permission denied for function erase_org_records');
+reset role;
+select test.expect('after every attempt: the four kept cases are there',
+  (select count(*) from public.cases where title in ('keep alleg', 'keep griev', 'keep resolved', 'keep plain 2')), 4);
+select test.expect('...with their four grievance records',
+  (select count(*) from public.grievances g join public.cases c on c.id = g.case_id
+    where c.title in ('keep alleg', 'keep griev', 'keep resolved', 'keep plain 2')), 4);
+select test.expect('...and their timelines',
+  (select count(distinct e.case_id) from public.case_events e join public.cases c on c.id = e.case_id
+    where c.title in ('keep alleg', 'keep griev', 'keep resolved', 'keep plain 2')), 4);
+select test.expect('the ordinary case is gone, and its delete is in the audit log',
+  (select count(*) from public.audit_log where action = 'delete' and entity = 'cases'
+     and entity_id not in (select id from public.cases)), 1);
+rollback;
+
+\echo '--- 0004: a resolved or closed grievance keeps its written investigation and decision'
+begin;
+insert into public.cases (facility_id, title, category, department, priority, source) values
+  ('20000000-0000-4000-8000-000000000001', 'rec alleg',  'neglect',      'Nursing',      'P2', 'staff'),
+  ('20000000-0000-4000-8000-000000000001', 'rec closed', 'complaint',    'Dietary',      'P3', 'staff'),
+  ('20000000-0000-4000-8000-000000000001', 'rec plain',  'housekeeping', 'Housekeeping', 'P3', 'staff');
+update public.cases set is_grievance = true where title = 'rec closed';
+update public.grievances set investigation = 'Call-light log reviewed; night staff interviewed.',
+       decision = 'Not substantiated; family told in writing.'
+ where case_id = (select id from public.cases where title = 'rec alleg');
+update public.cases set status = 'resolved' where title = 'rec alleg';
+update public.grievances set complainant = 'Daughter of the resident', issue = 'Cold meals at dinner',
+       investigation = 'Tray times checked for a week.', findings = 'Trays left the kitchen 25 minutes late on two nights.',
+       decision = 'Second tray cart added; family told in writing.', decision_sent_at = now(), closed_at = now()
+ where case_id = (select id from public.cases where title = 'rec closed');
+update public.cases set status = 'resolved' where title = 'rec closed';
+update public.cases set status = 'closed' where title = 'rec closed';
+select test.expect_text('set-up: one resolved allegation, one closed grievance',
+  (select string_agg(title || '=' || status::text, ', ' order by title) from public.cases where title in ('rec alleg', 'rec closed')),
+  'rec alleg=resolved, rec closed=closed');
+
+select test.expect_error('superuser: the investigation of a resolved allegation cannot be emptied',
+  $$update public.grievances set investigation = null where case_id = (select id from public.cases where title = 'rec alleg')$$,
+  'Case #% is resolved: the written investigation summary and decision cannot be emptied');
+select test.expect_error('superuser: nor the decision (spaces only)',
+  $$update public.grievances set decision = '   ' where case_id = (select id from public.cases where title = 'rec alleg')$$, '%cannot be emptied');
+select test.login(null, 'service_role');
+select test.expect_error('service role: null investigation and decision (round-3 attack)',
+  $$update public.grievances set investigation = null, decision = null where case_id = (select id from public.cases where title = 'rec alleg')$$,
+  '%cannot be emptied');
+select test.expect_error('service role: a tab is blank too',
+  $$update public.grievances set decision = E'\t' where case_id = (select id from public.cases where title = 'rec alleg')$$, '%cannot be emptied');
+select test.login('a0000000-0000-4000-8000-000000000001');
+select test.expect_error('owner: empty strings (round-3 attack)',
+  $$update public.grievances set investigation = '', decision = '' where case_id = (select id from public.cases where title = 'rec alleg')$$,
+  '%cannot be emptied');
+select test.login('a0000000-0000-4000-8000-000000000002');
+select test.expect_error('admin: a closed grievance''s investigation cannot be emptied either',
+  $$update public.grievances set investigation = ' ' where case_id = (select id from public.cases where title = 'rec closed')$$,
+  'Case #% is closed: the written investigation summary and decision cannot be emptied');
+select test.expect_error('admin: a closed case''s grievance record stays closed',
+  $$update public.grievances set closed_at = null where case_id = (select id from public.cases where title = 'rec closed')$$,
+  'Case #% is closed: its grievance record stays closed');
+select test.expect_error('admin: a grievance record cannot move to another case',
+  $$update public.grievances set case_id = (select id from public.cases where title = 'rec plain')
+     where case_id = (select id from public.cases where title = 'rec closed')$$, 'A grievance record stays with its case');
+-- Allowed: correcting the wording of a resolved record (audited).
+update public.grievances set investigation = 'Call-light log reviewed for 14 nights; night staff and the charge nurse interviewed.'
+ where case_id = (select id from public.cases where title = 'rec alleg');
+select test.expect_text('admin: the wording of a resolved record can be corrected',
+  (select left(investigation, 30) from public.grievances where case_id = (select id from public.cases where title = 'rec alleg')),
+  'Call-light log reviewed for 14');
+reset role;
+select test.expect('...and the audit log records each write of the investigation (first draft, correction)',
+  (select count(*) from public.audit_log where entity = 'grievances' and action = 'update' and detail -> 'changed' ? 'investigation'
+      and entity_id = (select id from public.cases where title = 'rec alleg')), 2);
+-- Reopened, the record is a draft again, and the resolve gate applies once more.
+update public.cases set status = 'in_progress' where title = 'rec alleg';
+update public.grievances set decision = null where case_id = (select id from public.cases where title = 'rec alleg');
+select test.expect_error('reopened and reworked: it cannot be resolved again until the decision is written',
+  $$update public.cases set status = 'resolved' where title = 'rec alleg'$$, '%before resolving it');
+-- While the case is open, an empty record is fine (it is still being written).
+select test.expect('open grievances can still be drafted with empty fields',
+  (select count(*) from public.grievances where case_id = (select id from public.cases where title = 'rec alleg') and decision is null), 1);
+rollback;
+
+-- ============================================================================ 5. outbound review guard on update
+\echo '--- 0004: a logged message cannot be turned into a review request afterwards'
+begin;
+insert into public.cases (facility_id, contact_id, title, category, department, priority, status, source) values
+  ('20000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000001', 'ob p1',     'medical_emergency', 'Nursing',      'P1', 'new',      'ai'),
+  ('20000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000001', 'ob normal', 'housekeeping',      'Housekeeping', 'P3', 'resolved', 'staff');
+select test.login('a0000000-0000-4000-8000-000000000001');
+select public.rate_case((select id from public.cases where title = 'ob normal'), 4);
+select test.login(null, 'service_role');
+insert into public.outbound_messages (facility_id, channel, to_address, purpose, related_entity, related_id, body)
+  select facility_id, 'sms', '+16155550141', 'broadcast', 'cases', id, 'Dinner is at 5 tonight.' from public.cases where title = 'ob p1';
+select test.expect_error('service role: a broadcast row cannot become a review request for a P1 case (round-3 attack)',
+  $$update public.outbound_messages set purpose = 'review_request' where body = 'Dinner is at 5 tonight.'$$,
+  'Review request refused for case #%: it is a P1 (emergency) case');
+insert into public.outbound_messages (facility_id, channel, to_address, contact_id, purpose, related_entity, related_id, body)
+  select facility_id, 'sms', '+16155550141', contact_id, 'review_request', 'cases', id, 'Would you share an honest review?'
+  from public.cases where title = 'ob normal';
+select test.expect_error('service role: a logged review request cannot be pointed at a P1 case',
+  $$update public.outbound_messages set related_id = (select id from public.cases where title = 'ob p1') where purpose = 'review_request'$$,
+  'Review request refused for case #%: it is a P1%');
+select test.expect_error('...nor stop naming its case',
+  $$update public.outbound_messages set related_entity = null where purpose = 'review_request'$$, 'A review request must name the rated case%');
+-- Delivery bookkeeping does not re-run the guard, even after the case is flagged sensitive.
+update public.outbound_messages set status = 'sent', provider_id = 'SM-test-0001' where purpose = 'review_request';
+reset role;
+update public.cases set sensitive = true where title = 'ob normal';
+select test.login(null, 'service_role');
+update public.outbound_messages set status = 'delivered' where purpose = 'review_request';
+select test.expect_text('delivery status updates still go through', (select status::text from public.outbound_messages where purpose = 'review_request'), 'delivered');
+select test.expect_error('...but the text of a review request for a now-sensitive case cannot change',
+  $$update public.outbound_messages set body = 'Please rate us again' where purpose = 'review_request'$$, '%flagged sensitive');
+rollback;
+
+-- ============================================================================ 6. contract-end erasure
+\echo '--- 0004: contract-end erasure (erase_org_records): database owner only, org named first, audited'
+begin;
+-- A second, fictional org with one building and an allegation, to show erasure stays inside its org.
+insert into public.orgs (id, name, plan, settings) values
+  ('10000000-0000-4000-8000-0000000000e1', 'Erase Test Org (fictional)', 'line', '{"support_email": "help@erase-test.example.com"}');
+insert into public.facilities (id, org_id, name, care_type, timezone, settings) values
+  ('20000000-0000-4000-8000-0000000000e1', '10000000-0000-4000-8000-0000000000e1', 'Erase Test House', 'alf', 'America/Chicago',
+   '{"business_hours": {"start": "08:00", "end": "20:00"}}');
+insert into public.cases (facility_id, title, category, department, priority, source) values
+  ('20000000-0000-4000-8000-0000000000e1', 'erase alleg', 'abuse_allegation', 'Administration', 'P1', 'ai');
+
+select test.expect_error('superuser: erase_org_records without naming the org first is refused',
+  $$select public.erase_org_records('10000000-0000-4000-8000-0000000000e1')$$, 'Erasing org % needs "set local evenline.erase_org = %');
+select test.expect_error('superuser: naming a different org is refused',
+  $q$do $d$ begin
+      perform set_config('evenline.erase_org', '10000000-0000-4000-8000-000000000001', true);
+      perform public.erase_org_records('10000000-0000-4000-8000-0000000000e1');
+    end $d$$q$, 'Erasing org % needs%');
+select test.expect_error('an unknown org is refused', $$select public.erase_org_records('10000000-0000-4000-8000-0000000000ff')$$, 'org % not found');
+
+select set_config('evenline.erase_org', '10000000-0000-4000-8000-0000000000e1', true);
+select test.expect('erasing the second org deletes its one case', (public.erase_org_records('10000000-0000-4000-8000-0000000000e1') ->> 'cases')::bigint, 1);
+select test.expect('...nothing of its cases, grievance records or timelines is left',
+  (select count(*) from public.cases where org_id = '10000000-0000-4000-8000-0000000000e1')
+  + (select count(*) from public.grievances where org_id = '10000000-0000-4000-8000-0000000000e1')
+  + (select count(*) from public.case_events where org_id = '10000000-0000-4000-8000-0000000000e1'), 0);
+select test.expect('...its org and facility rows stay (the audit log refers to them), settings emptied',
+  (select count(*) from public.facilities where org_id = '10000000-0000-4000-8000-0000000000e1' and settings = '{}')
+  + (select count(*) from public.orgs where id = '10000000-0000-4000-8000-0000000000e1' and settings = '{}'), 2);
+select test.expect('...two erase rows in the audit log (start; done with the counts)',
+  (select count(*) from public.audit_log where entity = 'orgs' and entity_id = '10000000-0000-4000-8000-0000000000e1' and action = 'erase'), 2);
+select test.expect('...the setting is cleared afterwards',
+  (coalesce(current_setting('evenline.erase_org', true), '') = '')::int, 1);
+select test.expect('...and the demo org is untouched',
+  ((select count(*) from public.cases where org_id = '10000000-0000-4000-8000-000000000001') >= 4)::int, 1);
+select test.expect_error('after the erasure the guards are back: a demo grievance record cannot be deleted',
+  $$delete from public.grievances where case_id = '60000000-0000-4000-8000-000000000003'$$, 'The grievance record of case #%');
+
+-- The full set, on the demo org (rolled back): every table that can hold personal details is emptied for it.
+select count(*) as audit_before from public.audit_log where org_id = '10000000-0000-4000-8000-000000000001' \gset
+select set_config('evenline.erase_org', '10000000-0000-4000-8000-000000000001', true);
+select public.erase_org_records('10000000-0000-4000-8000-000000000001') is not null as erased \gset
+select test.expect('demo org erased: no rows left in any of its record tables',
+  (select sum(n) from (
+     select count(*) as n from public.messages where org_id = '10000000-0000-4000-8000-000000000001'
+     union all select count(*) from public.conversations where org_id = '10000000-0000-4000-8000-000000000001'
+     union all select count(*) from public.cases where org_id = '10000000-0000-4000-8000-000000000001'
+     union all select count(*) from public.case_events where org_id = '10000000-0000-4000-8000-000000000001'
+     union all select count(*) from public.grievances where org_id = '10000000-0000-4000-8000-000000000001'
+     union all select count(*) from public.reviews where org_id = '10000000-0000-4000-8000-000000000001'
+     union all select count(*) from public.contacts where org_id = '10000000-0000-4000-8000-000000000001'
+     union all select count(*) from public.residents where org_id = '10000000-0000-4000-8000-000000000001'
+     union all select count(*) from public.leads where org_id = '10000000-0000-4000-8000-000000000001'
+     union all select count(*) from public.tours where org_id = '10000000-0000-4000-8000-000000000001'
+     union all select count(*) from public.referral_partners where org_id = '10000000-0000-4000-8000-000000000001'
+     union all select count(*) from public.call_offs where org_id = '10000000-0000-4000-8000-000000000001'
+     union all select count(*) from public.broadcasts where org_id = '10000000-0000-4000-8000-000000000001'
+     union all select count(*) from public.knowledge where org_id = '10000000-0000-4000-8000-000000000001'
+     union all select count(*) from public.members where org_id = '10000000-0000-4000-8000-000000000001') x)::bigint, 0);
+select test.expect('...its seven buildings stay, settings emptied',
+  (select count(*) from public.facilities where org_id = '10000000-0000-4000-8000-000000000001' and settings = '{}'), 7);
+select test.expect('...the audit log only grew (append-only, no PHI)',
+  ((select count(*) from public.audit_log where org_id = '10000000-0000-4000-8000-000000000001') > :audit_before)::int, 1);
+select test.expect('...and the second org''s erase rows are still there',
+  (select count(*) from public.audit_log where entity_id = '10000000-0000-4000-8000-0000000000e1' and action = 'erase'), 2);
 rollback;
 
 \echo 'ALL TESTS PASSED'

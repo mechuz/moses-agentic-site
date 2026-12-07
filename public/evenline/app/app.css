@@ -186,6 +186,7 @@ select.sel{height:32px;border-radius:9px;border:1px solid var(--border-2);backgr
 .bub-meta.r{align-self:flex-end}
 .sys{align-self:center;font-size:12px;color:var(--text-2);background:var(--surface);border:1px solid var(--border);padding:5px 12px;border-radius:999px;display:flex;gap:7px;align-items:center}
 .sys.p1{background:var(--bad-soft);color:var(--bad-text);border-color:transparent;font-weight:600}
+.sys.p2{background:var(--warn-soft);color:var(--warn-text);border-color:transparent;font-weight:600}
 .composer{display:flex;gap:8px;padding:14px 18px;border-top:1px solid var(--border);background:var(--surface)}
 .composer input{flex:1;height:42px;border-radius:12px;border:1px solid var(--border-2);background:var(--surface-2);padding:0 14px;outline:0}
 .composer input:focus{border-color:var(--ember)}
@@ -197,6 +198,8 @@ select.sel{height:32px;border-radius:9px;border:1px solid var(--border-2);backgr
 /* Long "Name · Title" owner options must not widen the drawer on a phone. */
 .kv dd select.sel{max-width:100%;min-width:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 .kv .lock-note{display:block;color:var(--text-3);font-weight:500;font-size:12px;margin-top:4px}
+.kv .tag svg.i{width:12px;height:12px}
+.kv .lock-note svg.i{width:12px;height:12px;vertical-align:-2px;margin-right:4px}
 .aisum{background:linear-gradient(135deg,rgba(245,158,43,.10),rgba(255,196,107,.04));border:1px solid rgba(245,158,43,.22);border-radius:14px;padding:13px 14px;font-size:13px}
 .aisum b{display:flex;gap:6px;align-items:center;font-size:11.5px;color:var(--ember-text);margin-bottom:5px;letter-spacing:.02em}
 .person{display:flex;gap:12px;align-items:center}
@@ -298,6 +301,7 @@ input.field[aria-invalid="true"],textarea.field[aria-invalid="true"]{border-colo
 .sim .bub.ai{background:#fff;color:var(--ink);align-self:flex-start;border-bottom-right-radius:18px;border-bottom-left-radius:6px}
 .sim .sys{background:rgba(255,255,255,.06);border:0;color:rgba(255,255,255,.75)}
 .sim .sys.p1{background:rgba(229,72,77,.2);color:#FF9DA0}
+.sim .sys.p2{background:rgba(245,158,43,.18);color:#FFC46B}
 .sim .typing{align-self:flex-start;background:#fff;border-radius:18px;padding:12px 14px;display:flex;gap:4px}
 .sim .typing i{width:6px;height:6px;border-radius:50%;background:#9AA0AC;animation:blink 1.2s infinite}
 .sim .typing i:nth-child(2){animation-delay:.2s} .sim .typing i:nth-child(3){animation-delay:.4s}
@@ -567,6 +571,11 @@ select.sel.wide{width:100%;height:40px;border-radius:10px;font-size:13.5px;backg
 .note.bad-note>svg{flex:none;color:var(--bad-text);margin-top:2px}
 .note.bad-note .btn{margin-top:8px;display:flex;width:max-content}
 .note.bad-note b{color:var(--bad-text)}
+/* Asked in the case drawer before a case becomes an allegation (it can't be undone). */
+.note.warn-note{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--warn-soft);color:var(--text);font-size:13px;line-height:1.5}
+.note.warn-note>svg{flex:none;color:var(--warn-text);margin-top:2px}
+.note.warn-note b{color:var(--warn-text)}
+.note .note-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .fam-gone{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;padding:48px 28px 40px}
 .fam-gone .del-ic{background:var(--hover);color:var(--text-2)}
 .fam-gone h2{margin:0 0 10px;font-size:22px;letter-spacing:-.02em}

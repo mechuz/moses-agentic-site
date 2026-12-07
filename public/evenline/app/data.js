@@ -273,10 +273,27 @@
   const CRISIS_CATS = ['crisis', 'behavioral_crisis', 'self_harm', 'suicide', 'suicide_risk', 'mental_health_crisis'];
   const END_OF_LIFE_CATS = ['death', 'death_notification', 'possible_death', 'end_of_life', 'symptom_crisis', 'bereavement'];
   const LOW_RATING_MAX = 2;
+  /** Has this case ever been an abuse / neglect / exploitation / mistreatment allegation? (cases.is_allegation, never cleared) */
+  function isAllegation(c) { return !!(c && (c.isAllegation || c.report || ALLEGATION_CATS.includes(String(c.category || '').toLowerCase()))); }
+  /** The allegation lock, as the database applies it (migration 0004, tg_cases_allegation): once a case is an allegation it
+      stays one (moving between allegation categories is fine), stays P1, stays on the grievance log and stays in the pack's
+      allegation department (Administration). A wrongly filed allegation is resolved with the written finding, never
+      recategorised. Puts a case back in that state (records from older data or an import) and returns true if anything
+      changed. `at` starts the P1 clock when a case becomes an allegation now (default: when it was opened). */
+  function holdAllegation(c, P, at) {
+    if (!isAllegation(c)) return false;
+    let changed = !c.isAllegation; c.isAllegation = true;
+    if (!ALLEGATION_CATS.includes(String(c.category || '').toLowerCase())) { c.category = 'allegation'; changed = true; }
+    if (c.priority !== 1) { c.priority = 1; c.slaDue = (at || c.opened) + 15 * MIN; changed = true; }
+    if (!c.grievance) { c.grievance = true; changed = true; }
+    const dep = (P && P.route && P.route.allegation) || 'admin'; if (c.dept !== dep) { c.dept = dep; changed = true; }
+    if (!c.sensitive || c.sensitiveReason !== 'allegation') { c.sensitive = true; c.sensitiveReason = 'allegation'; changed = true; }
+    return changed;
+  }
   /** Why a case may never get a rating or review request ('allegation' | 'grievance' | 'crisis' | 'end_of_life' | 'p1' | 'flagged'), or null. */
   function feedbackBlock(c) {
     const cat = String(c.category || '').toLowerCase();
-    if (ALLEGATION_CATS.includes(cat) || c.report) return 'allegation';
+    if (isAllegation(c)) return 'allegation';
     if (c.grievance) return 'grievance';
     if (CRISIS_CATS.includes(cat)) return 'crisis';
     if (END_OF_LIFE_CATS.includes(cat)) return 'end_of_life';
@@ -676,7 +693,7 @@
         satisfaction: null, channel,
         log: [{ t: opened, k: 'open', b: 'Opened by Evenline AI from ' + chanName(channel) }, { t: opened + 5000, k: 'route', b: 'Routed to ' + deptName(P, dept) }] };
       if (status === 'new') cs.assignee = null;
-      if (t[0] === 'allegation') { cs.grievance = true; cs.report = true; }
+      if (t[0] === 'allegation') { cs.grievance = true; cs.report = true; cs.isAllegation = true; }
       if (pr === 1) cs.log.push({ t: opened + 8000, k: 'page', b: 'Paged ' + (t[0] === 'allegation' ? P.oncall[P.oncall.length - 1] + ' and ' + P.oncall[1].toLowerCase() : P.nurse) });
       if (cs.assignee) cs.log.push({ t: opened + (pr === 1 ? 3 : 6) * MIN, k: 'assign', b: 'Assigned to ' + cs.assignee });
       if (status === 'progress') cs.log.push({ t: opened + 20 * MIN, k: 'note', b: cs.assignee + ': On it — checking with the team now.' });
@@ -843,9 +860,9 @@
   };
 
   /* ------------------------------------------------------------------ store */
-  const KEY = 'evenline-demo-v6';
+  const KEY = 'evenline-demo-v7';
   function fresh(current) {
-    const db = { v: 6, org: ORG, current: current || 'laurel', facilities: FACILITIES.map((f) => Object.assign({}, f)), data: {}, seq: 0,
+    const db = { v: 7, org: ORG, current: current || 'laurel', facilities: FACILITIES.map((f) => Object.assign({}, f)), data: {}, seq: 0,
       settings: { rates: true, overnightTeam: false, languages: ['English', 'Spanish'], tone: 'Warm', handoffConfidence: 0.7 },
       me: Object.assign({}, ME), users: seedUsers(), notify: JSON.parse(JSON.stringify(NOTIFY_DEFAULT)), deletionRequests: [] };
     let id = 1001;
@@ -854,10 +871,12 @@
     db.seq = Math.max(2000, id + 10);
     return db;
   }
-  try { ['evenline-demo-v3', 'evenline-demo-v4', 'evenline-demo-v5'].forEach((k) => localStorage.removeItem(k)); } catch (e) { /* ignore */ }
+  try { ['evenline-demo-v3', 'evenline-demo-v4', 'evenline-demo-v5', 'evenline-demo-v6'].forEach((k) => localStorage.removeItem(k)); } catch (e) { /* ignore */ }
   let db;
   try { db = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { db = null; }
-  if (!db || db.v !== 6 || !db.data || (db.generated && Date.now() - db.generated > 6 * HOUR)) { db = fresh(db && db.v === 6 && db.current); db.generated = Date.now(); }
+  if (!db || db.v !== 7 || !db.data || (db.generated && Date.now() - db.generated > 6 * HOUR)) { db = fresh(db && db.v === 7 && db.current); db.generated = Date.now(); }
+  // Allegations stay locked whatever the saved data says (the database enforces the same on every write).
+  db.facilities.forEach((f) => { const d = db.data[f.id]; if (d) d.cases.forEach((c) => holdAllegation(c, PACKS[f.care])); });
   const listeners = new Set();
   const store = {
     get db() { return db; },
@@ -883,5 +902,5 @@
     return phoneFrom(used, AREA_LOCAL[fid] || ['901'], Math.random);
   }
   window.EV = { PACKS, PACK_ORDER, store, chanName, MIN, HOUR, DAY, PARTNERS, samplesFor, relWords, inquiryReply, NOTIFY_DEFAULT,
-    staffFor, scopeText, feedbackBlock, FEEDBACK_LABEL, LOW_RATING_MAX, reviewAskText, newPhone, roleText };
+    staffFor, scopeText, feedbackBlock, FEEDBACK_LABEL, LOW_RATING_MAX, reviewAskText, newPhone, roleText, isAllegation, holdAllegation, ALLEGATION_CATS };
 })();

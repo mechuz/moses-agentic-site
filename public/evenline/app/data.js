@@ -14,17 +14,18 @@
     alf: {
       id: 'alf', label: 'Assisted Living', short: 'ALF', term: 'Resident', terms: 'Residents', unit: 'Apt', unitWord: 'apartment', units: 'the apartments',
       departments: [D('wellness', 'Wellness', '#3D7BFA'), D('enrich', 'Life Enrichment', '#8B5CF6'), D('dining', 'Dining', '#F59E2B'),
-        D('house', 'Housekeeping', '#14B8A6'), D('maint', 'Maintenance', '#64748B'), D('office', 'Business Office', '#0EA5E9'), D('sales', 'Sales', '#2FB36D')],
+        D('house', 'Housekeeping', '#14B8A6'), D('maint', 'Maintenance', '#64748B'), D('office', 'Business Office', '#0EA5E9'), D('sales', 'Sales', '#2FB36D'),
+        D('admin', 'Administration', '#4F46E5')],
       route: { clinical: 'wellness', medication: 'wellness', dining: 'dining', housekeeping: 'house', laundry: 'house', maintenance: 'maint', billing: 'office',
         activities: 'enrich', visit: 'enrich', transport: 'enrich', therapy: 'wellness', social: 'enrich', scheduling: 'wellness', caregiver: 'wellness',
-        admissions: 'sales', staffing: 'wellness', compliment: 'office', emergency: 'wellness', grievance: 'office', behavior: 'wellness' },
+        admissions: 'sales', staffing: 'wellness', compliment: 'admin', emergency: 'wellness', grievance: 'office', behavior: 'wellness', allegation: 'admin' },
       stages: ['Inquiry', 'Contacted', 'Tour scheduled', 'Toured', 'Assessment', 'Deposit', 'Moved in'],
       next: ['Call back', 'Send pricing and floor plans', 'Confirm tour', 'Follow up after tour', 'Complete wellness assessment', 'Schedule move-in day', null],
       kpiStage: 2, kpiLabel: 'tours booked', starts: 'Move-ins', followUntil: 'move-in', committed: 'Committed (deposit paid)', outWord: 'expected move-outs', pipeWord: 'tours',
       payers: ['Private pay', 'Long-term care insurance', 'VA Aid & Attendance', 'Medicaid waiver'],
       sources: ['A Place for Mom', 'Caring.com', 'Google', 'Website', 'Hospital referral', 'Walk-in', 'Facebook', 'Resident referral'],
       compliance: 'State assisted-living rules · resident grievance log',
-      oncall: ['Med tech on duty', 'Wellness director', 'Executive director'], nurse: 'Med tech on duty', admin: 'Executive director', sales: 'Sales director', scheduler: 'Scheduler',
+      oncall: ['Med tech on duty', 'Health & wellness director', 'Executive director'], nurse: 'Med tech on duty', admin: 'Executive director', sales: 'Sales director', scheduler: 'Scheduler',
       elopement: true, emergencyStyle: 'facility',
       tour: { noun: 'personal tour', see: 'see the apartments and meet the team', slots: [SLOT(6, 600, 'Saturday 10:00 am'), SLOT(6, 810, 'Saturday 1:30 pm'), SLOT(1, 960, 'Monday 4:00 pm')] },
       shifts: SHIFTS_24H, staffRoles: ['Care partner', 'Med tech', 'Care partner', 'Cook'], defaultRole: 'Care partner',
@@ -33,17 +34,18 @@
     mc: {
       id: 'mc', label: 'Memory Care', short: 'MC', term: 'Resident', terms: 'Residents', unit: 'Suite', unitWord: 'suite', units: 'the neighborhoods',
       departments: [D('wellness', 'Wellness', '#3D7BFA'), D('program', 'Memory Care Program', '#8B5CF6'), D('dining', 'Dining', '#F59E2B'),
-        D('house', 'Housekeeping', '#14B8A6'), D('maint', 'Maintenance', '#64748B'), D('office', 'Business Office', '#0EA5E9'), D('sales', 'Sales', '#2FB36D')],
+        D('house', 'Housekeeping', '#14B8A6'), D('maint', 'Maintenance', '#64748B'), D('office', 'Business Office', '#0EA5E9'), D('sales', 'Sales', '#2FB36D'),
+        D('admin', 'Administration', '#4F46E5')],
       route: { clinical: 'wellness', medication: 'wellness', dining: 'dining', housekeeping: 'house', laundry: 'house', maintenance: 'maint', billing: 'office',
         activities: 'program', visit: 'program', transport: 'program', therapy: 'wellness', social: 'program', scheduling: 'program', caregiver: 'wellness',
-        admissions: 'sales', staffing: 'wellness', compliment: 'office', emergency: 'wellness', grievance: 'office', behavior: 'wellness' },
+        admissions: 'sales', staffing: 'wellness', compliment: 'admin', emergency: 'wellness', grievance: 'office', behavior: 'wellness', allegation: 'admin' },
       stages: ['Inquiry', 'Contacted', 'Tour scheduled', 'Toured', 'Assessment', 'Deposit', 'Moved in'],
       next: ['Call back', 'Send memory care guide', 'Confirm tour', 'Follow up after tour', 'Complete cognitive assessment', 'Plan move-in day', null],
       kpiStage: 2, kpiLabel: 'tours booked', starts: 'Move-ins', followUntil: 'move-in', committed: 'Committed (deposit paid)', outWord: 'expected move-outs', pipeWord: 'tours',
       payers: ['Private pay', 'Long-term care insurance', 'VA Aid & Attendance'],
       sources: ['A Place for Mom', 'Caring.com', 'Google', 'Physician referral', 'Hospital referral', 'Website', 'Support group'],
       compliance: 'State memory-care rules · elopement protocol · grievance log',
-      oncall: ['Care partner lead', 'Memory care director', 'Executive director'], nurse: 'Care partner lead', admin: 'Executive director', sales: 'Sales director', scheduler: 'Scheduler',
+      oncall: ['Care partner lead', 'Health & wellness director', 'Executive director'], nurse: 'Care partner lead', admin: 'Executive director', sales: 'Sales director', scheduler: 'Scheduler',
       elopement: true, emergencyStyle: 'facility',
       tour: { noun: 'personal tour', see: 'see the neighborhoods and meet the care team', slots: [SLOT(6, 600, 'Saturday 10:00 am'), SLOT(6, 810, 'Saturday 1:30 pm'), SLOT(1, 960, 'Monday 4:00 pm')] },
       shifts: SHIFTS_24H, staffRoles: ['Care partner', 'Care partner', 'Med tech', 'Cook'], defaultRole: 'Care partner',
@@ -53,10 +55,10 @@
       id: 'snf', label: 'Skilled Nursing', short: 'SNF', term: 'Resident', terms: 'Residents', unit: 'Room', unitWord: 'room', units: 'the rehab gym and rooms',
       departments: [D('nursing', 'Nursing', '#3D7BFA'), D('rehab', 'Rehab', '#06B6D4'), D('social', 'Social Services', '#8B5CF6'), D('adm', 'Admissions', '#2FB36D'),
         D('dietary', 'Dietary', '#F59E2B'), D('house', 'Housekeeping', '#14B8A6'), D('maint', 'Maintenance', '#64748B'), D('office', 'Business Office', '#0EA5E9'),
-        D('act', 'Activities', '#EC4899'), D('records', 'Medical Records', '#A16207')],
+        D('act', 'Activities', '#EC4899'), D('records', 'Medical Records', '#A16207'), D('admin', 'Administration', '#4F46E5')],
       route: { clinical: 'nursing', medication: 'nursing', dining: 'dietary', housekeeping: 'house', laundry: 'house', maintenance: 'maint', billing: 'office',
         activities: 'act', visit: 'social', transport: 'social', therapy: 'rehab', social: 'social', scheduling: 'social', caregiver: 'nursing',
-        admissions: 'adm', staffing: 'nursing', compliment: 'office', emergency: 'nursing', records: 'records', grievance: 'social', behavior: 'nursing' },
+        admissions: 'adm', staffing: 'nursing', compliment: 'admin', emergency: 'nursing', records: 'records', grievance: 'social', behavior: 'nursing', allegation: 'admin' },
       stages: ['Referral', 'Clinical review', 'Insurance verified', 'Bed offered', 'Accepted', 'Admitted'],
       next: ['Request clinicals', 'Finish clinical review', 'Verify insurance', 'Offer bed', 'Confirm transport and admit time', null],
       kpiStage: 1, kpiLabel: 'in clinical review', starts: 'Admissions', followUntil: 'admission', committed: 'Committed (accepted)', outWord: 'expected discharges', pipeWord: 'referrals in review',
@@ -72,17 +74,18 @@
     ccrc: {
       id: 'ccrc', label: 'CCRC · Life Plan', short: 'CCRC', term: 'Resident', terms: 'Residents', unit: 'Res', unitWord: 'residence', units: 'the residences',
       departments: [D('il', 'Independent Living', '#2FB36D'), D('al', 'Assisted Living', '#3D7BFA'), D('mc', 'Memory Care', '#8B5CF6'), D('hc', 'Health Center', '#06B6D4'),
-        D('dining', 'Dining', '#F59E2B'), D('maint', 'Maintenance', '#64748B'), D('office', 'Business Office', '#0EA5E9'), D('sales', 'Sales', '#EC4899')],
+        D('dining', 'Dining', '#F59E2B'), D('maint', 'Maintenance', '#64748B'), D('office', 'Business Office', '#0EA5E9'), D('sales', 'Sales', '#EC4899'),
+        D('admin', 'Administration', '#4F46E5')],
       route: { clinical: 'hc', medication: 'hc', dining: 'dining', housekeeping: 'il', laundry: 'il', maintenance: 'maint', billing: 'office',
         activities: 'il', visit: 'il', transport: 'il', therapy: 'hc', social: 'il', scheduling: 'il', caregiver: 'al',
-        admissions: 'sales', staffing: 'hc', compliment: 'office', emergency: 'hc', grievance: 'office', behavior: 'hc' },
+        admissions: 'sales', staffing: 'hc', compliment: 'admin', emergency: 'hc', grievance: 'office', behavior: 'hc', allegation: 'admin' },
       stages: ['Inquiry', 'Discovery visit', 'Priority list', 'Deposit', 'Contract signed', 'Moved in'],
       next: ['Call back', 'Confirm discovery visit', 'Send residence availability', 'Collect deposit', 'Plan move-in', null],
       kpiStage: 1, kpiLabel: 'discovery visits booked', starts: 'Move-ins', followUntil: 'move-in', committed: 'Committed (deposit or contract)', outWord: 'expected move-outs', pipeWord: 'discovery visits',
       payers: ['Entrance fee · Type A', 'Entrance fee · Type C', 'Rental', 'Medicare A (Health Center)'],
       sources: ['Website', 'Seminar', 'Resident referral', 'Google', 'Direct mail', 'Financial advisor'],
       compliance: 'Multi-level: IL · AL · MC · SNF rules',
-      oncall: ['Campus nurse', 'Director of health services', 'Executive director'], nurse: 'Campus nurse', admin: 'Executive director', sales: 'Sales director', scheduler: 'Scheduler',
+      oncall: ['Campus nurse', 'Director of nursing (Health Center)', 'Executive director'], nurse: 'Campus nurse', admin: 'Executive director', sales: 'Sales director', scheduler: 'Scheduler',
       elopement: true, emergencyStyle: 'facility',
       tour: { noun: 'discovery visit', see: 'see the residences and have lunch with a resident ambassador', slots: [SLOT(3, 660, 'Wednesday 11:00 am'), SLOT(3, 840, 'Wednesday 2:00 pm'), SLOT(6, 600, 'Saturday 10:00 am')] },
       shifts: SHIFTS_24H, staffRoles: ['CNA', 'Care partner', 'LPN', 'Server'], defaultRole: 'Care partner',
@@ -90,10 +93,11 @@
     },
     home: {
       id: 'home', label: 'Home Care', short: 'Home', term: 'Client', terms: 'Clients', unit: '', unitWord: 'home', units: '',
-      departments: [D('sched', 'Scheduling', '#3D7BFA'), D('cm', 'Care Management', '#8B5CF6'), D('intake', 'Intake', '#2FB36D'), D('billing', 'Billing', '#0EA5E9'), D('hr', 'HR', '#F59E2B')],
+      departments: [D('sched', 'Scheduling', '#3D7BFA'), D('cm', 'Care Management', '#8B5CF6'), D('intake', 'Intake', '#2FB36D'), D('billing', 'Billing', '#0EA5E9'), D('hr', 'HR', '#F59E2B'),
+        D('admin', 'Administration', '#4F46E5')],
       route: { clinical: 'cm', medication: 'cm', dining: 'cm', housekeeping: 'sched', laundry: 'sched', maintenance: 'cm', billing: 'billing',
         activities: 'cm', visit: 'sched', transport: 'sched', therapy: 'cm', social: 'cm', scheduling: 'sched', caregiver: 'sched',
-        admissions: 'intake', staffing: 'sched', compliment: 'cm', emergency: 'cm', grievance: 'cm', behavior: 'cm' },
+        admissions: 'intake', staffing: 'sched', compliment: 'cm', emergency: 'cm', grievance: 'cm', behavior: 'cm', allegation: 'admin' },
       stages: ['Inquiry', 'Assessment booked', 'Assessed', 'Care plan signed', 'Service started'],
       next: ['Call back', 'Confirm in-home assessment', 'Send care plan and quote', 'Match a caregiver', null],
       kpiStage: 1, kpiLabel: 'assessments booked', starts: 'Starts of care', followUntil: 'the first visit', committed: 'Committed (care plan signed)', outWord: 'expected service ends', pipeWord: 'assessments',
@@ -101,7 +105,7 @@
       sources: ['Google', 'Hospital discharge', 'Physician referral', 'Website', 'Senior center', 'Client referral'],
       compliance: 'State home-care license · EVV · client grievance log',
       // Clinical on-call ladder. Scheduling (late caregivers, call-offs) has its own on-call scheduler.
-      oncall: ['On-call RN care manager', 'Director of care management', 'Agency director'], nurse: 'On-call RN care manager', admin: 'Agency director', sales: 'Intake coordinator', scheduler: 'On-call scheduler',
+      oncall: ['On-call RN care manager', 'Clinical manager', 'Agency director'], nurse: 'On-call RN care manager', admin: 'Agency director', sales: 'Intake coordinator', scheduler: 'On-call scheduler',
       elopement: false, emergencyStyle: 'home',
       tour: { noun: 'free in-home assessment', see: 'meet our care manager at home and build a care plan together', slots: [SLOT(2, 600, 'Tuesday 10:00 am'), SLOT(2, 840, 'Tuesday 2:00 pm'), SLOT(3, 960, 'Wednesday 4:00 pm')] },
       shifts: ['Morning visit 8a–12p', 'Afternoon visit 12p–4p', 'Overnight 8p–8a'], staffRoles: ['Caregiver', 'Caregiver', 'Home health aide'], defaultRole: 'Caregiver',
@@ -110,17 +114,17 @@
     hospice: {
       id: 'hospice', label: 'Hospice', short: 'Hospice', term: 'Patient', terms: 'Patients', unit: '', unitWord: 'home', units: '',
       departments: [D('intake', 'Intake', '#2FB36D'), D('clinical', 'Clinical', '#3D7BFA'), D('sw', 'Social Work', '#8B5CF6'), D('spirit', 'Spiritual Care', '#F59E2B'),
-        D('bereave', 'Bereavement', '#EC4899'), D('billing', 'Billing', '#0EA5E9')],
+        D('bereave', 'Bereavement', '#EC4899'), D('billing', 'Billing', '#0EA5E9'), D('admin', 'Administration', '#4F46E5')],
       route: { clinical: 'clinical', medication: 'clinical', dining: 'clinical', housekeeping: 'clinical', laundry: 'clinical', maintenance: 'clinical', billing: 'billing',
         activities: 'spirit', visit: 'clinical', transport: 'sw', therapy: 'clinical', social: 'sw', scheduling: 'clinical', caregiver: 'clinical',
-        admissions: 'intake', staffing: 'clinical', compliment: 'sw', emergency: 'clinical', bereavement: 'bereave', grievance: 'sw', behavior: 'clinical' },
+        admissions: 'intake', staffing: 'clinical', compliment: 'sw', emergency: 'clinical', bereavement: 'bereave', grievance: 'sw', behavior: 'clinical', allegation: 'admin' },
       stages: ['Referral', 'Eligibility', 'Consent', 'Admitted'],
       next: ['Call the family back', 'Confirm eligibility with the physician', 'Schedule the admission visit', null],
       kpiStage: 1, kpiLabel: 'in eligibility review', starts: 'Admissions', followUntil: 'admission', committed: 'Committed (consent signed)', outWord: 'expected discharges', pipeWord: 'referrals in review',
       payers: ['Medicare hospice benefit', 'Medicaid', 'Commercial'],
       sources: ['Hospital referral', 'Physician referral', 'SNF referral', 'Family call', 'ALF referral'],
       compliance: 'CMS hospice CoPs · complaint log',
-      oncall: ['On-call RN', 'Clinical manager', 'Administrator'], nurse: 'On-call hospice nurse', admin: 'Clinical manager', sales: 'Intake nurse', scheduler: 'Clinical manager',
+      oncall: ['On-call RN', 'Clinical director', 'Administrator'], nurse: 'On-call hospice nurse', admin: 'Clinical manager', sales: 'Intake nurse', scheduler: 'Clinical manager',
       elopement: false, emergencyStyle: 'hospice',
       tour: { noun: 'visit from our intake nurse', see: 'talk through hospice care at home, with no obligation', slots: [SLOT(-1, 960, 'today at 4:00 pm'), SLOT(-2, 600, 'tomorrow at 10:00 am')] },
       shifts: ['Day visits 8a–4:30p', 'Evening on-call 4:30p–8a', 'Weekend on-call'], staffRoles: ['Hospice aide', 'RN case manager', 'LPN', 'Hospice aide'], defaultRole: 'Hospice aide',
@@ -128,10 +132,11 @@
     },
     adc: {
       id: 'adc', label: 'Adult Day', short: 'ADC', term: 'Participant', terms: 'Participants', unit: '', unitWord: 'center', units: 'the center',
-      departments: [D('program', 'Program', '#8B5CF6'), D('nursing', 'Nursing', '#3D7BFA'), D('trans', 'Transportation', '#F59E2B'), D('enroll', 'Enrollment', '#2FB36D'), D('billing', 'Billing', '#0EA5E9')],
+      departments: [D('program', 'Program', '#8B5CF6'), D('nursing', 'Nursing', '#3D7BFA'), D('trans', 'Transportation', '#F59E2B'), D('enroll', 'Enrollment', '#2FB36D'), D('billing', 'Billing', '#0EA5E9'),
+        D('admin', 'Administration', '#4F46E5')],
       route: { clinical: 'nursing', medication: 'nursing', dining: 'program', housekeeping: 'program', laundry: 'program', maintenance: 'program', billing: 'billing',
         activities: 'program', visit: 'enroll', transport: 'trans', therapy: 'nursing', social: 'program', scheduling: 'trans', caregiver: 'program',
-        admissions: 'enroll', staffing: 'program', compliment: 'program', emergency: 'nursing', grievance: 'program', behavior: 'nursing' },
+        admissions: 'enroll', staffing: 'program', compliment: 'program', emergency: 'nursing', grievance: 'program', behavior: 'nursing', allegation: 'admin' },
       stages: ['Inquiry', 'Visit', 'Assessment', 'Enrolled'],
       next: ['Call back', 'Confirm center visit', 'Complete intake assessment', null],
       kpiStage: 1, kpiLabel: 'center visits booked', starts: 'Enrollments', followUntil: 'enrollment', committed: 'Committed (assessed)', outWord: 'expected disenrollments', pipeWord: 'center visits',
@@ -149,10 +154,11 @@
   const roleText = (x) => String(x || '').split(' ').map((w) => (/^[A-Z]{2,}$/.test(w.replace(/[^A-Za-z]/g, '')) ? w : w.toLowerCase())).join(' ');
   const PACK_ORDER = ['snf', 'alf', 'mc', 'ccrc', 'home', 'hospice', 'adc'];
 
-  /* Simulator sample messages, per pack and persona (fictional). */
+  /* Simulator sample messages, per pack and persona (fictional). In family samples {Rel} / {rel} are the caller's own words
+     for the resident (Mom, Grandpa, my aunt, my husband…), {Es} the Spanish ones and {her} the resident's pronoun. */
   const SAMPLES = {
     base: {
-      family: ["Mom's lunch tray came up cold again today", "The thermostat in Dad's {unitWord} is stuck at 80", 'What are the visiting hours?', 'Can someone tell me why Mom was started on a new medication?', 'Just want to say the night aide has been wonderful with Mom', 'Mamá necesita ayuda con la comida, por favor'],
+      family: ["{Rel}'s lunch tray came up cold again today", "The thermostat in {rel}'s {unitWord} is stuck at 80", 'What are the visiting hours?', 'Can someone tell me why {rel} was started on a new medication?', 'Just want to say the night aide has been wonderful with {rel}', '{Es} necesita ayuda con la comida, por favor'],
       prospect: ['Do you have availability for my mother next month?', 'How much does it cost per month?', 'My mom is being discharged Friday and needs a place'],
       referral: ['Hi, this is the case manager at St. Brendan. I have a referral for Mrs. Delgado, discharging Thursday, needs help with medications and bathing', 'Do you have any {unitWord}s open this week? I have a patient ready for discharge.'],
       staff: ["Hi this is Tasha, I'm calling out sick for tonight's shift", "My kid is sick, I can't make it in for day shift"],
@@ -161,54 +167,64 @@
     mc: { prospect: ['Do you have availability for memory care?', 'Dad has dementia and keeps trying to leave the house. Can we tour?', 'How much does memory care cost?'] },
     alf: { prospect: ['Do you have availability for assisted living?', 'How much does a one-bedroom cost?', 'My mom is being discharged Friday and needs a place'] },
     snf: {
-      family: ["Mom's lunch tray came up cold again today", "Mom's therapy session got moved again", 'What are the visiting hours?', 'Can someone tell me why Dad was started on a new medication?', 'Just want to say the night nurse has been wonderful', 'Mamá necesita ayuda con la comida, por favor'],
+      family: ["{Rel}'s lunch tray came up cold again today", "{Rel}'s therapy session got moved again", 'What are the visiting hours?', 'Can someone tell me why {rel} was started on a new medication?', 'Just want to say the night nurse has been wonderful with {rel}', '{Es} necesita ayuda con la comida, por favor'],
       prospect: ['My father had a stroke last month and needs rehab, do you have a bed?', 'Do you take Medicare for short-term rehab?', 'Mom is being discharged Friday and needs skilled nursing'],
       referral: ['Hi, this is the case manager at St. Brendan. I have a referral for Mrs. Delgado, discharging Thursday, needs skilled therapy', 'Referral for Mr. Jones, 78, had a stroke on 11/28, needs PT and OT'],
     },
     ccrc: { prospect: ['Can we schedule a discovery visit?', 'What are the entrance fee options?', 'We are planning ahead for next year'] },
     home: {
-      family: ["My mother's caregiver hasn't shown up and it's 8:20", "Can we move Thursday's visit to 2 pm?", 'Why did this week\'s bill go up?', 'Can someone tell me why Mom was started on a new medication?', 'Maria has been wonderful with Dad', 'Necesitamos más horas la próxima semana, por favor'],
+      family: ["{Rel}'s caregiver hasn't shown up and it's 8:20", "Can we move Thursday's visit to 2 pm?", 'Why did this week\'s bill go up?', 'Can someone tell me why {rel} was started on a new medication?', 'Maria has been wonderful with {rel}', 'Necesitamos más horas la próxima semana, por favor'],
       prospect: ['Do you have caregivers available for overnight care?', 'How much is home care per hour?', 'Dad is coming home from the hospital Friday and needs help'],
       referral: ['Hi, this is the discharge planner at St. Brendan. I have a client going home Thursday who needs help with bathing and meals', 'Can you start home care this weekend for a patient going home Saturday?'],
       staff: ["Hi this is Tasha, I'm sick and can't make my morning visit", 'My car broke down, I can\'t make my afternoon visit'],
       resident: ['My caregiver is late', 'Can I change my visit to the afternoon?', "I fell and I can't get up"],
     },
     hospice: {
-      family: ['Mom is in terrible pain and the morphine isn\'t helping', "We're running low on the comfort kit medication", 'Can the chaplain visit this week?', 'Can the social worker help with arrangements?', 'The night nurse has been so kind to Dad', 'Mi papá tiene mucho dolor'],
+      family: ['{Rel} is in terrible pain and the morphine isn\'t helping', "We're running low on the comfort kit medication", 'Can the chaplain visit this week?', 'Can the social worker help with arrangements?', 'The night nurse has been so kind to {rel}', '{Es} tiene mucho dolor'],
       prospect: ["Dad's doctor said it might be time for hospice. How does it work?", 'Does Medicare cover hospice at home?', 'Can hospice come to Mom\'s nursing home?'],
       referral: ['Hi, this is the case manager at St. Brendan. I have a hospice referral for Mr. Hargrove, going home Thursday', 'Can you do a hospice admission visit today? The family is ready.'],
       staff: ["Hi this is Tasha, I'm sick and can't do my visits today", 'My kid is sick, I can\'t cover on-call tonight'],
       resident: ["I can't breathe very well", 'My pain is worse tonight', 'Can the chaplain come by?'],
     },
     adc: {
-      family: ["Mom's van was late again this morning", 'Dad will be out Friday for a doctor\'s appointment', 'What time is lunch?', 'Did Mom get her noon medication today?', 'The staff have been so kind to Dad', 'Mamá necesita ayuda con la comida, por favor'],
+      family: ["{Rel}'s van was late again this morning", '{Rel} will be out Friday for a doctor\'s appointment', 'What time is lunch?', 'Did {rel} get {her} noon medication today?', 'The staff have been so kind to {rel}', '{Es} necesita ayuda con la comida, por favor'],
       prospect: ['Do you have openings for full days?', 'How much does adult day cost?', 'Can Dad come for a trial day?'],
       referral: ['Hi, this is the social worker at Crestline Family Medicine. I have a referral for Mrs. Ortega who needs day program support', 'Do you have openings in the day program for a client with early dementia?'],
       staff: ["Hi this is Tasha, I'm calling out sick today", 'My kid is sick, I can\'t drive the morning van route'],
       resident: ["I'd like to join the music group", 'What is for lunch today?', "I don't feel well"],
     },
   };
-  function samplesFor(packId, persona) {
+  /** How a family contact refers to the resident: "Mom", "Grandpa", "my aunt", "my husband" (and in Spanish). */
+  function relWords(relation, residentFemale) {
+    const f = !!residentFemale; const k = String(relation || '').toLowerCase();
+    const w = /^(grand)/.test(k) ? [f ? 'Grandma' : 'Grandpa', f ? 'Mi abuela' : 'Mi abuelo']
+      : /^(niece|nephew)$/.test(k) ? [f ? 'my aunt' : 'my uncle', f ? 'Mi tía' : 'Mi tío']
+        : /^(wife|husband|spouse|partner)$/.test(k) ? [f ? 'my wife' : 'my husband', f ? 'Mi esposa' : 'Mi esposo']
+          : [f ? 'Mom' : 'Dad', f ? 'Mamá' : 'Papá'];
+    return { rel: w[0], Rel: w[0].charAt(0).toUpperCase() + w[0].slice(1), Es: w[1], her: f ? 'her' : 'his' };
+  }
+  /** Sample lines for the simulator. who = relWords(...) of the family persona (defaults to a daughter or son of a woman). */
+  function samplesFor(packId, persona, who) {
     const s = (SAMPLES[packId] && SAMPLES[packId][persona]) || SAMPLES.base[persona] || [];
-    const P = PACKS[packId];
-    return s.map((x) => x.replace(/\{unitWord\}/g, P.unitWord || 'room'));
+    const P = PACKS[packId]; const w = who || relWords('Daughter', true);
+    return s.map((x) => x.replace(/\{unitWord\}/g, P.unitWord || 'room').replace(/\{Rel\}/g, w.Rel).replace(/\{rel\}/g, w.rel).replace(/\{Es\}/g, w.Es).replace(/\{her\}/g, w.her));
   }
 
   /* ------------------------------------------------------------------ buildings */
   const FACILITIES = [
-    { id: 'laurel', name: 'The Laurel at Brookhaven', city: 'Memphis, TN', care: 'alf', capacity: 64, occupied: 49, phone: '(901) 555-0142', hours: 'Front desk 8 am – 8 pm daily',
+    { id: 'laurel', short: 'The Laurel', name: 'The Laurel at Brookhaven', city: 'Memphis, TN', care: 'alf', capacity: 64, occupied: 49, phone: '(901) 555-0142', hours: 'Front desk 8 am – 8 pm daily',
       levels: [['AL · Level 1', 20, 17], ['AL · Level 2', 16, 13], ['AL · Level 3', 10, 7], ['Memory Care', 18, 12]] },
-    { id: 'cedar', name: 'Cedar Glen Health & Rehab', city: 'Nashville, TN', care: 'snf', capacity: 120, occupied: 106, phone: '(615) 555-0177', hours: 'Front desk 7 am – 9 pm daily',
+    { id: 'cedar', short: 'Cedar Glen', name: 'Cedar Glen Health & Rehab', city: 'Nashville, TN', care: 'snf', capacity: 120, occupied: 106, phone: '(615) 555-0177', hours: 'Front desk 7 am – 9 pm daily',
       levels: [['Short-term rehab', 40, 34], ['Long-term care', 64, 60], ['Secure unit', 16, 12]] },
-    { id: 'willow', name: 'Willow Ridge Life Plan Community', city: 'Franklin, TN', care: 'ccrc', capacity: 310, occupied: 281, phone: '(615) 555-0119', hours: 'Concierge 7 am – 10 pm daily',
+    { id: 'willow', short: 'Willow Ridge', name: 'Willow Ridge Life Plan Community', city: 'Franklin, TN', care: 'ccrc', capacity: 310, occupied: 281, phone: '(615) 555-0119', hours: 'Concierge 7 am – 10 pm daily',
       levels: [['Independent Living', 180, 168], ['Assisted Living', 60, 52], ['Memory Care', 24, 21], ['Health Center', 46, 40]] },
-    { id: 'juniper', name: 'Juniper House Memory Care', city: 'Germantown, TN', care: 'mc', capacity: 32, occupied: 31, phone: '(901) 555-0163', hours: 'Front desk 8 am – 7 pm daily',
+    { id: 'juniper', short: 'Juniper House', name: 'Juniper House Memory Care', city: 'Germantown, TN', care: 'mc', capacity: 32, occupied: 31, phone: '(901) 555-0163', hours: 'Front desk 8 am – 7 pm daily',
       levels: [['Neighborhood A', 16, 16], ['Neighborhood B', 16, 15]] },
-    { id: 'nbhome', name: 'Northbrook Home Care', city: 'Memphis metro', care: 'home', capacity: 160, occupied: 138, phone: '(901) 555-0188', hours: 'Office Mon – Fri 8 am – 5 pm',
+    { id: 'nbhome', short: 'Northbrook Home Care', name: 'Northbrook Home Care', city: 'Memphis metro', care: 'home', capacity: 160, occupied: 138, phone: '(901) 555-0188', hours: 'Office Mon – Fri 8 am – 5 pm',
       levels: [['Companion', 52, 44], ['Personal care', 78, 70], ['Live-in / 24h', 30, 24]] },
-    { id: 'nbhospice', name: 'Northbrook Hospice', city: 'Memphis metro', care: 'hospice', capacity: 90, occupied: 71, phone: '(901) 555-0151', hours: 'Office Mon – Fri 8 am – 5 pm · nurse on call 24/7',
+    { id: 'nbhospice', short: 'Northbrook Hospice', name: 'Northbrook Hospice', city: 'Memphis metro', care: 'hospice', capacity: 90, occupied: 71, phone: '(901) 555-0151', hours: 'Office Mon – Fri 8 am – 5 pm · nurse on call 24/7',
       levels: [['Routine home care', 70, 58], ['Continuous care', 8, 5], ['Inpatient respite', 12, 8]] },
-    { id: 'sunpath', name: 'Sunpath Adult Day Center', city: 'Collierville, TN', care: 'adc', capacity: 45, occupied: 36, phone: '(901) 555-0129', hours: 'Center Mon – Fri 7:30 am – 5:30 pm',
+    { id: 'sunpath', short: 'Sunpath', name: 'Sunpath Adult Day Center', city: 'Collierville, TN', care: 'adc', capacity: 45, occupied: 36, phone: '(901) 555-0129', hours: 'Center Mon – Fri 7:30 am – 5:30 pm',
       levels: [['Full day', 30, 26], ['Half day', 15, 10]] },
   ];
   const ORG = { name: 'Northbrook Senior Living', plan: 'Portfolio' };
@@ -220,8 +236,55 @@
   const FIRST_AM = ['Michael', 'David', 'James', 'Robert', 'Marcus', 'Brian', 'Kevin', 'Andre', 'Chris', 'Daniel', 'Carlos', 'Jamal', 'Miguel', 'Ethan', 'Omar'];
   const FIRST_A = ['Sarah', 'Michael', 'Jennifer', 'David', 'Lisa', 'James', 'Angela', 'Robert', 'Kim', 'Marcus', 'Denise', 'Brian', 'Tasha', 'Kevin', 'Laura', 'Andre', 'Nicole', 'Chris', 'Monica', 'Daniel', 'Priya', 'Carlos', 'Erin', 'Jamal', 'Rachel', 'Miguel'];
   const LAST = ['Whitfield', 'Holloway', 'Pruitt', 'Calloway', 'Brennan', 'Okafor', 'Delgado', 'Ashford', 'Merriweather', 'Thornton', 'Bishop', 'Navarro', 'Kendrick', 'Vance', 'Lindqvist', 'Mercer', 'Abernathy', 'Castellano', 'Fairbanks', 'Greer', 'Hargrove', 'Ivers', 'Jessup', 'Keller', 'Langston', 'Moreau', 'Nakamura', 'Ortega', 'Pemberton', 'Quinlan', 'Rowe', 'Sutton', 'Tolliver', 'Underwood', 'Whitaker', 'Yancey'];
-  const STAFF = [['Kendra Mills', 'Executive Director'], ['Alicia Ruiz', 'Wellness Director'], ['Tom Becker', 'Maintenance Lead'], ['Janelle Ward', 'Dining Manager'],
-    ['Marcus Hale', 'Admissions'], ['Grace Liu', 'Business Office'], ['Ben Okoro', 'Life Enrichment'], ['Nadia Patel', 'Housekeeping Lead'], ['Sam Rivera', 'Scheduler']];
+  /* Who works where (fictional). Every case is owned by someone in its own department and building; a person listed
+     under two buildings (Marcus Hale) is scoped to both. Kendra Mills is the signed-in demo user. */
+  const ROSTER = {
+    laurel: { wellness: [['Alicia Ruiz', 'Health & Wellness Director'], ['Bree Lawson', 'Med Tech Lead']], enrich: [['Ben Okoro', 'Life Enrichment Director']], dining: [['Janelle Ward', 'Dining Manager']],
+      house: [['Nadia Patel', 'Housekeeping Lead']], maint: [['Tom Becker', 'Maintenance Lead']], office: [['Grace Liu', 'Business Office Manager']], sales: [['Marcus Hale', 'Sales Director']],
+      admin: [['Kendra Mills', 'Executive Director']] },
+    juniper: { wellness: [['Renee Coleman', 'Health & Wellness Director']], program: [['Lydia Banks', 'Memory Care Program Director']], dining: [['Hector Salas', 'Dining Manager']],
+      house: [['Joy Adeyemi', 'Housekeeping Lead']], maint: [['Wes Garner', 'Maintenance Technician']], office: [['Tina Morrow', 'Business Office Manager']], sales: [['Marcus Hale', 'Sales Director']],
+      admin: [['Paula Greene', 'Executive Director']] },
+    cedar: { nursing: [['Denise Carter', 'Director of Nursing'], ['Paul Ibekwe', 'RN Unit Manager']], rehab: [['Victor Shah', 'Rehab Director']], social: [['Megan Doyle', 'Social Services Director']],
+      adm: [['Leah Park', 'Admissions Director']], dietary: [['Ray Simmons', 'Dietary Manager']], house: [['Gloria Mendes', 'Environmental Services Supervisor']], maint: [['Curtis Lane', 'Maintenance Director']],
+      office: [['Ann Foster', 'Business Office Manager']], act: [['Bianca Torres', 'Activities Director']], records: [['Holly Webb', 'Medical Records Coordinator']], admin: [['Neil Brooks', 'Administrator']] },
+    willow: { il: [['Sharon Pike', 'Independent Living Director']], al: [['Kofi Mensah', 'Assisted Living Director']], mc: [['Celeste Romero', 'Memory Care Director']],
+      hc: [['Paul Ostrander', 'Director of Nursing (Health Center)']], dining: [['Simone Fletcher', 'Dining Services Director']], maint: [['Gary Holt', 'Facilities Director']],
+      office: [['Wendy Chu', 'Business Office Manager']], sales: [['Trevor Ames', 'Sales Director']], admin: [['Lauren Stiles', 'Executive Director']] },
+    nbhome: { sched: [['Keisha Grant', 'Scheduling Manager']], cm: [['Joan Pratt', 'Clinical Manager, RN'], ['Leo Varga', 'RN Care Manager']], intake: [['Felix Ramos', 'Intake Coordinator']],
+      billing: [['Lena Kraus', 'Billing Specialist']], hr: [['Owen Bates', 'HR Manager']], admin: [['Carla Jennings', 'Agency Director']] },
+    nbhospice: { intake: [['Mara Ellison', 'Intake Nurse']], clinical: [['Diane Kowalski', 'Clinical Director, RN'], ['Theo Lindgren', 'RN Case Manager']], sw: [['Nina Alvarez', 'Social Worker, MSW']],
+      spirit: [['Isaac Monroe', 'Chaplain']], bereave: [['Beth Lowry', 'Bereavement Coordinator']], billing: [['Dev Raman', 'Billing Specialist']], admin: [['Martin Fenn', 'Administrator']] },
+    sunpath: { program: [['Yolanda Pierce', 'Program Director']], nursing: [['Erin Walsh', 'Center Nurse, RN']], trans: [['Luis Ortiz', 'Transportation Coordinator']],
+      enroll: [['Hannah Cole', 'Enrollment Coordinator']], billing: [['Patrice Long', 'Billing Coordinator']], admin: [['Gordon Wells', 'Center Director']] },
+  };
+  /** The people of one building: [{ name, title, dept }], department order. */
+  const ROSTER_NAMES = Object.values(ROSTER).reduce((a, r) => a.concat(...Object.values(r).map((l) => l.map((x) => x[0]))), []).concat(['Dana Whitfield']);
+  function staffFor(fid) { const r = ROSTER[fid] || {}; return Object.keys(r).reduce((a, dept) => a.concat(r[dept].map(([name, title]) => ({ name, title, dept }))), []); }
+  /** Owner for a case in a building and department. A department with no one of its own falls back to the administrator. */
+  function ownerFor(fid, dept, rnd) { const r = ROSTER[fid] || {}; const list = r[dept] || r.admin || [['Kendra Mills', 'Executive Director']]; return list[Math.floor((rnd ? rnd() : 0) * list.length)][0]; }
+
+  /* ------------------------------------------------------------------ feedback rule (same as the backend's care-rules.ts and migration 0004)
+     No satisfaction-rating text and no review request, ever, for a grievance, an abuse / neglect / exploitation / mistreatment
+     allegation, any P1, a crisis or self-harm case, a death, possible death or end-of-life case, or a case flagged sensitive
+     (sticky: a P1 lowered to P2 stays excluded). Every other resolved case may be rated, and every family that rates gets the
+     same review request whatever the score. A rating of 1-2 also alerts the administrator for service recovery. */
+  const ALLEGATION_CATS = ['abuse_allegation', 'allegation', 'abuse', 'neglect', 'neglect_allegation', 'exploitation', 'exploitation_allegation', 'mistreatment', 'mistreatment_allegation'];
+  const CRISIS_CATS = ['crisis', 'behavioral_crisis', 'self_harm', 'suicide', 'suicide_risk', 'mental_health_crisis'];
+  const END_OF_LIFE_CATS = ['death', 'death_notification', 'possible_death', 'end_of_life', 'symptom_crisis', 'bereavement'];
+  const LOW_RATING_MAX = 2;
+  /** Why a case may never get a rating or review request ('allegation' | 'grievance' | 'crisis' | 'end_of_life' | 'p1' | 'flagged'), or null. */
+  function feedbackBlock(c) {
+    const cat = String(c.category || '').toLowerCase();
+    if (ALLEGATION_CATS.includes(cat) || c.report) return 'allegation';
+    if (c.grievance) return 'grievance';
+    if (CRISIS_CATS.includes(cat)) return 'crisis';
+    if (END_OF_LIFE_CATS.includes(cat)) return 'end_of_life';
+    if (c.priority === 1) return 'p1';
+    if (c.sensitive) return c.sensitiveReason || 'flagged';
+    return null;
+  }
+  const FEEDBACK_LABEL = { allegation: 'allegation', grievance: 'grievance', crisis: 'crisis or self-harm', end_of_life: 'death or end of life', p1: 'P1 emergency', flagged: 'flagged sensitive' };
   const PARTNERS = [['St. Brendan Medical Center', 'Hospital'], ['Riverside Regional Hospital', 'Hospital'], ['Lakeview Orthopedic Group', 'Physician'],
     ['Silver Path Placement', 'Placement agency'], ['Harbor Home Health', 'Home health'], ['Crestline Family Medicine', 'Physician'], ['Bluff City Senior Advisors', 'Placement agency']];
   // The signed-in demo user. In production this comes from Supabase Auth + the members table.
@@ -276,7 +339,8 @@
     ['billing', "I have a question about this month's statement.", "I've sent this to Billing and they'll call you tomorrow morning.", 'Statement question', 3, 'billing'],
     ['scheduling', "{r} will be out Friday for a doctor's appointment.", "Thanks for letting us know — I've marked {r} absent Friday and told Transportation to skip the pickup.", 'Absent Friday · skip pickup', 4],
     ['compliment', 'The staff at the center have been so kind to {r}.', "That's wonderful to hear — I'll share it with the whole team.", 'Compliment for center staff', 4],
-    ['clinical', "{r} came home with a bruise on the arm and we don't know how it happened.", "Thank you for telling us. I've asked the {nurse} to call you and the program director is reviewing what happened today.", 'Unexplained bruise after program day', 2, 'injury'],
+    // An unexplained injury is handled as a possible allegation: P1, Administration, administrator and clinical lead paged.
+    ['allegation', "{r} came home with a bruise on the arm and we don't know how it happened.", "Thank you for telling us — this is taken very seriously. I've opened a priority report with Administration and paged the center director and the program director; one of them will call you within 15 minutes.", 'Unexplained bruise after program day', 1, 'injury'],
   ];
 
   /* Grievance write-ups by concern, so the log reads like a real investigation. */
@@ -386,8 +450,23 @@
     return list;
   }
 
-  function genFacility(f, idStart) {
+  /* Phone numbers: only the reserved fictional block NXX-555-0100..0199, with the area code varied so there are enough.
+     Families mostly live near the building; some are out of town. */
+  const AREA_LOCAL = { laurel: ['901', '662', '870'], juniper: ['901', '662', '731'], nbhome: ['901', '731', '870'], nbhospice: ['901', '662', '731'], sunpath: ['901', '662', '870'], cedar: ['615', '629', '931'], willow: ['615', '629', '931'] };
+  const AREA_AWAY = ['423', '865', '205', '404', '312', '214', '504', '770', '317', '502', '601', '479'];
+  function phoneFrom(used, acs, rnd) {
+    for (const ac of acs.concat(AREA_AWAY)) {
+      const start = Math.floor(rnd() * 100);
+      for (let k = 0; k < 100; k++) { const n = '(' + ac + ') 555-01' + String((start + k) % 100).padStart(2, '0'); if (!used.has(n)) { used.add(n); return n; } }
+    }
+    return '(901) 555-0199';
+  }
+
+  /** G holds what must be unique across the whole portfolio: people's full names and phone numbers. */
+  function genFacility(f, idStart, G) {
     const P = PACKS[f.care]; const r = rng(f.id); const pick = (a) => a[Math.floor(r() * a.length)]; const now = Date.now();
+    const uniqueName = (firstOf, lastOf) => { let n = ''; for (let k = 0; k < 60; k++) { n = firstOf(k) + ' ' + lastOf(k); if (!G.names.has(n)) break; } G.names.add(n); return n; };
+    const phone = () => phoneFrom(G.phones, r() < 0.8 ? AREA_LOCAL[f.id] || ['901'] : [pick(AREA_AWAY)], r);
     const scale = Math.min(1.6, Math.max(0.6, f.capacity / 80));
     const deptOf = (cat) => P.route[cat] || P.departments[0].id;
     const fill = (s, v, cat) => s.replace(/\{r\}/g, v.r).replace(/\{rel\}/g, v.rel).replace(/\{unit\}/g, P.unit || 'home').replace(/\{room\}/g, v.room)
@@ -398,18 +477,22 @@
     const residents = [];
     const nRes = Math.min(f.occupied, 60);
     for (let i = 0; i < nRes; i++) {
-      const female = r() < 0.68; const first = female ? pick(FIRST_F) : pick(FIRST_M); const last = pick(LAST);
+      // Full names are unique across all seven buildings.
+      const female = r() < 0.68; const name = uniqueName(() => pick(female ? FIRST_F : FIRST_M), () => pick(LAST)); const [first, last] = name.split(' ');
       const lv = f.levels[Math.floor(r() * f.levels.length)][0];
-      residents.push({ id: f.id + '-r' + i, first, last, name: first + ' ' + last, female, room: String(100 + Math.floor(r() * 230)), level: lv,
+      residents.push({ id: f.id + '-r' + i, first, last, name, female, room: String(100 + Math.floor(r() * 230)), level: lv,
         payer: pick(P.payers), since: now - Math.floor(r() * 900) * DAY });
     }
     // family contacts
     const contacts = residents.map((res, i) => {
-      const fem = r() < 0.62; const first = pick(fem ? FIRST_AF : FIRST_AM); const kind = r();
-      const relation = kind < 0.72 ? (fem ? 'Daughter' : 'Son') : kind < 0.88 ? (fem ? 'Granddaughter' : 'Grandson') : (fem ? 'Niece' : 'Nephew');
-      const rel = kind < 0.72 ? (res.female ? 'Mom' : 'Dad') : kind < 0.88 ? (res.female ? 'Grandma' : 'Grandpa') : res.first;
-      return { id: f.id + '-c' + i, name: first + ' ' + (kind < 0.88 && (fem ? r() < 0.55 : true) ? res.last : pick(LAST)), first, relation, rel, residentId: res.id,
-        phone: '(901) 555-' + String(1000 + Math.floor(r() * 8999)), verified: r() < 0.85, sms: r() < 0.9, email: first.toLowerCase() + '@example.com', lang: r() < 0.94 ? 'English' : 'Spanish', joined: now - Math.floor(r() * 400) * DAY };
+      // Mostly sons and daughters; some grandchildren, nieces and nephews, and spouses (who share the resident's last name).
+      const kind = r(); const spouse = kind >= 0.9; const fem = spouse ? !res.female : r() < 0.62;
+      const relation = kind < 0.66 ? (fem ? 'Daughter' : 'Son') : kind < 0.8 ? (fem ? 'Granddaughter' : 'Grandson') : kind < 0.9 ? (fem ? 'Niece' : 'Nephew') : (fem ? 'Wife' : 'Husband');
+      const sameLast = spouse || (kind < 0.8 && (fem ? r() < 0.55 : true));
+      const name = uniqueName(() => pick(spouse ? (fem ? FIRST_F : FIRST_M) : (fem ? FIRST_AF : FIRST_AM)), (k) => (sameLast && k < 30 ? res.last : pick(LAST)));
+      const first = name.split(' ')[0];
+      return { id: f.id + '-c' + i, name, first, relation, rel: relWords(relation, res.female).rel, residentId: res.id,
+        phone: phone(), verified: r() < 0.85, sms: r() < 0.9, email: name.toLowerCase().replace(/[^a-z]+/g, '.') + '@example.com', lang: r() < 0.94 ? 'English' : 'Spanish', joined: now - Math.floor(r() * 400) * DAY };
     });
 
     // cases + conversations. Templates are drawn without replacement: at most three times per building, never twice for one
@@ -444,7 +527,7 @@
         ? opened + Math.min(ageMin * MIN * 0.9, (slaMin * (pr === 1 ? 0.4 + r() * 0.5 : 0.25 + r() * 0.9)) * MIN) : null;
       const channel = pick(['sms', 'sms', 'voice', 'voice', 'app', 'chat']);
       const id = nextId++;
-      const staff = STAFF[Math.floor(r() * STAFF.length)][0];
+      const staff = ownerFor(f.id, dept, r); // someone in this case's own department, in this building
       const conv = { id: f.id + '-v' + i, facility: f.id, channel, contactId: c.id, name: c.name, who: c.relation + ' of ' + res.name, at: opened,
         status: status === 'new' ? 'waiting' : resolvedAt ? 'resolved' : 'open', handled: r() < 0.88 ? 'ai' : 'human', lang: 'English',
         sentiment: t[0] === 'compliment' ? 'positive' : pr <= 2 ? 'concerned' : pick(['neutral', 'neutral', 'concerned']),
@@ -452,13 +535,14 @@
         msgs: [{ a: 'caller', t: opened, b: fill(t[1], v, t[0]) }, { a: 'ai', t: opened + 4000, b: fill(t[2], v, t[0]) }] };
       const cs = { id, facility: f.id, convId: conv.id, title: fill(t[3], v, t[0]), category: t[0], dept, priority: pr, status, opened, resolvedAt,
         slaDue: opened + slaMin * MIN, assignee: staff, contactId: c.id, residentId: res.id, grievance: false, gkey: t[5] || null,
-        satisfaction: resolvedAt ? (r() < 0.8 ? 5 : r() < 0.6 ? 4 : 3) : null, channel,
+        satisfaction: null, channel,
         log: [{ t: opened, k: 'open', b: 'Opened by Evenline AI from ' + chanName(channel) }, { t: opened + 5000, k: 'route', b: 'Routed to ' + deptName(P, dept) }] };
       if (status === 'new') cs.assignee = null;
-      if (pr === 1) cs.log.push({ t: opened + 8000, k: 'page', b: 'Paged ' + P.nurse });
+      if (t[0] === 'allegation') { cs.grievance = true; cs.report = true; }
+      if (pr === 1) cs.log.push({ t: opened + 8000, k: 'page', b: 'Paged ' + (t[0] === 'allegation' ? P.oncall[P.oncall.length - 1] + ' and ' + P.oncall[1].toLowerCase() : P.nurse) });
       if (cs.assignee) cs.log.push({ t: opened + (pr === 1 ? 3 : 6) * MIN, k: 'assign', b: 'Assigned to ' + cs.assignee });
       if (status === 'progress') cs.log.push({ t: opened + 20 * MIN, k: 'note', b: cs.assignee + ': On it — checking with the team now.' });
-      if (resolvedAt) { cs.log.push({ t: resolvedAt, k: 'resolve', b: 'Resolved by ' + cs.assignee }); conv.msgs.push({ a: 'ai', t: resolvedAt + 60000, b: 'Update from ' + deptName(P, dept) + ': this has been taken care of. How did we do? Reply 1–5.' }); conv.msgs.push({ a: 'caller', t: resolvedAt + 9 * MIN, b: String(cs.satisfaction) }); }
+      if (resolvedAt) cs.log.push({ t: resolvedAt, k: 'resolve', b: 'Resolved by ' + cs.assignee });
       if (status === 'closed') cs.log.push({ t: resolvedAt + DAY, k: 'note', b: 'Closed' });
       cases.push(cs); convos.push(conv);
     }
@@ -474,18 +558,44 @@
     });
     cases.forEach((c) => { if (c.grievance) c.log.push({ t: c.opened + 7 * MIN, k: 'note', b: 'Logged as a grievance' }); });
 
+    // Ratings and review requests follow the shared rule (feedbackBlock): excluded cases are never asked; every other
+    // resolved case is asked to rate, and every family that rates gets the same review request whatever the score.
+    cases.forEach((c) => {
+      const block = feedbackBlock(c); if (block) { c.sensitive = true; c.sensitiveReason = block; }
+      if (!c.resolvedAt) return;
+      const cv = convos.find((x) => x.id === c.convId); const ct = contacts.find((x) => x.id === c.contactId) || {};
+      if (block) { c.log.push({ t: c.resolvedAt + 1000, k: 'note', b: 'No rating or review request · ' + FEEDBACK_LABEL[block] }); return; }
+      const tAsk = c.resolvedAt + MIN, tRate = c.resolvedAt + 9 * MIN;
+      cv.msgs.push({ a: 'ai', t: tAsk, b: 'Update from ' + deptName(P, c.dept) + ': this has been taken care of. How did we do? Reply 1–5.' });
+      c.log.push({ t: tAsk, k: 'note', b: 'Family notified and asked to rate (1–5)' });
+      if (tRate + 10000 > now || r() < 0.18) return; // not every family answers
+      const roll = r(); c.satisfaction = roll < 0.7 ? 5 : roll < 0.85 ? 4 : roll < 0.93 ? 3 : roll < 0.97 ? 2 : 1;
+      cv.msgs.push({ a: 'caller', t: tRate, b: String(c.satisfaction) });
+      c.log.push({ t: tRate, k: 'rate', b: 'Family rated ' + c.satisfaction + '/5' });
+      const bySms = ct.sms !== false; c.reviewAsked = tRate + 4000;
+      if (bySms) cv.msgs.push({ a: 'ai', t: tRate + 4000, b: reviewAskText(f, ct.first) });
+      cv.msgs.push({ a: 'sys', t: tRate + 4001, k: 'case', b: 'Review request sent by ' + (bySms ? 'text' : 'email') + ' · every family that rates is asked' });
+      c.log.push({ t: tRate + 4000, k: 'review', b: 'Review request sent by ' + (bySms ? 'text' : 'email') + ' · same request whatever the rating' });
+      if (c.satisfaction <= LOW_RATING_MAX) {
+        c.recoveryAlert = tRate + 5000;
+        cv.msgs.push({ a: 'sys', t: tRate + 5000, k: 'p1', b: 'Service recovery · ' + roleText(P.admin) + ' alerted to call the family' });
+        c.log.push({ t: tRate + 5000, k: 'page', b: 'Rated ' + c.satisfaction + '/5 · service recovery alert sent to the ' + roleText(P.admin) });
+      }
+    });
+
     // inquiries -> leads. About 1 in 5 convert, which is a credible senior-care close rate.
     const leads = []; const nLeads = Math.round(30 * scale); const last = P.stages.length - 1;
     for (let i = 0; i < nLeads; i++) {
-      const first = pick(FIRST_A), lname = pick(LAST); const forFemale = r() < 0.65; const forName = (forFemale ? pick(FIRST_F) : pick(FIRST_M));
+      const lead0 = uniqueName(() => pick(FIRST_A), () => pick(LAST)); const [first, lname] = lead0.split(' '); const forFemale = r() < 0.65;
+      const forName = uniqueName(() => pick(forFemale ? FIRST_F : FIRST_M), (k) => (k < 30 ? lname : pick(LAST)));
       const won = r() < 0.2;
       const si = won ? last : Math.min(last - 1, Math.floor(Math.pow(r(), 1.3) * last));
       const age = won ? (12 + Math.floor(r() * 34)) * DAY : Math.floor(Math.pow(r(), 1.4) * 45) * DAY + Math.floor(r() * 20) * HOUR;
       const src = pick(P.sources); const partner = /referral|discharge/i.test(src) ? PARTNERS[Math.floor(r() * PARTNERS.length)][0] : null;
       const frs = Math.round(3 + r() * 9);
-      const lead = { id: f.id + '-l' + i, facility: f.id, name: first + ' ' + lname, forWhom: forName + ' ' + lname + (forFemale ? ' (mother)' : ' (father)'),
+      const lead = { id: f.id + '-l' + i, facility: f.id, name: lead0, forWhom: forName + (forFemale ? ' (mother)' : ' (father)'),
         stage: si, stageKey: P.stages[si], source: src, partner, need: pick(f.levels)[0], payer: pick(P.payers), created: now - age, stageSince: won ? now - Math.floor(r() * Math.min(age, 28 * DAY)) : now - Math.floor(age * r()),
-        firstResponse: frs, phone: '(901) 555-' + String(1000 + Math.floor(r() * 8999)), next: P.next[si] || null,
+        firstResponse: frs, phone: phone(), next: P.next[si] || null,
         nextAt: P.next[si] ? now + Math.floor((r() * 5 - 1) * DAY) : null, lost: !won && r() < 0.08, waitlist: false, hot: !won && r() < 0.25, notes: [], value: [4200, 5600, 9800, 7200, 3900, 8400, 3100][PACK_ORDER.indexOf(f.care)] };
       leads.push(lead);
       if (age < 3 * DAY) {
@@ -564,20 +674,34 @@
     return "I'd be glad to help. I've created your inquiry and our " + roleText(P.sales) + ' will call you today. Would you like to book a ' + P.tour.noun + ' now? I have ' + s.slice(0, -1).map((x) => x.label).join(', ') + ' or ' + s[s.length - 1].label + '.';
   }
 
+  /** The review request every family that rates gets, whatever the score (same words as the backend's reputationFollowUp). */
+  /** The one review request every family that rates gets. The STOP line is for texts; an email carries its own unsubscribe link. */
+  function reviewAskText(f, first, channel) { return 'Thank you for your feedback' + (first ? ', ' + first : '') + '. If you have a minute, would you share an honest review of ' + f.name + '? [review link]' + (channel === 'email' ? '' : ' Reply STOP to opt out.'); }
+
   function chanName(c) { return { sms: 'text message', voice: 'phone call', app: 'family app', chat: 'web chat', email: 'email', staff: 'staff entry' }[c] || c; }
   function deptName(P, id) { const d = P.departments.find((x) => x.id === id); return d ? d.name : id; }
 
   /* ------------------------------------------------------------------ org-level records */
+  const ALL_IDS = FACILITIES.map((f) => f.id);
+  /** "All buildings", one building's full name, or short names. */
+  function scopeText(ids) { return ids.length >= ALL_IDS.length ? 'All buildings' : ids.length === 1 ? (FACILITIES.find((f) => f.id === ids[0]) || {}).name || ids[0] : ids.map((id) => (FACILITIES.find((f) => f.id === id) || {}).short || id).join(' · '); }
+  /** Users come from the roster, so every case owner is a user scoped to the building and department of the cases they own. */
   function seedUsers() {
-    return [
-      { id: ME.id, name: ME.name, title: ME.title, role: 'Administrator', scope: 'All buildings', email: ME.email, last: Date.now() - 4 * MIN },
-      { id: 'u-dana', name: 'Dana Whitfield', title: 'Owner', role: 'Owner', scope: 'All buildings', email: 'dana.whitfield@example.com', last: Date.now() - 2 * DAY },
-      { id: 'u-alicia', name: 'Alicia Ruiz', title: 'Wellness Director', role: 'Director', scope: 'The Laurel at Brookhaven', email: 'alicia.ruiz@example.com', last: Date.now() - 3 * HOUR },
-      { id: 'u-marcus', name: 'Marcus Hale', title: 'Admissions', role: 'Staff', scope: 'The Laurel · Juniper House', email: 'marcus.hale@example.com', last: Date.now() - 40 * MIN },
-      { id: 'u-sam', name: 'Sam Rivera', title: 'Scheduler', role: 'Staff', scope: 'The Laurel at Brookhaven', email: 'sam.rivera@example.com', last: Date.now() - 5 * HOUR },
-      { id: 'u-grace', name: 'Grace Liu', title: 'Business Office', role: 'Staff', scope: 'The Laurel at Brookhaven', email: 'grace.liu@example.com', last: Date.now() - DAY },
-      { id: 'u-oncall', name: 'Night nurse pool (4)', title: 'On-call nurses', role: 'On-call', scope: 'Cedar Glen · The Laurel', email: 'oncall@example.com', last: Date.now() - 20 * MIN },
-    ];
+    const now = Date.now(); const r = rng('users'); const by = new Map();
+    const email = (n) => n.toLowerCase().replace(/[^a-z]+/g, '.') + '@example.com';
+    const roleOf = (t) => (/^(Executive Director|Administrator|Agency Director|Center Director)$/.test(t) ? 'Administrator' : /Director|Manager|Supervisor/.test(t) ? 'Director' : 'Staff');
+    FACILITIES.forEach((f) => staffFor(f.id).forEach((p) => {
+      const u = by.get(p.name) || { id: 'u-' + p.name.toLowerCase().replace(/[^a-z]+/g, '-'), name: p.name, title: p.title, role: roleOf(p.title), scopeIds: [], depts: [], email: email(p.name), last: now - Math.floor(r() * 3 * DAY) };
+      if (!u.scopeIds.includes(f.id)) u.scopeIds.push(f.id); u.depts.push(p.dept); by.set(p.name, u);
+    }));
+    const me = by.get(ME.name) || {}; by.delete(ME.name);
+    const users = [{ id: ME.id, name: ME.name, title: ME.title, role: 'Administrator', scopeIds: ALL_IDS.slice(), depts: me.depts || ['admin'], email: ME.email, last: now - 4 * MIN },
+      { id: 'u-dana', name: 'Dana Whitfield', title: 'Owner', role: 'Owner', scopeIds: ALL_IDS.slice(), depts: [], email: 'dana.whitfield@example.com', last: now - 2 * DAY }]
+      .concat(Array.from(by.values()), [
+        { id: 'u-sam', name: 'Sam Rivera', title: 'Scheduler', role: 'Staff', scopeIds: ['laurel'], depts: [], email: 'sam.rivera@example.com', last: now - 5 * HOUR },
+        { id: 'u-oncall', name: 'Night nurse pool (4)', title: 'On-call nurses', role: 'On-call', scopeIds: ['cedar', 'laurel'], depts: [], email: 'oncall@example.com', last: now - 20 * MIN }]);
+    users.forEach((u) => { u.scope = scopeText(u.scopeIds); });
+    return users;
   }
   const NOTIFY_DEFAULT = {
     p1: { push: true, sms: true, email: true },
@@ -589,20 +713,21 @@
   };
 
   /* ------------------------------------------------------------------ store */
-  const KEY = 'evenline-demo-v4';
+  const KEY = 'evenline-demo-v5';
   function fresh(current) {
-    const db = { v: 4, org: ORG, current: current || 'laurel', facilities: FACILITIES.map((f) => Object.assign({}, f)), data: {}, seq: 0,
+    const db = { v: 5, org: ORG, current: current || 'laurel', facilities: FACILITIES.map((f) => Object.assign({}, f)), data: {}, seq: 0,
       settings: { rates: true, overnightTeam: false, languages: ['English', 'Spanish'], tone: 'Warm', handoffConfidence: 0.7 },
       me: Object.assign({}, ME), users: seedUsers(), notify: JSON.parse(JSON.stringify(NOTIFY_DEFAULT)), deletionRequests: [] };
     let id = 1001;
-    FACILITIES.forEach((f) => { const g = genFacility(f, id); db.data[f.id] = g.data; id = g.nextId; });
+    const G = { names: new Set(ROSTER_NAMES), phones: new Set(FACILITIES.map((f) => f.phone).concat([ME.phone])) };
+    FACILITIES.forEach((f) => { const g = genFacility(f, id, G); db.data[f.id] = g.data; id = g.nextId; });
     db.seq = Math.max(2000, id + 10);
     return db;
   }
-  try { localStorage.removeItem('evenline-demo-v3'); } catch (e) { /* ignore */ }
+  try { localStorage.removeItem('evenline-demo-v3'); localStorage.removeItem('evenline-demo-v4'); } catch (e) { /* ignore */ }
   let db;
   try { db = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { db = null; }
-  if (!db || db.v !== 4 || !db.data || (db.generated && Date.now() - db.generated > 6 * HOUR)) { db = fresh(db && db.v === 4 && db.current); db.generated = Date.now(); }
+  if (!db || db.v !== 5 || !db.data || (db.generated && Date.now() - db.generated > 6 * HOUR)) { db = fresh(db && db.v === 5 && db.current); db.generated = Date.now(); }
   const listeners = new Set();
   const store = {
     get db() { return db; },
@@ -621,5 +746,12 @@
     findLead(id) { for (const f of db.facilities) { const l = db.data[f.id].leads.find((x) => x.id === id); if (l) return { fac: f.id, l }; } return null; },
     findConv(id) { for (const f of db.facilities) { const c = db.data[f.id].convos.find((x) => x.id === id); if (c) return { fac: f.id, c }; } return null; },
   };
-  window.EV = { PACKS, PACK_ORDER, store, chanName, MIN, HOUR, DAY, PARTNERS, STAFF, samplesFor, inquiryReply, NOTIFY_DEFAULT };
+  /** An unused number in the fictional block for a record created in the demo (simulator leads). */
+  function newPhone(fid) {
+    const used = new Set(FACILITIES.map((f) => f.phone).concat([ME.phone]));
+    Object.values(db.data).forEach((d) => { d.contacts.forEach((c) => used.add(c.phone)); d.leads.forEach((l) => used.add(l.phone)); });
+    return phoneFrom(used, AREA_LOCAL[fid] || ['901'], Math.random);
+  }
+  window.EV = { PACKS, PACK_ORDER, store, chanName, MIN, HOUR, DAY, PARTNERS, samplesFor, relWords, inquiryReply, NOTIFY_DEFAULT,
+    staffFor, scopeText, feedbackBlock, FEEDBACK_LABEL, LOW_RATING_MAX, reviewAskText, newPhone, roleText };
 })();

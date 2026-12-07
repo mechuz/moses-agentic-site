@@ -305,6 +305,9 @@ select test.expect_text('changed values recorded', (select detail -> 'values' ->
 select test.expect_text('free text never recorded', (select (detail -> 'values' ? 'reason')::text from public.audit_log where entity = 'call_offs' order by id desc limit 1), 'false');
 rollback;
 begin; select test.login('a0000000-0000-4000-8000-000000000003');
+-- (0004) a grievance needs its written decision before it can be resolved
+update public.grievances set decision = 'Added a float CNA on nights; family informed in writing.'
+ where case_id = '60000000-0000-4000-8000-000000000003';
 update public.cases set status = 'resolved' where id = '60000000-0000-4000-8000-000000000003';
 select test.expect('director update logged as user', (select count(*) from public.case_events
   where case_id = '60000000-0000-4000-8000-000000000003' and kind = 'status' and actor = 'user:a0000000-0000-4000-8000-000000000003'), 1);

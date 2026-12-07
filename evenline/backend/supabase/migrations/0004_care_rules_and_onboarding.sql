@@ -1,0 +1,442 @@
+-- =============================================================================
+-- Evenline 0004: shared care rules (feedback exclusions, grievance resolve gate, allegation routing) and
+-- onboarding keys
+-- =============================================================================
+-- What this migration adds or changes, by area:
+--   Feedback    cases.sensitive / sensitive_reason. No satisfaction rating and no review request, ever, for a
+--               grievance, an abuse/neglect/exploitation/mistreatment allegation, any P1, a crisis or
+--               self-harm case, a death / possible death / end-of-life case, or a case flagged sensitive.
+--               The flag is set automatically and is sticky (a P1 lowered to P2 stays excluded). Enforced on
+--               the case row (satisfaction, review_requested_at), in rate_case() and on outbound_messages
+--               (purpose review_request). Every other resolved case may be rated, and every family that
+--               rates gets the same review request (no gating on the score): settings.reputation.ask_all
+--               can no longer be false.
+--   Grievances  Resolving (not only closing) a grievance or an allegation needs the written investigation
+--               summary and the decision on the grievance record. A grievance cannot be created resolved.
+--   Allegations Every pack gets an "Administration" department; abuse_allegation routes there in all seven
+--               packs and cannot be overridden or re-routed to Business Office / Billing. Allegation cases are
+--               always P1 and always on the grievance log. Pack emergency_rules name who is paged: the
+--               administrator / executive director (agency, center director) and the clinical lead (DON,
+--               Health & Wellness Director, Clinical Manager, Program Director, Clinical Director). That
+--               clinical lead (a director of the pack's clinical department) can see Administration cases.
+--   Onboarding  orgs.slug and facilities.slug (stable keys for tools/provision.ts).
+-- Conventions are the same as 0001 (SECURITY DEFINER helpers with an empty search_path, no PHI in audit).
+-- =============================================================================
+
+-- =============================================================================
+-- 1. Shared rule helpers (the console and the edge functions use the same lists; see README "Shared rules")
+-- =============================================================================
+
+-- Abuse, neglect, exploitation or mistreatment allegation categories / intents.
+create function public.is_allegation_category(p_category text)
+returns boolean
+language sql immutable parallel safe
+set search_path = ''
+as $$
+  select coalesce(lower(btrim(p_category)) in (
+    'abuse_allegation', 'allegation', 'abuse', 'neglect', 'neglect_allegation', 'exploitation',
+    'exploitation_allegation', 'mistreatment', 'mistreatment_allegation'), false)
+$$;
+
+-- Why a case never gets a satisfaction rating or a review request, from its current fields
+-- ('allegation' | 'grievance' | 'crisis' | 'end_of_life' | 'p1', most specific first), or null. Cases flagged
+-- by hand carry sensitive_reason 'flagged' (see tg_cases_care_rules).
+create function public.feedback_block_reason(p_is_grievance boolean, p_category text, p_priority public.case_priority)
+returns text
+language sql immutable parallel safe
+set search_path = ''
+as $$
+  select case
+           when public.is_allegation_category(p_category) then 'allegation'
+           when coalesce(p_is_grievance, false) then 'grievance'
+           when lower(btrim(coalesce(p_category, ''))) in ('crisis', 'behavioral_crisis', 'self_harm', 'suicide',
+                                                           'suicide_risk', 'mental_health_crisis') then 'crisis'
+           when lower(btrim(coalesce(p_category, ''))) in ('death', 'death_notification', 'possible_death',
+                                                           'end_of_life', 'symptom_crisis', 'bereavement') then 'end_of_life'
+           when p_priority = 'P1' then 'p1'
+         end
+$$;
+
+-- Plain-language reason for error messages and the console ("it is …").
+create function public.feedback_block_label(p_reason text)
+returns text
+language sql immutable parallel safe
+set search_path = ''
+as $$
+  select case p_reason
+           when 'grievance'   then 'a grievance'
+           when 'allegation'  then 'an allegation of abuse, neglect, exploitation or mistreatment'
+           when 'p1'          then 'a P1 (emergency) case'
+           when 'crisis'      then 'a crisis or self-harm case'
+           when 'end_of_life' then 'a death or end-of-life case'
+           when 'flagged'     then 'flagged sensitive'
+           else 'excluded from feedback requests'
+         end
+$$;
+
+-- =============================================================================
+-- 2. Columns
+-- =============================================================================
+alter table public.cases
+  add column sensitive        boolean not null default false,
+  add column sensitive_reason text check (sensitive_reason in ('grievance', 'allegation', 'p1', 'crisis', 'end_of_life', 'flagged'));
+comment on column public.cases.sensitive is
+  'No satisfaction rating and no review request, ever. Set automatically for grievances, allegations, P1, crisis '
+  'and death / end-of-life cases, or by staff; once set it cannot be cleared.';
+comment on column public.cases.sensitive_reason is
+  'grievance | allegation | p1 | crisis | end_of_life | flagged (set by staff). Server-maintained.';
+
+alter table public.orgs add column slug text check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and length(slug) <= 64);
+create unique index orgs_slug_uidx on public.orgs (slug) where slug is not null;
+alter table public.facilities add column slug text check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and length(slug) <= 64);
+create unique index facilities_org_slug_uidx on public.facilities (org_id, slug) where slug is not null;
+comment on column public.orgs.slug is 'Stable onboarding key (tools/provision.ts derives row ids from it).';
+comment on column public.facilities.slug is 'Stable onboarding key, unique within the org.';
+
+-- No review gating: every family that rates gets the same review request.
+alter table public.facilities add constraint facilities_reputation_no_gating
+  check (coalesce(settings #>> '{reputation,ask_all}', 'true') <> 'false');
+
+-- =============================================================================
+-- 3. Care packs: Administration department, allegation routing and who is paged
+-- =============================================================================
+update public.care_packs p
+   set departments = case when p.departments ? 'Administration' then p.departments
+                          else p.departments || '["Administration"]'::jsonb end,
+       intents = p.intents || '{"abuse_allegation": "Administration"}'::jsonb,
+       emergency_rules = p.emergency_rules || jsonb_build_object(
+         'allegation_department', 'Administration',
+         'allegation_page_roles', jsonb_build_array('administrator', 'clinical_lead'),
+         'administrator_title', v.administrator_title,
+         'clinical_lead_role', v.clinical_lead_role,
+         'clinical_lead_title', v.clinical_lead_title)
+  from (values
+          ('snf',     'Administrator',      'don',               'Director of Nursing'),
+          ('alf',     'Executive Director', 'wellness_director', 'Health & Wellness Director'),
+          ('mc',      'Executive Director', 'wellness_director', 'Health & Wellness Director'),
+          ('ccrc',    'Executive Director', 'don',               'Director of Nursing (Health Center)'),
+          ('home',    'Agency Director',    'clinical_manager',  'Clinical Manager'),
+          ('hospice', 'Administrator',      'clinical_director', 'Clinical Director'),
+          ('adc',     'Center Director',    'program_director',  'Program Director')
+       ) as v(care_type, administrator_title, clinical_lead_role, clinical_lead_title)
+ where p.care_type = v.care_type::public.care_type;
+
+alter table public.care_packs add constraint care_packs_allegation_route check (
+  departments ? (emergency_rules ->> 'allegation_department')
+  and intents ->> 'abuse_allegation' = emergency_rules ->> 'allegation_department'
+  and lower(emergency_rules ->> 'allegation_department') not in ('business office', 'billing')
+  and emergency_rules ? 'administrator_title'
+  and emergency_rules ? 'clinical_lead_role'
+  and emergency_rules ? 'clinical_lead_title');
+
+-- Departments of a facility (0003, tenant-scoped) plus the pack's allegation department, which a facility's
+-- settings.departments override can never drop.
+create or replace function public.facility_departments(p_facility uuid)
+returns text[]
+language sql stable security definer
+set search_path = ''
+as $$
+  select coalesce((
+    select d.deps || case when a.dep is null or a.dep = any (d.deps) then '{}'::text[] else array[a.dep] end
+    from public.facilities f
+    join public.care_packs p on p.care_type = f.care_type
+    cross join lateral (
+      select array(
+        select jsonb_array_elements_text(
+          case when jsonb_typeof(f.settings -> 'departments') = 'array'
+                    and jsonb_array_length(f.settings -> 'departments') > 0
+               then f.settings -> 'departments'
+               else p.departments end)) as deps) d
+    cross join lateral (select p.emergency_rules ->> 'allegation_department' as dep) a
+    where f.id = p_facility
+      and ((select auth.uid()) is null
+           or exists (select 1 from public.members m where m.org_id = f.org_id and m.user_id = (select auth.uid())))), '{}')
+$$;
+
+-- Intent -> department. Allegations always go to the pack's allegation department (no facility override).
+create or replace function public.route_intent(p_facility uuid, p_intent text)
+returns text
+language sql stable security definer
+set search_path = ''
+as $$
+  select case when public.is_allegation_category(p_intent)
+              then coalesce(p.emergency_rules ->> 'allegation_department', 'Administration')
+              else coalesce(f.settings -> 'routing' ->> p_intent, p.intents ->> p_intent, p.intents ->> 'other') end
+  from public.facilities f
+  join public.care_packs p on p.care_type = f.care_type
+  where f.id = p_facility
+    and ((select auth.uid()) is null
+         or exists (select 1 from public.members m where m.org_id = f.org_id and m.user_id = (select auth.uid())))
+$$;
+
+-- Case visibility (0001) plus: a director of the pack's clinical department (DON, Health & Wellness Director,
+-- Clinical Manager, Program Director, Clinical Director) sees the allegation department's cases, because
+-- allegations page them alongside the administrator.
+create or replace function public.can_view_case(p_facility uuid, p_department text, p_status public.case_status,
+                                                p_assignee uuid, p_contact uuid)
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select coalesce((
+    select case m.role
+             when 'owner'    then true
+             when 'admin'    then true
+             when 'director' then p_department = any (m.departments) or p_assignee is not distinct from m.user_id
+                                  or (p_department = (p.emergency_rules ->> 'allegation_department')
+                                      and (p.emergency_rules ->> 'clinical_department') = any (m.departments))
+             when 'staff'    then p_department = any (m.departments) or p_assignee is not distinct from m.user_id
+             when 'oncall'   then p_status not in ('resolved', 'closed') or p_assignee is not distinct from m.user_id
+             when 'family'   then p_contact is not null and p_contact = m.contact_id
+             else false
+           end
+    from public.facilities f
+    join public.care_packs p on p.care_type = f.care_type
+    join public.members m on m.org_id = f.org_id and m.user_id = (select auth.uid())
+    where f.id = p_facility
+      and (m.role in ('owner', 'admin') or p_facility = any (m.facility_ids))
+    limit 1
+  ), false)
+$$;
+
+-- =============================================================================
+-- 4. Case triggers
+-- =============================================================================
+
+-- Runs before tg_15_cases_department and tg_20_cases_rules (name order), so the P1 clock is computed for it.
+-- Allegations are P1, on the grievance log in every pack, and always sit in the pack's allegation department
+-- (Administration): the administrator (abuse coordinator) owns them. A new or recategorised allegation is moved
+-- there; re-routing an open allegation anywhere else is refused, whoever writes the row.
+create function public.tg_cases_allegation()
+returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  v_was boolean := tg_op = 'UPDATE' and public.is_allegation_category(old.category);
+  v_dep text;
+begin
+  if not public.is_allegation_category(new.category) then
+    return new;
+  end if;
+  if v_was and old.priority = 'P1' and new.priority is distinct from 'P1' then
+    raise exception 'Case #% is an allegation of abuse, neglect, exploitation or mistreatment: it stays P1', old.number
+      using errcode = 'check_violation';
+  end if;
+  new.priority := 'P1';
+  new.is_grievance := true;
+  select coalesce(p.emergency_rules ->> 'allegation_department', 'Administration') into v_dep
+    from public.facilities f
+    join public.care_packs p on p.care_type = f.care_type
+   where f.id = new.facility_id;
+  v_dep := coalesce(v_dep, 'Administration');
+  if lower(btrim(coalesce(new.department, ''))) is distinct from lower(v_dep) then
+    if v_was and new.department is distinct from old.department then
+      raise exception 'Case #%: allegations of abuse, neglect, exploitation or mistreatment never route to %', old.number, new.department
+        using errcode = 'check_violation',
+              hint = 'Allegations stay with ' || v_dep || ': the administrator and the clinical lead are paged for them.';
+    end if;
+    new.department := v_dep;
+  end if;
+  return new;
+end
+$$;
+
+-- Runs after tg_20_cases_rules:
+--   1. sensitive / sensitive_reason (automatic, sticky);
+--   2. no satisfaction rating and no review request on a sensitive case, whoever writes the row;
+--   3. a grievance or allegation needs the written investigation summary and decision before it is resolved
+--      or closed (closing also needs the closed grievance record, tg_20_cases_rules).
+create function public.tg_cases_care_rules()
+returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  v_reason  text := public.feedback_block_reason(new.is_grievance, new.category, new.priority);
+  v_missing text[];
+  v_found   boolean := false;
+  v_inv     text;
+  v_dec     text;
+begin
+  if v_reason is not null then
+    new.sensitive := true;
+    new.sensitive_reason := v_reason;
+  elsif tg_op = 'UPDATE' and old.sensitive then
+    new.sensitive := true;
+    new.sensitive_reason := coalesce(old.sensitive_reason, 'flagged');
+  elsif new.sensitive then
+    new.sensitive_reason := 'flagged';
+  else
+    new.sensitive_reason := null;
+  end if;
+
+  if new.sensitive then
+    if new.satisfaction is not null and (tg_op = 'INSERT' or new.satisfaction is distinct from old.satisfaction) then
+      raise exception 'Case #% takes no satisfaction rating or review request: it is %', new.number,
+                      public.feedback_block_label(new.sensitive_reason)
+        using errcode = 'check_violation',
+              hint = 'Evenline never asks for a rating or a review on grievances, allegations, P1 emergencies, crisis, death or end-of-life cases, or cases flagged sensitive.';
+    end if;
+    if new.review_requested_at is not null and (tg_op = 'INSERT' or old.review_requested_at is null) then
+      raise exception 'Review request refused for case #%: it is %', new.number, public.feedback_block_label(new.sensitive_reason)
+        using errcode = 'check_violation';
+    end if;
+  end if;
+
+  if new.status in ('resolved', 'closed')
+     and (tg_op = 'INSERT' or old.status not in ('resolved', 'closed'))
+     and (new.is_grievance or public.is_allegation_category(new.category)) then
+    select true, nullif(btrim(g.investigation), ''), nullif(btrim(g.decision), '')
+      into v_found, v_inv, v_dec
+      from public.grievances g
+     where g.case_id = new.id;
+    if not coalesce(v_found, false) or v_inv is null or v_dec is null then
+      v_missing := array_remove(array[
+        case when v_inv is null then 'investigation (written summary)' end,
+        case when v_dec is null then 'decision (written decision)' end], null);
+      raise exception 'Case #% is %: write the investigation summary and the decision on the grievance record before %',
+                      new.number,
+                      case when public.is_allegation_category(new.category) then 'an allegation' else 'a grievance' end,
+                      case when new.status = 'closed' then 'closing it' else 'resolving it' end
+        using errcode = 'check_violation',
+              hint = 'Missing: ' || array_to_string(v_missing, ', ') || '.';
+    end if;
+  end if;
+  return new;
+end
+$$;
+
+create trigger tg_12_cases_allegation before insert or update on public.cases
+  for each row execute function public.tg_cases_allegation();
+create trigger tg_25_cases_care_rules before insert or update on public.cases
+  for each row execute function public.tg_cases_care_rules();
+
+-- Review requests are logged in outbound_messages before they are sent (notify-core). The log row is the
+-- last gate: it must name a resolved, rated case that is not sensitive.
+create function public.tg_outbound_review_guard()
+returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  c      record;
+  v_why  text;
+begin
+  if new.purpose is distinct from 'review_request' then
+    return new;
+  end if;
+  if new.related_entity is distinct from 'cases' or new.related_id is null then
+    raise exception 'A review request must name the rated case (related_entity cases, related_id)' using errcode = 'check_violation';
+  end if;
+  select x.number, x.facility_id, x.status, x.satisfaction, x.sensitive, x.sensitive_reason, x.is_grievance, x.category, x.priority
+    into c
+    from public.cases x
+   where x.id = new.related_id;
+  if not found or c.facility_id is distinct from new.facility_id then
+    raise exception 'Review request refused: case not found in this facility' using errcode = 'check_violation';
+  end if;
+  v_why := coalesce(public.feedback_block_reason(c.is_grievance, c.category, c.priority),
+                    case when c.sensitive then coalesce(c.sensitive_reason, 'flagged') end);
+  if v_why is not null then
+    raise exception 'Review request refused for case #%: it is %', c.number, public.feedback_block_label(v_why)
+      using errcode = 'check_violation';
+  end if;
+  if c.status not in ('resolved', 'closed') or c.satisfaction is null then
+    raise exception 'Review request refused for case #%: only a resolved case the family has rated gets one', c.number
+      using errcode = 'check_violation';
+  end if;
+  return new;
+end
+$$;
+
+create trigger tg_20_outbound_review_guard before insert on public.outbound_messages
+  for each row execute function public.tg_outbound_review_guard();
+
+-- =============================================================================
+-- 5. Ratings
+-- =============================================================================
+-- Satisfaction is written only through this RPC (0003). Sensitive cases are refused with the reason.
+create or replace function public.rate_case(p_case uuid, p_rating integer)
+returns void
+language plpgsql volatile security definer
+set search_path = ''
+as $$
+declare
+  c     public.cases;
+  v_why text;
+begin
+  select * into c from public.cases where id = p_case;
+  if not found or not public.can_view_case(c.facility_id, c.department, c.status, c.assignee_id, c.contact_id) then
+    raise exception 'case not found' using errcode = 'no_data_found';
+  end if;
+  v_why := coalesce(public.feedback_block_reason(c.is_grievance, c.category, c.priority),
+                    case when c.sensitive then coalesce(c.sensitive_reason, 'flagged') end);
+  if v_why is not null then
+    raise exception 'Case #% takes no satisfaction rating or review request: it is %', c.number, public.feedback_block_label(v_why)
+      using errcode = 'check_violation',
+            hint = 'Evenline never asks for a rating or a review on grievances, allegations, P1 emergencies, crisis, death or end-of-life cases, or cases flagged sensitive.';
+  end if;
+  if c.status not in ('resolved', 'closed') then
+    raise exception 'case #% is not resolved yet', c.number using errcode = 'check_violation';
+  end if;
+  if p_rating is null or p_rating not between 1 and 5 then
+    raise exception 'rating must be 1 to 5' using errcode = 'check_violation';
+  end if;
+  perform set_config('evenline.rate_case', 'on', true);
+  update public.cases set satisfaction = p_rating where id = p_case;
+  perform set_config('evenline.rate_case', '', true);
+end
+$$;
+
+-- =============================================================================
+-- 6. Family reports of abuse are never rejected
+-- =============================================================================
+-- 0001 lets a family member open only P2-P4, non-grievance requests. An allegation is turned into a P1 grievance
+-- by tg_12_cases_allegation, so allow that one shape explicitly (still their own contact, new, unassigned).
+drop policy cases_insert on public.cases;
+create policy cases_insert on public.cases for insert to authenticated
+  with check (
+    (public.is_facility_staff(facility_id) and source in ('staff', 'family'))
+    or (source = 'family' and status = 'new' and assignee_id is null
+        and contact_id = public.my_family_contact(facility_id)
+        and ((not is_grievance and priority > 'P1') or public.is_allegation_category(category))));
+
+-- =============================================================================
+-- 7. Existing rows
+-- =============================================================================
+-- Allegations from 0003 that sat in Business Office (ALF, MC, CCRC) move to Administration; everything that is
+-- now sensitive is flagged. The triggers above do the work.
+update public.cases
+   set category = category
+ where public.is_allegation_category(category)
+    or public.feedback_block_reason(is_grievance, category, priority) is not null;
+
+-- =============================================================================
+-- 8. Function privileges (same pattern as 0001-0003)
+-- =============================================================================
+do $$
+declare
+  f regprocedure;
+begin
+  for f in
+    select p.oid::regprocedure
+    from pg_catalog.pg_proc p
+    where p.pronamespace = 'public'::regnamespace
+      and p.proname in ('is_allegation_category', 'feedback_block_reason', 'feedback_block_label',
+                        'tg_cases_allegation', 'tg_cases_care_rules', 'tg_outbound_review_guard')
+  loop
+    execute format('revoke all on function %s from public, anon, authenticated', f);
+  end loop;
+end
+$$;
+grant execute on function
+  public.is_allegation_category(text),
+  public.feedback_block_reason(boolean, text, public.case_priority),
+  public.feedback_block_label(text)
+  to authenticated, service_role;
+
+comment on function public.feedback_block_reason(boolean, text, public.case_priority) is
+  'allegation | grievance | crisis | end_of_life | p1, or null when the case may be rated. Mirrors _shared/care-rules.ts.';
+comment on function public.rate_case(uuid, integer) is
+  'Family or staff rating (1-5) of a resolved case. Refused for sensitive cases (grievance, allegation, P1, crisis, end of life, flagged).';

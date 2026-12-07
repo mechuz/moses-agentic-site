@@ -1,7 +1,7 @@
 /* Evenline platform console — views, router, simulator. Vanilla JS, no dependencies. */
 (function () {
   'use strict';
-  const { store, PACKS, PACK_ORDER, chanName, MIN, HOUR, DAY, PARTNERS, STAFF, samplesFor } = window.EV;
+  const { store, PACKS, PACK_ORDER, chanName, MIN, HOUR, DAY, PARTNERS, samplesFor, relWords, staffFor, feedbackBlock, FEEDBACK_LABEL, LOW_RATING_MAX, reviewAskText, newPhone } = window.EV;
   const roleText = (x) => (window.EVC && window.EVC.roleText ? window.EVC.roleText(x) : String(x || '').toLowerCase());
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -83,6 +83,24 @@
   }
   const initials = (n) => String(n || '?').split(' ').map((x) => x[0]).slice(0, 2).join('').toUpperCase();
   const hue = (s) => { let x = 0; for (const c of String(s)) x = (x * 31 + c.charCodeAt(0)) % 360; return `hsl(${x} 55% 52%)`; };
+  /* Strict CSP (style-src 'self', no 'unsafe-inline'): templates carry no style attributes. Fixed styles are data-s
+     tokens styled in app.css; the few computed values (bar widths and heights, avatar, department and status colors)
+     travel as data-w / data-h / data-bg / data-fg and are validated and applied through the CSSOM whenever nodes are added. */
+  const PAINT = '[data-w],[data-h],[data-bg],[data-fg]';
+  const SAFE_COLOR = /^(#[0-9a-f]{3,8}|hsl\(\d{1,3} \d{1,3}% \d{1,3}%\)|rgba?\([\d.,\s]+\)|var\(--[a-z0-9-]+\)|inherit)$/i;
+  const toPct = (v) => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) + '%' : ''; };
+  function paint(root) {
+    if (!root || root.nodeType !== 1) return;
+    const els = root.querySelectorAll(PAINT);
+    for (const el of root.matches(PAINT) ? [root, ...els] : els) {
+      const v = el.dataset;
+      if (v.w != null) el.style.width = toPct(v.w);
+      if (v.h != null) el.style.height = toPct(v.h);
+      if (v.bg && SAFE_COLOR.test(v.bg)) el.style.background = v.bg;
+      if (v.fg && SAFE_COLOR.test(v.fg)) el.style.color = v.fg;
+    }
+  }
+  new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) paint(n); }).observe(document.documentElement, { childList: true, subtree: true });
   const median = (a) => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
   const prTag = (p) => `<span class="tag p${p}">P${p}</span>`;
@@ -104,7 +122,7 @@
     const dup = $$('.toast', host).find((x) => x.dataset.key === key && x.style.opacity !== '0');
     if (dup) { const n = (+dup.dataset.n || 1) + 1; dup.dataset.n = n; const b = $('b', dup); if (b) b.textContent = title + ' · ×' + n; clearTimeout(dup._t); dup._t = setTimeout(() => dismissToast(dup), 4600); return; }
     const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); el.dataset.key = key;
-    el.innerHTML = `<span class="ic" style="${kind === 'bad' ? 'background:rgba(229,72,77,.3)' : kind === 'ok' ? 'background:rgba(47,179,109,.3)' : 'background:rgba(245,158,43,.3)'}">${ic(kind === 'bad' ? 'alert' : kind === 'ok' ? 'check' : 'spark')}</span><div><b>${esc(title)}</b>${sub ? '<span>' + esc(sub) + '</span>' : ''}</div>` +
+    el.innerHTML = `<span class="ic" data-bg="${kind === 'bad' ? 'rgba(229,72,77,.3)' : kind === 'ok' ? 'rgba(47,179,109,.3)' : 'rgba(245,158,43,.3)'}">${ic(kind === 'bad' ? 'alert' : kind === 'ok' ? 'check' : 'spark')}</span><div><b>${esc(title)}</b>${sub ? '<span>' + esc(sub) + '</span>' : ''}</div>` +
       (opts.action ? `<button class="tact" data-act="${opts.action.act}">${esc(opts.action.label)}</button>` : '') + `<button class="tx" data-act="toastx" aria-label="Dismiss">${ic('x')}</button>`;
     host.appendChild(el);
     const max = matchMedia('(max-width: 900px)').matches ? 2 : 4; const all = $$('.toast', host);
@@ -120,6 +138,8 @@
     ['Own', [['portfolio', 'Portfolio', 'building'], ['settings', 'Settings', 'sliders']]],
   ];
   const pendingDel = () => (store.db.deletionRequests || []).filter((r) => r.status === 'pending').length;
+  /** Low ratings (1-2) in the last 30 days whose service-recovery call is not logged yet. */
+  const recoveryOpen = (d) => d.cases.filter((c) => c.satisfaction && c.satisfaction <= LOW_RATING_MAX && c.recoveryAlert && !c.recoveryDone && now() - c.recoveryAlert < 30 * DAY);
   function counts() {
     const d = store.d();
     return {
@@ -127,15 +147,16 @@
       cases: d.cases.filter(open).length,
       admissions: d.leads.filter((l) => now() - l.created < DAY).length,
       staffing: d.callOffs.filter((c) => c.status === 'open' || c.status === 'offered').length,
-      reputation: d.reviews.filter((r) => r.replyStatus === 'awaiting').length,
+      reputation: recoveryOpen(d).length,
       settings: pendingDel(),
     };
   }
   function renderSide() {
     const f = store.fac(), pk = store.pack(), c = counts();
     const fb = $('#facbtn'); const exp = fb.getAttribute('aria-expanded') || 'false';
-    fb.innerHTML = `<span class="av" style="background:${hue(f.name)}">${initials(f.name.replace(/^The /, ''))}</span><span style="min-width:0"><b>${esc(f.name)}</b><span>${esc(pk.label)} · ${f.capacity} ${!pk.unit ? 'capacity' : pk.unit === 'Room' ? 'beds' : 'units'}</span></span>${ic('updown')}`;
-    fb.setAttribute('aria-expanded', exp);
+    const capText = f.capacity + '\u00a0' + (!pk.unit ? 'capacity' : pk.unit === 'Room' ? 'beds' : 'units');
+    fb.innerHTML = `<span class="av" data-bg="${hue(f.name)}">${initials(f.name.replace(/^The /, ''))}</span><span class="fb-t"><b>${esc(f.name)}</b><span class="fb-sub"><span>${esc(pk.label)}</span><span>${capText}</span></span></span>${ic('updown')}`;
+    fb.setAttribute('aria-expanded', exp); fb.title = f.name + ' · ' + pk.label + ' · ' + capText.replace('\u00a0', ' '); fb.setAttribute('aria-label', 'Switch building. Now viewing ' + f.name + ', ' + pk.label);
     $('#nav').innerHTML = NAV.map(([g, items]) => `<h6>${g}</h6>` + items.map(([id, label, i]) => {
       const n = c[id]; return `<a href="#/${id}" ${ui.route === id ? 'aria-current="page"' : ''}>${ic(i)}<span>${label}</span>${n ? `<span class="count ${id === 'line' || id === 'staffing' ? 'hot' : ''}">${n}</span>` : ''}</a>`;
     }).join('')).join('');
@@ -145,11 +166,13 @@
 
   /* ------------------------------------------------------------------ helpers */
   const contactOf = (id, fid) => store.d(fid).contacts.find((c) => c.id === id);
+  /** Contacts whose account still exists (a completed deletion request removes the account). */
+  const liveContacts = (fid) => store.d(fid).contacts.filter((c) => !c.deleted);
   const residentOf = (id, fid) => store.d(fid).residents.find((r) => r.id === id);
   const unitOf = (r, pk) => { pk = pk || store.pack(); return r && r.room && pk.unit ? ' · ' + pk.unit + ' ' + r.room : ''; };
   const lastStage = (pk) => pk.stages.length - 1;
-  const deptTag = (id) => { const d = store.dept(id); return `<span class="tag"><i class="dept-dot" style="background:${d.color}"></i>${esc(d.name)}</span>`; };
-  function hbars(rows, max, color) { max = max || Math.max(1, ...rows.map((r) => r[1])); return rows.map(([n, v, col, lbl]) => `<div class="hbar"><span class="n">${esc(n)}</span><span class="b"><i style="width:${Math.max(2, Math.min(100, (v / max) * 100))}%;background:${col || color || 'var(--ember)'}"></i></span><span class="v">${lbl != null ? lbl : v}</span></div>`).join(''); }
+  const deptTag = (id) => { const d = store.dept(id); return `<span class="tag"><i class="dept-dot" data-bg="${d.color}"></i>${esc(d.name)}</span>`; };
+  function hbars(rows, max, color) { max = max || Math.max(1, ...rows.map((r) => r[1])); return rows.map(([n, v, col, lbl]) => `<div class="hbar"><span class="n">${esc(n)}</span><span class="b"><i data-w="${v > 0 ? Math.max(2, Math.min(100, (v / max) * 100)) : 0}" data-bg="${col || color || 'var(--ember)'}"></i></span><span class="v">${lbl != null ? lbl : v}</span></div>`).join(''); }
   function spark(vals, w, h, col) { w = w || 90; h = h || 30; const mx = Math.max(...vals, 1); const pts = vals.map((v, i) => `${(i / (vals.length - 1)) * w},${h - (v / mx) * (h - 4) - 2}`).join(' ');
     return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${col || 'var(--ember)'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`; }
   function donut(p, size, col) { const r = 70, c = 2 * Math.PI * r; return `<svg width="${size}" height="${size}" viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="90" r="${r}" fill="none" stroke="var(--hover)" stroke-width="16"/><circle cx="90" cy="90" r="${r}" fill="none" stroke="${col || 'url(#eg)'}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${(c * p) / 100} ${c}" transform="rotate(-90 90 90)"/><defs><linearGradient id="eg" x1="0" x2="1"><stop offset="0" stop-color="#F59E2B"/><stop offset="1" stop-color="#FFC46B"/></linearGradient></defs></svg>`; }
@@ -176,7 +199,7 @@
     openC.filter((c) => c.priority === 1).forEach((c) => need.push(['bad', 'alert', c.title, 'P1 · ' + store.deptName(c.dept) + ' · opened ' + agoText(c.opened), '#/cases/' + c.id]));
     overdue.filter((c) => c.priority !== 1).slice(0, 4).forEach((c) => need.push(['warn', 'clock', c.title, 'SLA overdue ' + dur(c.slaDue - now()) + ' · ' + store.deptName(c.dept), '#/cases/' + c.id]));
     d.callOffs.filter((c) => c.status === 'open' || c.status === 'offered' || c.status === 'uncovered' && now() - c.at < DAY).forEach((c) => need.push([c.status === 'uncovered' ? 'bad' : 'warn', 'shift', `${c.role} call-off · ${c.shift}`, c.status === 'uncovered' ? 'Not covered — needs a decision' : `Texted ${c.texted} · ${c.declined} declined · filling now`, '#/staffing']));
-    d.reviews.filter((r) => r.replyStatus === 'awaiting').forEach((r) => need.push(['warn', 'star', `${r.stars}★ ${r.source} review needs your reply`, '“' + r.body.slice(0, 60) + '…”', '#/reputation']));
+    recoveryOpen(d).forEach((c) => need.push(['bad', 'star', `Rated ${c.satisfaction}/5 · ${c.title}`, 'Service recovery · call ' + ((contactOf(c.contactId) || {}).name || 'the family') + ' today', '#/cases/' + c.id]));
     const deptCounts = pk.departments.map((dp) => [dp.name, openC.filter((c) => c.dept === dp.id).length, dp.color]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]);
     const resolved = d.cases.filter((c) => c.resolvedAt && now() - c.opened < 30 * DAY);
     const slaMet = pct(resolved.filter((c) => c.resolvedAt <= c.slaDue).length, resolved.length);
@@ -185,25 +208,25 @@
     const { hours, vals } = last24(d); const hmax = Math.max(1, ...vals);
     return `
     <div class="hello"><div><h2>${greet}, ${esc(me().first)}.</h2><p>${esc(f.name)} · ${new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}</p></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" data-act="family">${ic('app')} Family app</button><button class="btn ember" data-act="sim">${ic('phone')} Talk to Evenline</button></div></div>
+      <button class="btn ghost" data-act="family">${ic('app')} Family app preview</button></div>
     <div class="grid g4">
-      <div class="card kpi hero has-spark"><div class="lbl">${ic('spark')} Answered by Evenline · 24h</div><div class="val">${answered}</div><div class="delta">Median answer <b style="color:#fff">3.1 s</b> · ${pct(d.convos.filter((c) => c.handled === 'ai').length, d.convos.length)}% fully handled by AI</div>${spark(vals, 90, 30, '#FFC46B')}</div>
+      <div class="card kpi hero has-spark"><div class="lbl">${ic('spark')} Answered by Evenline · 24h</div><div class="val">${answered}</div><div class="delta"><span class="nw">Median answer <b data-s="color-fff">3.1&nbsp;s</b></span> · <span class="nw">${pct(d.convos.filter((c) => c.handled === 'ai').length, d.convos.length)}% fully handled by&nbsp;AI</span></div>${spark(vals, 90, 30, '#FFC46B')}</div>
       <a class="card kpi" href="#/cases"><div class="lbl">${ic('inbox')} Open cases</div><div class="val">${openC.length}</div><div class="delta">${overdue.length ? `<span class="down">${overdue.length} past SLA</span>` : '<span class="up">All within SLA</span>'} · ${slaMet}% met this month</div></a>
       <a class="card kpi" href="#/admissions"><div class="lbl">${ic('userplus')} Inquiries · 7 days</div><div class="val">${inq7.length}</div><div class="delta"><span class="up">${booked.length} ${esc(pk.kpiLabel)}</span> · first reply ${median(d.leads.map((l) => l.firstResponse))}s</div></a>
       <a class="card kpi" href="#/census"><div class="lbl">${ic('bed')} Census</div><div class="val">${occ}<small>%</small></div><div class="delta">${f.occupied} of ${f.capacity} · ${f.capacity - f.occupied} open</div></a>
     </div>
-    <div class="grid g-main" style="margin-top:16px">
+    <div class="grid g-main" data-s="margin-top-16px">
       <div class="card"><div class="card-h"><h3>Live on the line</h3><span class="meta"><span class="dot"></span> Evenline is answering</span></div>
-        <div class="rows" style="margin-top:10px">${live.map(convRow).join('')}</div>
-        <div style="padding:10px 20px 16px"><a class="btn ghost sm" href="#/line">Open the Line ${ic('arrow')}</a></div></div>
+        <div class="rows" data-s="margin-top-10px">${live.map(convRow).join('')}</div>
+        <div data-s="padding-10px-20px-16px"><a class="btn ghost sm" href="#/line">Open the Line ${ic('arrow')}</a></div></div>
       <div class="card"><div class="card-h"><h3>Needs you</h3><span class="meta">${plural(need.length, 'item')}</span></div>
-        <div class="rows" style="margin-top:10px">${need.length ? need.slice(0, 7).map(([k, i, t, s, href]) => `<a class="row" href="${href}"><span class="ch" style="background:var(--${k}-soft);color:var(--${k === 'warn' ? 'warn' : k})">${ic(i)}</span><span class="t"><b>${esc(t)}</b><span>${esc(s)}</span></span><span class="r">${ic('arrow')}</span></a>`).join('') : '<div class="empty">All clear. Nothing needs you right now.</div>'}</div></div>
+        <div class="rows" data-s="margin-top-10px">${need.length ? need.slice(0, 7).map(([k, i, t, s, href]) => `<a class="row" href="${href}"><span class="ch" data-bg="var(--${k}-soft)" data-fg="var(--${k === 'warn' ? 'warn' : k})">${ic(i)}</span><span class="t"><b>${esc(t)}</b><span>${esc(s)}</span></span><span class="r">${ic('arrow')}</span></a>`).join('') : '<div class="empty">All clear. Nothing needs you right now.</div>'}</div></div>
     </div>
-    <div class="grid g3" style="margin-top:16px">
-      <div class="card"><div class="card-h"><h3>Conversations · last 24 hours</h3></div><div class="card-b"><div class="bars" role="img" aria-label="Conversations per hour over the last 24 hours, ${answered} in total">${hours.map((h, i) => `<i style="height:${Math.max(3, (vals[i] / hmax) * 100)}%" class="${i === 23 ? 'now' : ''}" title="${hourLabel(h)} — ${plural(vals[i], 'conversation')}"></i>`).join('')}</div><div class="bars-x"><span>${hourLabel(hours[0])}</span><span>${hourLabel(hours[12])}</span><span>Now</span></div></div></div>
+    <div class="grid g3" data-s="margin-top-16px">
+      <div class="card"><div class="card-h"><h3>Conversations · last 24 hours</h3></div><div class="card-b"><div class="bars" role="img" aria-label="Conversations per hour over the last 24 hours, ${answered} in total">${hours.map((h, i) => `<i data-h="${Math.max(3, (vals[i] / hmax) * 100)}" class="${i === 23 ? 'now' : ''}" title="${hourLabel(h)} — ${plural(vals[i], 'conversation')}"></i>`).join('')}</div><div class="bars-x"><span>${hourLabel(hours[0])}</span><span>${hourLabel(hours[12])}</span><span>Now</span></div></div></div>
       <div class="card"><div class="card-h"><h3>Open cases by department</h3></div><div class="card-b">${deptCounts.length ? hbars(deptCounts) : '<div class="empty">No open cases</div>'}</div></div>
       <div class="card"><div class="card-h"><h3>How we're doing · 30 days</h3></div><div class="card-b">
-        <div class="kv" style="grid-template-columns:1fr auto;gap:14px;font-size:14px">
+        <div class="kv" data-s="grid-template-columns-1fr-auto-gap-14px-font-size-14px">
           <dt>Resolved</dt><dd>${resolved.length}</dd><dt>Median time to resolve</dt><dd>${dur(medRes)}</dd><dt>SLA met</dt><dd class="${slaMet >= 90 ? 'up' : ''}">${slaMet}%</dd>
           <dt>Family satisfaction</dt><dd>${satAvg} / 5</dd><dt>Open grievances</dt><dd>${d.grievances.filter((g) => !g.closed).length}</dd><dt>After-hours share</dt><dd>${pct(d.hourly.slice(0, 7).reduce((a, b) => a + b, 0) + d.hourly.slice(20).reduce((a, b) => a + b, 0), answered)}%</dd></div></div></div>
     </div>`;
@@ -221,14 +244,25 @@
     const sel = ui.param ? d.convos.find((c) => c.id === ui.param) : null;
     return `<div class="line ${sel ? 'has-sel' : ''}">
       <div class="pane list"><div class="toolbar"><div class="seg" role="group" aria-label="Filter">${[['all', 'All'], ['waiting', 'Waiting'], ['open', 'Open'], ['human', 'Staff']].map(([k, l]) => `<button data-act="linef" data-v="${k}" aria-pressed="${F === k}">${l}</button>`).join('')}</div></div>
-        ${list.length ? list.map((c) => `<a class="conv" href="#/line/${c.id}" ${sel && sel.id === c.id ? 'aria-current="true"' : ''}><span class="ch ${c.channel}">${ic(chIcon[c.channel])}</span><span class="t"><b>${esc(c.name)}<em>${ago(lastAt(c))}</em></b><p>${esc((c.msgs[c.msgs.length - 1] || {}).b)}</p>
-          <span style="display:flex;gap:6px;flex-wrap:wrap">${c.status === 'waiting' ? '<span class="tag warn">Waiting</span>' : c.status === 'resolved' ? '<span class="tag ok">Resolved</span>' : '<span class="tag">Open</span>'}${c.handled === 'ai' ? '<span class="tag ai">AI</span>' : '<span class="tag info">Staff</span>'}${c.lang && c.lang !== 'English' ? `<span class="tag violet">${esc(c.lang)}</span>` : ''}</span></span></a>`).join('') : '<div class="empty">Nothing here.</div>'}
+        ${list.length ? list.map((c) => `<a class="conv" href="#/line/${c.id}" ${sel && sel.id === c.id ? 'aria-current="true"' : ''}><span class="ch ${c.channel}">${ic(chIcon[c.channel])}</span><span class="t"><b>${esc(c.name)}<em>${ago(lastAt(c))}</em></b><p>${esc(preview(c))}</p>
+          <span data-s="display-flex-gap-6px-flex-wrap-wrap">${c.status === 'waiting' ? '<span class="tag warn">Waiting</span>' : c.status === 'resolved' ? '<span class="tag ok">Resolved</span>' : '<span class="tag">Open</span>'}${c.handled === 'ai' ? '<span class="tag ai">AI</span>' : '<span class="tag info">Staff</span>'}${c.lang && c.lang !== 'English' ? `<span class="tag violet">${esc(c.lang)}</span>` : ''}</span></span></a>`).join('') : '<div class="empty">Nothing here.</div>'}
       </div>
-      ${sel ? threadView(sel) : `<div class="pane thread" style="display:grid;place-items:center;color:var(--text-3)"><div style="text-align:center">${ic('phone')}<p>Pick a conversation, or <button class="btn ghost sm" data-act="sim">talk to Evenline</button></p></div></div>`}
+      ${sel ? threadView(sel) : `<div class="pane thread" data-s="display-grid-place-items-center-color-var-text-3"><div data-s="text-align-center">${ic('phone')}<p>Pick a conversation, or <button class="btn ghost sm" data-act="sim">talk to Evenline</button></p></div></div>`}
       ${sel ? `<div class="pane detail">${detailInner(sel)}</div>` : '<div class="pane detail"></div>'}
     </div>`;
   };
   const lastAt = (c) => (c.msgs.length ? c.msgs[c.msgs.length - 1].t : c.at);
+  const RATING = /^\s*([1-5])\s*(\/\s*5|stars?|★)?\s*[.!]?\s*$/i;
+  /** List preview: the last thing said, except that a family's rating reply reads as what it is. */
+  function preview(c) {
+    const said = c.msgs.filter((m) => m.a !== 'sys'); const lastCaller = said.filter((m) => m.a === 'caller').slice(-1)[0];
+    const asked = said.some((m) => m.a === 'ai' && /Reply 1–5/.test(m.b));
+    if (lastCaller && asked && RATING.test(lastCaller.b) && said.indexOf(lastCaller) >= said.length - 2) {
+      const n = +RATING.exec(lastCaller.b)[1]; const rev = c.msgs.some((m) => m.a === 'sys' && /^Review request sent/.test(m.b));
+      return 'Rated ' + n + ' ★' + (c.status === 'resolved' ? ' · resolved' : '') + (rev ? ' · review request sent' : '');
+    }
+    return (said[said.length - 1] || c.msgs[c.msgs.length - 1] || {}).b || '';
+  }
   function threadView(c) {
     const ct = contactOf(c.contactId); const cs = store.d().cases.filter((x) => x.convId === c.id);
     // Below 1180px the detail pane is hidden: keep verification and linked cases one tap away.
@@ -236,7 +270,14 @@
     return `<div class="pane thread"><div class="thread-h"><a class="btn ghost icon sm only-m" href="#/line" aria-label="Back to conversations">${ic('back')}</a><span class="ch ${c.channel}">${ic(chIcon[c.channel])}</span><div class="who"><b>${esc(c.name)}</b><span>${esc(c.who)} · ${chanName(c.channel)} · ${when(c.at)}</span>${badges}</div>
       <div class="acts"><button class="btn ghost sm narrow-only" data-act="lineinfo" data-id="${c.id}">${ic('info')} Details</button>${c.handled === 'ai' ? `<button class="btn ghost sm" data-act="takeover" data-id="${c.id}">${ic('headset')} Take over</button>` : `<button class="btn ghost sm" data-act="handback" data-id="${c.id}">${ic('spark')} Hand back to AI</button>`}${c.status !== 'resolved' ? `<button class="btn primary sm" data-act="convresolve" data-id="${c.id}">${ic('check')} Resolve</button>` : ''}</div></div>
       <div class="msgs" id="msgs">${c.msgs.map(bubble).join('')}</div>
-      <form class="composer" data-form="reply" data-id="${c.id}"><input name="t" placeholder="${c.handled === 'ai' ? 'Type to step in — Evenline will pause' : 'Reply as staff…'}" aria-label="Reply" autocomplete="off"><button class="btn primary" type="submit">Send</button></form></div>`;
+      ${composer(c)}</div>`;
+  }
+  /** Staff can type into app and web-chat threads. Replying by text or email from the console is planned; a phone call has no composer. */
+  function composer(c) {
+    if (c.channel === 'voice') return `<div class="thread-note">${ic('phone')}<span>Phone call transcript. To follow up, call ${esc(c.name)} back.</span></div>`;
+    if (c.channel === 'sms' || c.channel === 'email') return `<form class="composer planned" data-form="reply" data-id="${c.id}" aria-describedby="cmp-${esc(c.id)}"><input name="t" disabled placeholder="Reply by ${c.channel === 'sms' ? 'text' : 'email'} from here" aria-label="Reply by ${c.channel === 'sms' ? 'text' : 'email'} (planned)"><button class="btn primary" type="submit" disabled>Send</button>
+      <p class="composer-cap" id="cmp-${esc(c.id)}"><span class="tag">Planned</span> Staff replies by ${c.channel === 'sms' ? 'text' : 'email'} from the console are planned. Today, take over and call the family back.</p></form>`;
+    return `<form class="composer" data-form="reply" data-id="${c.id}"><input name="t" placeholder="${c.handled === 'ai' ? 'Type to step in — Evenline will pause' : 'Reply as staff…'}" aria-label="Reply" autocomplete="off"><button class="btn primary" type="submit">Send</button></form>`;
   }
   function bubble(m) {
     if (m.a === 'sys') return `<div class="sys ${m.k === 'p1' ? 'p1' : ''}">${ic(m.k === 'p1' ? 'alert' : m.k === 'lead' ? 'userplus' : m.k === 'shift' ? 'shift' : 'inbox')}${esc(m.b)}</div>`;
@@ -246,15 +287,15 @@
   function detailInner(c) {
     const d = store.d(), pk = store.pack(); const ct = contactOf(c.contactId); const res = ct ? residentOf(ct.residentId) : null;
     const cs = d.cases.filter((x) => x.convId === c.id); const lead = d.leads.find((l) => l.convId === c.id);
-    return `<h4>Caller</h4><div class="person"><span class="avatar" style="background:${hue(c.name)}">${initials(c.name)}</span><div><b>${esc(c.name)}</b><br><span style="color:var(--text-2);font-size:12.5px">${esc(c.who)}</span></div></div>
-      ${ct ? `<dl class="kv" style="margin-top:14px"><dt>Phone</dt><dd>${esc(ct.phone)}</dd><dt>Verified</dt><dd>${ct.verified ? '<span class="tag ok">' + ic('check') + 'Passcode on file</span>' : '<span class="tag warn">Not verified</span>'}</dd><dt>Texts</dt><dd>${ct.sms ? 'Opted in' : 'Opted out (STOP)'}</dd><dt>Language</dt><dd>${esc(ct.lang)}</dd>${res ? `<dt>${esc(pk.term)}</dt><dd>${esc(res.name)}${unitOf(res, pk)}</dd><dt>Level</dt><dd>${esc(res.level)}</dd>` : ''}</dl>` : ''}
+    return `<h4>Caller</h4><div class="person"><span class="avatar" data-bg="${hue(c.name)}">${initials(c.name)}</span><div><b>${esc(c.name)}</b><br><span data-s="color-var-text-2-font-size-12-5px">${esc(c.who)}</span></div></div>
+      ${ct ? `<dl class="kv" data-s="margin-top-14px"><dt>Phone</dt><dd>${ct.deleted ? 'Account deleted' : esc(ct.phone)}</dd><dt>Verified</dt><dd>${ct.verified ? '<span class="tag ok">' + ic('check') + 'Passcode on file</span>' : '<span class="tag warn">Not verified</span>'}</dd><dt>Texts</dt><dd>${ct.sms ? 'Opted in' : 'Opted out (STOP)'}</dd><dt>Language</dt><dd>${esc(ct.lang)}</dd>${res ? `<dt>${esc(pk.term)}</dt><dd>${esc(res.name)}${unitOf(res, pk)}</dd><dt>Level</dt><dd>${esc(res.level)}</dd>` : ''}</dl>` : ''}
       <h4>AI summary</h4><div class="aisum"><b>${ic('spark')} EVENLINE</b>${esc(c.summary)}</div>
-      <dl class="kv" style="margin-top:12px"><dt>Intent</dt><dd>${esc(c.intent)}</dd><dt>Sentiment</dt><dd>${c.sentiment === 'positive' ? '<span class="tag ok">Positive</span>' : c.sentiment === 'concerned' || c.sentiment === 'upset' || c.sentiment === 'urgent' ? `<span class="tag bad">${esc(cap1(c.sentiment))}</span>` : '<span class="tag">Neutral</span>'}</dd><dt>Handled by</dt><dd>${c.handled === 'ai' ? 'Evenline AI' : 'Staff'}</dd></dl>
-      ${cs.length ? '<h4>Linked cases</h4>' + cs.map((x) => `<a class="tile" href="#/cases/${x.id}" style="display:block;margin-bottom:8px"><b>#${x.id} · ${esc(x.title)}</b><span class="m">${deptTag(x.dept)}${prTag(x.priority)}${sla(x)}</span></a>`).join('') : ''}
-      ${lead ? `<h4>Linked lead</h4><a class="tile" href="#/admissions/${lead.id}" style="display:block"><b>${esc(lead.forWhom || lead.name)}</b><span class="m"><span class="tag ok">${esc(pk.stages[lead.stage])}</span><span>${esc(lead.source)}</span></span></a>` : ''}`;
+      <dl class="kv" data-s="margin-top-12px"><dt>Intent</dt><dd>${esc(c.intent)}</dd><dt>Sentiment</dt><dd>${c.sentiment === 'positive' ? '<span class="tag ok">Positive</span>' : c.sentiment === 'concerned' || c.sentiment === 'upset' || c.sentiment === 'urgent' ? `<span class="tag bad">${esc(cap1(c.sentiment))}</span>` : '<span class="tag">Neutral</span>'}</dd><dt>Handled by</dt><dd>${c.handled === 'ai' ? 'Evenline AI' : 'Staff'}</dd></dl>
+      ${cs.length ? '<h4>Linked cases</h4>' + cs.map((x) => `<a class="tile" href="#/cases/${x.id}" data-s="display-block-margin-bottom-8px"><b>#${x.id} · ${esc(x.title)}</b><span class="m">${deptTag(x.dept)}${prTag(x.priority)}${sla(x)}</span></a>`).join('') : ''}
+      ${lead ? `<h4>Linked lead</h4><a class="tile" href="#/admissions/${lead.id}" data-s="display-block"><b>${esc(lead.forWhom || lead.name)}</b><span class="m"><span class="tag ok">${esc(pk.stages[lead.stage])}</span><span>${esc(lead.source)}</span></span></a>` : ''}`;
   }
   function infoDrawer(c) {
-    return `<div class="drawer" role="dialog" aria-modal="true" aria-label="Conversation details"><div class="drawer-h"><div style="flex:1"><div style="display:flex;gap:6px"><span class="tag">${esc(cap1(chanName(c.channel)))}</span></div><h3>${esc(c.name)}</h3></div><button class="btn ghost icon sm" data-act="close" aria-label="Close">${ic('x')}</button></div><div class="drawer-b detail">${detailInner(c)}</div></div>`;
+    return `<div class="drawer" role="dialog" aria-modal="true" aria-label="Conversation details"><div class="drawer-h"><div data-s="flex-1"><div data-s="display-flex-gap-6px"><span class="tag">${esc(cap1(chanName(c.channel)))}</span></div><h3>${esc(c.name)}</h3></div><button class="btn ghost icon sm" data-act="close" aria-label="Close">${ic('x')}</button></div><div class="drawer-b detail">${detailInner(c)}</div></div>`;
   }
 
   /* ---------- Cases */
@@ -265,11 +306,11 @@
     const cols = [['new', 'New'], ['assigned', 'Assigned'], ['progress', 'In progress'], ['resolved', 'Resolved · 48h']];
     const body = ui.caseView === 'board'
       ? `<div class="board">${cols.map(([k, l]) => { const items = list.filter((c) => k === 'resolved' ? (c.status === 'resolved' || c.status === 'closed') && now() - c.resolvedAt < 2 * DAY : c.status === k).sort((a, b) => a.priority - b.priority || a.slaDue - b.slaDue);
-          return `<section class="col" aria-label="${l}"><div class="col-h">${l} <span>${items.length}</span></div>${items.map(caseTile).join('') || '<div class="empty" style="padding:20px">Empty</div>'}</section>`; }).join('')}</div>`
-      : `<div class="card scroll-x"><table class="tbl"><thead><tr><th>#</th><th>Case</th><th>Department</th><th>Priority</th><th>Status</th><th>Owner</th><th>SLA</th><th>Opened</th></tr></thead><tbody>${list.slice().sort((a, b) => b.opened - a.opened).map((c) => `<tr data-href="#/cases/${c.id}"><td><a class="rowlink" href="#/cases/${c.id}">${c.id}</a></td><td><b>${esc(c.title)}</b>${c.grievance ? ' <span class="tag bad">Grievance</span>' : ''}<br><span style="color:var(--text-3);font-size:12px">${esc((contactOf(c.contactId) || {}).name || '')}</span></td><td>${deptTag(c.dept)}</td><td>${prTag(c.priority)}</td><td>${STATUS[c.status]}</td><td>${esc(c.assignee || '—')}</td><td>${sla(c)}</td><td>${when(c.opened)}</td></tr>`).join('')}</tbody></table></div>`;
+          return `<section class="col" aria-label="${l}"><div class="col-h">${l} <span>${items.length}</span></div>${items.map(caseTile).join('') || '<div class="empty" data-s="padding-20px">Empty</div>'}</section>`; }).join('')}</div>`
+      : `<div class="card scroll-x"><table class="tbl"><thead><tr><th>#</th><th>Case</th><th>Department</th><th>Priority</th><th>Status</th><th>Owner</th><th>SLA</th><th>Opened</th></tr></thead><tbody>${list.slice().sort((a, b) => b.opened - a.opened).map((c) => `<tr data-href="#/cases/${c.id}"><td><a class="rowlink" href="#/cases/${c.id}">${c.id}</a></td><td><b>${esc(c.title)}</b>${c.grievance ? ' <span class="tag bad">Grievance</span>' : ''}<br><span data-s="color-var-text-3-font-size-12px">${esc((contactOf(c.contactId) || {}).name || '')}</span></td><td>${deptTag(c.dept)}</td><td>${prTag(c.priority)}</td><td>${STATUS[c.status]}</td><td>${esc(c.assignee || '—')}</td><td>${sla(c)}</td><td>${when(c.opened)}</td></tr>`).join('')}</tbody></table></div>`;
     const openC = d.cases.filter(open);
     return `<div class="hello"><div><h2>Cases</h2><p>Every request and concern, routed to an owner with a clock on it.</p></div><a class="btn primary" href="#/cases/new">${ic('plus')} New case</a></div>
-      <div class="grid g4" style="margin-bottom:16px">
+      <div class="grid g4" data-s="margin-bottom-16px">
         <div class="card kpi"><div class="lbl">Open</div><div class="val">${openC.length}</div></div>
         <div class="card kpi"><div class="lbl">Past SLA</div><div class="val ${openC.some((c) => c.slaDue < now()) ? 'down' : ''}">${openC.filter((c) => c.slaDue < now()).length}</div></div>
         <div class="card kpi"><div class="lbl">Resolved today</div><div class="val">${d.cases.filter((c) => c.resolvedAt && new Date(c.resolvedAt).toDateString() === new Date().toDateString()).length}</div></div>
@@ -280,58 +321,117 @@
   };
   function caseTile(c) {
     const ct = contactOf(c.contactId);
-    return `<a class="tile ${c.priority === 1 ? 'hot' : ''}" href="#/cases/${c.id}"><b>${esc(c.title)}</b><div class="who">${esc(ct ? ct.name : c.channel === 'staff' ? 'Staff entry' : '')}${c.assignee ? ' · ' + esc(c.assignee) : ''}</div><div class="m">${deptTag(c.dept)}${prTag(c.priority)}${c.grievance ? '<span class="tag bad">Grievance</span>' : ''}<span style="margin-left:auto">${sla(c)}</span></div></a>`;
+    return `<a class="tile ${c.priority === 1 ? 'hot' : ''}" href="#/cases/${c.id}"><b>${esc(c.title)}</b><div class="who">${esc(ct ? ct.name : c.channel === 'staff' ? 'Staff entry' : '')}${c.assignee ? ' · ' + esc(c.assignee) : ''}</div><div class="m">${deptTag(c.dept)}${prTag(c.priority)}${c.grievance ? '<span class="tag bad">Grievance</span>' : ''}<span data-s="margin-left-auto">${sla(c)}</span></div></a>`;
   }
-  const staffNames = () => [me().name].concat(STAFF.map((s) => s[0]).filter((n) => n !== me().name));
+  /** Owner choices: people on this building's roster, the case's own department first. Building-scoped staff never appear for another building. */
+  function ownerOptions(c) {
+    const people = staffFor(store.db.current); const mine = people.filter((p) => p.dept === c.dept); const seen = new Set();
+    const opt = (n, t) => { if (seen.has(n)) return ''; seen.add(n); return `<option value="${esc(n)}" ${c.assignee === n ? 'selected' : ''}>${esc(n)}${t ? ' · ' + esc(t) : ''}</option>`; };
+    const you = opt(me().name, 'you');
+    const own = mine.map((p) => opt(p.name, p.title)).join(''); const rest = people.filter((p) => p.dept !== c.dept).map((p) => opt(p.name, p.title)).join('');
+    const kept = c.assignee && !seen.has(c.assignee) ? opt(c.assignee, '') : '';
+    return you + kept + (own ? `<optgroup label="${esc(store.deptName(c.dept))}">${own}</optgroup>` : '') + (rest ? `<optgroup label="Others at ${esc(store.fac().short || store.fac().name)}">${rest}</optgroup>` : '');
+  }
+  /** Where the case stands on the shared rating and review rule. */
+  function feedbackText(c) {
+    const block = feedbackBlock(c);
+    if (block) return `<span class="tag">Not asked</span> <span class="muted">${esc(cap1(FEEDBACK_LABEL[block] || block))} · no rating or review request</span>`;
+    if (c.satisfaction) return `${'★'.repeat(c.satisfaction)}<span class="muted">${'★'.repeat(5 - c.satisfaction)}</span> <span class="muted">${c.satisfaction}/5${c.reviewAsked ? ' · review request sent' : ''}${c.recoveryAlert ? ' · service recovery' + (c.recoveryDone ? ' done' : ' alert open') : ''}</span>`;
+    if (c.resolvedAt) return c.contactId ? '<span class="muted">Asked to rate 1–5 · no reply yet</span>' : '<span class="muted">No family contact on the case</span>';
+    return '<span class="muted">Asked to rate 1–5 when resolved</span>';
+  }
+  /** "Resolve & notify family" is demo-only (the live service has no case-resolved family message yet). Excluded cases resolve without one. */
+  function resolveBtn(c) {
+    const ct = contactOf(c.contactId); const notify = ct && !ct.deleted && !feedbackBlock(c);
+    return `<button class="btn primary" data-act="cstatus" data-id="${c.id}" data-v="resolved" ${notify ? 'title="Demo only: the live service does not message the family when a case is resolved yet. Families follow their case in the family app."' : ''}>${ic('check')} ${notify ? 'Resolve & notify family <span class="demo-mark">Demo</span>' : 'Resolve'}</button>`;
+  }
   const dh = (t) => `<h4 class="dh">${t}</h4>`;
   function caseDrawer(id) {
     const d = store.d(); const c = d.cases.find((x) => String(x.id) === String(id)); if (!c) return '';
     const ct = contactOf(c.contactId); const res = residentOf(c.residentId); const pk = store.pack();
     const g = c.grievance ? d.grievances.find((x) => x.caseId === c.id) : null;
-    return `<div class="drawer" role="dialog" aria-modal="true" aria-label="Case ${c.id}: ${esc(c.title)}"><div class="drawer-h"><div style="flex:1"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag">#${c.id}</span>${prTag(c.priority)}${deptTag(c.dept)}${c.grievance ? '<span class="tag bad">Grievance</span>' : ''}</div><h3>${esc(c.title)}</h3></div><button class="btn ghost icon sm" data-act="close" aria-label="Close">${ic('x')}</button></div>
+    return `<div class="drawer" role="dialog" aria-modal="true" aria-label="Case ${c.id}: ${esc(c.title)}"><div class="drawer-h"><div data-s="flex-1"><div data-s="display-flex-gap-6px-flex-wrap-wrap"><span class="tag">#${c.id}</span>${prTag(c.priority)}${deptTag(c.dept)}${c.grievance ? '<span class="tag bad">Grievance</span>' : ''}</div><h3>${esc(c.title)}</h3></div><button class="btn ghost icon sm" data-act="close" aria-label="Close">${ic('x')}</button></div>
       <div class="drawer-b">
-        <dl class="kv"><dt>Status</dt><dd>${STATUS[c.status]}</dd><dt>SLA</dt><dd>${sla(c)} <span style="color:var(--text-3);font-weight:500">· due ${when(c.slaDue)}</span></dd>
-          <dt><label for="c-owner">Owner</label></dt><dd><select class="sel" id="c-owner" data-act="assign" data-id="${c.id}" aria-label="Case owner"><option value="">Unassigned</option>${staffNames().map((s) => `<option ${c.assignee === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></dd>
-          <dt><label for="c-dept">Department</label></dt><dd><select class="sel" id="c-dept" data-act="redept" data-id="${c.id}" aria-label="Department">${pk.departments.map((dp) => `<option value="${dp.id}" ${dp.id === c.dept ? 'selected' : ''}>${esc(dp.name)}</option>`).join('')}</select></dd>
+        <dl class="kv"><dt>Status</dt><dd>${STATUS[c.status]}</dd><dt>SLA</dt><dd>${sla(c)} <span data-s="color-var-text-3-font-weight-500">· due ${when(c.slaDue)}</span></dd>
+          <dt><label for="c-owner">Owner</label></dt><dd><select class="sel" id="c-owner" data-act="assign" data-id="${c.id}" aria-label="Case owner"><option value="">Unassigned</option>${ownerOptions(c)}</select></dd>
+          ${feedbackBlock(c) === 'allegation'
+            ? `<dt>Department</dt><dd>${esc(store.deptName(c.dept))} <span class="tag">${ic('lock')}Locked</span><span class="lock-note">Abuse, neglect, exploitation and mistreatment allegations stay with Administration.</span></dd>`
+            : `<dt><label for="c-dept">Department</label></dt><dd><select class="sel" id="c-dept" data-act="redept" data-id="${c.id}" aria-label="Department">${pk.departments.map((dp) => `<option value="${dp.id}" ${dp.id === c.dept ? 'selected' : ''}>${esc(dp.name)}</option>`).join('')}</select></dd>`}
           <dt>From</dt><dd>${esc(ct ? ct.name + ' · ' + ct.relation : c.channel === 'staff' ? 'Staff entry' : '—')}</dd>${res ? `<dt>${pk.term}</dt><dd>${esc(res.name)}${unitOf(res, pk)}</dd>` : ''}<dt>Channel</dt><dd>${esc(cap1(chanName(c.channel)))}</dd><dt>Opened</dt><dd>${when(c.opened)}</dd>
-          ${c.satisfaction ? `<dt>Rating</dt><dd>${'★'.repeat(c.satisfaction)}<span style="color:var(--text-3)">${'★'.repeat(5 - c.satisfaction)}</span></dd>` : ''}</dl>
-        ${c.convId ? `<a class="btn ghost sm" style="margin-top:16px" href="#/line/${c.convId}">${ic('chat')} Open conversation</a>` : ''}
+          ${c.contactId || c.sensitive ? `<dt>Family feedback</dt><dd>${feedbackText(c)}</dd>` : ''}</dl>
+        ${c.recoveryAlert && !c.recoveryDone ? `<div class="note bad-note">${ic('star')}<span><b>Rated ${c.satisfaction}/5 · service recovery.</b> The ${esc(roleText(store.pack().admin))} was alerted to call ${esc(ct ? ct.first || ct.name : 'the family')}. <button class="btn ghost sm" data-act="recovered" data-id="${c.id}">Log the call</button></span></div>` : ''}
+        ${c.convId ? `<a class="btn ghost sm" data-s="margin-top-16px" href="#/line/${c.convId}">${ic('chat')} Open conversation</a>` : ''}
         ${g ? grievanceForm(c, g) : ''}
         ${dh('Activity')}
         <ul class="timeline">${c.log.slice().reverse().map((e) => `<li class="k-${e.k}">${esc(e.b)}<small>${when(e.t)}</small></li>`).join('')}</ul>
-        <form data-form="note" data-id="${c.id}" style="display:flex;gap:8px;margin-top:8px"><input class="field" name="t" placeholder="Add a note…" aria-label="Add a note" autocomplete="off"><button class="btn ghost" type="submit">Add</button></form>
+        <form data-form="note" data-id="${c.id}" data-s="display-flex-gap-8px-margin-top-8px"><input class="field" name="t" placeholder="Add a note…" aria-label="Add a note" autocomplete="off"><button class="btn ghost" type="submit">Add</button></form>
       </div>
       <div class="drawer-f">${c.status === 'new' ? `<button class="btn ghost" data-act="cstatus" data-id="${c.id}" data-v="assigned">Assign to me</button>` : ''}${c.status === 'assigned' || c.status === 'new' ? `<button class="btn ghost" data-act="cstatus" data-id="${c.id}" data-v="progress">Start</button>` : ''}
-        ${open(c) ? `<button class="btn primary" data-act="cstatus" data-id="${c.id}" data-v="resolved">${ic('check')} Resolve${c.contactId ? ' & notify family' : ''}</button>` : c.status === 'resolved' ? `<button class="btn ghost" data-act="cstatus" data-id="${c.id}" data-v="closed">Close</button>` : ''}
-        ${!c.grievance ? `<button class="btn ghost" data-act="grievance" data-id="${c.id}" style="margin-left:auto">Mark as grievance</button>` : ''}</div></div>`;
+        ${open(c) ? resolveBtn(c) : c.status === 'resolved' ? `<button class="btn ghost" data-act="cstatus" data-id="${c.id}" data-v="closed">Close</button>` : ''}
+        ${!c.grievance ? `<button class="btn ghost" data-act="grievance" data-id="${c.id}" data-s="margin-left-auto">Mark as grievance</button>` : ''}</div></div>`;
+  }
+  /** The grievance record for a grievance or allegation case (created if a seeded allegation has none). */
+  function recordFor(d, c) {
+    if (!c.grievance && feedbackBlock(c) !== 'allegation') return null;
+    let g = d.grievances.find((x) => x.caseId === c.id); if (g) return g;
+    const ct = contactOf(c.contactId); g = { caseId: c.id, facility: store.db.current, received: c.opened, complainant: ct ? ct.name : '—', relation: ct ? ct.relation : '', issue: c.title, investigation: '', findings: '', decision: '', corrective: '', decisionSent: null, closed: null };
+    d.grievances.push(g); return g;
+  }
+  /** Text typed into the open record counts, so staff are not told to write what is already on screen. */
+  function takeRecordEdits(g, c) {
+    const form = $('form[data-form="grievance"][data-id="' + c.id + '"]'); if (!form) return;
+    let changed = false; ['investigation', 'findings', 'decision', 'corrective'].forEach((k) => { const el = form.elements[k]; const v = el ? String(el.value || '').trim() : null; if (v != null && v !== (g[k] || '')) { g[k] = v; changed = true; } });
+    if (changed) { c.log.push({ t: now(), k: 'note', b: 'Grievance record updated by ' + me().name }); delete form.dataset.dirty; }
+  }
+  /** Resolve: eligible cases ask the family to rate; excluded ones (grievance, allegation, P1, crisis, end of life, flagged) never do. */
+  function resolveCase(d, c) {
+    const t = now(); c.resolvedAt = t; const cv = d.convos.find((x) => x.id === c.convId); const ct = contactOf(c.contactId);
+    const block = feedbackBlock(c); if (block) { c.sensitive = true; c.sensitiveReason = c.sensitiveReason || block; }
+    const by = 'Resolved by ' + (c.assignee || me().name);
+    if (!ct || ct.deleted) { c.log.push({ t, k: 'resolve', b: by + (ct ? ' · family account deleted, no message sent' : '') }); toast('Resolved', c.title, 'ok'); return; }
+    if (block) {
+      c.log.push({ t, k: 'resolve', b: by + ' · no family text, rating or review request (' + FEEDBACK_LABEL[block] + ')' });
+      if (cv) cv.status = 'resolved'; toast('Resolved · no rating request', cap1(FEEDBACK_LABEL[block]) + ' · follow up with the family personally', 'ok'); return;
+    }
+    const where = ct.sms === false ? 'email' : 'text';
+    const ask = 'Update from ' + store.deptName(c.dept) + ': this has been taken care of. How did we do? Reply 1–5.';
+    if (cv) { cv.msgs.push({ a: 'ai', t, b: ask }); cv.status = 'resolved'; cv.at = t; }
+    c.rateAsked = t; c.log.push({ t, k: 'resolve', b: by + ' · family notified by ' + where + ' and asked to rate (1–5) · demo' });
+    if (ui.sim && ui.sim.contact && ui.sim.contact.id === c.contactId && ui.sim.fac === store.db.current) { if (cv) ui.sim.convId = cv.id; simAppend({ a: 'ai', b: ask }); }
+    toast('Resolved · family notified', c.title + ' · asked to rate 1–5', 'ok');
+  }
+  /** Completing a deletion request removes the account: sign-in, contact details, passcode. Records stay. */
+  function deleteAccount(r) {
+    if (r.kind === 'family') { const dd = store.d(r.facility); const ct = dd && dd.contacts.find((x) => x.id === r.userId); if (ct) { ct.deleted = r.doneAt; ct.verified = false; ct.sms = false; ct.phone = ''; ct.email = ''; } return; }
+    const u = (store.db.users || []).find((x) => x.id === r.userId); if (u) u.deleted = r.doneAt;
   }
   /** The surveyor-facing record: investigation, findings, written decision, corrective action, dates. */
   function grievanceForm(c, g) {
     const fld = (k, l, ph, rows) => `<label class="lbl" for="g-${k}">${l}</label><textarea class="field" id="g-${k}" name="${k}" rows="${rows || 2}" placeholder="${ph}">${esc(g[k] || '')}</textarea>`;
     const state = g.closed ? `Closed ${fullDate(g.closed)}` : g.decision ? (g.decisionSent ? 'Decision sent ' + fullDate(g.decisionSent) : 'Decision drafted — not sent yet') : g.investigation ? 'Investigating' : 'Received ' + fullDate(g.received);
-    return `<section class="gform" aria-labelledby="g-h">${dh('<span id="g-h">Grievance record</span>')}<p class="hint"><span class="tag ${g.closed ? 'ok' : 'warn'}">${esc(state)}</span> What a surveyor reads. A grievance closes only with a written decision on file.</p>
+    return `<section class="gform" aria-labelledby="g-h">${dh('<span id="g-h">Grievance record</span>')}<p class="hint"><span class="tag ${g.closed ? 'ok' : 'warn'}">${esc(state)}</span> What a surveyor reads. It is resolved or closed only with a written investigation summary and decision on file.</p>
       <form data-form="grievance" data-id="${c.id}">
         ${fld('investigation', 'Investigation', 'Who you spoke with and what you reviewed', 3)}
         ${fld('findings', 'Findings', 'Substantiated or not, and why')}
         ${fld('decision', 'Written decision', 'What you decided and told the complainant')}
         ${fld('corrective', 'Corrective action', 'What changes so it does not happen again')}
-        <div class="grid g2" style="gap:12px"><div><label class="lbl" for="g-sent">Decision sent</label><input class="field" type="date" id="g-sent" name="decisionSent" value="${g.decisionSent ? isoDay(g.decisionSent) : ''}"></div>
+        <div class="grid g2" data-s="gap-12px"><div><label class="lbl" for="g-sent">Decision sent</label><input class="field" type="date" id="g-sent" name="decisionSent" value="${g.decisionSent ? isoDay(g.decisionSent) : ''}"></div>
           <div><label class="lbl" for="g-closed">Date closed</label><input class="field" type="date" id="g-closed" name="closed" value="${g.closed ? isoDay(g.closed) : ''}"></div></div>
-        <div style="display:flex;gap:8px;margin-top:12px"><button class="btn primary sm" type="submit">Save record</button></div></form></section>`;
+        <div data-s="display-flex-gap-8px-margin-top-12px"><button class="btn primary sm" type="submit">Save record</button></div></form></section>`;
   }
   function newCaseDrawer() {
     const d = store.d(), pk = store.pack();
-    const opts = d.contacts.slice().sort((a, b) => a.name.localeCompare(b.name)).map((c) => { const r = residentOf(c.residentId); return `<option value="${esc(c.name + ' · ' + c.relation + (r ? ' of ' + r.name : ''))}"></option>`; }).join('');
-    return `<div class="drawer" role="dialog" aria-modal="true" aria-label="New case"><div class="drawer-h"><div style="flex:1"><span class="tag">New case</span><h3>What needs doing?</h3></div><button class="btn ghost icon sm" data-act="close" aria-label="Close">${ic('x')}</button></div>
+    const opts = liveContacts().sort((a, b) => a.name.localeCompare(b.name)).map((c) => { const r = residentOf(c.residentId); return `<option value="${esc(c.name + ' · ' + c.relation + (r ? ' of ' + r.name : ''))}"></option>`; }).join('');
+    return `<div class="drawer" role="dialog" aria-modal="true" aria-label="New case"><div class="drawer-h"><div data-s="flex-1"><span class="tag">New case</span><h3>What needs doing?</h3></div><button class="btn ghost icon sm" data-act="close" aria-label="Close">${ic('x')}</button></div>
       <form class="drawer-b" data-form="newcase" id="ncform">
         <label class="lbl" for="nc-title">Title</label><input class="field" id="nc-title" name="title" required maxlength="90" placeholder="e.g. Shower drain is slow" autocomplete="off">
         <label class="lbl" for="nc-det">Details</label><textarea class="field" id="nc-det" name="details" rows="3" placeholder="What happened and what was asked for"></textarea>
         <label class="lbl" for="nc-who">Family contact <span class="opt">optional</span></label><input class="field" id="nc-who" name="who" list="nc-contacts" placeholder="Start typing a name" autocomplete="off"><datalist id="nc-contacts">${opts}</datalist>
-        <div class="grid g2" style="gap:12px"><div><label class="lbl" for="nc-dept">Department</label><select class="sel wide" id="nc-dept" name="dept">${pk.departments.map((dp) => `<option value="${dp.id}">${esc(dp.name)}</option>`).join('')}</select></div>
+        <div class="grid g2" data-s="gap-12px"><div><label class="lbl" for="nc-dept">Department</label><select class="sel wide" id="nc-dept" name="dept">${pk.departments.map((dp) => `<option value="${dp.id}">${esc(dp.name)}</option>`).join('')}</select></div>
           <div><label class="lbl" for="nc-pri">Priority</label><select class="sel wide" id="nc-pri" name="pri"><option value="1">P1 · Emergency · 15 min</option><option value="2">P2 · Urgent · 2 hours</option><option value="3" selected>P3 · Today · 24 hours</option><option value="4">P4 · Routine · 3 days</option></select></div></div>
-        <p class="hint" style="margin-top:14px">The case opens as New in the department's queue with its SLA clock running. Nothing is sent to the family until you resolve it.</p>
+        <p class="hint" data-s="margin-top-14px">The case opens as New in the department's queue with its SLA clock running. Nothing is sent to the family until you resolve it.</p>
       </form>
-      <div class="drawer-f"><button class="btn ghost" data-act="close">Cancel</button><button class="btn primary" type="submit" form="ncform" style="margin-left:auto">${ic('plus')} Create case</button></div></div>`;
+      <div class="drawer-f"><button class="btn ghost" data-act="close">Cancel</button><button class="btn primary" type="submit" form="ncform" data-s="margin-left-auto">${ic('plus')} Create case</button></div></div>`;
   }
 
   /* ---------- Admissions */
@@ -346,10 +446,10 @@
     const partners = PARTNERS.map(([n, k]) => { const ls = d.leads.filter((l) => l.partner === n); return [n, k, ls.length, ls.filter((l) => l.stage === last).length]; }).filter((p) => p[2]).sort((a, b) => b[2] - a[2]);
     if (ui.leadView === 'waitlist' && !wl.length) ui.leadView = 'board';
     const board = `<div class="board">${pk.stages.map((s, i) => { const items = leads.filter((l) => l.stage === i).sort((a, b) => (b.hot - a.hot) || b.created - a.created);
-        return `<section class="col" aria-label="${esc(s)}"><div class="col-h">${esc(s)} <span>${items.length}</span></div>${items.slice(0, 12).map(leadTile).join('')}${items.length > 12 ? `<div style="text-align:center;color:var(--text-3);font-size:12px;padding:6px">+${items.length - 12} more</div>` : ''}${!items.length ? '<div class="empty" style="padding:20px">Empty</div>' : ''}</section>`; }).join('')}</div>`;
-    const wlTable = `<div class="card scroll-x"><table class="tbl"><thead><tr><th>For</th><th>Contact</th><th>Care need</th><th>Stage</th><th>Waiting since</th><th>Next step</th></tr></thead><tbody>${wl.map((l) => `<tr data-href="#/admissions/${l.id}"><td><a class="rowlink" href="#/admissions/${l.id}"><b>${esc((l.forWhom || l.name).split(' (')[0])}</b></a></td><td>${esc(l.name)}<br><span style="color:var(--text-3);font-size:12px">${esc(l.phone)}</span></td><td>${esc(l.need)}</td><td><span class="tag">${esc(pk.stages[l.stage])}</span></td><td>${fullDate(l.stageSince)}</td><td>${esc(l.next || '—')}</td></tr>`).join('')}</tbody></table></div>`;
+        return `<section class="col" aria-label="${esc(s)}"><div class="col-h">${esc(s)} <span>${items.length}</span></div>${items.slice(0, 12).map(leadTile).join('')}${items.length > 12 ? `<div data-s="text-align-center-color-var-text-3-font-size-12px-padding-6px">+${items.length - 12} more</div>` : ''}${!items.length ? '<div class="empty" data-s="padding-20px">Empty</div>' : ''}</section>`; }).join('')}</div>`;
+    const wlTable = `<div class="card scroll-x"><table class="tbl"><thead><tr><th>For</th><th>Contact</th><th>Care need</th><th>Stage</th><th>Waiting since</th><th>Next step</th></tr></thead><tbody>${wl.map((l) => `<tr data-href="#/admissions/${l.id}"><td><a class="rowlink" href="#/admissions/${l.id}"><b>${esc((l.forWhom || l.name).split(' (')[0])}</b></a></td><td>${esc(l.name)}<br><span data-s="color-var-text-3-font-size-12px">${esc(l.phone)}</span></td><td>${esc(l.need)}</td><td><span class="tag">${esc(pk.stages[l.stage])}</span></td><td>${fullDate(l.stageSince)}</td><td>${esc(l.next || '—')}</td></tr>`).join('')}</tbody></table></div>`;
     return `<div class="hello"><div><h2>Admissions</h2><p>Every inquiry and referral, answered in seconds and followed until ${esc(pk.followUntil)}.</p></div><button class="btn primary" data-act="newlead">${ic('plus')} New lead</button></div>
-      <div class="grid g4" style="margin-bottom:16px">
+      <div class="grid g4" data-s="margin-bottom-16px">
         <div class="card kpi hero"><div class="lbl">${ic('clock')} Speed to lead</div><div class="val">${median(d.leads.map((l) => l.firstResponse))}<small>sec</small></div><div class="delta">Industry average is hours, not seconds</div></div>
         <div class="card kpi"><div class="lbl">Inquiries · 30 days</div><div class="val">${last30.length}</div><div class="delta">${d.leads.filter((l) => l.hot).length} marked hot</div></div>
         <div class="card kpi"><div class="lbl">${esc(pk.stages[last])}</div><div class="val">${won.length}</div><div class="delta">${pct(won.length, d.leads.length)}% conversion</div></div>
@@ -357,29 +457,29 @@
       <div class="toolbar"><div class="seg" role="group" aria-label="View">${[['board', 'Pipeline'], ['waitlist', 'Waitlist · ' + wl.length]].map(([k, l]) => `<button data-act="leadv" data-v="${k}" aria-pressed="${ui.leadView === k}" ${k === 'waitlist' && !wl.length ? 'disabled' : ''}>${l}</button>`).join('')}</div>
         ${wl.length ? `<span class="hint">${plural(wl.length, 'family', 'families')} waiting for a ${esc(pk.unitWord || 'spot')}</span>` : '<span class="hint">No waitlist — add one from a lead</span>'}</div>
       ${ui.leadView === 'waitlist' ? wlTable : board}
-      <div class="grid g2" style="margin-top:16px">
+      <div class="grid g2" data-s="margin-top-16px">
         <div class="card"><div class="card-h"><h3>Where inquiries come from</h3></div><div class="card-b">${hbars(Object.entries(bySrc).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, v]))}</div></div>
         <div class="card"><div class="card-h"><h3>Referral partners</h3><span class="meta">Referrals → ${esc(pk.starts.toLowerCase())}</span></div>
           ${partners.length ? `<div class="scroll-x"><table class="tbl"><thead><tr><th>Partner</th><th>Type</th><th class="num">Referrals</th><th class="num">Converted</th></tr></thead><tbody>${partners.map(([n, k, a, b]) => `<tr><td><b>${esc(n)}</b></td><td>${esc(k)}</td><td class="num">${a}</td><td class="num">${b}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No partner referrals yet.</div>'}</div></div>`;
   };
   function leadTile(l) {
     return `<a class="tile ${l.hot ? 'hot' : ''}" href="#/admissions/${l.id}"><b>${esc(l.forWhom ? l.forWhom.split(' (')[0] : l.name)}</b><div class="who">${esc(l.name)}${l.forWhom && l.forWhom.includes('(') ? ' · ' + esc(l.forWhom.split('(')[1].replace(')', '')) : ''}</div>
-      <div class="m"><span class="tag">${esc(l.need)}</span>${l.hot ? '<span class="tag warn">Hot</span>' : ''}${l.waitlist ? '<span class="tag violet">Waitlist</span>' : ''}<span>${esc(l.source)}</span><span style="margin-left:auto">${ago(l.created)}</span></div></a>`;
+      <div class="m"><span class="tag">${esc(l.need)}</span>${l.hot ? '<span class="tag warn">Hot</span>' : ''}${l.waitlist ? '<span class="tag violet">Waitlist</span>' : ''}<span>${esc(l.source)}</span><span data-s="margin-left-auto">${ago(l.created)}</span></div></a>`;
   }
   function leadDrawer(id) {
     const l = store.d().leads.find((x) => x.id === id); if (!l) return ''; const pk = store.pack(); const last = lastStage(pk);
     const notes = l.notes || [];
-    return `<div class="drawer" role="dialog" aria-modal="true" aria-label="Lead: ${esc(l.forWhom || l.name)}"><div class="drawer-h"><div style="flex:1"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag ok">${esc(pk.stages[l.stage])}</span>${l.hot ? '<span class="tag warn">Hot</span>' : ''}${l.waitlist ? '<span class="tag violet">Waitlist</span>' : ''}<span class="tag">${esc(l.source)}</span></div><h3>${esc(l.forWhom || l.name)}</h3></div><button class="btn ghost icon sm" data-act="close" aria-label="Close">${ic('x')}</button></div>
+    return `<div class="drawer" role="dialog" aria-modal="true" aria-label="Lead: ${esc(l.forWhom || l.name)}"><div class="drawer-h"><div data-s="flex-1"><div data-s="display-flex-gap-6px-flex-wrap-wrap"><span class="tag ok">${esc(pk.stages[l.stage])}</span>${l.hot ? '<span class="tag warn">Hot</span>' : ''}${l.waitlist ? '<span class="tag violet">Waitlist</span>' : ''}<span class="tag">${esc(l.source)}</span></div><h3>${esc(l.forWhom || l.name)}</h3></div><button class="btn ghost icon sm" data-act="close" aria-label="Close">${ic('x')}</button></div>
       <div class="drawer-b">
-        <div style="display:flex;gap:4px;margin-bottom:18px" role="img" aria-label="Stage ${l.stage + 1} of ${pk.stages.length}: ${esc(pk.stages[l.stage])}">${pk.stages.map((s, i) => `<span title="${esc(s)}" style="flex:1;height:6px;border-radius:9px;background:${i <= l.stage ? 'var(--ember)' : 'var(--hover)'}"></span>`).join('')}</div>
+        <div data-s="display-flex-gap-4px-margin-bottom-18px" role="img" aria-label="Stage ${l.stage + 1} of ${pk.stages.length}: ${esc(pk.stages[l.stage])}">${pk.stages.map((s, i) => `<span title="${esc(s)}" data-s="flex-1-height-6px-border-radius-9px" data-bg="${i <= l.stage ? 'var(--ember)' : 'var(--hover)'}"></span>`).join('')}</div>
         <dl class="kv"><dt>Contact</dt><dd>${esc(l.name)}</dd><dt>Phone</dt><dd>${esc(l.phone)}</dd><dt>Care need</dt><dd>${esc(l.need)}</dd>${l.timing ? `<dt>Timing</dt><dd>${esc(l.timing)}</dd>` : ''}<dt>Payer</dt><dd>${esc(l.payer)}</dd>${l.partner ? `<dt>Referred by</dt><dd>${esc(l.partner)}</dd>` : ''}
           <dt>First reply</dt><dd><span class="tag ok">${l.firstResponse}s</span> by Evenline</dd><dt>Created</dt><dd>${when(l.created)}</dd>${l.next ? `<dt>Next step</dt><dd>${esc(l.next)}${l.nextAt ? ' · ' + when(l.nextAt) : ''}</dd>` : ''}<dt>Est. value</dt><dd>$${l.value.toLocaleString()} / month</dd></dl>
-        ${l.convId ? `<a class="btn ghost sm" style="margin-top:16px" href="#/line/${l.convId}">${ic('chat')} Open conversation</a>` : ''}
+        ${l.convId ? `<a class="btn ghost sm" data-s="margin-top-16px" href="#/line/${l.convId}">${ic('chat')} Open conversation</a>` : ''}
         ${notes.length ? dh('Notes') + `<ul class="timeline">${notes.slice().reverse().map((n) => `<li class="k-note">${esc(n.b)}<small>${when(n.t)}</small></li>`).join('')}</ul>` : ''}
       </div>
       <div class="drawer-f"><button class="btn ghost" data-act="leadcall" data-id="${l.id}">${ic('phone')} Call</button><button class="btn ghost" data-act="leadtext" data-id="${l.id}">${ic('sms')} Text</button>
         ${l.stage < last ? `<button class="btn ghost" data-act="waitlist" data-id="${l.id}">${l.waitlist ? 'Off waitlist' : 'Waitlist'}</button>` : ''}
-        ${l.stage < last ? `<button class="btn primary" data-act="advance" data-id="${l.id}" style="margin-left:auto">Move to ${esc(pk.stages[l.stage + 1])} ${ic('arrow')}</button>` : '<span class="tag ok" style="margin-left:auto;height:36px;padding:0 14px">' + ic('check') + ' ' + esc(pk.stages[last]) + '</span>'}</div></div>`;
+        ${l.stage < last ? `<button class="btn primary" data-act="advance" data-id="${l.id}" data-s="margin-left-auto">Move to ${esc(pk.stages[l.stage + 1])} ${ic('arrow')}</button>` : '<span class="tag ok" data-s="margin-left-auto-height-36px-padding-0-14px">' + ic('check') + ' ' + esc(pk.stages[last]) + '</span>'}</div></div>`;
   }
 
   /* ---------- Census */
@@ -395,17 +495,17 @@
     if (isBeds) {
       let holds = committed;
       bedsHtml = f.levels.map(([name, cap, occd]) => { const cells = []; for (let i = 0; i < cap; i++) { let k = i < occd ? '' : 'open'; if (k === 'open' && holds > 0 && i === occd) { k = 'hold'; holds--; } cells.push(`<i class="bed ${k}" title="${esc(name)} ${i + 1}: ${k === '' ? 'Occupied' : k === 'hold' ? 'Deposit / hold' : 'Available'}"></i>`); }
-        return `<div style="margin-bottom:18px"><div style="display:flex;justify-content:space-between;font-weight:600;font-size:13px;margin-bottom:8px"><span>${esc(name)}</span><span style="color:var(--text-3)">${occd}/${cap}</span></div><div class="beds" role="img" aria-label="${esc(name)}: ${occd} of ${cap} occupied">${cells.join('')}</div></div>`; }).join('');
+        return `<div data-s="margin-bottom-18px"><div data-s="display-flex-justify-content-space-between-font-weight-600-font-size-13px-margin-bottom-8px"><span>${esc(name)}</span><span data-s="color-var-text-3">${occd}/${cap}</span></div><div class="beds" role="img" aria-label="${esc(name)}: ${occd} of ${cap} occupied">${cells.join('')}</div></div>`; }).join('');
     }
-    const stat = (l, v) => `<div><div style="color:var(--text-2);font-size:12.5px;font-weight:550">${l}</div><div style="font-size:30px;font-weight:700;letter-spacing:-.03em">${v}</div></div>`;
+    const stat = (l, v) => `<div><div data-s="color-var-text-2-font-size-12-5px-font-weight-550">${l}</div><div data-s="font-size-30px-font-weight-700-letter-spacing-03em">${v}</div></div>`;
     return `<div class="hello"><div><h2>Census</h2><p>${isBeds ? 'Occupancy by level of care, with what the pipeline says is coming.' : 'Active ' + esc(pk.terms.toLowerCase()) + ' and capacity, with what the pipeline says is coming.'}</p></div></div>
       <div class="grid g-main">
-        <div class="card pad" style="display:flex;gap:28px;align-items:center;flex-wrap:wrap"><div class="donut">${donut(occ, 180)}<div class="c"><div><b>${occ}%</b><span>${f.occupied} of ${f.capacity}</span></div></div></div>
-          <div style="flex:1;min-width:240px">${hbars(f.levels.map(([n, cap, o], i) => [n, pct(o, cap), ['#F59E2B', '#3D7BFA', '#8B5CF6', '#14B8A6'][i % 4], `${pct(o, cap)}%`]), 100)}</div></div>
-        <div class="card pad"><div class="grid g2" style="gap:20px">
+        <div class="card pad" data-s="display-flex-gap-28px-align-items-center-flex-wrap-wrap"><div class="donut">${donut(occ, 180)}<div class="c"><div><b>${occ}%</b><span>${f.occupied} of ${f.capacity}</span></div></div></div>
+          <div data-s="flex-1-min-width-240px">${hbars(f.levels.map(([n, cap, o], i) => [n, pct(o, cap), ['#F59E2B', '#3D7BFA', '#8B5CF6', '#14B8A6'][i % 4], `${pct(o, cap)}%`]), 100)}</div></div>
+        <div class="card pad"><div class="grid g2" data-s="gap-20px">
           ${stat(isBeds ? 'Open' : 'Available capacity', f.capacity - f.occupied)}${stat(esc(pk.starts) + ' · 30d', starts)}${stat(esc(pk.committed), committed)}${stat('Projected · 90 days', pct(proj, f.capacity) + '%')}</div>
-          <p style="color:var(--text-3);font-size:12.5px;margin:18px 0 0">Projection = today's census + committed ${esc(pk.terms.toLowerCase())} + 40% of active ${esc(pk.pipeWord)}, less ${esc(pk.outWord)}.</p></div></div>
-      ${isBeds ? `<div class="card" style="margin-top:16px"><div class="card-h"><h3>Bed board</h3><span class="meta">Sample data · syncs from your ${f.care === 'snf' ? 'EHR' : 'resident system'} once connected</span></div><div class="card-b">${bedsHtml}<div class="legend"><span><i style="background:var(--ok)"></i>Occupied</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--border-2)"></i>Available</span><span><i style="background:var(--ember)"></i>Deposit / hold</span></div></div></div>` : ''}`;
+          <p data-s="color-var-text-3-font-size-12-5px-margin-18px-0-0">Projection = today's census + committed ${esc(pk.terms.toLowerCase())} + 40% of active ${esc(pk.pipeWord)}, less ${esc(pk.outWord)}.</p></div></div>
+      ${isBeds ? `<div class="card" data-s="margin-top-16px"><div class="card-h"><h3>Bed board</h3><span class="meta">Sample data · syncs from your ${f.care === 'snf' ? 'EHR' : 'resident system'} once connected</span></div><div class="card-b">${bedsHtml}<div class="legend"><span><i data-s="background-var-ok"></i>Occupied</span><span><i data-s="box-shadow-inset-0-0-0-1-5px-var-border-2"></i>Available</span><span><i data-s="background-var-ember"></i>Deposit / hold</span></div></div></div>` : ''}`;
   };
 
   /* ---------- Staffing */
@@ -414,12 +514,12 @@
     const active = co.filter((c) => c.status === 'open' || c.status === 'offered');
     const done = co.filter((c) => c.status === 'covered' || c.status === 'uncovered');
     return `<div class="hello"><div><h2>Staffing</h2><p>Staff call the same number to call off. Evenline logs it and starts filling the shift before the scheduler wakes up.</p></div><button class="btn ember" data-act="sim" data-persona="staff">${ic('phone')} Try a call-off</button></div>
-      <div class="grid g4" style="margin-bottom:16px">
+      <div class="grid g4" data-s="margin-bottom-16px">
         <div class="card kpi"><div class="lbl">Filling now</div><div class="val">${active.length}</div></div>
         <div class="card kpi"><div class="lbl">Coverage rate · 30d</div><div class="val">${pct(done.filter((c) => c.status === 'covered').length, done.length)}<small>%</small></div></div>
         <div class="card kpi"><div class="lbl">Median time to fill</div><div class="val">${median(done.filter((c) => c.fillMin).map((c) => c.fillMin))}<small>min</small></div></div>
         <div class="card kpi"><div class="lbl">Call-offs · 30d</div><div class="val">${co.length}</div></div></div>
-      <div class="card"><div class="card-h"><h3>Call-offs</h3></div><div class="rows" style="margin-top:8px">${co.map((c) => `<div class="row"><span class="ch ${c.status === 'covered' ? 'sms' : c.status === 'uncovered' ? 'email' : 'chat'}">${ic(c.status === 'covered' ? 'check' : c.status === 'uncovered' ? 'alert' : 'shift')}</span>
+      <div class="card"><div class="card-h"><h3>Call-offs</h3></div><div class="rows" data-s="margin-top-8px">${co.map((c) => `<div class="row"><span class="ch ${c.status === 'covered' ? 'sms' : c.status === 'uncovered' ? 'email' : 'chat'}">${ic(c.status === 'covered' ? 'check' : c.status === 'uncovered' ? 'alert' : 'shift')}</span>
         <span class="t"><b>${esc(c.staff)} · ${esc(c.role)} · ${esc(c.shift)}</b><span>${esc(c.reason)} · called ${when(c.at)}${c.status === 'covered' ? ` · covered by ${esc(c.coveredBy)} in ${c.fillMin} min` : c.status === 'uncovered' ? ' · not covered — agency requested' : ` · texted ${c.texted} replacements, ${c.declined} declined`}</span></span>
         <span class="r">${c.status === 'covered' ? '<span class="tag ok">Covered</span>' : c.status === 'uncovered' ? '<span class="tag bad">Uncovered</span>' : '<span class="tag warn"><span class="dot ember"></span>Filling</span>'}</span></div>`).join('')}</div></div>`;
   };
@@ -428,48 +528,63 @@
   const AUD_CH = { all: 'SMS + email + app', appsms: 'App + SMS', email: 'Email' };
   function audience(aud, fid) {
     const d = store.d(fid);
-    if (aud === 'new') return d.contacts.filter((c) => { const r = residentOf(c.residentId, fid); return r && now() - r.since < 30 * DAY; });
-    if (aud && aud.startsWith('lvl:')) { const lv = aud.slice(4); return d.contacts.filter((c) => (residentOf(c.residentId, fid) || {}).level === lv); }
-    return d.contacts;
+    const all = liveContacts(fid);
+    if (aud === 'new') return all.filter((c) => { const r = residentOf(c.residentId, fid); return r && now() - r.since < 30 * DAY; });
+    if (aud && aud.startsWith('lvl:')) { const lv = aud.slice(4); return all.filter((c) => (residentOf(c.residentId, fid) || {}).level === lv); }
+    return all;
   }
   // SMS needs consent (STOP opts out); email and the app reach everyone on file.
   const reachable = (list, ch) => list.filter((c) => (ch === 'appsms' ? c.sms : ch === 'email' ? !!c.email : c.sms || !!c.email));
   const reachText = (aud, ch) => { const n = reachable(audience(aud), ch).length; return plural(n, 'family', 'families') + ' reachable'; };
   V.families = function () {
     const d = store.d(), pk = store.pack(), f = store.fac();
-    const hl = ui.param; const showAll = ui.famAll || !!hl;
-    const rows = showAll ? d.contacts : d.contacts.slice(0, 40);
+    const hl = ui.param; const showAll = ui.famAll || !!hl; const all = liveContacts();
+    const rows = showAll ? all : all.slice(0, 40);
     return `<div class="hello"><div><h2>Families</h2><p>Reach every family in one tap — and know who read it.</p></div><button class="btn ghost" data-act="family">${ic('app')} Preview the family app</button></div>
       <div class="grid g-main">
         <div class="card"><div class="card-h"><h3>New update</h3><span class="meta" id="reach" aria-live="polite">${reachText('all', 'all')}</span></div><form class="card-b" data-form="broadcast">
           <label class="lbl" for="bt">Title</label><input class="field" id="bt" name="title" placeholder="e.g. Holiday concert Friday at 3 pm" required>
           <label class="lbl" for="bb">Message</label><textarea class="field" id="bb" name="body" rows="4" placeholder="Write it the way you'd say it. Evenline will check it for privacy and tone."></textarea>
-          <div style="display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap"><select class="sel" name="aud" data-act="bcreach" aria-label="Audience"><option value="all">All families</option>${f.levels.map((l) => `<option value="lvl:${esc(l[0])}">${esc(l[0])} families</option>`).join('')}<option value="new">Families of new ${esc(pk.terms.toLowerCase())} (30 days)</option></select>
+          <div data-s="display-flex-gap-8px-align-items-center-margin-top-14px-flex-wrap-wrap"><select class="sel" name="aud" data-act="bcreach" aria-label="Audience"><option value="all">All families</option>${f.levels.map((l) => `<option value="lvl:${esc(l[0])}">${esc(l[0])} families</option>`).join('')}<option value="new">Families of new ${esc(pk.terms.toLowerCase())} (30 days)</option></select>
           <select class="sel" name="ch" data-act="bcreach" aria-label="Channel">${Object.entries(AUD_CH).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>
-          <button type="button" class="btn ghost sm" data-act="polish">${ic('spark')} Polish with AI</button><button class="btn primary sm" type="submit" style="margin-left:auto">${ic('mega')} Send update</button></div>
-          <p style="color:var(--text-3);font-size:12px;margin:12px 0 0">Checked before sending: no resident health information, no names without a media release, STOP to opt out included on SMS. Families who opted out of texts get email and the app only.</p></form></div>
-        <div class="card"><div class="card-h"><h3>Recent updates</h3></div><div class="rows" style="margin-top:8px">${d.broadcasts.slice().sort((a, b) => b.at - a.at).map((b) => `<div class="row"><span class="ch app">${ic('mega')}</span><span class="t"><b>${esc(b.title)}</b><span>${esc(b.audience)} · ${plural(b.sent, 'family', 'families')} · ${when(b.at)}</span></span><span class="r"><b style="color:var(--text)">${pct(b.read, b.sent)}%</b> read</span></div>`).join('')}</div></div></div>
-      <div class="card" style="margin-top:16px"><div class="card-h"><h3>Family directory</h3><span class="meta">${d.contacts.length} contacts · ${pct(d.contacts.filter((c) => c.verified).length, d.contacts.length)}% verified</span></div>
-        <div class="scroll-x"><table class="tbl" style="margin-top:8px"><thead><tr><th>Contact</th><th>${esc(pk.term)}</th><th>Relation</th><th>Verified</th><th>Reach by</th><th>Language</th></tr></thead><tbody>${rows.map((c) => { const r = residentOf(c.residentId);
-          return `<tr id="ct-${esc(c.id)}" class="${hl === c.id ? 'hl' : ''}"><td><b>${esc(c.name)}</b><br><span style="color:var(--text-3);font-size:12px">${esc(c.phone)}</span></td><td>${esc(r ? r.name : '')}${r && r.room && pk.unit ? ` <span style="color:var(--text-3)">· ${pk.unit} ${r.room}</span>` : ''}</td><td>${esc(c.relation)}</td><td>${c.verified ? '<span class="tag ok">Yes</span>' : '<span class="tag warn">Pending</span>'}</td><td>${c.sms ? 'SMS · ' : '<span style="color:var(--text-3)">No texts · </span>'}Email · App</td><td>${esc(c.lang)}</td></tr>`; }).join('')}</tbody></table></div>
-        ${showAll ? '' : `<div style="padding:12px 20px 16px"><button class="btn ghost sm" data-act="famall">Show all ${d.contacts.length} contacts</button></div>`}</div>`;
+          <button type="button" class="btn ghost sm" data-act="polish">${ic('spark')} Polish with AI</button><button class="btn primary sm" type="submit" data-s="margin-left-auto">${ic('mega')} Send update</button></div>
+          <p data-s="color-var-text-3-font-size-12px-margin-12px-0-0">Checked before sending: no resident health information, no names without a media release, STOP to opt out included on SMS. Families who opted out of texts get email and the app only.</p></form></div>
+        <div class="card"><div class="card-h"><h3>Recent updates</h3></div><div class="rows" data-s="margin-top-8px">${d.broadcasts.slice().sort((a, b) => b.at - a.at).map((b) => `<div class="row"><span class="ch app">${ic('mega')}</span><span class="t"><b>${esc(b.title)}</b><span>${esc(b.audience)} · ${plural(b.sent, 'family', 'families')} · ${when(b.at)}</span></span><span class="r"><b data-s="color-var-text">${pct(b.read, b.sent)}%</b> read</span></div>`).join('')}</div></div></div>
+      <div class="card" data-s="margin-top-16px"><div class="card-h"><h3>Family directory</h3><span class="meta">${all.length} contacts · ${pct(all.filter((c) => c.verified).length, all.length)}% verified</span></div>
+        <div class="scroll-x"><table class="tbl" data-s="margin-top-8px"><thead><tr><th>Contact</th><th>${esc(pk.term)}</th><th>Relation</th><th>Verified</th><th>Reach by</th><th>Language</th></tr></thead><tbody>${rows.map((c) => { const r = residentOf(c.residentId);
+          return `<tr id="ct-${esc(c.id)}" class="${hl === c.id ? 'hl' : ''}"><td><b>${esc(c.name)}</b><br><span data-s="color-var-text-3-font-size-12px">${esc(c.phone)}</span></td><td>${esc(r ? r.name : '')}${r && r.room && pk.unit ? ` <span data-s="color-var-text-3">· ${pk.unit} ${r.room}</span>` : ''}</td><td>${esc(c.relation)}</td><td>${c.verified ? '<span class="tag ok">Yes</span>' : '<span class="tag warn">Pending</span>'}</td><td>${c.sms ? 'SMS · ' : '<span data-s="color-var-text-3">No texts · </span>'}Email · App</td><td>${esc(c.lang)}</td></tr>`; }).join('')}</tbody></table></div>
+        ${showAll ? '' : `<div data-s="padding-12px-20px-16px"><button class="btn ghost sm" data-act="famall">Show all ${all.length} contacts</button></div>`}</div>`;
   };
 
   /* ---------- Reputation */
   V.reputation = function () {
-    const d = store.d(); const rv = d.reviews.slice().sort((a, b) => b.at - a.at);
-    const avg = rv.length ? (rv.reduce((a, r) => a + r.stars, 0) / rv.length).toFixed(1) : '—';
-    const dist = [5, 4, 3, 2, 1].map((s) => [s + ' ★', rv.filter((r) => r.stars === s).length, s >= 4 ? 'var(--ok)' : s === 3 ? 'var(--warn)' : 'var(--bad)']);
-    const asks = d.cases.filter((c) => c.satisfaction >= 4).length;
-    return `<div class="hello"><div><h2>Reputation</h2><p>Happy families get asked for a review. Unhappy ones reach a manager before they reach Google.</p></div></div>
-      <div class="grid g3" style="margin-bottom:16px">
-        <div class="card pad" style="display:flex;gap:18px;align-items:center"><div style="font-size:56px;font-weight:750;letter-spacing:-.05em;line-height:1">${avg}</div><div><div style="color:var(--ember);font-size:20px;letter-spacing:2px" aria-label="${avg} out of 5 stars">${'★'.repeat(Math.round(avg) || 0)}</div><div style="color:var(--text-2);font-size:13px">${rv.length} reviews · Google, Caring.com, Yelp</div></div></div>
-        <div class="card pad">${hbars(dist)}</div>
-        <div class="card pad"><div style="color:var(--text-2);font-size:12.5px;font-weight:550">Review requests sent · 30d</div><div style="font-size:34px;font-weight:700;letter-spacing:-.04em">${asks}</div><div style="color:var(--text-3);font-size:12.5px">Sent automatically when a family rates a resolved case 4 or 5.</div></div></div>
-      <div class="card"><div class="card-h"><h3>Reviews</h3></div><div class="rows" style="margin-top:8px">${rv.map((r) => `<div class="row" style="align-items:flex-start;flex-wrap:wrap"><span class="avatar" style="width:36px;height:36px;font-size:12px;background:${hue(r.author)}">${initials(r.author)}</span>
-        <span class="t" style="min-width:240px"><b style="white-space:normal">${esc(r.author)} <span style="color:var(--ember)" aria-label="${r.stars} stars">${'★'.repeat(r.stars)}</span><span style="color:var(--text-3)" aria-hidden="true">${'★'.repeat(5 - r.stars)}</span> <span style="font-weight:500;color:var(--text-3)">· ${esc(r.source)} · ${agoText(r.at)}</span></b><span style="white-space:normal;color:var(--text);margin-top:3px">${esc(r.body)}</span>
-        <span class="aisum" style="display:block;margin-top:10px;white-space:normal;color:var(--text)"><b>${ic('spark')} ${r.replyStatus === 'posted' ? 'REPLY POSTED' : r.replyStatus === 'awaiting' ? 'DRAFT — NEEDS YOUR APPROVAL (LOW RATING)' : 'DRAFT REPLY'}</b>${esc(r.reply)}</span></span>
-        <span class="r">${r.replyStatus === 'posted' ? '<span class="tag ok">Replied</span>' : `<button class="btn primary sm" data-act="postreply" data-id="${r.id}">Approve reply</button>`}</span></div>`).join('')}</div></div>`;
+    const d = store.d(), pk = store.pack(); const t30 = now() - 30 * DAY; const admin = roleText(pk.admin);
+    const notAsked = d.cases.filter((c) => c.resolvedAt && c.resolvedAt > t30 && feedbackBlock(c));
+    const rated = d.cases.filter((c) => c.satisfaction && (c.ratedAt || c.resolvedAt) > t30);
+    const asked = d.cases.filter((c) => c.reviewAsked && c.reviewAsked > t30);
+    const low = d.cases.filter((c) => c.recoveryAlert && c.recoveryAlert > t30).sort((a, b) => b.recoveryAlert - a.recoveryAlert);
+    const avg = rated.length ? (rated.reduce((a, c) => a + c.satisfaction, 0) / rated.length).toFixed(1) : '—';
+    const dist = [5, 4, 3, 2, 1].map((n) => [n + ' ★', rated.filter((c) => c.satisfaction === n).length, n >= 4 ? 'var(--ok)' : n === 3 ? 'var(--warn)' : 'var(--bad)']);
+    const rv = d.reviews.slice().sort((a, b) => b.at - a.at);
+    const rvLabel = (r) => r.replyStatus === 'posted' ? 'SAMPLE REPLY · SHOWN AS POSTED' : r.replyStatus === 'approved' ? 'APPROVED DRAFT · NOT POSTED' : r.replyStatus === 'awaiting' ? 'DRAFT · NEEDS APPROVAL (LOW RATING)' : 'DRAFT REPLY';
+    return `<div class="hello"><div><h2>Reputation</h2><p>Every family that rates a resolved request is asked for an honest review, whatever the score. No gating, no incentives. Ratings of ${LOW_RATING_MAX} or lower also alert the ${esc(admin)} for service recovery.</p></div></div>
+      <div class="grid g3 mb16">
+        <div class="card pad rep-score"><div class="big">${avg}</div><div><div class="stars" aria-label="${avg} out of 5 stars">${'★'.repeat(Math.round(+avg) || 0)}</div><div class="cap">Family rating · ${plural(rated.length, 'rating')} · 30 days</div></div></div>
+        <div class="card pad" role="img" aria-label="Family ratings by score: ${dist.map((x) => x[0] + ' ' + x[1]).join(', ')}">${hbars(dist)}</div>
+        <div class="card pad"><div class="cap-h">Review requests sent · 30d</div><div class="big2">${asked.length}</div><div class="cap">Sent to every family that rated, the same request whatever the score.</div></div></div>
+      <div class="grid g2 mb16">
+        <div class="card"><div class="card-h"><h3>Service recovery</h3><span class="meta">Ratings of 1–${LOW_RATING_MAX} · 30 days</span></div>
+          <div class="rows mt8">${low.length ? low.map((c) => { const ct = contactOf(c.contactId); return `<a class="row" href="#/cases/${c.id}"><span class="ch p1">${ic('star')}</span><span class="t"><b>Rated ${c.satisfaction}/5 · ${esc(c.title)}</b><span>${esc(ct ? ct.name + ' · ' + ct.relation : 'Family')} · ${c.recoveryDone ? 'call logged ' + agoText(c.recoveryDone) : esc(cap1(admin)) + ' alerted ' + agoText(c.recoveryAlert)}</span></span><span class="r">${c.recoveryDone ? '<span class="tag ok">Called</span>' : '<span class="tag bad">Call today</span>'}</span></a>`; }).join('') : '<div class="empty">No low ratings in the last 30 days.</div>'}</div></div>
+        <div class="card"><div class="card-h"><h3>Who is asked</h3><span class="meta">The same rule as the live service</span></div>
+          <div class="rows mt8">
+            <div class="row"><span class="ch app">${ic('check')}</span><span class="t"><b>Every other resolved request</b><span class="wrap">The family is asked to rate it 1–5. Every family that rates gets the same review request.</span></span></div>
+            <div class="row"><span class="ch email">${ic('lock')}</span><span class="t"><b>Never asked to rate or review</b><span class="wrap">Grievances, abuse or neglect allegations, any P1 emergency, crisis or self-harm, a death or end of life, and anything flagged sensitive.</span></span><span class="r"><span class="tag">${notAsked.length} in 30d</span></span></div></div></div></div>
+      <div class="card"><div class="card-h"><h3>Public reviews <span class="tag warn">Sample data</span></h3><span class="meta">Google Business Profile integration · planned</span></div>
+        <p class="hint card-note">These ${rv.length} reviews and replies are sample data that show the planned integration. Evenline does not read or post Google, Caring.com or Yelp reviews yet, and nothing here is published.</p>
+        <div class="rows mt8">${rv.map((r) => `<div class="row rv"><span class="avatar sm" data-bg="${hue(r.author)}">${initials(r.author)}</span>
+        <span class="t"><b class="wrap">${esc(r.author)} <span class="rv-on" aria-label="${r.stars} stars">${'★'.repeat(r.stars)}</span><span class="rv-off" aria-hidden="true">${'★'.repeat(5 - r.stars)}</span> <span class="rv-src">· ${esc(r.source)} (sample) · ${agoText(r.at)}</span></b><span class="wrap rv-body">${esc(r.body)}</span>
+        <span class="aisum rv-reply"><b>${ic('spark')} ${rvLabel(r)}</b>${esc(r.reply)}</span></span>
+        <span class="r">${r.replyStatus === 'posted' ? '<span class="tag">Sample · replied</span>' : r.replyStatus === 'approved' ? '<span class="tag info">Approved</span>' : `<button class="btn primary sm" data-act="postreply" data-id="${r.id}">Approve draft</button>`}</span></div>`).join('')}</div></div>`;
   };
 
   /* ---------- Compliance */
@@ -482,34 +597,34 @@
     const yes = (b, l) => `<span class="ntf ${b ? 'y' : ''}">${b ? ic('check') : '—'} ${l}</span>`;
     return `<div class="print-only print-h"><b>${esc(f.name)}</b> · ${esc(pk.label)} · ${esc(pk.compliance)}<br>Grievance and incident logs · ${fullDate(from)} – ${fullDate(now())} · Printed ${stamp(now())} by ${esc(me().name)}, ${esc(me().title)}</div>
       <div class="hello"><div><h2>Compliance</h2><p>${esc(pk.compliance)}. Every concern becomes a record a surveyor can read.</p></div><button class="btn ghost" data-act="print">${ic('print')} Print logs</button></div>
-      <div class="grid g4" style="margin-bottom:16px">
+      <div class="grid g4" data-s="margin-bottom-16px">
         <a class="card kpi hero" href="/surveypass/demo/"><div class="lbl">${ic('shield')} Survey readiness · SurveyPass</div><div class="val">94<small>%</small></div><div class="delta">Daily rounds by 8 departments · open SurveyPass ${ic('ext')}</div></a>
         <div class="card kpi"><div class="lbl">Open grievances</div><div class="val">${g.filter((x) => !x.closed).length}</div></div>
         <div class="card kpi"><div class="lbl">Avg. days to written decision</div><div class="val">${avgDays}</div><div class="delta">Target ≤ 5 days</div></div>
-        <div class="card kpi"><div class="lbl">Open incidents</div><div class="val">${inc.filter((x) => x.status !== 'closed').length}</div><div class="delta">${inc.length} in the last 40 days</div></div></div>
+        <div class="card kpi"><div class="lbl">Open incidents <span class="demo-mark" title="Demo only: the incident log has no backend table yet">Demo</span></div><div class="val">${inc.filter((x) => x.status !== 'closed').length}</div><div class="delta">${inc.length} in the last 40 days</div></div></div>
       <div class="card"><div class="card-h"><h3>Grievance log</h3><span class="meta">${pk.id === 'snf' ? 'Fields required by CMS §483.10(j) / F585' : 'Received, investigation, findings, decision and closure for every concern'}</span></div>
-        <div class="scroll-x"><table class="tbl glog" style="margin-top:8px"><thead><tr><th>Received</th><th>Complainant</th><th>Concern</th><th>Investigation</th><th>Findings</th><th>Written decision</th><th>Closed</th><th>Status</th></tr></thead><tbody>
+        <div class="scroll-x"><table class="tbl glog" data-s="margin-top-8px"><thead><tr><th>Received</th><th>Complainant</th><th>Concern</th><th>Investigation</th><th>Findings</th><th>Written decision</th><th>Closed</th><th>Status</th></tr></thead><tbody>
         ${g.length ? g.map((x) => `<tr data-href="#/cases/${x.caseId}"><td>${stamp(x.received)}</td><td>${esc(x.complainant || '—')}${x.relation ? `<br><span class="sub">${esc(x.relation)}</span>` : ''}</td><td><a class="rowlink" href="#/cases/${x.caseId}"><b>${esc(x.issue)}</b></a><br><span class="sub">Case #${x.caseId}</span></td><td>${esc(x.investigation || '—')}</td><td>${esc(x.findings || '—')}</td><td>${esc(x.decision || '—')}${x.corrective ? `<br><span class="sub">Corrective: ${esc(x.corrective)}</span>` : ''}${x.decisionSent ? `<br><span class="sub">Sent ${fullDate(x.decisionSent)}</span>` : ''}</td><td>${x.closed ? fullDate(x.closed) : '—'}</td><td>${x.closed ? '<span class="tag ok">Closed</span>' : x.decisionSent ? '<span class="tag info">Decision sent</span>' : '<span class="tag warn">Investigating</span>'}</td></tr>`).join('') : '<tr><td colspan="8"><div class="empty">No grievances on file.</div></td></tr>'}</tbody></table></div></div>
-      <div class="card" style="margin-top:16px"><div class="card-h"><h3>Incident log</h3><span class="meta">Falls, medication events, ${pk.elopement ? 'exit-seeking, ' : ''}injuries · who was notified</span></div>
-        <div class="scroll-x"><table class="tbl" style="margin-top:8px"><thead><tr><th>Date</th><th>${esc(pk.term)}</th><th>Type</th><th>Injury</th><th>Notified</th><th>Follow-up</th><th>Status</th></tr></thead><tbody>
+      <div class="card" data-s="margin-top-16px"><div class="card-h"><h3>Incident log <span class="demo-mark" title="Demo only: the incident log has no backend table yet">Demo</span></h3><span class="meta">Sample records · Falls, medication events, ${pk.elopement ? 'exit-seeking, ' : ''}injuries · who was notified</span></div>
+        <div class="scroll-x"><table class="tbl" data-s="margin-top-8px"><thead><tr><th>Date</th><th>${esc(pk.term)}</th><th>Type</th><th>Injury</th><th>Notified</th><th>Follow-up</th><th>Status</th></tr></thead><tbody>
         ${inc.length ? inc.map((x) => { const r = residentOf(x.residentId); return `<tr><td>${stamp(x.at)}</td><td>${esc(r ? r.name : '—')}</td><td><b>${esc(x.type)}</b></td><td>${x.injury === 'None' ? 'None' : `<span class="tag warn">${esc(x.injury)}</span>`}</td><td><div class="ntfs">${yes(x.family, 'Family')}${yes(x.md, 'Physician')}${yes(x.state, 'State')}</div></td><td>${esc(x.followUp)}</td><td>${x.status === 'closed' ? '<span class="tag ok">Closed</span>' : '<span class="tag warn">Open</span>'}</td></tr>`; }).join('') : '<tr><td colspan="7"><div class="empty">No incidents on file.</div></td></tr>'}</tbody></table></div></div>`;
   };
 
   /* ---------- Portfolio */
   V.portfolio = function () {
     const db = store.db; const rows = db.facilities.map((f) => { const d = db.data[f.id]; const res = d.cases.filter((c) => c.resolvedAt);
-      const rv = d.reviews; return { f, pk: PACKS[f.care], occ: pct(f.occupied, f.capacity), open: d.cases.filter(open).length, sla: pct(res.filter((c) => c.resolvedAt <= c.slaDue).length, res.length),
-        inq: d.leads.filter((l) => now() - l.created < 30 * DAY).length, rating: rv.length ? (rv.reduce((a, r) => a + r.stars, 0) / rv.length).toFixed(1) : '—', conv: d.hourly.reduce((a, b) => a + b, 0), hourly: last24(d).vals }; });
+      const rated = d.cases.filter((c) => c.satisfaction && (c.ratedAt || c.resolvedAt) > now() - 30 * DAY); return { f, pk: PACKS[f.care], occ: pct(f.occupied, f.capacity), open: d.cases.filter(open).length, sla: pct(res.filter((c) => c.resolvedAt <= c.slaDue).length, res.length),
+        inq: d.leads.filter((l) => now() - l.created < 30 * DAY).length, rating: rated.length ? (rated.reduce((a, c) => a + c.satisfaction, 0) / rated.length).toFixed(1) : '—', conv: d.hourly.reduce((a, b) => a + b, 0), hourly: last24(d).vals }; });
     const cap = db.facilities.reduce((a, f) => a + f.capacity, 0), occd = db.facilities.reduce((a, f) => a + f.occupied, 0);
     return `<div class="hello"><div><h2>Portfolio</h2><p>${esc(db.org.name)} · ${db.facilities.length} buildings across ${new Set(db.facilities.map((f) => f.care)).size} care types.</p></div></div>
-      <div class="grid g4" style="margin-bottom:16px">
+      <div class="grid g4" data-s="margin-bottom-16px">
         <div class="card kpi hero"><div class="lbl">Portfolio occupancy</div><div class="val">${pct(occd, cap)}<small>%</small></div><div class="delta">${occd.toLocaleString()} of ${cap.toLocaleString()}</div></div>
         <div class="card kpi"><div class="lbl">Conversations · 24h</div><div class="val">${rows.reduce((a, r) => a + r.conv, 0)}</div></div>
         <div class="card kpi"><div class="lbl">Open cases</div><div class="val">${rows.reduce((a, r) => a + r.open, 0)}</div></div>
         <div class="card kpi"><div class="lbl">Inquiries · 30d</div><div class="val">${rows.reduce((a, r) => a + r.inq, 0)}</div></div></div>
-      <div class="card scroll-x"><table class="tbl"><thead><tr><th>Building</th><th>Care type</th><th class="num">Occupancy</th><th class="num">Open cases</th><th class="num">SLA met</th><th class="num">Inquiries 30d</th><th class="num">Rating</th><th>Line · 24h</th></tr></thead><tbody>
-        ${rows.map((r) => `<tr data-fac="${r.f.id}"><td><a class="rowlink" href="#/today?fac=${r.f.id}"><b>${esc(r.f.name)}</b></a><br><span style="color:var(--text-3);font-size:12px">${esc(r.f.city)}</span></td><td><span class="tag">${esc(r.pk.label)}</span></td>
-          <td class="num"><b style="color:${r.occ >= 90 ? 'var(--ok-text)' : r.occ < 80 ? 'var(--bad)' : 'inherit'}">${r.occ}%</b></td><td class="num">${r.open}</td><td class="num">${r.sla}%</td><td class="num">${r.inq}</td><td class="num">${r.rating} ★</td><td>${spark(r.hourly, 100, 26)}</td></tr>`).join('')}</tbody></table></div>`;
+      <div class="card scroll-x"><table class="tbl"><thead><tr><th>Building</th><th>Care type</th><th class="num">Occupancy</th><th class="num">Open cases</th><th class="num">SLA met</th><th class="num">Inquiries 30d</th><th class="num">Family rating · 30d</th><th>Line · 24h</th></tr></thead><tbody>
+        ${rows.map((r) => `<tr data-fac="${r.f.id}"><td><a class="rowlink" href="#/today?fac=${r.f.id}"><b>${esc(r.f.name)}</b></a><br><span data-s="color-var-text-3-font-size-12px">${esc(r.f.city)}</span></td><td><span class="tag">${esc(r.pk.label)}</span></td>
+          <td class="num"><b data-fg="${r.occ >= 90 ? 'var(--ok-text)' : r.occ < 80 ? 'var(--bad)' : 'inherit'}">${r.occ}%</b></td><td class="num">${r.open}</td><td class="num">${r.sla}%</td><td class="num">${r.inq}</td><td class="num">${r.rating} ★</td><td>${spark(r.hourly, 100, 26)}</td></tr>`).join('')}</tbody></table></div>`;
   };
 
   /* ---------- Settings */
@@ -530,17 +645,18 @@
         ${pend ? `<div class="confirm-bar" role="alertdialog" aria-labelledby="cb-t" aria-describedby="cb-d"><div><b id="cb-t">Switch ${esc(f.name)} to ${esc(pend.label)}?</b><span id="cb-d">Departments, routing, the admissions pipeline and the words Evenline uses all change. Open cases move to the matching department and leads keep their stage wherever it exists. You can undo right after.</span></div><div class="cb-acts"><button class="btn ghost sm" data-act="packcancel">Cancel</button><button class="btn primary sm" data-act="packgo">Switch</button></div></div>` : ''}
         <div class="packs">${PACK_ORDER.map((id) => { const p = PACKS[id];
         return `<button class="pack" data-act="pack" data-v="${id}" aria-pressed="${f.care === id}"><b>${esc(p.label)}</b><span>${p.departments.length} departments · ${p.stages.length}-stage pipeline</span><span>${esc(p.compliance)}</span></button>`; }).join('')}</div></div></div>
-      <div class="grid g2" style="margin-top:16px">
-        <div class="card"><div class="card-h"><h3>Routing</h3><span class="meta">What Evenline does with each kind of call</span></div><div class="card-b" style="padding-top:8px">${cats.map(([k, l]) => `<div class="hbar"><label class="n" style="width:200px" for="rt-${k}">${l}</label><select class="sel" id="rt-${k}" data-act="route" data-v="${k}" style="flex:1" aria-label="Route ${esc(l)} to">${pk.departments.map((dp) => `<option value="${dp.id}" ${route[k] === dp.id ? 'selected' : ''}>${esc(dp.name)}</option>`).join('')}</select></div>`).join('')}</div></div>
-        <div class="grid" style="gap:16px;align-content:start">
-          <div class="card"><div class="card-h"><h3>On-call ladder</h3><span class="meta">Who gets paged, in order</span></div><div class="rows" style="margin-top:8px">${pk.oncall.map((o, i) => `<div class="row"><span class="ch ${['sms', 'voice', 'app'][i]}" style="font-weight:700">${i + 1}</span><span class="t"><b>${esc(o)}</b><span>${['Paged immediately', 'If no answer in 5 minutes', 'If no answer in 10 minutes · all P1s'][i]}</span></span></div>`).join('')}</div></div>
-          <div class="card"><div class="card-h"><h3>Business hours & languages</h3></div><div class="rows" style="margin-top:6px">
-            <form class="set-row" data-form="hours"><span class="t"><label for="bh"><b>Office hours</b></label><span>Evenline answers every hour; outside these, urgent calls go straight to the on-call ladder.</span><input class="field" id="bh" name="hours" value="${esc(f.hours)}" style="margin-top:8px" autocomplete="off"></span><button class="btn ghost sm" type="submit">Save</button></form>
+      <div class="grid g2" data-s="margin-top-16px">
+        <div class="card"><div class="card-h"><h3>Routing</h3><span class="meta">What Evenline does with each kind of call</span></div><div class="card-b" data-s="padding-top-8px">${cats.map(([k, l]) => `<div class="hbar"><label class="n" data-s="width-200px" for="rt-${k}">${l}</label><select class="sel" id="rt-${k}" data-act="route" data-v="${k}" data-s="flex-1" aria-label="Route ${esc(l)} to">${pk.departments.map((dp) => `<option value="${dp.id}" ${route[k] === dp.id ? 'selected' : ''}>${esc(dp.name)}</option>`).join('')}</select></div>`).join('')}
+          <div class="hbar route-locked"><span class="n route-n">Abuse or neglect allegations</span><span class="route-lock">${esc(store.deptName(pk.route.allegation || 'admin'))} · pages the ${esc(roleText(pk.oncall[pk.oncall.length - 1]))} (abuse coordinator) and the ${esc(roleText(pk.oncall[1]))} <span class="tag">${ic('lock')}Locked</span></span></div></div></div>
+        <div class="grid" data-s="gap-16px-align-content-start">
+          <div class="card"><div class="card-h"><h3>On-call ladder</h3><span class="meta">Who gets paged, in order</span></div><div class="rows" data-s="margin-top-8px">${pk.oncall.map((o, i) => `<div class="row"><span class="ch ${['sms', 'voice', 'app'][i]}" data-s="font-weight-700">${i + 1}</span><span class="t"><b>${esc(o)}</b><span>${['Paged immediately', 'If no answer in 5 minutes', 'If no answer in 10 minutes · all P1s'][i]}</span></span></div>`).join('')}</div></div>
+          <div class="card"><div class="card-h"><h3>Business hours & languages</h3></div><div class="rows" data-s="margin-top-6px">
+            <form class="set-row" data-form="hours"><span class="t"><label for="bh"><b>Office hours</b></label><span>Evenline answers every hour; outside these, urgent calls go straight to the on-call ladder.</span><input class="field" id="bh" name="hours" value="${esc(f.hours)}" data-s="margin-top-8px" autocomplete="off"></span><button class="btn ghost sm" type="submit">Save</button></form>
             <div class="set-row"><span class="t"><b>Languages</b><span>${(S.languages || ['English']).map(esc).join(' · ')} — detected automatically from the first message. Other languages are offered a phone interpreter on request.</span></span><span class="tag ok">${ic('check')}Auto</span></div></div></div>
-          <div class="card"><div class="card-h"><h3>AI behavior</h3></div><div class="rows" style="margin-top:6px">
+          <div class="card"><div class="card-h"><h3>AI behavior</h3></div><div class="rows" data-s="margin-top-6px">
             ${[['rates', 'Share published rates with prospects', 'Off means pricing always goes to your ' + roleText(pk.sales)], ['overnightTeam', 'Live Overnight Team', 'Trained human agents behind the AI, 7 pm – 7 am (add-on)'], ['live', 'Live demo traffic', 'Simulated calls arrive every minute in this demo']].map(([k, t, s]) => `<div class="set-row"><span class="t"><b>${t}</b><span>${s}</span></span><button class="switch" role="switch" aria-label="${t}" aria-checked="${k === 'live' ? ui.live : !!S[k]}" data-act="toggle" data-v="${k}"></button></div>`).join('')}
             <div class="set-row"><span class="t"><b>Never changes</b><span>Emergencies page staff first · no medical advice · health details only to verified contacts · hand-off on request</span></span><span class="tag ok">${ic('shield')} Locked</span></div></div></div></div></div>
-      <div class="card" style="margin-top:16px"><div class="card-h"><h3>Knowledge base</h3><span class="meta">What Evenline knows about this building</span></div><div class="rows" style="margin-top:8px">${d.knowledge.map(([t, a, s, , es]) => `<div class="row" style="align-items:flex-start"><span class="ch email">${ic('book')}</span><span class="t"><b>${esc(t)}</b><span style="white-space:normal">${esc(a)}</span></span><span class="r">${es ? '<span class="tag violet">ES</span>' : ''}${s === 'public' ? '<span class="tag ok">Shared with callers</span>' : s === 'rule' ? '<span class="tag violet">Rule</span>' : '<span class="tag">Staff only</span>'}</span></div>`).join('')}</div></div>`;
+      <div class="card" data-s="margin-top-16px"><div class="card-h"><h3>Knowledge base</h3><span class="meta">What Evenline knows about this building</span></div><div class="rows" data-s="margin-top-8px">${d.knowledge.map(([t, a, s, , es]) => `<div class="row" data-s="align-items-flex-start"><span class="ch email">${ic('book')}</span><span class="t"><b>${esc(t)}</b><span data-s="white-space-normal">${esc(a)}</span></span><span class="r">${es ? '<span class="tag violet">ES</span>' : ''}${s === 'public' ? '<span class="tag ok">Shared with callers</span>' : s === 'rule' ? '<span class="tag violet">Rule</span>' : '<span class="tag">Staff only</span>'}</span></div>`).join('')}</div></div>`;
   }
 
   /* Notifications: per category × channel for the signed-in staff user (store.db.notify). P1 is locked on. */
@@ -563,13 +679,13 @@
           ${notifyCats().map(([k, t, s, i]) => `<div class="nm-r ${k === 'p1' ? 'locked' : ''}" role="row"><span class="nm-t" role="rowheader"><span class="ch ${k === 'p1' ? 'p1' : 'email'}">${ic(i)}</span><span><b>${t}</b><span>${s}</span></span></span>${NCH.map(([c, cl]) => `<span role="cell"><span class="nm-cl" aria-hidden="true">${cl}</span><button class="switch" role="switch" aria-checked="${k === 'p1' ? 'true' : !!(N[k] && N[k][c])}" ${k === 'p1' ? 'aria-disabled="true"' : ''} data-act="ntoggle" data-cat="${k}" data-ch="${c}" aria-label="${t} by ${cl}"></button></span>`).join('')}</div>
           ${k === 'p1' ? `<div class="nm-note">${ic('lock')}<span><b>Always on.</b> Emergencies reach you on every channel so a fall or a missing ${esc(term)} is never missed while you are on the on-call ladder. Your administrator decides who is on call.</span></div>` : ''}`).join('')}
         </div></div>
-      <div class="grid" style="gap:16px;align-content:start">
-        <div class="card"><div class="card-h"><h3>Where they go</h3></div><div class="rows" style="margin-top:6px">
+      <div class="grid" data-s="gap-16px-align-content-start">
+        <div class="card"><div class="card-h"><h3>Where they go</h3></div><div class="rows" data-s="margin-top-6px">
           <div class="row"><span class="ch app">${ic('bell')}</span><span class="t"><b>Push</b><span>This device · Evenline app</span></span></div>
           <div class="row"><span class="ch sms">${ic('sms')}</span><span class="t"><b>SMS</b><span>${esc(u.phone)}</span></span></div>
           <div class="row"><span class="ch email">${ic('email')}</span><span class="t"><b>Email</b><span>${esc(u.email)}</span></span></div></div>
-          <p class="hint" style="padding:0 20px 16px">To change your number or email, ask your administrator. Texts include STOP to opt out, except P1 pages.</p></div>
-        <div class="card pad"><b style="display:block;margin-bottom:4px">Check it works</b><p class="hint" style="margin:0 0 12px">Sends a sample notification to the channels you have on for new cases.</p><button class="btn ghost sm" data-act="ntest">${ic('bell')} Send a test</button></div>
+          <p class="hint" data-s="padding-0-20px-16px">To change your number or email, ask your administrator. Texts include STOP to opt out, except P1 pages.</p></div>
+        <div class="card pad"><b data-s="display-block-margin-bottom-4px">Check it works</b><p class="hint" data-s="margin-0-0-12px">Sends a sample notification to the channels you have on for new cases.</p><button class="btn ghost sm" data-act="ntest">${ic('bell')} Send a test</button></div>
       </div></div>`;
   }
 
@@ -581,14 +697,14 @@
     const u = me(); const r = myDel(u.id);
     return `<div class="grid g-main">
       <div>
-        <div class="card acct"><div class="acct-h"><span class="avatar xl" style="background:${hue(u.name)}">${initials(u.name)}</span><div style="min-width:0"><h3>${esc(u.name)}</h3><p>${esc(u.title)} · ${esc(store.db.org.name)}</p>
+        <div class="card acct"><div class="acct-h"><span class="avatar xl" data-bg="${hue(u.name)}">${initials(u.name)}</span><div data-s="min-width-0"><h3>${esc(u.name)}</h3><p>${esc(u.title)} · ${esc(store.db.org.name)}</p>
           <div class="acct-tags"><span class="tag ok">${ic('shield')}${esc(u.role)}</span><span class="tag">All buildings</span><span class="tag violet">Demo session</span></div></div></div>
           <dl class="kv acct-kv"><dt>Email</dt><dd>${esc(u.email)}</dd><dt>Mobile</dt><dd>${esc(u.phone)}</dd><dt>Sign-in</dt><dd>Demo session on this device. The live app signs in with a one-time email code.</dd><dt>Data</dt><dd>Sample data for a fictional operator. Nothing you do here leaves this device.</dd></dl></div>
         ${delBanner(r)}
-        <div class="card" style="margin-top:16px"><div class="rows">
+        <div class="card" data-s="margin-top-16px"><div class="rows">
           <a class="row" href="#/settings/notifications"><span class="ch email">${ic('bell')}</span><span class="t"><b>Notifications</b><span>Push, SMS and email by category</span></span><span class="r">${ic('arrow')}</span></a>
           ${extLink(LINKS.privacy, 'Privacy policy', 'doc', 'How Evenline handles data, and text message terms')}${extLink(LINKS.terms, 'Terms of service', 'doc')}${extLink(LINKS.security, 'Security & HIPAA', 'shield', 'Encryption, access controls, BAA')}</div></div>
-        ${r ? '' : `<div class="card" style="margin-top:16px"><div class="rows"><button class="row danger" data-act="delstart" data-who="staff"><span class="ch">${ic('trash')}</span><span class="t"><b>Request account deletion</b><span>Your administrator completes it within 30 days</span></span><span class="r">${ic('arrow')}</span></button></div></div>`}
+        ${r ? '' : `<div class="card" data-s="margin-top-16px"><div class="rows"><button class="row danger" data-act="delstart" data-who="staff"><span class="ch">${ic('trash')}</span><span class="t"><b>Request account deletion</b><span>Your administrator completes it within 30 days</span></span><span class="r">${ic('arrow')}</span></button></div></div>`}
       </div>
       <div class="card pad about-data"><h3>About your data</h3>
         <p>Your account belongs to ${esc(store.db.org.name)}. When it is deleted, your sign-in, profile, contact details, notification settings and device tokens are removed.</p>
@@ -596,26 +712,27 @@
         <p class="hint">Questions? Email <b>welcome@mosesagentic.com</b>.</p></div></div>`;
   }
   function setTeam() {
-    const users = store.db.users || []; const reqs = (store.db.deletionRequests || []).slice().sort((a, b) => b.requestedAt - a.requestedAt);
+    const cur = store.db.current; const everyone = (store.db.users || []).filter((u) => !u.deleted);
+    const users = everyone.filter((u) => !u.scopeIds || u.scopeIds.includes(cur)); const reqs = (store.db.deletionRequests || []).slice().sort((a, b) => b.requestedAt - a.requestedAt);
     const ROLES = [['Owner', 'Billing, every building, every setting'], ['Administrator', 'Settings, users, routing, all records in scope'], ['Director', 'Their department and building: cases, families, reports'], ['Staff', 'Cases and conversations routed to them'], ['On-call', 'Pages and the conversation that caused them'], ['Family', 'Their own requests, updates and verified resident details']];
     return `<div class="card"><div class="card-h"><h3>Account deletion requests</h3><span class="meta">${pendingDel() ? plural(pendingDel(), 'request') + ' waiting · complete within 30 days' : 'None waiting'}</span></div>
-        ${reqs.length ? `<div class="scroll-x"><table class="tbl" style="margin-top:8px"><thead><tr><th>Person</th><th>Account</th><th>Building</th><th>Requested</th><th>Due by</th><th>Status</th><th></th></tr></thead><tbody>${reqs.map((r) => `<tr><td><b>${esc(r.name)}</b><br><span class="sub">${esc(r.contact)}</span></td><td>${r.kind === 'family' ? 'Family · ' + esc(r.role) : 'Staff · ' + esc(r.role)}</td><td>${esc(r.facilityName)}</td><td>${fullDate(r.requestedAt)}</td><td>${r.status === 'pending' ? `<b>${fullDate(r.dueAt)}</b><br><span class="sub">${Math.max(0, Math.ceil((r.dueAt - now()) / DAY))} days left</span>` : '—'}</td><td>${r.status === 'pending' ? '<span class="tag warn">Pending</span>' : r.status === 'done' ? `<span class="tag ok">Completed ${fullDate(r.doneAt)}</span>` : '<span class="tag">Cancelled</span>'}</td><td>${r.status === 'pending' ? `<button class="btn ghost sm" data-act="deldone" data-id="${r.id}">Mark completed</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No one has asked to delete their account.</div>'}
-        <p class="hint" style="padding:0 20px 16px">Completing a request removes the person's sign-in, profile, contact details and notification settings. Case histories, grievance and incident logs and the audit trail are kept for as long as the law requires.</p></div>
-      <div class="grid g-main" style="margin-top:16px">
-        <div class="card"><div class="card-h"><h3>Users & roles</h3><span class="meta">${users.length} people</span></div>
-          <div class="scroll-x"><table class="tbl" style="margin-top:8px"><thead><tr><th>Name</th><th>Role</th><th>Scope</th><th>Last active</th></tr></thead><tbody>${users.map((u) => `<tr><td><b>${esc(u.name)}</b>${u.id === me().id ? ' <span class="tag">You</span>' : ''}<br><span class="sub">${esc(u.title)} · ${esc(u.email)}</span></td><td><span class="tag ${u.role === 'Owner' || u.role === 'Administrator' ? 'violet' : u.role === 'On-call' ? 'warn' : ''}">${esc(u.role)}</span></td><td>${esc(u.scope)}</td><td>${u.invited ? '<span class="tag info">Invited</span>' : agoText(u.last)}</td></tr>`).join('')}</tbody></table></div>
+        ${reqs.length ? `<div class="scroll-x"><table class="tbl" data-s="margin-top-8px"><thead><tr><th>Person</th><th>Account</th><th>Building</th><th>Requested</th><th>Due by</th><th>Status</th><th></th></tr></thead><tbody>${reqs.map((r) => `<tr><td><b>${esc(r.name)}</b><br><span class="sub">${esc(r.contact)}</span></td><td>${r.kind === 'family' ? 'Family · ' + esc(r.role) : 'Staff · ' + esc(r.role)}</td><td>${esc(r.facilityName)}</td><td>${fullDate(r.requestedAt)}</td><td>${r.status === 'pending' ? `<b>${fullDate(r.dueAt)}</b><br><span class="sub">${Math.max(0, Math.ceil((r.dueAt - now()) / DAY))} days left</span>` : '—'}</td><td>${r.status === 'pending' ? '<span class="tag warn">Pending</span>' : r.status === 'done' ? `<span class="tag ok">Completed ${fullDate(r.doneAt)}</span>` : '<span class="tag">Cancelled</span>'}</td><td>${r.status !== 'pending' ? '' : r.kind !== 'family' && r.userId === me().id ? '<span class="sub">Your own request · another administrator completes it</span>' : `<button class="btn ghost sm" data-act="deldone" data-id="${r.id}">Mark completed</button>`}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No one has asked to delete their account.</div>'}
+        <p class="hint" data-s="padding-0-20px-16px">Completing a request removes the person's sign-in, profile, contact details and notification settings. Case histories, grievance and incident logs and the audit trail are kept for as long as the law requires.</p></div>
+      <div class="grid g-main" data-s="margin-top-16px">
+        <div class="card"><div class="card-h"><h3>Users & roles</h3><span class="meta">${users.length} with access to ${esc(store.fac().short || store.fac().name)} · ${everyone.length} in all</span></div>
+          <div class="scroll-x"><table class="tbl" data-s="margin-top-8px"><thead><tr><th>Name</th><th>Role</th><th>Scope</th><th>Last active</th></tr></thead><tbody>${users.map((u) => `<tr><td><b>${esc(u.name)}</b>${u.id === me().id ? ' <span class="tag">You</span>' : ''}<br><span class="sub">${esc(u.title)} · ${esc(u.email)}</span></td><td><span class="tag ${u.role === 'Owner' || u.role === 'Administrator' ? 'violet' : u.role === 'On-call' ? 'warn' : ''}">${esc(u.role)}</span></td><td>${esc(u.scope)}</td><td>${u.invited ? '<span class="tag info">Invited</span>' : agoText(u.last)}</td></tr>`).join('')}</tbody></table></div>
           <form class="invite" data-form="invite"><input class="field" name="name" placeholder="Full name" aria-label="Full name" required autocomplete="off"><input class="field" name="email" type="email" placeholder="Work email" aria-label="Work email" required autocomplete="off">
             <select class="sel" name="role" aria-label="Role">${['Staff', 'Director', 'On-call', 'Administrator'].map((r) => `<option>${r}</option>`).join('')}</select><button class="btn primary sm" type="submit">${ic('plus')} Invite</button></form></div>
-        <div class="card"><div class="card-h"><h3>What each role can do</h3></div><div class="rows" style="margin-top:6px">${ROLES.map(([r, s]) => `<div class="row"><span class="t"><b>${r}</b><span style="white-space:normal">${s}</span></span></div>`).join('')}</div>
-          <p class="hint" style="padding:0 20px 16px">Enforced by row-level security in the database, not just hidden in the app. Every view of a health detail is written to the audit log.</p></div></div>`;
+        <div class="card"><div class="card-h"><h3>What each role can do</h3></div><div class="rows" data-s="margin-top-6px">${ROLES.map(([r, s]) => `<div class="row"><span class="t"><b>${r}</b><span data-s="white-space-normal">${s}</span></span></div>`).join('')}</div>
+          <p class="hint" data-s="padding-0-20px-16px">Enforced by row-level security in the database, not just hidden in the app. Every view of a health detail is written to the audit log.</p></div></div>`;
   }
   function setInteg() {
     // Only Twilio and Brevo exist in the backend today. Everything else is planned or on request (we don't sell connectors we haven't built).
     const integ = [['Twilio', 'Phone numbers, voice & SMS', 'Connected'], ['Brevo', 'Family email', 'Connected'],
       ['PointClickCare', 'EHR · census & face sheets', 'Planned'], ['MatrixCare', 'EHR · census & residents', 'Planned'], ['Yardi Senior Living', 'Residents & billing', 'Planned'], ['WellSky', 'Home care & hospice', 'Planned'], ['ALIS', 'Assisted living EHR', 'Planned'],
       ['Google Business Profile', 'Reviews & replies', 'Planned'], ['A Place for Mom', 'Lead import', 'On request'], ['Caring.com', 'Lead import & reviews', 'On request'], ['Slack', 'Escalation alerts', 'On request'], ['Microsoft Teams', 'Escalation alerts', 'On request']];
-    return `<div class="card"><div class="card-h"><h3>Integrations</h3><span class="meta">We don't sell connectors we haven't built</span></div><div class="card-b"><div class="grid g3" style="gap:10px">${integ.map(([n, s, st]) => `<div class="integ"><span class="lg">${initials(n)}</span><span class="t"><b>${esc(n)}</b><span>${esc(s)}</span></span><span class="tag ${st === 'Connected' ? 'ok' : ''}">${st}</span></div>`).join('')}</div>
-      <p class="hint" style="margin:16px 0 0">Planned connectors are on the roadmap; tell us which matter most. Until then, Evenline imports a CSV of residents and contacts, and emails or texts staff directly.</p></div></div>`;
+    return `<div class="card"><div class="card-h"><h3>Integrations</h3><span class="meta">We don't sell connectors we haven't built</span></div><div class="card-b"><div class="grid g3" data-s="gap-10px">${integ.map(([n, s, st]) => `<div class="integ"><span class="lg">${initials(n)}</span><span class="t"><b>${esc(n)}</b><span>${esc(s)}</span></span><span class="tag ${st === 'Connected' ? 'ok' : ''}">${st}</span></div>`).join('')}</div>
+      <p class="hint" data-s="margin-16px-0-0">Planned connectors are on the roadmap; tell us which matter most. Until then, Evenline imports a CSV of residents and contacts, and emails or texts staff directly.</p></div></div>`;
   }
 
   /* ---------- More (mobile) */
@@ -623,22 +740,28 @@
     const items = [['census', 'Census', 'bed'], ['staffing', 'Staffing', 'shift'], ['families', 'Families', 'heart'], ['reputation', 'Reputation', 'star'], ['compliance', 'Compliance', 'shield'], ['portfolio', 'Portfolio', 'building'], ['settings', 'Settings', 'sliders']];
     const row = (href, l, i, sub) => `<a class="row" href="${href}"><span class="ch email">${ic(i)}</span><span class="t"><b>${l}</b>${sub ? `<span>${sub}</span>` : ''}</span><span class="r">${ic('arrow')}</span></a>`;
     return `<div class="hello"><div><h2>More</h2><p>${esc(store.fac().name)}</p></div></div>
-      <button class="facbtn" data-act="facmenu" aria-haspopup="menu" aria-expanded="false" style="margin-bottom:16px">${$('#facbtn').innerHTML}</button>
+      <button class="facbtn" data-act="facmenu" aria-haspopup="menu" aria-expanded="false" data-s="margin-bottom-16px">${$('#facbtn').innerHTML}</button>
       <div class="card"><div class="rows">${items.map(([id, l, i]) => row('#/' + id, l, i)).join('')}
         <button class="row" data-act="family"><span class="ch app">${ic('app')}</span><span class="t"><b>Family app preview</b></span><span class="r">${ic('arrow')}</span></button>
         <button class="row" data-act="theme"><span class="ch email">${ic('moon')}</span><span class="t"><b>Appearance</b></span><span class="r">${ic('arrow')}</span></button></div></div>
-      <div class="card" style="margin-top:16px"><div class="rows">${row('#/settings/account', 'Account', 'user', esc(me().name) + ' · ' + esc(me().email))}${row('#/settings/notifications', 'Notifications', 'bell')}
+      <div class="card" data-s="margin-top-16px"><div class="rows">${row('#/settings/account', 'Account', 'user', esc(me().name) + ' · ' + esc(me().email))}${row('#/settings/notifications', 'Notifications', 'bell')}
         ${extLink(LINKS.privacy, 'Privacy policy', 'doc')}${extLink(LINKS.terms, 'Terms of service', 'doc')}${extLink(LINKS.about, 'About Evenline', 'info')}</div></div>`;
   };
 
   /* ================================================================== Family app */
-  function famContact() { const d = store.d(); const v = d.contacts.filter((c) => c.verified); return v.slice().sort((a, b) => d.cases.filter((x) => x.contactId === b.id).length - d.cases.filter((x) => x.contactId === a.id).length)[0] || d.contacts[0]; }
+  /** The family the preview shows: the one who asked for deletion stays pinned, so the preview can show their signed-out state. liveOnly skips deleted accounts (simulator, ambient traffic). */
+  function famContact(liveOnly) {
+    const d = store.d(); const pin = (store.db.famAs || {})[store.db.current]; const p = pin && d.contacts.find((c) => c.id === pin);
+    if (p && !(liveOnly && p.deleted)) return p;
+    const live = d.contacts.filter((c) => !c.deleted); const v = live.filter((c) => c.verified);
+    return v.slice().sort((a, b) => d.cases.filter((x) => x.contactId === b.id).length - d.cases.filter((x) => x.contactId === a.id).length)[0] || live[0] || d.contacts[0];
+  }
   // Today's line on the family app, in the pack's own words. Hospice stays neutral.
   const FAM_STATUS = { alf: (r) => `${r} joined morning exercise and enjoyed lunch.`, ccrc: (r) => `${r} joined morning exercise and enjoyed lunch.`, mc: (r) => `${r} had a calm morning and joined music group.`,
     snf: (r) => `${r} finished therapy this morning.`, home: () => "Today's caregiver checked in on time at 8:02 am.", adc: (r) => `${r} arrived at the center at 8:40 am.`, hospice: () => 'Your care team is here any hour. Message or call and a nurse will respond.' };
   function familyView() {
     const d = store.d(), pk = store.pack(), f = store.fac();
-    const ct = famContact(); const res = residentOf(ct.residentId);
+    const ct = famContact(); if (ct.deleted) return famDeleted(ct, f); const res = residentOf(ct.residentId);
     const mine = d.cases.filter((c) => c.contactId === ct.id).sort((a, b) => b.opened - a.opened);
     const steps = (c) => ['Received', 'With ' + store.deptName(c.dept), 'Resolved'];
     const stepIdx = (c) => c.resolvedAt ? 2 : c.status === 'new' ? 0 : 1;
@@ -647,14 +770,23 @@
       <div class="fam-res"><span class="avatar">${initials(res.name)}</span><div><h2>${esc(res.first)}</h2><p>${esc(f.name)}${unitOf(res, pk)}</p></div></div>
       <div class="fam-status"><span class="dot"></span><span>Hi ${esc(ct.first)} — ${esc(FAM_STATUS[pk.id](res.first))}</span></div></div>
       <div class="fam-acts">${[['sim', 'chat', 'Message'], ['famreq', 'wrench', 'Request'], ['famvisit', 'cal', pk.id === 'home' || pk.id === 'hospice' ? 'Visits' : 'Visit'], ['famcall', 'phone', 'Call']].map(([a, i, l]) => `<button data-act="${a}" data-persona="family"><span class="ic">${ic(i)}</span>${l}</button>`).join('')}</div>
-      <div class="fam-sec"><h3>Your requests</h3><div class="card"><div class="rows">${mine.length ? mine.slice(0, 5).map((c) => `<div class="row" style="flex-direction:column;align-items:stretch;gap:10px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(c.title)}</b><span style="color:var(--text-3);font-size:12px;flex:none">${ago(c.opened)}</span></div>
-        <div style="display:flex;gap:4px">${steps(c).map((s, i) => `<span style="flex:1"><span style="display:block;height:5px;border-radius:9px;background:${i <= stepIdx(c) ? (stepIdx(c) === 2 ? 'var(--ok)' : 'var(--ember)') : 'var(--hover)'}"></span><span style="font-size:11px;color:${i <= stepIdx(c) ? 'var(--text)' : 'var(--text-3)'};font-weight:600">${esc(s)}</span></span>`).join('')}</div></div>`).join('') : '<div class="empty">No requests yet. Tap Message to send one.</div>'}</div></div></div>
-      <div class="fam-sec"><h3>Updates from ${esc(f.name.replace(/^The /, ''))}</h3><div class="card"><div class="rows">${d.broadcasts.slice().sort((a, b) => b.at - a.at).map((b) => `<div class="row"><span class="ch app">${ic('mega')}</span><span class="t"><b style="white-space:normal">${esc(b.title)}</b><span>${when(b.at)}</span></span></div>`).join('') || '<div class="empty">No updates yet.</div>'}</div></div></div>
-      <div class="fam-sec"><h3>Good to know</h3><div class="card"><div class="rows">${d.knowledge.filter((k) => k[2] === 'public').map(([t, a]) => `<div class="row" style="align-items:flex-start"><span class="ch email">${ic('book')}</span><span class="t"><b>${esc(t)}</b><span style="white-space:normal">${esc(a)}</span></span></div>`).join('')}</div></div></div>
-      <div class="fam-sec" style="padding-bottom:calc(40px + env(safe-area-inset-bottom))"><h3>Account</h3>${delBanner(r)}<div class="card"><div class="rows">
-        <div class="row"><span class="avatar" style="width:36px;height:36px;font-size:12px;background:${hue(ct.name)}">${initials(ct.name)}</span><span class="t"><b>${esc(ct.name)}</b><span>${esc(ct.relation)} of ${esc(res.name)} · ${esc(ct.phone)}</span></span>${ct.verified ? `<span class="r"><span class="tag ok">${ic('check')}Verified</span></span>` : ''}</div>
+      <div class="fam-sec"><h3>Your requests</h3><div class="card"><div class="rows">${mine.length ? mine.slice(0, 5).map((c) => `<div class="row" data-s="flex-direction-column-align-items-stretch-gap-10px"><div data-s="display-flex-justify-content-space-between-gap-8px"><b>${esc(c.title)}</b><span data-s="color-var-text-3-font-size-12px-flex-none">${ago(c.opened)}</span></div>
+        <div data-s="display-flex-gap-4px">${steps(c).map((s, i) => `<span data-s="flex-1"><span data-s="display-block-height-5px-border-radius-9px" data-bg="${i <= stepIdx(c) ? (stepIdx(c) === 2 ? 'var(--ok)' : 'var(--ember)') : 'var(--hover)'}"></span><span data-s="font-size-11px-font-weight-600" data-fg="${i <= stepIdx(c) ? 'var(--text)' : 'var(--text-3)'}">${esc(s)}</span></span>`).join('')}</div></div>`).join('') : '<div class="empty">No requests yet. Tap Message to send one.</div>'}</div></div></div>
+      <div class="fam-sec"><h3>Updates from ${esc(f.name.replace(/^The /, ''))}</h3><div class="card"><div class="rows">${d.broadcasts.slice().sort((a, b) => b.at - a.at).map((b) => `<div class="row"><span class="ch app">${ic('mega')}</span><span class="t"><b data-s="white-space-normal">${esc(b.title)}</b><span>${when(b.at)}</span></span></div>`).join('') || '<div class="empty">No updates yet.</div>'}</div></div></div>
+      <div class="fam-sec"><h3>Good to know</h3><div class="card"><div class="rows">${d.knowledge.filter((k) => k[2] === 'public').map(([t, a]) => `<div class="row" data-s="align-items-flex-start"><span class="ch email">${ic('book')}</span><span class="t"><b>${esc(t)}</b><span data-s="white-space-normal">${esc(a)}</span></span></div>`).join('')}</div></div></div>
+      <div class="fam-sec" data-s="padding-bottom-calc-40px-env-safe-area-inset-bottom"><h3>Account</h3>${delBanner(r)}<div class="card"><div class="rows">
+        <div class="row"><span class="avatar" data-s="width-36px-height-36px-font-size-12px" data-bg="${hue(ct.name)}">${initials(ct.name)}</span><span class="t"><b>${esc(ct.name)}</b><span>${esc(ct.relation)} of ${esc(res.name)} · ${esc(ct.phone)}</span></span>${ct.verified ? `<span class="r"><span class="tag ok">${ic('check')}Verified</span></span>` : ''}</div>
         ${extLink(LINKS.privacy, 'Privacy policy', 'doc')}${extLink(LINKS.terms, 'Terms of service', 'doc')}
         ${r ? '' : `<button class="row danger" data-act="delstart" data-who="family"><span class="ch">${ic('trash')}</span><span class="t"><b>Delete my account</b><span>${esc(f.name)} completes it within 30 days</span></span><span class="r">${ic('arrow')}</span></button>`}</div></div></div></div>`;
+  }
+
+  /** After the administrator completes a family's deletion request, the app is signed out for good. */
+  function famDeleted(ct, f) {
+    return `<div class="fam"><div class="fam-top"><div class="bar"><img src="/evenline/assets/icon-192.png" alt="">Evenline<a href="#/today">Staff view ${ic('arrow')}</a></div></div>
+      <div class="fam-gone" role="status"><div class="del-ic">${ic('check')}</div><h2>Account deleted</h2>
+        <p>${esc(f.name)} completed your deletion request on ${fullDate(ct.deleted)}. You're signed out, and your sign-in, profile, contact details and passcode have been removed.</p>
+        <p class="hint">Records the community must keep by law stay with ${esc(f.name)}. To use Evenline again, ask ${esc(f.name)} for a new invitation.</p>
+        <button class="btn ghost" data-act="famswitch">Preview as another family</button></div></div>`;
   }
 
   /* ---------- account deletion sheet (staff in Settings, family in #/family) */
@@ -672,13 +804,13 @@
       ? `<div class="drawer-b del-b"><div class="del-ic">${ic('trash')}</div><h4>What happens</h4><p>Your request goes to ${esc(st.kind === 'family' ? f.name : org)}'s administrator, who completes it <b>within 30 days</b> (by ${due}). You'll get an email when it's done, and you can cancel until then.</p>
           <h4>What is deleted</h4><p>Your sign-in, profile, contact details${st.kind === 'family' ? ', passcode' : ''}, notification settings and device push tokens.</p>
           <h4>What is kept, and why</h4><p>${kept}</p>
-          ${st.kind === 'family' ? '<p class="hint">To stop texts right away, reply STOP to any message from Evenline.</p>' : ''}</div>
-        <div class="drawer-f"><button class="btn ghost" data-act="close">Cancel</button><button class="btn primary" data-act="delnext" style="margin-left:auto">Continue</button></div>`
+          ${st.kind === 'family' ? '<p class="hint del-stop">To stop texts right away, reply STOP to any message from Evenline.</p>' : ''}</div>
+        <div class="drawer-f"><button class="btn ghost" data-act="close">Cancel</button><button class="btn primary" data-act="delnext" data-s="margin-left-auto">Continue</button></div>`
       : `<div class="drawer-b del-b"><h4>Confirm</h4><p>Request deletion of the Evenline account for <b>${esc(s.name)}</b> (${esc(s.contact)})?</p>
           <label class="lbl" for="del-why">Reason <span class="opt">optional</span></label><select class="sel wide" id="del-why"><option value="">Prefer not to say</option><option>I no longer work here</option><option>I don't use the app</option><option>Privacy</option><option>Other</option></select>
-          <p class="hint" style="margin-top:14px">Nothing is deleted until the administrator completes the request.</p></div>
-        <div class="drawer-f"><button class="btn ghost" data-act="delback">Back</button><button class="btn danger" data-act="delconfirm" style="margin-left:auto">${ic('trash')} Request deletion</button></div>`;
-    return `<div class="drawer sheet" role="dialog" aria-modal="true" aria-labelledby="del-t"><div class="drawer-h"><div style="flex:1"><span class="tag">${st.step === 1 ? 'Step 1 of 2' : 'Step 2 of 2'}</span><h3 id="del-t">${st.kind === 'family' ? 'Delete my account' : 'Request account deletion'}</h3></div><button class="btn ghost icon sm" data-act="close" aria-label="Close">${ic('x')}</button></div>${body}</div>`;
+          <p class="hint" data-s="margin-top-14px">Nothing is deleted until the administrator completes the request.</p></div>
+        <div class="drawer-f"><button class="btn ghost" data-act="delback">Back</button><button class="btn danger" data-act="delconfirm" data-s="margin-left-auto">${ic('trash')} Request deletion</button></div>`;
+    return `<div class="drawer sheet" role="dialog" aria-modal="true" aria-labelledby="del-t"><div class="drawer-h"><div data-s="flex-1"><span class="tag">${st.step === 1 ? 'Step 1 of 2' : 'Step 2 of 2'}</span><h3 id="del-t">${st.kind === 'family' ? 'Delete my account' : 'Request account deletion'}</h3></div><button class="btn ghost icon sm" data-act="close" aria-label="Close">${ic('x')}</button></div>${body}</div>`;
   }
   function delOpen(kind) { ui.del = { kind, step: 1 }; closeDrawer(true); openDrawer(delSheet()); }
   function delStep(step) { ui.del.step = step; const old = $('#drawer'); if (!old) return; const tmp = document.createElement('div'); tmp.innerHTML = delSheet(); const nd = tmp.firstElementChild; nd.id = 'drawer'; nd.tabIndex = -1; nd.style.animation = 'none'; old.replaceWith(nd); nd.focus({ preventScroll: true }); }
@@ -686,6 +818,7 @@
     const st = ui.del; if (!st) return; const s = delSubject(st.kind); const f = store.fac(); const why = ($('#del-why') || {}).value || '';
     const rec = { id: 'del-' + store.nextId(), kind: st.kind, userId: s.userId, name: s.name, contact: s.contact, role: s.role, facility: f.id, facilityName: st.kind === 'family' ? f.name : 'All buildings', reason: why, requestedAt: now(), dueAt: now() + 30 * DAY, status: 'pending' };
     store.db.deletionRequests = store.db.deletionRequests || []; store.db.deletionRequests.push(rec);
+    if (st.kind === 'family') { store.db.famAs = store.db.famAs || {}; store.db.famAs[f.id] = s.userId; } // the preview stays on this family until they are deleted
     ui.del = null; opener = null; closeDrawer(true); store.save(); const cb = $('[data-act="delcancel"]'); if (cb) cb.focus({ preventScroll: true });
     toast('Deletion requested', delWho(rec) + ' will complete it by ' + fullDate(rec.dueAt) + '. You can cancel until then.', 'ok');
   }
@@ -693,7 +826,7 @@
   /* ================================================================== Simulator */
   const PERSONAS = [['family', 'Family member'], ['prospect', 'New family'], ['referral', 'Hospital'], ['staff', 'Staff call-off'], ['resident', 'Resident']];
   function simWho(persona) {
-    const pk = store.pack(); const ct = famContact(); const res = residentOf(ct.residentId);
+    const pk = store.pack(); const ct = famContact(true); const res = residentOf(ct.residentId);
     const ref = pk.id === 'adc' ? ['Ana Ellis, LCSW', 'Social worker · Crestline Family Medicine', 'Crestline Family Medicine'] : pk.id === 'home' ? ['Dana Price, RN', 'Discharge planner · St. Brendan Medical Center', 'St. Brendan Medical Center'] : ['Dana Price, RN', 'Case manager · St. Brendan Medical Center', 'St. Brendan Medical Center'];
     return { family: [ct.name, ct.relation + ' of ' + res.name, ct, null], prospect: ['Laura Bennett', 'Prospect · Phone (Evenline)', null, null], referral: [ref[0], ref[1], null, ref[2]],
       staff: ['Tasha W.', 'Staff · ' + pk.defaultRole, null, null], resident: [res.name, pk.term + unitOf(res, pk), null, null] }[persona].concat([res]);
@@ -716,7 +849,7 @@
     el.innerHTML = `<div class="sim-h"><img src="/evenline/assets/icon-192.png" alt=""><div><b>${esc(f.name)}</b><span>${esc(f.phone)} · answered by Evenline</span></div><button class="x" data-act="simclose" aria-label="Close">${ic('x')}</button></div>
       <div class="personas" role="group" aria-label="Who is calling">${PERSONAS.map(([k, l]) => `<button data-act="persona" data-v="${k}" aria-pressed="${s.persona === k}">${k === 'resident' ? esc(pk.term) : l}</button>`).join('')}</div>
       <div class="msgs" id="simmsgs" aria-live="polite" aria-relevant="additions"><div class="sys">${ic('user')}You are ${esc(s.name)} · ${esc(s.who)}</div></div>
-      <div class="chips" aria-label="Try saying">${samplesFor(pk.id, s.persona).map((t) => `<button data-act="chip" title="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+      <div class="chips" aria-label="Try saying">${samplesFor(pk.id, s.persona, s.persona === 'family' && s.contact ? relWords(s.contact.relation, !!(s.res && s.res.female)) : undefined).map((t) => `<button data-act="chip" title="${esc(t)}">${esc(t)}</button>`).join('')}</div>
       <div class="voice"><button class="switch" role="switch" aria-checked="${!!s.voice}" data-act="voice" aria-label="Speak replies aloud"></button> Speak replies aloud (voice line preview)</div>
       <form data-form="sim"><input name="t" placeholder="Text the line…" autocomplete="off" aria-label="Message"><button type="submit" aria-label="Send">${ic('send')}</button></form>`;
     const inp = $('#sim input[name=t]'); if (typed) inp.value = typed; if (hadFocus) inp.focus();
@@ -726,13 +859,21 @@
     const div = document.createElement('div'); div.className = m.a === 'sys' ? 'sys' + (m.k === 'p1' ? ' p1' : '') : 'bub ' + m.a; div.textContent = m.b;
     const ty = $('.typing', box); box.insertBefore(div, ty || null); box.scrollTop = box.scrollHeight;
   }
+  /** The newest resolved case this contact was asked to rate and has not rated yet. */
+  function pendingRating(contactId, fid) {
+    if (!contactId) return null;
+    return store.d(fid).cases.filter((c) => c.contactId === contactId && c.rateAsked && !c.satisfaction && !feedbackBlock(c)).sort((a, b) => b.rateAsked - a.rateAsked)[0] || null;
+  }
   function simSend(text) {
     const s = ui.sim; if (!s || !String(text || '').trim()) return;
+    const pend = RATING.test(text) && s.contact ? pendingRating(s.contact.id, s.fac) : null;
+    if (pend && pend.convId && store.d(s.fac).convos.some((x) => x.id === pend.convId)) s.convId = pend.convId; // reply in the thread that asked
     simAppend({ a: 'caller', b: text });
     const box = $('#simmsgs'); const ty = document.createElement('div'); ty.className = 'typing'; ty.setAttribute('aria-hidden', 'true'); ty.innerHTML = '<i></i><i></i><i></i>'; box.appendChild(ty); box.scrollTop = box.scrollHeight;
     const conv = ensureConv(s); conv.msgs.push({ a: 'caller', t: now(), b: text }); conv.at = now();
     setTimeout(() => {
       ty.remove();
+      if (pend) { const out = recordRating(pend, +RATING.exec(text)[1], conv, s.fac); const live = ui.sim === s; if (live) out.forEach(simAppend); store.save(); return; }
       // The line always answers and records in the caller's own building, even if the panel closed or the building changed meanwhile.
       const r = runConcierge(text, s);
       conv.msgs.push({ a: 'ai', t: now(), b: r.reply });
@@ -743,6 +884,25 @@
       if (live && s.voice && 'speechSynthesis' in window) { try { const u = new SpeechSynthesisUtterance(r.reply); u.rate = 1.02; u.lang = r.lang === 'Spanish' ? 'es-US' : 'en-US'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { /* voice optional */ } }
     }, 650 + Math.min(900, text.length * 12));
   }
+  /** A family's 1–5 reply: thank them with the same review request every family gets, and alert the administrator on a low score. */
+  function recordRating(c, n, conv, fid) {
+    const fac = store.db.facilities.find((x) => x.id === fid) || store.fac(); const pk = store.pack(fac); const ct = contactOf(c.contactId, fid); const t = now(); const out = [];
+    const admin = roleText(pk.admin); const bySms = !ct || ct.sms !== false; const where = bySms ? 'text' : 'email';
+    c.satisfaction = n; c.ratedAt = t; c.reviewAsked = t; c.log.push({ t, k: 'rate', b: 'Family rated ' + n + '/5' });
+    // By text it goes in this thread; by email it does not, and the log quotes the email instead.
+    const ask = reviewAskText(fac, ct && ct.first, where); if (bySms) { conv.msgs.push({ a: 'ai', t: t + 1, b: ask }); out.push({ a: 'ai', b: ask }); }
+    const line = 'Review request sent by ' + where + (bySms ? '' : ': “' + ask + '”') + ' · every family that rates is asked';
+    conv.msgs.push({ a: 'sys', t: t + 2, k: 'case', b: line }); out.push({ a: 'sys', k: 'case', b: line });
+    c.log.push({ t: t + 2, k: 'review', b: 'Review request sent by ' + where + ' · same request whatever the rating' });
+    if (n <= LOW_RATING_MAX) {
+      c.recoveryAlert = t + 3; const al = 'Service recovery · ' + admin + ' alerted to call the family';
+      conv.msgs.push({ a: 'sys', t: t + 3, k: 'p1', b: al }); out.push({ a: 'sys', k: 'p1', b: al });
+      c.log.push({ t: t + 3, k: 'page', b: 'Rated ' + n + '/5 · service recovery alert sent to the ' + admin });
+      toast('Low rating · service recovery', (ct ? ct.name : 'A family') + ' rated “' + c.title + '” ' + n + '/5. The ' + admin + ' was alerted.', 'bad', { quiet: false });
+    } else toast('Family rated ' + n + '/5', c.title + ' · review request sent', 'ok', { quiet: !!ui.sim });
+    conv.status = 'resolved'; conv.at = t;
+    return out;
+  }
   function ensureConv(s) {
     const d = store.d(s.fac);
     if (s.convId) { const c = d.convos.find((x) => x.id === s.convId); if (c) return c; }
@@ -751,8 +911,10 @@
   }
   function runConcierge(text, o) {
     const f = store.db.facilities.find((x) => x.id === o.fac) || store.fac(); const pk = Object.assign({}, store.pack(f)); pk.route = Object.assign({}, pk.route, f.route || {});
-    return window.EVC.respond(text, { persona: o.persona, verified: !!(o.contact && o.contact.verified), pack: pk, fac: f, knowledge: store.d(f.id).knowledge, settings: store.db.settings, state: o.state, residentFirst: o.res ? o.res.first : '', callerName: o.name, openBeds: f.capacity - f.occupied, partner: o.partner || 'St. Brendan Medical Center', channel: o.channel });
+    return window.EVC.respond(text, { persona: o.persona, verified: !!(o.contact && o.contact.verified), pack: pk, fac: f, knowledge: store.d(f.id).knowledge, settings: store.db.settings, state: o.state, residentFirst: o.res ? o.res.first : '', callerName: o.name, openBeds: f.capacity - f.occupied, partner: o.partner || 'St. Brendan Medical Center', channel: o.channel, optedOut: !!(o.contact && o.contact.sms === false) });
   }
+  // Emergencies are filed under the same categories as the live service, so the feedback rule reads them the same way.
+  const KIND_CAT = { self_harm: 'self_harm', behavioral_crisis: 'behavioral_crisis', death: 'death_notification', symptom_crisis: 'symptom_crisis' };
   /** When a slot like {day: 6, min: 600} next falls (day -1 = today, -2 = tomorrow). */
   function slotTime(slot) { const d = new Date(); if (slot.day === -2) d.setDate(d.getDate() + 1); else if (slot.day >= 0) { do { d.setDate(d.getDate() + 1); } while (d.getDay() !== slot.day); } d.setHours(Math.floor(slot.min / 60), slot.min % 60, 0, 0); return d.getTime(); }
   /** Apply concierge actions to the conversation's own building. Returns system lines for the simulator. */
@@ -771,11 +933,12 @@
     r.actions.forEach((a) => {
       if (a.type === 'case') {
         const id = store.nextId();
-        const c = { id, facility: fid, convId: conv.id, title: a.title, category: a.category, dept: a.dept, priority: a.priority, status: a.autoResolve ? 'resolved' : 'new', opened: t, resolvedAt: a.autoResolve ? t + 1000 : null,
+        const c = { id, facility: fid, convId: conv.id, title: a.title, category: KIND_CAT[r.kind] || a.category, dept: a.dept, priority: a.priority, status: a.autoResolve ? 'resolved' : 'new', opened: t, resolvedAt: a.autoResolve ? t + 1000 : null,
           slaDue: t + SLA_MIN[a.priority] * MIN, assignee: null, contactId: conv.contactId, residentId: conv.contactId ? (contactOf(conv.contactId, fid) || {}).residentId : null, grievance: !!a.grievance, satisfaction: null, channel: conv.channel,
           log: [{ t, k: 'open', b: 'Opened by Evenline AI from ' + chanName(conv.channel) }, { t: t + 1, k: 'route', b: 'Routed to ' + dn(a.dept) }] };
         if (a.report) c.log.push({ t: t + 2, k: 'page', b: 'Allegation: ' + pk.admin + ' notified · state reporting clock started' });
         if (a.autoResolve) c.log.push({ t: t + 1000, k: 'resolve', b: 'Shared with the team · closed automatically' });
+        const block = feedbackBlock(c); if (block) { c.sensitive = true; c.sensitiveReason = block; c.log.push({ t: t + 3, k: 'note', b: 'Sensitive · ' + FEEDBACK_LABEL[block] + ' · the family is never asked to rate or review this' }); }
         d.cases.push(c);
         if (c.grievance) { const ct = contactOf(conv.contactId, fid); d.grievances.push({ caseId: id, facility: fid, received: t, complainant: name, relation: ct ? ct.relation : (conv.who || ''), issue: a.title, investigation: '', findings: '', decision: '', corrective: '', decisionSent: null, closed: null }); }
         say(a.priority === 1 ? 'p1' : 'case', `Case #${id} → ${dn(a.dept)} · P${a.priority}${c.grievance ? ' · grievance' : ''}`, `Case #${id} opened → ${dn(a.dept)} · P${a.priority}`);
@@ -784,7 +947,7 @@
         let lead = leadOf();
         if (lead) { if (a.need) lead.need = String(a.need).slice(0, 40); if (a.forWhom) lead.forWhom = a.forWhom; if (a.hot) lead.hot = true; return; } // one lead per conversation
         lead = { id: fid + '-sl' + store.nextId(), facility: fid, convId: conv.id, name: a.name || name, forWhom: a.forWhom, stage: 0, stageKey: pk.stages[0], source: a.source, partner: a.partner || null, need: String(a.need || 'To be assessed').slice(0, 40), payer: pk.payers[0], created: t, stageSince: t,
-          firstResponse: 3, phone: '(901) 555-0' + (100 + Math.floor(Math.random() * 899)), next: (pk.next[0] || 'Call back') + ' today', nextAt: t + 2 * HOUR, lost: false, waitlist: false, hot: !!a.hot, notes: [], value: 5200 };
+          firstResponse: 3, phone: newPhone(fid), next: (pk.next[0] || 'Call back') + ' today', nextAt: t + 2 * HOUR, lost: false, waitlist: false, hot: !!a.hot, notes: [], value: 5200 };
         d.leads.push(lead); conv.leadId = lead.id;
         say('lead', `Lead created · ${a.source}${a.hot ? ' · hot' : ''}`, 'New lead in Admissions · first reply in 3 s');
         T('New lead in Admissions', (a.partner ? a.partner + ' · ' : '') + (a.need || a.source), null);
@@ -821,7 +984,6 @@
       } else if (a.type === 'handoff') {
         conv.status = 'waiting'; conv.handled = 'human'; say('case', 'Handed to ' + (a.to ? roleText(a.to) : 'on-call staff') + ' · they can see this whole conversation', 'Hand-off requested — waiting for staff');
         T('Caller wants a person', conv.name + ' is waiting on the Line', null);
-      } else if (a.type === 'reviewAsk') { say('case', 'Review request sent by text');
       } else if (a.type === 'faq') { sys.push({ a: 'sys', k: 'case', b: 'Answered from the knowledge base · ' + a.topic });
       } else if (a.type === 'optout' || a.type === 'optin') {
         const ct = contactOf(conv.contactId, fid); if (ct) ct.sms = a.type === 'optin';
@@ -844,17 +1006,20 @@
     const d = store.d(); const f = store.fac(); const pk = store.pack(); const style = ['home', 'hospice', 'adc'].includes(pk.id) ? pk.id : 'facility';
     const pick = (a) => a[Math.floor(Math.random() * a.length)];
     const kind = Math.random();
-    const ct = pick(d.contacts); const res = residentOf(ct.residentId);
+    const live = liveContacts(); if (!live.length) return; const ct = pick(live); const res = residentOf(ct.residentId);
     let persona = 'family', text, name = ct.name, who = ct.relation + ' of ' + res.name, contact = ct;
     if (kind < 0.62) text = pick(AMBIENT[style](res.first));
     else if (kind < 0.85) { persona = 'prospect'; name = pick(['Rachel Ortega', 'Brian Keller', 'Monica Sutton', 'Andre Bishop']); who = 'Prospect · Website chat'; contact = null; text = pick(samplesFor(pk.id, 'prospect')); }
     else { persona = 'staff'; name = pick(['Jamal T.', 'Erin K.', 'Carlos M.']); who = 'Staff · ' + pk.defaultRole; contact = null; text = pick(AMBIENT_STAFF[style]); }
     const conv = { id: 'amb-' + store.nextId(), facility: f.id, channel: persona === 'prospect' ? 'chat' : Math.random() < 0.5 ? 'sms' : 'voice', contactId: contact ? contact.id : null, name, who, at: now(), status: 'open', handled: 'ai', lang: 'English', sentiment: 'neutral', intent: 'general', summary: '', msgs: [{ a: 'caller', t: now(), b: text }] };
     d.convos.push(conv);
-    const st = {}; const r = runConcierge(text, { fac: f.id, persona, contact, res, state: st, name, channel: conv.channel });
+    const st = {}; const o = { fac: f.id, persona, contact, res, state: st, name, channel: conv.channel }; const r = runConcierge(text, o);
     conv.msgs.push({ a: 'ai', t: now() + 3000, b: r.reply });
-    if (persona === 'staff' && r.actions.every((a) => a.type !== 'calloff')) { // a call-off that still needs the shift: answer the follow-up like a real caller would
-      const r2 = runConcierge(pk.shifts[0], { fac: f.id, persona, contact, res, state: st, name, channel: conv.channel }); conv.msgs.push({ a: 'caller', t: now() + 20000, b: pk.shifts[0] }, { a: 'ai', t: now() + 23000, b: r2.reply }); r.actions = r.actions.concat(r2.actions);
+    // A call-off that still needs the shift, then the caller's YES to confirm it: answer like a real caller would.
+    for (let i = 0, at = 20000; persona === 'staff' && i < 2 && r.actions.every((a) => a.type !== 'calloff'); i += 1, at += 20000) {
+      // On a call the YES comes back by text, as the concierge asked.
+      const yes = st.flow === 'calloff-confirm'; const say = yes ? 'YES' : pk.shifts[0]; const r2 = runConcierge(say, yes ? Object.assign({}, o, { channel: 'sms' }) : o);
+      conv.msgs.push({ a: 'caller', t: now() + at, b: yes && conv.channel === 'voice' ? 'YES (by text)' : say }, { a: 'ai', t: now() + at + 3000, b: r2.reply }); r.actions = r.actions.concat(r2.actions);
     }
     applyActions(conv, r, name, { quiet: !!ui.sim });
     if (r.intent !== 'general' && !r.actions.some((a) => a.type === 'case' || a.type === 'lead' || a.type === 'calloff' || a.type === 'handoff')) { conv.status = 'resolved'; toast('Answered by Evenline', name + ': “' + text + '”', 'ok', { quiet: !!ui.sim }); }
@@ -887,6 +1052,21 @@
     return ['data-act', 'data-v', 'data-id', 'data-cat', 'data-ch', 'data-who', 'href', 'name', 'id'].filter((k) => a.hasAttribute(k)).map((k) => `[${k}="${CSS.escape(a.getAttribute(k))}"]`).join('') || null;
   }
   function restoreFocus(sig) { if (!sig) return; try { const el = $(sig); if (el && el !== document.activeElement) el.focus({ preventScroll: true }); } catch (e) { /* stale selector */ } }
+  let titleObs = null;
+  function syncTitle(changed) {
+    const h1 = $('#ttl'); const h2 = $('#view .hello h2'); if (titleObs) { titleObs.disconnect(); titleObs = null; }
+    const dup = !!(h2 && h2.textContent.trim() === h1.textContent.trim()); h1.classList.toggle('ttl-dup', dup);
+    if (changed || !dup) h1.classList.remove('ttl-show');
+    if (dup && 'IntersectionObserver' in window) { titleObs = new IntersectionObserver((es) => { const e = es[es.length - 1]; h1.classList.toggle('ttl-show', !e.isIntersecting); }, { rootMargin: '-72px 0px 0px 0px' }); titleObs.observe(h2); }
+  }
+  /** Scrollable sub-navigation fades at an edge that has more tabs past it, and keeps the current tab in view. */
+  function fadeSubnav() {
+    $$('#view .subnav').forEach((n) => {
+      const upd = () => { n.classList.toggle('more-l', n.scrollLeft > 2); n.classList.toggle('more-r', n.scrollLeft + n.clientWidth < n.scrollWidth - 2); };
+      const cur = $('[aria-current="page"]', n); if (cur && n.scrollWidth > n.clientWidth) { const r = cur.offsetLeft + cur.offsetWidth - n.clientWidth + 24; if (r > n.scrollLeft) n.scrollLeft = r; }
+      n.addEventListener('scroll', upd, { passive: true }); upd();
+    });
+  }
   function drawerHtml(w) { return !w ? '' : w[0] === 'c' ? caseDrawer(w.slice(2)) : w[0] === 'l' ? leadDrawer(w.slice(2)) : w[0] === 'n' ? newCaseDrawer() : ''; }
   function render() {
     parse();
@@ -903,7 +1083,7 @@
     const view = $('#view'); const key = ui.route + (['settings', 'families'].includes(ui.route) ? '/' + (ui.param || '') : '');
     const changed = lastKey !== key; const y = window.scrollY;
     view.className = ui.route === 'line' ? '' : 'page'; view.dataset.route = ui.route;
-    view.innerHTML = fn();
+    view.innerHTML = fn(); syncTitle(changed); fadeSubnav();
     if (changed) { window.scrollTo(0, 0); if (lastKey !== null && !(ui.route === 'families' && ui.param)) view.focus({ preventScroll: true }); } else { window.scrollTo(0, y); restoreFocus(sig); }
     lastKey = key;
     if (ui.route === 'families' && ui.param) { const row = $('#ct-' + CSS.escape(ui.param)); if (row) { row.scrollIntoView({ block: 'center' }); row.tabIndex = -1; row.focus({ preventScroll: true }); } }
@@ -958,8 +1138,8 @@
   function facMenu(anchor) {
     if ($('.menu') && menuAnchor === anchor) { closeMenu(); return; }
     const m = document.createElement('div'); m.setAttribute('aria-label', 'Buildings');
-    m.innerHTML = store.db.facilities.map((f) => `<button data-act="pickfac" data-v="${f.id}" aria-current="${f.id === store.db.current}"><span class="avatar" style="width:30px;height:30px;font-size:11px;border-radius:8px;background:${hue(f.name)}">${initials(f.name.replace(/^The /, ''))}</span><span><b style="font-weight:600">${esc(f.name)}</b><small>${esc(PACKS[f.care].label)} · ${esc(f.city)}</small></span></button>`).join('') +
-      `<div style="border-top:1px solid var(--border);margin:6px 0" role="separator"></div><button data-act="go" data-v="#/portfolio">${ic('building')}<span><b style="font-weight:600">All buildings</b><small>Portfolio roll-up</small></span></button>`;
+    m.innerHTML = store.db.facilities.map((f) => `<button data-act="pickfac" data-v="${f.id}" aria-current="${f.id === store.db.current}"><span class="avatar" data-s="width-30px-height-30px-font-size-11px-border-radius-8px" data-bg="${hue(f.name)}">${initials(f.name.replace(/^The /, ''))}</span><span><b data-s="font-weight-600">${esc(f.name)}</b><small>${esc(PACKS[f.care].label)} · ${esc(f.city)}</small></span></button>`).join('') +
+      `<div data-s="border-top-1px-solid-var-border-margin-6px-0" role="separator"></div><button data-act="go" data-v="#/portfolio">${ic('building')}<span><b data-s="font-weight-600">All buildings</b><small>Portfolio roll-up</small></span></button>`;
     openMenu(m, anchor); const r = anchor.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(r.left, innerWidth - 310)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
     ($('button[aria-current="true"]', m) || $('button', m)).focus();
   }
@@ -968,10 +1148,10 @@
     const d = store.d(); const pk = store.pack(); const res = [];
     d.cases.filter((c) => c.title.toLowerCase().includes(q) || String(c.id) === q).slice(0, 4).forEach((c) => res.push(['#/cases/' + c.id, 'inbox', '#' + c.id + ' ' + c.title, store.deptName(c.dept)]));
     d.leads.filter((l) => (l.name + ' ' + l.forWhom).toLowerCase().includes(q)).slice(0, 3).forEach((l) => res.push(['#/admissions/' + l.id, 'userplus', l.forWhom || l.name, 'Lead · ' + pk.stages[l.stage]]));
-    d.contacts.filter((c) => c.name.toLowerCase().includes(q)).slice(0, 3).forEach((c) => res.push(['#/families/' + c.id, 'user', c.name, c.relation + ' · ' + (residentOf(c.residentId) || {}).name]));
+    liveContacts().filter((c) => c.name.toLowerCase().includes(q)).slice(0, 3).forEach((c) => res.push(['#/families/' + c.id, 'user', c.name, c.relation + ' · ' + (residentOf(c.residentId) || {}).name]));
     d.residents.filter((r) => r.name.toLowerCase().includes(q)).slice(0, 3).forEach((r) => { const c = d.contacts.find((x) => x.residentId === r.id); res.push([c ? '#/families/' + c.id : '#/families', 'heart', r.name, pk.term + unitOf(r, pk)]); });
     const m = document.createElement('div'); m.setAttribute('aria-label', 'Search results'); m.id = 'qmenu';
-    m.innerHTML = res.length ? res.map(([h, i, t, s]) => `<button data-act="go" data-v="${h}">${ic(i)}<span><b style="font-weight:600">${esc(t)}</b><small>${esc(s)}</small></span></button>`).join('') : '<div class="empty" style="padding:16px" role="status">No matches</div>';
+    m.innerHTML = res.length ? res.map(([h, i, t, s]) => `<button data-act="go" data-v="${h}">${ic(i)}<span><b data-s="font-weight-600">${esc(t)}</b><small>${esc(s)}</small></span></button>`).join('') : '<div class="empty" data-s="padding-16px" role="status">No matches</div>';
     const keep = document.activeElement; openMenu(m, input); if (keep === input) input.focus();
     const r = input.closest('.search').getBoundingClientRect(); m.style.left = Math.max(8, r.right - 320) + 'px'; m.style.top = (r.bottom + 6) + 'px'; m.style.width = '320px';
   }
@@ -1034,13 +1214,24 @@
       case 'handback': { const c = d.convos.find((x) => x.id === id); c.handled = 'ai'; c.msgs.push({ a: 'sys', t: now(), k: 'case', b: 'Handed back to Evenline' }); store.save(); break; }
       case 'convresolve': { const c = d.convos.find((x) => x.id === id); c.status = 'resolved'; c.msgs.push({ a: 'sys', t: now(), k: 'case', b: 'Conversation resolved' }); store.save(); toast('Resolved', c.name, 'ok'); break; }
       case 'cstatus': { const c = C(); if (!c) break;
-        if (v === 'closed') { const g = d.grievances.find((x) => x.caseId === c.id); if (g && !String(g.decision || '').trim()) { toast('Record the written decision first', 'A grievance closes only with a written decision on file', null); const f = $('#g-decision'); if (f) f.focus(); break; } if (g && !g.closed) g.closed = now(); }
+        if (v === 'resolved' || v === 'closed') {
+          // A grievance or allegation is resolved or closed only with a written investigation summary and decision on file.
+          const g = recordFor(d, c);
+          if (g) {
+            takeRecordEdits(g, c);
+            const miss = !String(g.investigation || '').trim() ? 'investigation' : !String(g.decision || '').trim() ? 'decision' : null;
+            if (miss) { toast('Write the investigation summary and decision first', (feedbackBlock(c) === 'allegation' ? 'An allegation' : 'A grievance') + ' is ' + (v === 'closed' ? 'closed' : 'resolved') + ' only with both on file', null); const fl = $('#g-' + miss); if (fl) fl.focus(); break; }
+            if (v === 'closed' && !g.closed) g.closed = now();
+          }
+        }
         if ((v === 'assigned' || v === 'progress') && !c.assignee) c.assignee = me().name;
         c.status = v;
-        c.log.push({ t: now(), k: v === 'resolved' ? 'resolve' : 'note', b: v === 'resolved' ? 'Resolved by ' + (c.assignee || me().name) + (c.contactId ? ' · family notified by text and asked to rate' : '') : v === 'closed' ? 'Closed by ' + me().name : STATUS[v] + ' · ' + c.assignee });
-        if (v === 'resolved') { c.resolvedAt = now(); const cv = d.convos.find((x) => x.id === c.convId); if (cv) { cv.msgs.push({ a: 'ai', t: now(), b: 'Good news — ' + store.deptName(c.dept) + ' has taken care of this. How did we do? Reply 1–5.' }); cv.status = 'resolved'; } toast(c.contactId ? 'Resolved · family notified' : 'Resolved', c.title, 'ok'); }
+        if (v === 'resolved') resolveCase(d, c);
+        else c.log.push({ t: now(), k: 'note', b: v === 'closed' ? 'Closed by ' + me().name : STATUS[v] + ' · ' + c.assignee });
         store.save(); break; }
-      case 'grievance': { const c = C(); c.grievance = true; c.log.push({ t: now(), k: 'note', b: 'Marked as a grievance by ' + me().name + ' — added to the grievance log' }); const ct = contactOf(c.contactId);
+      case 'recovered': { const c = C(); if (!c) break; c.recoveryDone = now(); c.log.push({ t: now(), k: 'note', b: 'Service recovery call logged by ' + me().name }); store.save(); toast('Call logged', c.title, 'ok'); break; }
+      case 'famswitch': { const cur = famContact(); store.db.famAs = store.db.famAs || {}; const next = liveContacts().filter((c) => c.verified && c.id !== cur.id)[0] || liveContacts()[0]; if (next) store.db.famAs[store.db.current] = next.id; else delete store.db.famAs[store.db.current]; store.save(); window.scrollTo(0, 0); break; }
+      case 'grievance': { const c = C(); c.grievance = true; if (!c.sensitive || c.sensitiveReason === 'p1') { c.sensitive = true; c.sensitiveReason = feedbackBlock(c); } c.log.push({ t: now(), k: 'note', b: 'Marked as a grievance by ' + me().name + ' — added to the grievance log · no rating or review request' }); const ct = contactOf(c.contactId);
         d.grievances.push({ caseId: c.id, facility: store.db.current, received: c.opened, complainant: ct ? ct.name : '—', relation: ct ? ct.relation : '', issue: c.title, investigation: '', findings: '', decision: '', corrective: '', decisionSent: null, closed: null }); store.save(); toast('Added to grievance log', 'Case #' + c.id + ' · record the investigation in the case', null); break; }
       case 'newcase': location.hash = '#/cases/new'; break;
       case 'newlead': simOpener = el; openSim('prospect'); break;
@@ -1049,7 +1240,7 @@
       case 'waitlist': { const l = d.leads.find((x) => x.id === id); l.waitlist = !l.waitlist; if (l.waitlist) { l.next = 'Call when a ' + (store.pack().unitWord || 'spot') + ' opens'; l.nextAt = null; } (l.notes = l.notes || []).push({ t: now(), b: (l.waitlist ? 'Added to' : 'Removed from') + ' the waitlist by ' + me().name }); store.save(); toast(l.waitlist ? 'Added to waitlist' : 'Removed from waitlist', l.forWhom || l.name, 'ok'); break; }
       case 'leadcall': { const l = d.leads.find((x) => x.id === id); (l.notes = l.notes || []).push({ t: now(), b: 'Call logged by ' + me().name }); store.save(); toast('Calling ' + l.phone, 'Call logged and summarized into this lead', 'ok'); break; }
       case 'leadtext': toast('Text sent', 'Evenline will follow up if there is no reply in 24 hours', 'ok'); break;
-      case 'postreply': { const r = d.reviews.find((x) => x.id === id); r.replyStatus = 'posted'; store.save(); toast('Reply approved', 'Ready to post on ' + r.source + ' · demo data, nothing is published', 'ok'); break; }
+      case 'postreply': { const r = d.reviews.find((x) => x.id === id); r.replyStatus = 'approved'; store.save(); toast('Draft approved · sample data', 'Posting to ' + r.source + ' needs the planned Google Business Profile integration. Nothing is published.', 'ok'); break; }
       case 'polish': { const ta = $('textarea[name=body]'); const ti = $('input[name=title]'); const base = ta.value.trim() || ti.value.trim() || 'Join us for our holiday concert';
         ta.value = 'Hi families! ' + base.replace(/\.?$/, '.') + ' We’d love to see you there — reply to this message with any questions. Warmly, the team at ' + store.fac().name + '.'; toast('Polished', 'Checked for privacy and tone', 'ok'); break; }
       case 'famall': ui.famAll = true; render(); break;
@@ -1066,7 +1257,9 @@
       case 'delback': delStep(1); break;
       case 'delconfirm': delConfirm(); break;
       case 'delcancel': { const r = (store.db.deletionRequests || []).find((x) => x.id === id); if (r) { r.status = 'cancelled'; store.save(); toast('Deletion request cancelled', 'Your account stays as it is', 'ok'); } break; }
-      case 'deldone': { const r = (store.db.deletionRequests || []).find((x) => x.id === id); if (r) { r.status = 'done'; r.doneAt = now(); store.save(); toast('Marked completed', r.name + ' · confirmation emailed', 'ok'); } break; }
+      case 'deldone': { const r = (store.db.deletionRequests || []).find((x) => x.id === id); if (!r || r.status !== 'pending') break;
+        if (r.kind !== 'family' && r.userId === me().id) { toast('Another administrator completes this', 'You can’t complete your own deletion request', null); break; }
+        r.status = 'done'; r.doneAt = now(); deleteAccount(r); store.save(); toast('Marked completed', r.name + ' · account deleted · confirmation emailed', 'ok'); break; }
       case 'reset': ui.sim = null; buildSim(); ui.undoPack = null; resetForFacility(); store.reset(); toast('Demo data reset', store.fac().name, 'ok'); break;
       case 'print': window.print(); break;
       case 'theme': { const r = document.documentElement; const cur = r.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); r.dataset.theme = cur === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('evenline-theme', r.dataset.theme); } catch (er) { /* ignore */ } break; }
@@ -1083,7 +1276,10 @@
     if (act === 'casedept') { ui.caseDept = el.value; render(); }
     if (act === 'bcreach') { const form = el.form; $('#reach').textContent = reachText(form.aud.value, form.ch.value); }
     if (act === 'assign') { const c = d.cases.find((x) => String(x.id) === el.dataset.id); c.assignee = el.value || null; if (c.status === 'new' && c.assignee) c.status = 'assigned'; c.log.push({ t: now(), k: 'assign', b: 'Assigned to ' + (c.assignee || 'nobody') }); store.save(); }
-    if (act === 'redept') { const c = d.cases.find((x) => String(x.id) === el.dataset.id); c.dept = el.value; c.log.push({ t: now(), k: 'route', b: 'Re-routed to ' + store.deptName(c.dept) }); store.save(); }
+    if (act === 'redept') { const c = d.cases.find((x) => String(x.id) === el.dataset.id);
+      // Allegations never leave Administration (the database refuses it too: tg_cases_allegation).
+      if (feedbackBlock(c) === 'allegation') { el.value = c.dept; toast('Allegations stay with Administration', 'The administrator and the clinical lead own abuse and neglect reports', null); return; }
+      c.dept = el.value; c.log.push({ t: now(), k: 'route', b: 'Re-routed to ' + store.deptName(c.dept) }); store.save(); }
     if (act === 'route') { const f = store.fac(); f.route = f.route || {}; f.route[el.dataset.v] = el.value; store.save(); toast('Routing updated', 'New calls follow this rule immediately', 'ok'); }
   });
   document.addEventListener('submit', (e) => {
@@ -1098,7 +1294,7 @@
       const c = d.cases.find((x) => String(x.id) === form.dataset.id); const g = d.grievances.find((x) => x.caseId === c.id); const fd = new FormData(form);
       ['investigation', 'findings', 'decision', 'corrective'].forEach((f) => { g[f] = String(fd.get(f) || '').trim(); });
       const sent = fromIsoDay(fd.get('decisionSent')); const closed = fromIsoDay(fd.get('closed'));
-      if (closed && !g.decision) { toast('Record the written decision first', 'A grievance closes only with a written decision on file', null); $('#g-decision', form).focus(); return; }
+      if (closed && (!g.investigation || !g.decision)) { toast('Write the investigation summary and decision first', 'A grievance closes only with both on file', null); $(!g.investigation ? '#g-investigation' : '#g-decision', form).focus(); return; }
       if (sent && !g.decision) { toast('Add the written decision', 'The sent date belongs to a written decision', null); $('#g-decision', form).focus(); return; }
       g.decisionSent = sent; g.closed = closed;
       if (closed && open(c)) { c.status = 'closed'; c.resolvedAt = c.resolvedAt || now(); }
@@ -1107,7 +1303,7 @@
     }
     if (k === 'newcase') {
       const fd = new FormData(form); const title = String(fd.get('title') || '').trim(); if (!title) { $('#nc-title').focus(); return; }
-      const who = String(fd.get('who') || '').trim(); const ct = who ? d.contacts.find((c) => who === c.name || who.startsWith(c.name + ' · ')) : null;
+      const who = String(fd.get('who') || '').trim(); const ct = who ? liveContacts().find((c) => who === c.name || who.startsWith(c.name + ' · ')) : null;
       if (who && !ct) { toast('Pick a contact from the list', 'Or leave it empty for an internal case', null); $('#nc-who').focus(); return; }
       const pri = Math.min(4, Math.max(1, +fd.get('pri') || 3)); const id = store.nextId(); const t = now(); const details = String(fd.get('details') || '').trim();
       const c = { id, facility: store.db.current, convId: null, title: title.slice(0, 90), category: 'staff', dept: fd.get('dept'), priority: pri, status: 'new', opened: t, resolvedAt: null, slaDue: t + SLA_MIN[pri] * MIN, assignee: null,
@@ -1115,7 +1311,7 @@
       if (details) c.log.push({ t: t + 2, k: 'note', b: me().name + ': ' + details });
       d.cases.push(c); closeDrawer(true); drawerFor = null; store.save(); location.hash = '#/cases/' + id; toast('Case #' + id + ' created', store.deptName(c.dept) + ' · P' + pri, 'ok');
     }
-    if (k === 'invite') { const fd = new FormData(form); store.db.users.push({ id: 'u-' + store.nextId(), name: String(fd.get('name')).trim(), title: fd.get('role'), role: fd.get('role'), scope: store.fac().name, email: String(fd.get('email')).trim(), last: now(), invited: true }); form.reset(); document.activeElement.blur(); store.save(); toast('Invite sent', fd.get('email') + ' · ' + fd.get('role'), 'ok'); }
+    if (k === 'invite') { const fd = new FormData(form); const ids = [store.db.current]; store.db.users.push({ id: 'u-' + store.nextId(), name: String(fd.get('name')).trim(), title: fd.get('role'), role: fd.get('role'), scopeIds: ids, depts: [], scope: window.EV.scopeText(ids), email: String(fd.get('email')).trim(), last: now(), invited: true }); form.reset(); document.activeElement.blur(); store.save(); toast('Invite sent', fd.get('email') + ' · ' + fd.get('role'), 'ok'); }
     if (k === 'hours') { const v = String(new FormData(form).get('hours') || '').trim(); if (!v) return; store.fac().hours = v; document.activeElement.blur(); store.save(); toast('Office hours saved', v, 'ok'); }
   });
   document.addEventListener('input', (e) => {

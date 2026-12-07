@@ -67,7 +67,8 @@ English (United States)
 
 **Official URL**: https://mosesagentic.com (verify the domain in Search Console and link it to the publisher account)
 **Homepage URL**: https://mosesagentic.com/evenline/
-**Support URL**: https://mosesagentic.com/support/
+**Support URL**: https://mosesagentic.com/evenline/support.html
+**Account deletion URL**: https://mosesagentic.com/evenline/support.html#delete-account (also linked from Options > Account)
 
 **Mature content**: No.
 
@@ -110,11 +111,12 @@ Evenline shows a senior-care community's live call and message queue in the Chro
 - I do not use or transfer user data for purposes that are unrelated to my item's single purpose.
 - I do not use or transfer user data to determine creditworthiness or for lending purposes.
 
-**Privacy policy URL**: https://mosesagentic.com/privacy/
-The policy should name the extension and state the points above. A short Evenline for Chrome section is worth
-adding to `/privacy/`: what the extension reads (only on request), where data goes (the customer's Evenline account
-only), how the sign-in session is stored (memory by default; the Chrome profile only with "Stay signed in"), no
-analytics. Evenline's BAA covers PHI handled in the customer's account.
+**Privacy policy URL**: https://mosesagentic.com/evenline/privacy.html
+The Evenline Privacy Policy names the extension ("The apps and the extension" section,
+https://mosesagentic.com/evenline/privacy.html#apps): what it reads (only on request), where data goes (the customer's
+Evenline account only), how the sign-in session is stored, no analytics or remote code. It carries the Chrome Web
+Store Limited Use statement at https://mosesagentic.com/evenline/privacy.html#limited-use. Evenline's BAA covers PHI
+handled in the customer's account. Options links to the policy, support and account deletion pages.
 
 ## Distribution tab
 

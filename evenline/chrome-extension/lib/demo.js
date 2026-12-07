@@ -5,15 +5,17 @@ import { packFor, CASE_SLA_MIN, WAIT_SLA_SEC } from './config.js';
 
 const MIN = 60000;
 const KEY = 'demo';
-const V = 3;
+const V = 4;   // bump when the sample data changes, so installed copies reseed
 
+/* openCases matches the console's sample data for each building at install: the console's open-case count, less the
+   seeded P1 that cedar and juniper add below (openCases = baseOpen + open seeded cases). */
 export const DEMO_FACILITIES = [
-  { id: 'cedar', name: 'Cedar Glen Health & Rehab', city: 'Nashville, TN', care: 'snf', openCases: 14, inquiries: 6 },
-  { id: 'laurel', name: 'The Laurel at Brookhaven', city: 'Memphis, TN', care: 'alf', openCases: 9, inquiries: 4 },
-  { id: 'willow', name: 'Willow Ridge Life Plan Community', city: 'Franklin, TN', care: 'ccrc', openCases: 18, inquiries: 7 },
+  { id: 'cedar', name: 'Cedar Glen Health & Rehab', city: 'Nashville, TN', care: 'snf', openCases: 9, inquiries: 6 },
+  { id: 'laurel', name: 'The Laurel at Brookhaven', city: 'Memphis, TN', care: 'alf', openCases: 6, inquiries: 4 },
+  { id: 'willow', name: 'Willow Ridge Life Plan Community', city: 'Franklin, TN', care: 'ccrc', openCases: 4, inquiries: 7 },
   { id: 'juniper', name: 'Juniper House Memory Care', city: 'Germantown, TN', care: 'mc', openCases: 6, inquiries: 3 },
-  { id: 'nbhome', name: 'Northbrook Home Care', city: 'Memphis metro', care: 'home', openCases: 11, inquiries: 5 },
-  { id: 'nbhospice', name: 'Northbrook Hospice', city: 'Memphis metro', care: 'hospice', openCases: 7, inquiries: 4 },
+  { id: 'nbhome', name: 'Northbrook Home Care', city: 'Memphis metro', care: 'home', openCases: 5, inquiries: 5 },
+  { id: 'nbhospice', name: 'Northbrook Hospice', city: 'Memphis metro', care: 'hospice', openCases: 5, inquiries: 4 },
   { id: 'sunpath', name: 'Sunpath Adult Day Center', city: 'Collierville, TN', care: 'adc', openCases: 4, inquiries: 2 },
 ];
 export const DEMO_ORG = { name: 'Northbrook Senior Living', plan: 'Portfolio' };

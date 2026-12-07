@@ -1,4 +1,5 @@
-/* Evenline marketing site. No dependencies, no network requests. */
+/* Evenline marketing site. No dependencies. The only network request is the demo-request form's POST to the
+   Moses Agentic intake endpoint (the same one /subscribe/ uses); the page CSP allows that origin and no other. */
 (function () {
   'use strict';
   var root = document.documentElement;
@@ -10,7 +11,7 @@
   var PACKS = {
     snf: {
       name: 'Skilled Nursing Facility', term: 'Residents',
-      depts: ['Nursing', 'Rehab', 'Social Services', 'Admissions', 'Dietary', 'Housekeeping', 'Maintenance', 'Business Office', 'Activities', 'Medical Records'],
+      depts: ['Nursing', 'Rehab', 'Social Services', 'Admissions', 'Dietary', 'Housekeeping', 'Maintenance', 'Business Office', 'Activities', 'Medical Records', 'Administration'],
       stages: ['Referral', 'Clinical review', 'Insurance verified', 'Bed offered', 'Accepted', 'Admitted'],
       comp: 'CMS F-tags, including F585 grievances, plus state Department of Health rules.',
       payers: 'Medicare Part A, Medicaid, managed care, private pay.',
@@ -19,7 +20,7 @@
     },
     alf: {
       name: 'Assisted Living', term: 'Residents',
-      depts: ['Wellness', 'Life Enrichment', 'Dining', 'Housekeeping', 'Maintenance', 'Business Office', 'Sales'],
+      depts: ['Wellness', 'Life Enrichment', 'Dining', 'Housekeeping', 'Maintenance', 'Business Office', 'Sales', 'Administration'],
       stages: ['Inquiry', 'Contacted', 'Tour scheduled', 'Toured', 'Assessment', 'Deposit', 'Moved in'],
       comp: 'Your state’s assisted living rules for grievances, incidents and resident rights.',
       payers: 'Private pay, long-term care insurance, Medicaid waiver where your state offers it.',
@@ -28,7 +29,7 @@
     },
     mc: {
       name: 'Memory Care', term: 'Residents',
-      depts: ['Wellness', 'Memory Care Program', 'Dining', 'Housekeeping', 'Maintenance', 'Business Office', 'Sales'],
+      depts: ['Wellness', 'Memory Care Program', 'Dining', 'Housekeeping', 'Maintenance', 'Business Office', 'Sales', 'Administration'],
       stages: ['Inquiry', 'Contacted', 'Tour scheduled', 'Toured', 'Assessment', 'Deposit', 'Moved in'],
       comp: 'State memory care rules, plus the elopement protocol: a missing resident is a P1 with immediate pages.',
       payers: 'Private pay, long-term care insurance, Medicaid waiver where available.',
@@ -37,7 +38,7 @@
     },
     ccrc: {
       name: 'CCRC / Life Plan Community', term: 'Residents',
-      depts: ['Independent Living', 'Assisted Living', 'Memory Care', 'Health Center', 'Dining', 'Maintenance', 'Business Office', 'Sales'],
+      depts: ['Independent Living', 'Assisted Living', 'Memory Care', 'Health Center', 'Dining', 'Maintenance', 'Business Office', 'Sales', 'Administration'],
       stages: ['Inquiry', 'Discovery visit', 'Priority list', 'Deposit', 'Contract signed', 'Moved in'],
       comp: 'Multi-level: each level of care follows its own rules, from independent living to the health center.',
       payers: 'Entrance fee and monthly fee, private pay, long-term care insurance.',
@@ -46,7 +47,7 @@
     },
     home: {
       name: 'Home Care Agency', term: 'Clients',
-      depts: ['Scheduling', 'Care Management', 'Intake', 'Billing', 'HR'],
+      depts: ['Scheduling', 'Care Management', 'Intake', 'Billing', 'HR', 'Administration'],
       stages: ['Inquiry', 'Assessment booked', 'Assessed', 'Care plan signed', 'Service started'],
       comp: 'State home care licensing rules and electronic visit verification (EVV).',
       payers: 'Private pay, long-term care insurance, VA benefits, Medicaid waiver.',
@@ -55,7 +56,7 @@
     },
     hospice: {
       name: 'Hospice', term: 'Patients',
-      depts: ['Intake', 'Clinical (RN case manager)', 'Social Work', 'Spiritual Care', 'Bereavement', 'Billing'],
+      depts: ['Intake', 'Clinical (RN case manager)', 'Social Work', 'Spiritual Care', 'Bereavement', 'Billing', 'Administration'],
       stages: ['Referral', 'Eligibility', 'Consent', 'Admitted'],
       comp: 'CMS hospice Conditions of Participation.',
       payers: 'Medicare Hospice Benefit, Medicaid, private insurance.',
@@ -64,7 +65,7 @@
     },
     adc: {
       name: 'Adult Day', term: 'Participants',
-      depts: ['Program', 'Nursing', 'Transportation', 'Enrollment', 'Billing'],
+      depts: ['Program', 'Nursing', 'Transportation', 'Enrollment', 'Billing', 'Administration'],
       stages: ['Inquiry', 'Visit', 'Assessment', 'Enrolled'],
       comp: 'Your state’s adult day services rules.',
       payers: 'Private pay, Medicaid waiver, VA benefits, long-term care insurance.',
@@ -160,8 +161,15 @@
       reveals.forEach(function (el) { el.classList.add('in'); });
     }
 
-    /* ---------- hero conversation ---------- */
+    /* ---------- hero conversation ----------
+       The day label and the family's first message have no data-at, so they are on screen from the first paint
+       (the phone is never an empty black screen); the rest of the thread animates in once the phone is visible.
+       A short thread sits at the top of the screen, as in a messaging app; if the thread ever outgrows the screen
+       (larger text settings), pin() keeps the newest message in view. */
     var visual = document.querySelector('.hero-visual');
+    var thread = visual && visual.querySelector('.ph-thread');
+    var pin = function () { if (thread) thread.scrollTop = thread.scrollHeight; };
+    pin();
     if (visual && motion) {
       var steps = Array.prototype.slice.call(visual.querySelectorAll('[data-at]'));
       var card = visual.querySelector('.case-card');
@@ -173,10 +181,10 @@
         steps.forEach(function (el) {
           var at = parseInt(el.getAttribute('data-at'), 10) || 0;
           var until = parseInt(el.getAttribute('data-until'), 10);
-          setTimeout(function () { el.classList.add('on'); }, at);
-          if (until) setTimeout(function () { el.classList.remove('on'); }, until);
+          setTimeout(function () { el.classList.add('on'); pin(); }, at);
+          if (until) setTimeout(function () { el.classList.remove('on'); pin(); }, until);
         });
-        if (card) setTimeout(function () { card.classList.add('done'); }, 6500);
+        if (card) setTimeout(function () { card.classList.add('done'); }, parseInt(card.getAttribute('data-done-at'), 10) || 5000);
       };
       var vio = new IntersectionObserver(function (entries) {
         if (entries.some(function (e) { return e.isIntersecting; })) { play(); vio.disconnect(); }
@@ -231,5 +239,170 @@
         });
       });
     }
+
+    /* ---------- demo request form ---------- */
+    var demo = document.getElementById('demo-form');
+    if (demo) demoForm(demo);
   });
+
+  /* The demo-request form posts to the Moses Agentic intake endpoint with the same request shape as /subscribe/:
+     POST, Content-Type text/plain (no CORS preflight), a JSON body with kind, subject, source and the fields.
+     `message` is a readable summary of everything, for the email the intake sends. If the request fails, the
+     visitor gets a prefilled email to welcome@mosesagentic.com instead, and keeps what they typed. */
+  var INTAKE = 'https://hooks.zapier.com/hooks/catch/27563206/tHNY93KrYmljtGhD/';
+  var MAIL = 'welcome@mosesagentic.com';
+  var EMAIL_RE = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
+
+  function demoForm(form) {
+    var $ = function (id) { return document.getElementById(id); };
+    var f = {
+      name: $('df-name'), email: $('df-email'), org: $('df-org'), role: $('df-role'), buildings: $('df-buildings'),
+      phone: $('df-phone'), msg: $('df-msg'), hp: $('df-website'), plan: $('df-plan')
+    };
+    var cares = Array.prototype.slice.call(form.querySelectorAll('input[name="care"]'));
+    var summary = $('df-errs'), fail = $('df-fail'), mail = $('df-mail'), status = $('df-status'), submit = $('df-submit');
+    var done = $('df-done'), doneH = $('df-done-h'), doneP = $('df-done-p');
+    var label = submit.textContent;
+    var busy = false;
+
+    var val = function (el) { return (el.value || '').replace(/\s+/g, ' ').trim(); };
+    var careVals = function () { return cares.filter(function (c) { return c.checked; }).map(function (c) { return c.value; }); };
+
+    var order = ['name', 'email', 'org', 'role', 'buildings', 'phone', 'care'];
+    var target = { name: f.name, email: f.email, org: f.org, role: f.role, buildings: f.buildings, phone: f.phone, care: cares[0] };
+    /* Each check returns the error to show, or '' when the field is fine. */
+    var checks = {
+      name: function () { return val(f.name) ? '' : 'Enter your name.'; },
+      email: function () {
+        var v = val(f.email);
+        if (!v) return 'Enter your work email.';
+        return EMAIL_RE.test(v) ? '' : 'Enter an email address like name@yourcommunity.com.';
+      },
+      org: function () { return val(f.org) ? '' : 'Enter the name of your organization.'; },
+      role: function () { return f.role.value ? '' : 'Choose your role.'; },
+      buildings: function () {
+        var v = val(f.buildings);
+        var bad = f.buildings.validity && f.buildings.validity.badInput;
+        if (!v && !bad) return 'Enter how many buildings you have.';
+        return !bad && /^\d+$/.test(v) && +v >= 1 && +v <= 999 ? '' : 'Enter a whole number of buildings, from 1 to 999.';
+      },
+      phone: function () {
+        var v = val(f.phone);
+        if (!v) return '';
+        var d = v.replace(/\D/g, '').length;
+        return /^[0-9+().\-\s]+$/.test(v) && d >= 10 && d <= 15 ? '' : 'Enter a phone number with the area code, or leave it blank.';
+      },
+      care: function () { return careVals().length ? '' : 'Choose at least one care type.'; }
+    };
+
+    var errorOf = function (key) { return $('df-' + key + '-err').textContent; };
+    var setError = function (key, msg) {
+      var el = $('df-' + key + '-err');
+      el.textContent = msg;
+      el.hidden = !msg;
+      (key === 'care' ? cares : [target[key]]).forEach(function (input) {
+        if (msg) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+      });
+      if (key === 'care') $('df-care').classList.toggle('invalid', !!msg);
+    };
+    /* The summary lists every error as a link to its field. It is focused after a failed submit and quietly
+       updated while the visitor fixes things. */
+    var renderSummary = function (focus) {
+      var errs = order.filter(errorOf);
+      while (summary.firstChild) summary.removeChild(summary.firstChild);
+      if (!errs.length) { summary.hidden = true; return; }
+      var head = document.createElement('p');
+      head.textContent = errs.length === 1 ? 'Please fix 1 thing before sending:' : 'Please fix ' + errs.length + ' things before sending:';
+      var ul = document.createElement('ul');
+      errs.forEach(function (key) {
+        var li = document.createElement('li');
+        var a = document.createElement('a');
+        a.href = '#' + target[key].id;
+        a.textContent = errorOf(key);
+        a.addEventListener('click', function (e) { e.preventDefault(); target[key].focus(); });
+        li.appendChild(a);
+        ul.appendChild(li);
+      });
+      summary.appendChild(head);
+      summary.appendChild(ul);
+      summary.hidden = false;
+      if (focus) summary.focus();
+    };
+
+    order.forEach(function (key) {
+      (key === 'care' ? cares : [target[key]]).forEach(function (input) {
+        /* Errors appear only on submit. Typing clears one as soon as the field is right. (Showing new errors on
+           blur would shift the layout between mousedown and mouseup, so a click on the next field would miss.) */
+        input.addEventListener('input', function () {
+          if (errorOf(key) && !checks[key]()) { setError(key, ''); if (!summary.hidden) renderSummary(false); }
+        });
+      });
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll('a[data-plan]'), function (a) {
+      a.addEventListener('click', function () { f.plan.value = a.getAttribute('data-plan') || ''; });
+    });
+
+    var payload = function () {
+      var org = val(f.org), cs = careVals(), note = (f.msg.value || '').trim(), plan = f.plan.value;
+      var d = {
+        kind: 'evenline-demo', hp: val(f.hp), subject: 'Evenline demo request: ' + org,
+        name: val(f.name), email: val(f.email), phone: val(f.phone), company: org, organization: org,
+        role: f.role.value, buildings: +val(f.buildings), care_types: cs, plan: plan, note: note,
+        message: '', language: 'en', source: location.hostname, page: location.pathname
+      };
+      var lines = ['Evenline demo request', 'Name: ' + d.name, 'Work email: ' + d.email, 'Organization: ' + org,
+        'Role: ' + d.role, 'Buildings: ' + d.buildings, 'Care types: ' + cs.join(', '), 'Phone: ' + (d.phone || 'not given')];
+      if (plan) lines.push('Plan of interest: ' + plan);
+      lines.push('', 'Message:', note || '(none)');
+      d.message = lines.join('\n');
+      return d;
+    };
+
+    var setBusy = function (on) {
+      busy = on;
+      /* aria-disabled, not disabled: a disabled button drops keyboard focus to the page. */
+      if (on) submit.setAttribute('aria-disabled', 'true'); else submit.removeAttribute('aria-disabled');
+      submit.textContent = on ? 'Sending…' : label;
+      status.textContent = on ? 'Sending your request…' : '';
+    };
+    var finish = function (d) {
+      setBusy(false);
+      form.hidden = true;
+      done.hidden = false;
+      doneH.textContent = 'Thank you, ' + d.name.split(' ')[0] + '. Your request is in.';
+      doneP.textContent = 'We’ll email you at ' + d.email + ' within one business day to set up a time.';
+      doneH.focus();
+    };
+    var failed = function (d) {
+      setBusy(false);
+      mail.href = 'mailto:' + MAIL + '?subject=' + encodeURIComponent(d.subject) + '&body=' + encodeURIComponent(d.message);
+      fail.hidden = false;
+      /* Re-insert the text so screen readers announce the alert again on a second failure. */
+      var p = fail.firstElementChild;
+      if (p) { fail.removeChild(p); fail.appendChild(p); }
+    };
+    var send = function (d) {
+      setBusy(true);
+      fail.hidden = true;
+      if (!window.fetch) { failed(d); return; }
+      var ctl = window.AbortController ? new AbortController() : null;
+      var timer = ctl ? setTimeout(function () { ctl.abort(); }, 15000) : 0;
+      fetch(INTAKE, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(d), signal: ctl ? ctl.signal : undefined })
+        .then(function (r) { clearTimeout(timer); if (!r.ok) throw new Error('HTTP ' + r.status); finish(d); })
+        .catch(function () { clearTimeout(timer); failed(d); });
+    };
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (busy) return;
+      var bad = order.filter(function (key) { var m = checks[key](); setError(key, m); return !!m; });
+      renderSummary(bad.length > 0);
+      if (bad.length) return;
+      var d = payload();
+      /* A filled-in honeypot means a bot: show the thank-you and send nothing. */
+      if (d.hp) { finish(d); return; }
+      send(d);
+    });
+  }
 })();

@@ -1,5 +1,5 @@
 // End-to-end check: loads the unpacked extension in Chromium, drives the side panel, options page and service
-// worker, asserts behaviour, and writes 400×800 screenshots to store/screens/.
+// worker, asserts behaviour, and writes 400×800 screenshots (to a scratch folder unless asked for store/screens/).
 //
 // Part 1 runs on the built-in sample data. Part 2 ("live") runs the extension against tools/fake-supabase.cjs: the
 // real backend schema (migrations + seed, row-level security included) on a local Postgres, behind stand-ins for
@@ -10,8 +10,11 @@
 // skipped (EVENLINE_REQUIRE_LIVE=1 makes that a failure).
 //
 // Usage: xvfb-run -a node evenline/chrome-extension/tools/verify.cjs     (or HEADLESS=1 node …)
-//   SHOTS=<dir>  write screenshots there instead of store/screens/ (live-mode screenshots are only taken with SHOTS)
-//   SCALE=1      device scale factor for screenshots (default 2, for the store artwork)
+//   By default screenshots go to a scratch folder ($TMPDIR/evenline-ext-verify/), so a test run never rewrites the
+//   tracked store screenshots.
+//   --shots or SHOTS=1   regenerate the tracked store screenshots in store/screens/ (the 12 sample-data shots)
+//   SHOTS=<dir>          write screenshots to <dir>, plus the live-mode ones
+//   SCALE=1              device scale factor for screenshots (default 2, for the store artwork)
 const { chromium } = require('playwright');
 const fs = require('fs');
 const os = require('os');
@@ -19,9 +22,14 @@ const path = require('path');
 const fakeSupabase = require('./fake-supabase.cjs');
 
 const EXT = path.resolve(__dirname, '..');
-const OUT = process.env.SHOTS ? path.resolve(process.env.SHOTS) : path.join(EXT, 'store', 'screens');
-const QA = !!process.env.SHOTS;
+const SHOTS = process.env.SHOTS || '';
+const STORE = process.argv.includes('--shots') || SHOTS === '1' || SHOTS === 'store';
+const OUT = STORE ? path.join(EXT, 'store', 'screens')
+  : SHOTS ? path.resolve(SHOTS)
+  : path.join(os.tmpdir(), 'evenline-ext-verify');
+const QA = !!SHOTS && !STORE;   // live-mode screenshots only into an explicit folder
 fs.mkdirSync(OUT, { recursive: true });
+console.log('screenshots: ' + OUT + (STORE ? ' (tracked store screenshots)' : ''));
 
 const SAMPLE = fs.readFileSync(path.join(__dirname, 'parse.test.mjs'), 'utf8').match(/portal: `([\s\S]*?)`,/)[1];
 
@@ -199,6 +207,11 @@ async function main() {
   ok('demo mode offers email sign-in, no sign-out', !(await opt.isVisible('#signOut')) && (await opt.isVisible('#emailForm')) && !(await opt.isVisible('#codeForm')));
   const optText = await opt.textContent('body');
   ok('options never asks for a pasted token', !/access token|paste.*token/i.test(optText));
+  const optLinks = await opt.$$eval('a[href^="http"]', (as) => as.map((x) => x.href));
+  ok('options links the Evenline privacy policy, support and account deletion pages',
+    optLinks.includes('https://mosesagentic.com/evenline/privacy.html') && optLinks.includes('https://mosesagentic.com/evenline/support.html')
+    && optLinks.includes('https://mosesagentic.com/evenline/support.html#delete-account')
+    && !optLinks.some((h) => /mosesagentic\.com\/(privacy|support)\//.test(h)), optLinks.join(' '));
   await opt.waitForTimeout(300);
   await opt.screenshot({ path: path.join(OUT, 'options-light.png'), fullPage: true });
   await opt.emulateMedia({ colorScheme: 'dark' });

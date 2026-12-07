@@ -1,5 +1,6 @@
 // Row and settings types shared by the edge functions. They mirror
-// supabase/migrations/0001_evenline_core.sql, 0002_care_packs.sql and 0003_channels_and_hardening.sql.
+// supabase/migrations/0001_evenline_core.sql, 0002_care_packs.sql, 0003_channels_and_hardening.sql and
+// 0004_care_rules_and_onboarding.sql.
 
 export type CareType = "snf" | "alf" | "mc" | "ccrc" | "home" | "hospice" | "adc";
 export type Priority = "P1" | "P2" | "P3" | "P4";
@@ -32,6 +33,12 @@ export interface FacilitySettings {
   oncall?: {
     charge_nurse?: Responder;
     administrator?: Responder;
+    /**
+     * The pack's clinical lead (DON, Health & Wellness Director, Clinical Manager, Program Director, hospice
+     * Clinical Director), paged with the administrator for abuse / neglect allegations. Falls back to a ladder
+     * rung whose role is the pack's clinical_lead_role (e.g. "don").
+     */
+    clinical_lead?: Responder;
     /** Abuse-prevention coordinator paged with the administrator for abuse/neglect allegations. */
     abuse_coordinator?: Responder;
     /** Number live calls are transferred to on hand-off. Defaults to charge_nurse.phone. */
@@ -76,7 +83,12 @@ export interface FacilitySettings {
     max_concurrent?: number;
     virtual?: boolean;
   };
-  reputation?: { review_url?: string; min_rating?: number; ask_all?: boolean };
+  /**
+   * Review requests go to every family that rates a resolved, non-sensitive case (no gating on the score).
+   * ask_all cannot be false (database constraint); min_rating is ignored and kept only for older rows.
+   * No review_url = no review requests.
+   */
+  reputation?: { review_url?: string; ask_all?: boolean; min_rating?: number };
 }
 
 export interface Facility {
@@ -108,6 +120,13 @@ export interface CarePack {
     advise_911: boolean;
     notes?: string;
     tour_label?: string;
+    /** 0004: allegations route here in every pack ("Administration"). */
+    allegation_department?: string;
+    /** 0004: ["administrator", "clinical_lead"]. */
+    allegation_page_roles?: string[];
+    administrator_title?: string;
+    clinical_lead_role?: string;
+    clinical_lead_title?: string;
   };
 }
 
@@ -168,6 +187,9 @@ export interface CaseRow {
   sla_due_at: string;
   resolved_at: string | null;
   is_grievance: boolean;
+  /** 0004: never a rating or review request (sticky). See care-rules.ts. */
+  sensitive?: boolean;
+  sensitive_reason?: string | null;
   satisfaction: number | null;
   source: string;
   escalation_level: number;
@@ -201,6 +223,6 @@ export const CONTACT_COLS =
 export const CONVERSATION_COLS =
   "id, org_id, facility_id, channel, contact_id, started_at, ended_at, last_message_at, intent, language, handled_by, status, external_ref, verified_at, awaiting_passcode, passcode_attempts";
 export const CASE_COLS =
-  "id, number, org_id, facility_id, conversation_id, contact_id, resident_id, title, category, department, priority, status, assignee_id, sla_due_at, resolved_at, is_grievance, satisfaction, source, escalation_level, last_escalated_at, sla_breached_at, review_requested_at, recovery_alerted_at, created_at";
+  "id, number, org_id, facility_id, conversation_id, contact_id, resident_id, title, category, department, priority, status, assignee_id, sla_due_at, resolved_at, is_grievance, sensitive, sensitive_reason, satisfaction, source, escalation_level, last_escalated_at, sla_breached_at, review_requested_at, recovery_alerted_at, created_at";
 export const CALL_OFF_COLS =
   "id, org_id, facility_id, staff_contact_id, shift_date, shift, role, status, confirmed_at, covered_by, offer_wave, next_wave_at, scheduler_notified_at";

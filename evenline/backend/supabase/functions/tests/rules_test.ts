@@ -1,4 +1,4 @@
-// Escalation ladder timing, hand-off routing and Claude echo rules.
+// Escalation ladder timing, hand-off routing and model echo rules.
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { MAX_REPAGES, nextEscalationLevel } from "../_shared/notify-core.ts";
 import { echoable, guessLanguage, transferNumberFor } from "../_shared/concierge.ts";

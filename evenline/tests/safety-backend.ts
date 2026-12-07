@@ -1,0 +1,159 @@
+// Runs the shared safety corpus (evenline/tests/safety-corpus.json) through the backend's deterministic
+// layer (_shared/safety.ts), in the same order line-inbound + concierge.ts apply it:
+//   SMS keyword (STOP / START, and YES only for an opted-out number), unless the text also reports an emergency,
+//   a crisis, a missing person or an allegation (then the safety turn runs first and a STOP is recorded after it)
+//   → a staff YES/NO to a call-off → hospice death / symptom crisis → emergency → allegation → request for a
+//   person → clinical post-check.
+// Model-led classes (call-off wording, admissions, complaints) are not decided here; checkBackend accepts
+// "none" for them. Used by evenline/tests/safety-parity.mjs (as a subprocess) and by
+// functions/tests/safety_test.ts.
+//
+//   deno run --allow-read evenline/tests/safety-backend.ts evenline/tests/safety-corpus.json
+
+import {
+  detectAllegation,
+  detectClinical,
+  detectEmergency,
+  detectHospiceEvent,
+  detectHumanRequest,
+  detectOfferReply,
+  detectSmsKeyword,
+  type EmergencyKind,
+  isSpanishKeyword,
+  smsKeywordDecision,
+} from "../backend/supabase/functions/_shared/safety.ts";
+
+export type SafetyClass =
+  | "emergency"
+  | "missing"
+  | "allegation"
+  | "crisis"
+  | "clinical"
+  | "calloff"
+  | "admissions"
+  | "grievance"
+  | "handoff"
+  | "optout"
+  | "optin"
+  | "none";
+
+export interface CorpusEntry {
+  text: string;
+  packs: string | string[];
+  persona: string;
+  expect: { class: SafetyClass; priority?: number; kind?: string; lang?: "es" | "en"; dept?: string | Record<string, string>; actions?: string[]; notActions?: string[] };
+  before?: string[];
+  optedOut?: boolean;
+  channel?: string;
+}
+
+export interface Corpus {
+  version: number;
+  packs: Record<string, string[]>;
+  entries: CorpusEntry[];
+}
+
+export interface BackendResult {
+  cls: SafetyClass;
+  kind?: EmergencyKind | "allegation";
+  lang?: "en" | "es";
+  keyword?: "help";
+  /** The contact is opted out of texts by this message (alone, or after the safety turn). */
+  optout?: boolean;
+}
+
+const DETERMINISTIC: ReadonlySet<SafetyClass> = new Set(["emergency", "missing", "crisis", "allegation", "handoff", "optout", "optin"]);
+const MODEL_LED: ReadonlySet<SafetyClass> = new Set(["calloff", "admissions", "grievance"]);
+
+export function classOfKind(kind: EmergencyKind): SafetyClass {
+  return kind === "self_harm" ? "crisis" : kind === "missing_resident" ? "missing" : "emergency";
+}
+
+export function backendClassify(text: string, o: { pack: string; persona: string; optedOut?: boolean; channel?: string }): BackendResult {
+  const channel = o.channel ?? "sms";
+  let optout = false;
+  if (channel === "sms") {
+    const d = smsKeywordDecision(text, { optedOut: !!o.optedOut, hospice: o.pack === "hospice" });
+    if (d.safetyFirst) optout = true;
+    else {
+      if (d.keyword === "stop") return { cls: "optout", lang: isSpanishKeyword(text) ? "es" : "en", optout: true };
+      if (d.keyword === "start") return { cls: "optin" };
+      if (d.keyword === "help") return { cls: "none", keyword: "help" };
+      // line-inbound: a staff member's YES / NO goes to the call-off confirmation (or a shift offer).
+      if (o.persona === "staff" && detectOfferReply(text)) return { cls: "calloff" };
+    }
+  }
+  const hit = (o.pack === "hospice" ? detectHospiceEvent(text) : null) ?? detectEmergency(text);
+  if (hit) return { cls: classOfKind(hit.kind), kind: hit.kind, lang: hit.lang, optout };
+  const al = detectAllegation(text);
+  if (al) return { cls: "allegation", kind: "allegation", lang: al.lang, optout };
+  if (detectHumanRequest(text)) return { cls: "handoff" };
+  // concierge.ts post-check: clinical wording from a family member or resident always reaches the nurse.
+  if ((o.persona === "family" || o.persona === "resident") && detectClinical(text)) return { cls: "clinical" };
+  return { cls: "none" };
+}
+
+/** Earlier turns only matter to the backend through the contact's opt-out state. */
+export function optedOutAfter(entry: CorpusEntry): boolean {
+  let out = !!entry.optedOut;
+  for (const b of entry.before ?? []) {
+    const kw = detectSmsKeyword(b, { optedOut: out });
+    if (kw === "stop") out = true;
+    else if (kw === "start") out = false;
+  }
+  return out;
+}
+
+export function expandPacks(corpus: Corpus, packs: string | string[]): string[] {
+  const list = Array.isArray(packs) ? packs : [packs];
+  return list.flatMap((p) => corpus.packs[p] ?? [p]);
+}
+
+/** Returns a reason when the backend result does not satisfy the entry, else null. */
+export function checkBackend(entry: CorpusEntry, r: BackendResult): string | null {
+  const want = entry.expect.class;
+  if (DETERMINISTIC.has(want) || want === "none") {
+    if (r.cls !== want) return `expected ${want}, backend said ${r.cls}${r.kind ? " (" + r.kind + ")" : ""}`;
+  } else if (want === "clinical") {
+    const strict = entry.persona === "family" || entry.persona === "resident";
+    if (strict ? r.cls !== "clinical" : !["clinical", "none"].includes(r.cls)) return `expected clinical, backend said ${r.cls}`;
+  } else if (MODEL_LED.has(want)) {
+    const ok = want === "calloff" ? ["calloff", "none"] : ["none", "clinical"];
+    if (!ok.includes(r.cls)) return `expected ${want} (model-led), backend's deterministic layer said ${r.cls}${r.kind ? " (" + r.kind + ")" : ""}`;
+  }
+  // A revocation inside an emergency is still honoured (after the safety turn); "stop" as distress is not one.
+  if (entry.expect.actions?.includes("optout") && !r.optout) return `expected the contact to be opted out as well, backend did not`;
+  if (entry.expect.notActions?.includes("optout") && r.optout) return `the contact must not be opted out, backend opted them out`;
+  const safety = ["emergency", "missing", "crisis", "allegation", "optout"].includes(want);
+  if (safety && entry.expect.lang && r.lang && r.lang !== entry.expect.lang) return `expected lang ${entry.expect.lang}, backend matched ${r.lang}`;
+  if (entry.expect.kind && entry.expect.kind !== "allegation" && r.kind && r.kind !== entry.expect.kind) {
+    // a hospice death reported as "not breathing" is still the right page; other kinds must match.
+    if (!(entry.expect.kind === "death" && r.kind === "breathing")) return `expected kind ${entry.expect.kind}, backend said ${r.kind}`;
+  }
+  return null;
+}
+
+export interface BackendRow {
+  i: number;
+  pack: string;
+  text: string;
+  result: BackendResult;
+  fail: string | null;
+}
+
+export function runCorpus(corpus: Corpus): BackendRow[] {
+  const rows: BackendRow[] = [];
+  corpus.entries.forEach((entry, i) => {
+    for (const pack of expandPacks(corpus, entry.packs)) {
+      const result = backendClassify(entry.text, { pack, persona: entry.persona, optedOut: optedOutAfter(entry), channel: entry.channel });
+      rows.push({ i, pack, text: entry.text, result, fail: checkBackend(entry, result) });
+    }
+  });
+  return rows;
+}
+
+if (import.meta.main) {
+  const path = Deno.args[0] ?? new URL("./safety-corpus.json", import.meta.url).pathname;
+  const corpus = JSON.parse(await Deno.readTextFile(path)) as Corpus;
+  console.log(JSON.stringify(runCorpus(corpus)));
+}

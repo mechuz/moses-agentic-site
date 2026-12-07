@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "fictional": true,
+  "org": {
+    "slug": "quillmont",
+    "name": "Quillmont Senior Living (example)",
+    "plan": "growth",
+    "settings": { "support_email": "support@quillmont.example.com", "overnight_team": false }
+  },
+  "staff": [
+    { "slug": "sam-quillmont", "name": "Sam Quillmont", "email": "sam.owner@quillmont.example.com", "role": "owner", "facilities": "all" },
+    { "slug": "dana-example", "name": "Dana Example", "email": "administrator@quillmont-health.example.com", "phone": "+14235550112",
+      "role": "director", "facilities": ["quillmont-health"], "departments": ["Administration", "Social Services"] },
+    { "slug": "lee-sample", "name": "Lee Sample", "email": "don@quillmont-health.example.com", "phone": "+14235550113",
+      "role": "director", "facilities": ["quillmont-health"], "departments": ["Nursing"], "staff_role": "RN" },
+    { "slug": "robin-placeholder", "name": "Robin Placeholder", "email": "ed@quillmont-gardens.example.com", "phone": "+18655550122",
+      "role": "director", "facilities": ["quillmont-gardens"], "departments": ["Administration", "Sales"] },
+    { "slug": "kai-testwood", "name": "Kai Testwood", "email": "wellness@quillmont-gardens.example.com", "phone": "+18655550121",
+      "role": "director", "facilities": ["quillmont-gardens"], "departments": ["Wellness"], "staff_role": "RN" },
+    { "slug": "jules-mockridge", "name": "Jules Mockridge", "email": "admissions@quillmont-health.example.com", "phone": "+14235550114",
+      "role": "staff", "facilities": ["quillmont-health"], "departments": ["Admissions"] },
+    { "slug": "pat-specimen", "name": "Pat Specimen", "phone": "+14235550131", "facilities": ["quillmont-health"], "staff_role": "CNA" },
+    { "slug": "quinn-dummyfield", "name": "Quinn Dummyfield", "phone": "+14235550132", "facilities": ["quillmont-health"], "staff_role": "CNA" },
+    { "slug": "max-fakely", "name": "Max Fakely", "phone": "+18655550131", "facilities": ["quillmont-gardens"], "staff_role": "Caregiver" }
+  ],
+  "facilities": [
+    {
+      "slug": "quillmont-health",
+      "name": "Quillmont Health & Rehab (example)",
+      "care_type": "snf",
+      "timezone": "America/New_York",
+      "beds": 90,
+      "units": [{ "name": "East Wing (rehab)", "beds": 40 }, { "name": "West Wing (long-term)", "beds": 50 }],
+      "phone": "+14235550100",
+      "address": "100 Example Ridge Rd, Chattanooga, TN 37400",
+      "console_url": "https://evenline.example.com/app",
+      "business_hours": {
+        "mon": ["08:00", "17:00"], "tue": ["08:00", "17:00"], "wed": ["08:00", "17:00"],
+        "thu": ["08:00", "17:00"], "fri": ["08:00", "17:00"], "sat": null, "sun": null
+      },
+      "departments": {
+        "Nursing": [{ "name": "Charge nurse on duty", "phone": "+14235550111" }],
+        "Administration": ["dana-example"],
+        "Admissions": ["jules-mockridge"],
+        "Social Services": [{ "name": "Social Services", "email": "socialservices@quillmont-health.example.com" }],
+        "Business Office": [{ "name": "Business office", "email": "billing@quillmont-health.example.com" }]
+      },
+      "routing": { "dining": "Dietary" },
+      "on_call": {
+        "charge_nurse": { "name": "Charge nurse on duty", "phone": "+14235550111" },
+        "administrator": "dana-example",
+        "clinical_lead": "lee-sample",
+        "abuse_coordinator": { "name": "Abuse prevention coordinator", "email": "abuse.coordinator@quillmont-health.example.com" },
+        "transfer_number": "+14235550111",
+        "ladder": ["charge_nurse", "clinical_lead", "administrator"],
+        "escalation_minutes": { "P1": 5, "P2": 15, "P3": 60, "P4": 240 }
+      },
+      "knowledge": [
+        { "topic": "Visiting hours", "category": "visiting",
+          "answer": "Visitors are welcome every day from 9 AM to 8 PM. Please sign in at the front desk. After 8 PM, ring the bell at the main entrance and the nurse on duty will let you in." },
+        { "topic": "Mail and packages", "category": "faq",
+          "answer": "Mail and packages for residents can be dropped off at the front desk or sent to the main address with the resident's name and room number." },
+        { "topic": "Directions and parking", "category": "directions",
+          "answer": "We are on Example Ridge Road, one mile past the fire station. Free visitor parking is in front of the main entrance." },
+        { "topic": "Therapy schedule", "category": "care", "share_with": "verified",
+          "answer": "Therapy runs Monday to Saturday. The rehab team posts each resident's weekly schedule on Sunday evening; the nurse on duty can read it to a verified family member." },
+        { "topic": "Horario de visitas", "slug": "visiting-hours-es", "category": "visiting", "language": "es",
+          "answer": "Las visitas son bienvenidas todos los días de 9 a. m. a 8 p. m. Por favor regístrese en la recepción." }
+      ],
+      "reputation": { "review_url": "https://reviews.example.com/quillmont-health", "ask_all": true },
+      "staffing": {
+        "scheduler": { "name": "Staffing coordinator", "phone": "+14235550115", "email": "staffing@quillmont-health.example.com" },
+        "wave_size": 2,
+        "wave_minutes": 10,
+        "replacement_lists": { "CNA": ["pat-specimen", "quinn-dummyfield"] }
+      },
+      "ai": { "share_pricing": false, "languages": ["en", "es"] },
+      "tours": { "days": ["mon", "tue", "wed", "thu", "fri"], "start": "10:00", "end": "16:00", "slot_minutes": 60, "max_concurrent": 1, "virtual": true }
+    },
+    {
+      "slug": "quillmont-gardens",
+      "name": "Quillmont Gardens Assisted Living (example)",
+      "care_type": "alf",
+      "timezone": "America/New_York",
+      "beds": 64,
+      "units": [{ "type": "Studio", "count": 24 }, { "type": "One bedroom", "count": 40 }],
+      "phone": "+18655550100",
+      "address": "200 Example Garden Ln, Knoxville, TN 37900",
+      "console_url": "https://evenline.example.com/app",
+      "business_hours": {
+        "mon": ["08:30", "17:30"], "tue": ["08:30", "17:30"], "wed": ["08:30", "17:30"],
+        "thu": ["08:30", "17:30"], "fri": ["08:30", "17:30"], "sat": ["10:00", "14:00"], "sun": null
+      },
+      "extra_departments": ["Transportation"],
+      "departments": {
+        "Wellness": [{ "name": "Wellness nurse on duty", "phone": "+18655550111" }],
+        "Administration": ["robin-placeholder"],
+        "Sales": [{ "name": "Community relations", "phone": "+18655550124", "email": "sales@quillmont-gardens.example.com" }],
+        "Transportation": [{ "name": "Driver desk", "phone": "+18655550125" }]
+      },
+      "routing": { "transportation": "Transportation" },
+      "on_call": {
+        "charge_nurse": { "name": "Wellness nurse on duty", "phone": "+18655550111" },
+        "administrator": "robin-placeholder",
+        "clinical_lead": "kai-testwood",
+        "ladder": ["charge_nurse", "clinical_lead", "administrator"],
+        "escalation_minutes": { "P1": 5, "P2": 15, "P3": 60, "P4": 240 }
+      },
+      "knowledge": [
+        { "topic": "Visiting hours", "category": "visiting",
+          "answer": "Our doors are open to visitors from 8 AM to 9 PM. Residents may have guests in their apartments at any time; after 9 PM use the call box at the front door." },
+        { "topic": "Dining", "category": "dining",
+          "answer": "Three meals a day are served in the main dining room. Guests may join for lunch for a small fee; please let the front desk know by 10 AM." },
+        { "topic": "Monthly pricing", "category": "pricing", "share_with": "verified",
+          "answer": "Monthly rent depends on the apartment and the level of care. Our community relations team will walk you through current pricing on a tour." }
+      ],
+      "reputation": { "review_url": "https://reviews.example.com/quillmont-gardens" },
+      "staffing": { "scheduler": "robin-placeholder", "replacement_lists": { "Caregiver": ["max-fakely"] } },
+      "ai": { "share_pricing": false, "languages": ["en"] },
+      "tours": { "days": ["mon", "tue", "wed", "thu", "fri", "sat"], "start": "10:00", "end": "15:00", "slot_minutes": 60, "max_concurrent": 2, "virtual": true }
+    }
+  ]
+}

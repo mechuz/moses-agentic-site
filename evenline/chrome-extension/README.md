@@ -201,8 +201,11 @@ node --test evenline/chrome-extension/tools/auth.test.mjs
 # notify): every query and write accepted by the schema and returning the right rows, email-code sign-in, refresh on
 # 401 and before expiry with one refresh at a time, sign-out on a rejected refresh with the "!" badge and one
 # notification, offline after 3 checks and recovery, P1 alert outcomes, notification click, site access, sign-out.
-# Writes screenshots to store/screens/.
+# Screenshots go to a scratch folder ($TMPDIR/evenline-ext-verify/); the repository is not touched.
 xvfb-run -a node evenline/chrome-extension/tools/verify.cjs
+
+# Only when the panel or options UI changed: regenerate the tracked store screenshots in store/screens/
+xvfb-run -a node evenline/chrome-extension/tools/verify.cjs --shots     # or SHOTS=1
 
 # Re-render icons and store images
 node evenline/chrome-extension/tools/render-icons.cjs
@@ -213,8 +216,9 @@ node evenline/chrome-extension/tools/store-assets.cjs
 chromium`, or set `NODE_PATH` to wherever Playwright lives). The live part needs `psql` and a local Postgres
 superuser (as root it runs `runuser -u postgres -- psql`; `EVENLINE_PSQL` overrides the command). It drops and
 recreates the database `evenline_ext_verify`; without Postgres it is skipped, and `EVENLINE_REQUIRE_LIVE=1` makes
-that a failure. `SHOTS=<dir>` writes screenshots elsewhere and adds the live-mode ones; `SCALE=1` sets the device
-scale factor.
+that a failure. Screenshots: by default to `$TMPDIR/evenline-ext-verify/`, so a test run never rewrites tracked
+files; `--shots` (or `SHOTS=1`) regenerates the 12 tracked screenshots in `store/screens/`; `SHOTS=<dir>` writes
+to that folder and adds the live-mode ones; `SCALE=1` sets the device scale factor (default 2, for store artwork).
 
 To try live mode by hand, run `node evenline/chrome-extension/tools/fake-supabase.cjs`: it prints a server address
 and publishable key to paste into Options > Account > Evenline server. Sign in as `director@evenline.test`; the

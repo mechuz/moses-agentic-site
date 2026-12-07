@@ -161,7 +161,8 @@ select test.expect('elopement protocol in every residential pack (snf alf mc ccr
   (select count(*) from public.care_packs where (emergency_rules ->> 'elopement_protocol')::boolean), 5);
 select test.expect('every pack routes abuse allegations to one of its departments',
   (select count(*) from public.care_packs where intents ? 'abuse_allegation' and departments ? (intents ->> 'abuse_allegation')), 7);
-select test.expect_text('SNF allegation route', public.route_intent('20000000-0000-4000-8000-000000000001', 'abuse_allegation'), 'Social Services');
+-- (0004 moved every pack's allegation route to Administration; see 30_care_rules.sql)
+select test.expect_text('SNF allegation route', public.route_intent('20000000-0000-4000-8000-000000000001', 'abuse_allegation'), 'Administration');
 select test.expect('the demo org has one building per care pack',
   (select count(distinct care_type) from public.facilities where org_id = '10000000-0000-4000-8000-000000000001'), 7);
 select test.expect('allegation route is a real department in every seeded building',

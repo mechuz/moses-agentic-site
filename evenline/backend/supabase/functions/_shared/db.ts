@@ -9,6 +9,7 @@ import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.1
 import { env } from "./env.ts";
 import type { CarePack, Facility } from "./types.ts";
 import { FACILITY_COLS } from "./types.ts";
+import { allegationDepartment, isAllegationCategory } from "./care-rules.ts";
 
 export type Db = SupabaseClient;
 
@@ -66,14 +67,23 @@ export async function loadCarePack(db: Db, careType: string): Promise<CarePack> 
   return pack;
 }
 
-/** Department list for a facility: settings.departments overrides the pack (mirrors public.facility_departments). */
+/**
+ * Department list for a facility: settings.departments overrides the pack, and the pack's allegation department
+ * ("Administration") is always present (mirrors public.facility_departments, migration 0004).
+ */
 export function facilityDepartments(f: Facility, pack: CarePack): string[] {
   const d = f.settings.departments;
-  return Array.isArray(d) && d.length ? d : pack.departments;
+  const deps = Array.isArray(d) && d.length ? d : pack.departments;
+  const a = pack.emergency_rules?.allegation_department;
+  return a && !deps.includes(a) ? [...deps, a] : deps;
 }
 
-/** intent -> department (mirrors public.route_intent): settings.routing, then the pack, then "other". */
+/**
+ * intent -> department (mirrors public.route_intent): allegations always go to the pack's allegation department
+ * (no facility override, never Business Office / Billing); otherwise settings.routing, then the pack, then "other".
+ */
 export function routeIntent(f: Facility, pack: CarePack, intent: string): string {
+  if (isAllegationCategory(intent)) return allegationDepartment(pack);
   const deps = facilityDepartments(f, pack);
   const pick = (d?: string) => (d && deps.some((x) => x.toLowerCase() === d.toLowerCase()) ? d : undefined);
   return pick(f.settings.routing?.[intent]) ?? pick(pack.intents[intent]) ?? pick(pack.intents["other"]) ?? deps[0];

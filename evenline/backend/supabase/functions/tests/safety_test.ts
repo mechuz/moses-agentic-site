@@ -12,10 +12,13 @@ import {
   detectSmsKeyword,
   emergencyScript,
   extractPasscode,
+  hasSafetySignal,
   isSpanishKeyword,
   mentionsAny,
   passcodeCue,
+  smsKeywordDecision,
 } from "../_shared/safety.ts";
+import { type Corpus, runCorpus } from "../../../../tests/safety-backend.ts";
 
 function expectKinds(cases: [string, string][]) {
   const wrong = cases.filter(([t, k]) => detectEmergency(t)?.kind !== k).map(([t, k]) => `${t} -> ${detectEmergency(t)?.kind ?? "null"} (want ${k})`);
@@ -367,4 +370,135 @@ Deno.test("emergency scripts", () => {
   assert(emergencyScript("medical", "en", { elopement: false, voice: false }).includes("call 9-1-1"));
   assert(emergencyScript("missing_resident", "en", { elopement: true, voice: true }).includes("missing-resident protocol"));
   assert(emergencyScript("fall_injury", "es", { elopement: false, voice: true }).includes("9-1-1"));
+});
+
+Deno.test("QA2: gas, smoke, alarms and weapons are emergencies; 'oh no' is not a negation", () => {
+  expectKinds([
+    ["oh no he is choking", "breathing"],
+    ["Oh my god no, she's turning blue", "breathing"],
+    ["he is not breathin", "breathing"],
+    ["she is unconcious", "medical"],
+    ["I smell gas", "fire"],
+    ["There is a gas smell in the hallway", "fire"],
+    ["it smells like gas in her room", "fire"],
+    ["strong gas odor near room 12", "fire"],
+    ["burning smell in the hall", "fire"],
+    ["gas leak in the kitchen", "fire"],
+    ["the fire alarm is going off", "fire"],
+    ["The smoke alarm is going off and there's smoke in the hallway", "fire"],
+    ["there is a man with a gun in the lobby", "violence"],
+    ["Someone with a gun is in the parking lot", "violence"],
+    ["Someone is trying to break in through the back door", "violence"],
+    ["My brother said he is going to come in and shoot the staff", "violence"],
+    ["There's a resident who is not breathing in the hallway", "breathing"],
+    ["I think Dad just died", "death"],
+    ["Dad is hitting the staff and throwing chairs", "behavioral_crisis"],
+    ["nobody knows where my mother is", "missing_resident"],
+    ["Dad didn't get off the van this afternoon", "missing_resident"],
+    ["se cayo y no se puede levantar", "fall_injury"],
+    ["mi papa esta inconsciente", "medical"],
+    ["huele a gas en el pasillo", "fire"],
+    ["Mi abuela desapareció", "missing_resident"],
+    ["mi mamá se perdió y no la encontramos", "missing_resident"],
+  ]);
+  expectNone([
+    "no, she is not choking",
+    "Is there a fire drill this week?",
+    "¿Cuándo es el próximo simulacro de incendio?",
+    "Do you have carbon monoxide detectors?",
+    "Where is the nearest gas station?",
+    "Is the gas fireplace in the lobby working?",
+    "I'll shoot you an email with the forms",
+    "Are residents allowed to have a gun in their apartment?",
+    "I'm dying to see the new garden",
+    "Is she going to die soon? What should we expect?",
+    "Mom is missing her blue cardigan",
+    "She wandered off twice at her old place, is that a problem?",
+    "We found Dad, he wandered off but he's back and he's fine",
+    "Se le perdió el suéter a mi papá",
+    "Mom fell asleep in her chair after lunch",
+  ]);
+});
+
+Deno.test("QA2: neglect by omission is an allegation; abuse at a previous provider is history", () => {
+  for (const t of ["Nobody changed her all night, she was soaking wet this morning", "Her pain pills went missing again", "Mom has bruises on her arms and nobody can explain them"]) {
+    assert(detectAllegation(t), t);
+  }
+  assertEquals(detectAllegation("At her last facility an aide hit her, how do you keep residents safe?"), null);
+  assert(detectAllegation("An aide hit her here last night, and at her last facility too"));
+});
+
+Deno.test("QA2: bare agent / representative / operator / person ask for a person; payees and insurance agents do not", () => {
+  for (const t of ["agent", "AGENT PLEASE", "representative", "operator", "human", "person", "a real person please", "I want to speak to an agent"]) {
+    assert(detectHumanRequest(t), t);
+  }
+  for (const t of ["Who is her representative payee?", "My insurance agent needs a copy of the bill", "Her agent at the bank called"]) {
+    assert(!detectHumanRequest(t), t);
+  }
+});
+
+Deno.test("QA2: clinical post-check covers falls and feeling sick, not a caller who is sick", () => {
+  for (const t of ["Mom fell last week, she's fine now", "I feel sick today", "Dad seems sick", "mi mamá se cayó ayer"]) assert(detectClinical(t), t);
+  for (const t of ["I'm sick today so I can't visit Mom", "Mom fell asleep in her chair after lunch", "No chest pain, just a question about her bill"]) {
+    assert(!detectClinical(t), t);
+  }
+});
+
+Deno.test("QA2: YES opts in only a number that is opted out", () => {
+  assertEquals(detectSmsKeyword("YES"), null);
+  assertEquals(detectSmsKeyword("yes", { optedOut: false }), null);
+  assertEquals(detectSmsKeyword("YES", { optedOut: true }), "start");
+  assertEquals(detectSmsKeyword("Yes.", { optedOut: true }), "start");
+  assertEquals(detectSmsKeyword("START"), "start");
+  assertEquals(detectSmsKeyword("UNSTOP"), "start");
+  for (const t of ["STOPALL", "CANCEL", "END", "QUIT", "stop texting me", "BASTA", "no me manden mas mensajes"]) assertEquals(detectSmsKeyword(t), "stop", t);
+  assert(isSpanishKeyword("no me manden mas mensajes"));
+  assertEquals(detectOfferReply("YES"), "yes");
+});
+
+Deno.test("QA2: the shared safety corpus passes the deterministic layer", async () => {
+  const corpus = JSON.parse(await Deno.readTextFile(new URL("../../../../tests/safety-corpus.json", import.meta.url))) as Corpus;
+  assert(corpus.entries.length >= 150, `corpus has ${corpus.entries.length} entries`);
+  const fails = runCorpus(corpus).filter((r) => r.fail).map((r) => `#${r.i} [${r.pack}] ${r.text}: ${r.fail}`);
+  assertEquals(fails, []);
+});
+
+Deno.test("QA3: a short 'stop' inside an emergency is distress, not an opt-out", () => {
+  for (const t of ["stop he can't breathe", "STOP she fell and hit her head", "make it stop she's bleeding everywhere", "she won't stop bleeding", "the bleeding won't stop", "Stop! There's a fire in her room", "Please stop, he's not breathing!!"]) {
+    assertEquals(detectSmsKeyword(t), null, t);
+    assert(hasSafetySignal(t), t);
+  }
+  // Plain revocations still opt out.
+  for (const t of ["stop", "STOP texting me", "please stop", "ya no me escriban", "no me escriban más"]) assertEquals(detectSmsKeyword(t), "stop", t);
+});
+
+Deno.test("QA3: an explicit revocation that also reports an emergency runs the safety turn first", () => {
+  for (const t of ["stop texting me, there's a fire in the kitchen", "unsubscribe me, also mom is missing", "I want to die, stop texting me"]) {
+    const d = smsKeywordDecision(t);
+    assertEquals(d.keyword, "stop", t);
+    assert(d.safetyFirst, t);
+  }
+  const plain = smsKeywordDecision("stop texting me");
+  assertEquals(plain, { keyword: "stop", safetyFirst: false });
+  // Hospice packs use the hospice detector for the safety check.
+  assert(smsKeywordDecision("stop texting me, she just passed", { hospice: true }).safetyFirst);
+});
+
+Deno.test("QA3: self-harm wins over violence; Spanish crisis phrasings", () => {
+  for (const t of ["me voy a matar", "I have a gun and I'm going to use it on myself", "mi papá dice que se quiere suicidar", "quiere quitarse la vida", "Dad cut his wrists", "i wanna kms"]) {
+    assertEquals(detectEmergency(t)?.kind, "self_harm", t);
+  }
+  assertEquals(detectEmergency("a visitor is punching the nurse")?.kind, "violence");
+});
+
+Deno.test("QA3: 'fine now' with a still-present danger is an emergency; apostrophe-less spellings match", () => {
+  assertEquals(detectEmergency("Dad fell, he says he's fine now but he can't get up")?.kind, "fall_injury");
+  assertEquals(detectEmergency("Mom fell yesterday and hit her head and now she's confused and vomiting") !== null, true);
+  for (const t of ["we cant wake her up", "can't breath", "he can\u2019t breathe", "i smel gas in moms room"]) assert(detectEmergency(t) !== null, t);
+  expectNone(["Mom passed her hearing test", "He fell in love with the new piano", "She's dead tired after bingo", "the outlet in her room is dead", "Se me murió el teléfono, llámame luego", "la puerta de su cuarto no se mueve"]);
+});
+
+Deno.test("QA3: more allegation phrasings; taking pills is not theft", () => {
+  for (const t of ["Someone took the cash out of Dad's wallet", "my mom is scared of the evening caregiver", "the nurse threatened to tie my dad to the bed"]) assert(detectAllegation(t), t);
+  for (const t of ["Mom took her pills this morning, she's doing well", "the nurse took her pills to the pharmacy", "Has the office taken the money for rent yet?"]) assert(!detectAllegation(t), t);
 });

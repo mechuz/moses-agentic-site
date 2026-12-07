@@ -1,8 +1,10 @@
 -- =============================================================================
 -- Evenline demo seed — ONE FICTIONAL ORG, SEVEN FACILITIES: the same "Northbrook Senior Living"
 -- portfolio the app, the site and the browser extension show (one building per care pack).
--- Every name, phone number (555-01xx fictional range), email (example.com) and
--- address below is invented. No real residents, families or staff.
+-- Every name, phone number (NXX-555-0100..0199 fictional range, area codes 615 / 629 / 901), email
+-- (example.com) and address below is invented. No real residents, families or staff.
+-- settings.oncall.clinical_lead is the person an allegation pages with the administrator (migration 0004):
+-- DON, Health & Wellness Director, Clinical Manager, hospice Clinical Director or Program Director.
 -- Runs after the migrations on `supabase db reset` (as postgres, bypassing RLS).
 -- =============================================================================
 
@@ -30,6 +32,7 @@ insert into public.facilities (id, org_id, name, care_type, beds, units, timezon
    "oncall": {
      "charge_nurse":  {"name": "Charge Nurse on duty", "role": "charge_nurse", "phone": "+16155550111"},
      "administrator": {"name": "Avery Quinlan", "role": "administrator", "phone": "+16155550112", "email": "administrator@cedarglen.example.com"},
+     "clinical_lead": {"name": "Morgan Achterberg", "role": "don", "phone": "+16155550113", "email": "don@cedarglen.example.com"},
      "transfer_number": "+16155550111",
      "ladder": [
        {"name": "Charge Nurse on duty", "role": "charge_nurse", "phone": "+16155550111"},
@@ -55,7 +58,7 @@ insert into public.facilities (id, org_id, name, care_type, beds, units, timezon
    },
    "tours": {"days": ["mon", "tue", "wed", "thu", "fri"], "start": "10:00", "end": "16:00",
              "slot_minutes": 60, "max_concurrent": 1, "virtual": true},
-   "reputation": {"review_url": "https://reviews.example.com/northbrook-cedar-glen", "min_rating": 4}
+   "reputation": {"review_url": "https://reviews.example.com/northbrook-cedar-glen", "ask_all": true}
  }$json$),
 
 ('20000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001',
@@ -69,6 +72,7 @@ insert into public.facilities (id, org_id, name, care_type, beds, units, timezon
    "oncall": {
      "charge_nurse":  {"name": "Wellness nurse on duty", "role": "charge_nurse", "phone": "+19015550121"},
      "administrator": {"name": "Jesse Halvorsen", "role": "administrator", "phone": "+19015550122", "email": "ed@thelaurel.example.com"},
+     "clinical_lead": {"name": "Health & Wellness Director", "role": "wellness_director", "phone": "+16295550121", "email": "wellness@thelaurel.example.com"},
      "transfer_number": "+19015550121",
      "ladder": [
        {"name": "Wellness nurse on duty", "role": "charge_nurse", "phone": "+19015550121"},
@@ -85,7 +89,7 @@ insert into public.facilities (id, org_id, name, care_type, beds, units, timezon
    "staffing": {"scheduler": {"name": "Scheduler", "phone": "+19015550125"}, "wave_size": 3, "wave_minutes": 10},
    "tours": {"days": ["mon", "tue", "wed", "thu", "fri", "sat"], "start": "10:00", "end": "15:00",
              "slot_minutes": 60, "max_concurrent": 2, "virtual": true},
-   "reputation": {"review_url": "https://reviews.example.com/northbrook-the-laurel", "min_rating": 4}
+   "reputation": {"review_url": "https://reviews.example.com/northbrook-the-laurel", "ask_all": true}
  }$json$),
 
 ('20000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000001',
@@ -99,6 +103,7 @@ insert into public.facilities (id, org_id, name, care_type, beds, units, timezon
    "oncall": {
      "charge_nurse":  {"name": "Nurse on duty", "role": "charge_nurse", "phone": "+19015550131"},
      "administrator": {"name": "Rowan Castellanos", "role": "administrator", "phone": "+19015550132", "email": "ed@juniperhouse.example.com"},
+     "clinical_lead": {"name": "Health & Wellness Director", "role": "wellness_director", "phone": "+16295550122", "email": "wellness@juniperhouse.example.com"},
      "transfer_number": "+19015550131",
      "ladder": [
        {"name": "Nurse on duty", "role": "charge_nurse", "phone": "+19015550131"},
@@ -113,7 +118,7 @@ insert into public.facilities (id, org_id, name, care_type, beds, units, timezon
    "staffing": {"scheduler": {"name": "Scheduler", "phone": "+19015550135"}},
    "tours": {"days": ["tue", "wed", "thu", "sat"], "start": "10:00", "end": "14:00",
              "slot_minutes": 60, "max_concurrent": 1, "virtual": false},
-   "reputation": {"review_url": "https://reviews.example.com/northbrook-juniper-house", "min_rating": 4}
+   "reputation": {"review_url": "https://reviews.example.com/northbrook-juniper-house", "ask_all": true}
  }$json$);
 
 -- Minimal buildings for the other four care packs (no residents or cases; settings just enough for the line).
@@ -125,6 +130,7 @@ insert into public.facilities (id, org_id, name, care_type, beds, timezone, phon
    "oncall": {
      "charge_nurse":  {"name": "Health Center nurse on duty", "role": "charge_nurse", "phone": "+16155550171"},
      "administrator": {"name": "Executive director on call", "role": "administrator", "phone": "+16155550172", "email": "ed@willowridge.example.com"},
+     "clinical_lead": {"name": "Director of Nursing (Health Center)", "role": "don", "phone": "+16295550123", "email": "don@willowridge.example.com"},
      "ladder": [{"role": "charge_nurse", "phone": "+16155550171"}, {"role": "administrator", "phone": "+16155550172", "email": "ed@willowridge.example.com"}]
    },
    "ai": {"share_pricing": false, "languages": ["en", "es"]}
@@ -137,6 +143,7 @@ insert into public.facilities (id, org_id, name, care_type, beds, timezone, phon
    "oncall": {
      "charge_nurse":  {"name": "On-call RN care manager", "role": "charge_nurse", "phone": "+19015550181"},
      "administrator": {"name": "Agency director on call", "role": "administrator", "phone": "+19015550182", "email": "director@nbhomecare.example.com"},
+     "clinical_lead": {"name": "Clinical manager on call", "role": "clinical_manager", "phone": "+16295550124", "email": "clinical@nbhomecare.example.com"},
      "ladder": [{"role": "charge_nurse", "phone": "+19015550181"}, {"role": "administrator", "phone": "+19015550182", "email": "director@nbhomecare.example.com"}]
    },
    "ai": {"share_pricing": false, "languages": ["en", "es"]}
@@ -148,6 +155,7 @@ insert into public.facilities (id, org_id, name, care_type, beds, timezone, phon
    "oncall": {
      "charge_nurse":  {"name": "On-call hospice RN", "role": "charge_nurse", "phone": "+19015550191"},
      "administrator": {"name": "Hospice administrator on call", "role": "administrator", "phone": "+19015550192", "email": "administrator@nbhospice.example.com"},
+     "clinical_lead": {"name": "Clinical director on call", "role": "clinical_director", "phone": "+16295550125", "email": "clinical@nbhospice.example.com"},
      "ladder": [{"role": "charge_nurse", "phone": "+19015550191"}, {"role": "administrator", "phone": "+19015550192", "email": "administrator@nbhospice.example.com"}]
    },
    "ai": {"share_pricing": false, "languages": ["en", "es"]}
@@ -160,6 +168,7 @@ insert into public.facilities (id, org_id, name, care_type, beds, timezone, phon
    "oncall": {
      "charge_nurse":  {"name": "Center nurse", "role": "charge_nurse", "phone": "+19015550126"},
      "administrator": {"name": "Center director", "role": "administrator", "phone": "+19015550127", "email": "director@sunpath.example.com"},
+     "clinical_lead": {"name": "Program director", "role": "program_director", "phone": "+16295550126", "email": "program@sunpath.example.com"},
      "ladder": [{"role": "charge_nurse", "phone": "+19015550126"}, {"role": "administrator", "phone": "+19015550127", "email": "director@sunpath.example.com"}]
    },
    "ai": {"share_pricing": false, "languages": ["en", "es"]}

@@ -11,7 +11,7 @@
 //      symptom crises) -> P1 case + pages; abuse/neglect allegations -> P1 grievance + administrator page
 //   4. "human"/"operator" -> hand-off, no model call
 //   5. staff took over a text/chat/app thread -> stay silent
-//   6. Claude (Messages API) with tools: open_case, create_lead, log_call_off, book_tour, handoff_to_human,
+//   6. the model (Messages API) with tools: open_case, create_lead, log_call_off, book_tour, handoff_to_human,
 //      emergency_page, report_allegation; final answer is schema-constrained JSON (reply, intent, …)
 //   7. post-checks: confidence/sentiment hand-off (floors that settings cannot lower), PHI output gate,
 //      clinical questions always reach the nurse and the model's wording is replaced by a fixed reply
@@ -68,6 +68,7 @@ import {
 } from "./time.ts";
 import type { CallOff, CarePack, CaseRow, Contact, Conversation, Facility, Priority, TurnChannel } from "./types.ts";
 import { CALL_OFF_COLS, CASE_COLS } from "./types.ts";
+import { emergencyCaseCategory, isAllegationCategory } from "./care-rules.ts";
 
 export const CONCIERGE_ACTOR = "svc:ai:concierge";
 
@@ -422,9 +423,10 @@ function chatContactAsk(inp: TurnInput, st: TurnState): string {
 }
 
 /**
- * Abuse / neglect / exploitation allegation: P1 grievance case (category abuse_allegation), administrator,
- * abuse coordinator and charge nurse paged, state-report deadline recorded on the case. One per conversation
- * per 30 minutes.
+ * Abuse / neglect / exploitation / mistreatment allegation: P1 grievance case (category abuse_allegation) in the
+ * pack's Administration department; the administrator and the pack's clinical lead are paged with the abuse
+ * coordinator and the charge nurse (see pageAllegation), and the state-report deadline is recorded on the case.
+ * One per conversation per 30 minutes.
  */
 async function runAllegation(ctx: Ctx, inp: TurnInput, st: TurnState, matched: string, source: "detector" | "model") {
   st.handoff = "allegation";
@@ -492,7 +494,9 @@ async function runEmergency(ctx: Ctx, inp: TurnInput, st: TurnState, kind: Emerg
           resident_id: st.contact?.resident_id ?? null,
           title: `Emergency: ${emergencyLabel(kind)}`,
           description: `Reported by ${inp.channel} caller${inp.callerPhone ? ` ${maskPhone(inp.callerPhone)}` : ""}. Detected phrase: "${matched}".`,
-          category: "emergency",
+          // The case is P1 whatever the category; a death / self-harm / crisis category also keeps it out of
+          // rating and review requests if someone later lowers the priority (care-rules.ts, migration 0004).
+          category: emergencyCaseCategory(kind),
           department: routeIntent(
             inp.facility,
             inp.pack,
@@ -581,7 +585,9 @@ async function ensureCallbackCase(ctx: Ctx, inp: TurnInput, st: TurnState, text:
     const r = await inp.db.from("cases").select("id").eq("conversation_id", st.conv.id).in("status", ["new", "assigned", "in_progress"]).limit(1);
     if (!r.data?.length) {
       await createCase(ctx, inp, st, {
-        intent: detectClinical(text) ? "clinical_question" : (st.conv.intent && inp.pack.intents[st.conv.intent] ? st.conv.intent : "other"),
+        intent: detectClinical(text)
+          ? "clinical_question"
+          : (st.conv.intent && inp.pack.intents[st.conv.intent] && !isAllegationCategory(st.conv.intent) ? st.conv.intent : "other"),
         title: inp.channel === "chat"
           ? "Website chat needs a team member"
           : inp.channel === "app"
@@ -793,7 +799,7 @@ async function runModel(ctx: Ctx, inp: TurnInput, st: TurnState): Promise<FinalO
       inp.log.warn("concierge_deadline", { step, conversation_id: st.conv.id });
       return null;
     }
-    const resp = await callClaude(inp.log, {
+    const resp = await callModel(inp.log, {
       model: anthropicModel(),
       // Voice replies are two or three spoken sentences; a smaller cap keeps a runaway answer from adding latency.
       max_tokens: inp.channel === "voice" ? 1024 : 4096,
@@ -852,8 +858,8 @@ async function runModel(ctx: Ctx, inp: TurnInput, st: TurnState): Promise<FinalO
 }
 
 /**
- * Assistant content to echo back on the next request. Thinking blocks are kept (Sonnet 5.5 preserves them
- * across tool calls). After a mid-output server-side fallback, thinking / redacted_thinking / tool_use blocks
+ * Assistant content to echo back on the next request. Thinking blocks are kept (the default model preserves
+ * them across tool calls). After a mid-output server-side fallback, thinking / redacted_thinking / tool_use blocks
  * that appear before the last `fallback` block are omitted, and the `fallback` block stays where it was.
  */
 export function echoable(content: Block[]): Block[] {
@@ -891,7 +897,7 @@ const RETRYABLE = new Set([408, 429, 500, 502, 503, 504, 529]);
 let serverFallbackSupported = optEnv("ANTHROPIC_SERVER_FALLBACK", "on") !== "off";
 
 /** POST /v1/messages with one retry on overload/5xx, bounded by the caller's deadline. Logs metadata only. */
-async function callClaude(log: Logger, body: Record<string, unknown>, deadline: number): Promise<ApiResponse | null> {
+async function callModel(log: Logger, body: Record<string, unknown>, deadline: number): Promise<ApiResponse | null> {
   for (let attempt = 0; attempt < 2; attempt++) {
     const remaining = deadline - Date.now() - 1200; // keep time to persist + answer Twilio
     if (remaining < 1500) return null;
@@ -902,7 +908,7 @@ async function callClaude(log: Logger, body: Record<string, unknown>, deadline: 
     };
     const payload: Record<string, unknown> = { ...body };
     if (serverFallbackSupported) {
-      // Server-side fallback (beta): on the default Sonnet model, a decline from the cyber or frontier-LLM
+      // Server-side fallback (beta): on the default model, a decline from the cyber or frontier-LLM
       // safety classifiers is retried once on Anthropic's recommended fallback model. Every other decline
       // still comes back as stop_reason "refusal", which this module turns into a hand-off to staff.
       headers["anthropic-beta"] = "server-side-fallback-2026-07-01";
@@ -917,13 +923,13 @@ async function callClaude(log: Logger, body: Record<string, unknown>, deadline: 
         signal: AbortSignal.timeout(remaining),
       });
     } catch (e) {
-      log.warn("claude_network", { attempt, err: e instanceof Error ? e.name : "error" });
+      log.warn("model_network", { attempt, err: e instanceof Error ? e.name : "error" });
       continue;
     }
     const requestId = r.headers.get("request-id");
     if (!r.ok) {
       const err = await r.json().catch(() => ({})) as { error?: { type?: string; message?: string } };
-      log.warn("claude_http_error", { status: r.status, request_id: requestId, type: err.error?.type });
+      log.warn("model_http_error", { status: r.status, request_id: requestId, type: err.error?.type });
       if (r.status === 400 && serverFallbackSupported && /fallback/i.test(err.error?.message ?? "")) {
         serverFallbackSupported = false; // account/model without the beta: retry once without it
         continue;
@@ -936,7 +942,7 @@ async function callClaude(log: Logger, body: Record<string, unknown>, deadline: 
       return null;
     }
     const data = await r.json() as ApiResponse;
-    log.info("claude_call", {
+    log.info("model_call", {
       status: r.status,
       request_id: requestId,
       model: data.model,
@@ -1252,10 +1258,19 @@ function finalSchema(intents: string[]) {
 
 const s = (v: unknown, max = 500): string => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
+const ALLEGATION_INSTRUCTION =
+  "Thank the caller, tell them the administrator has been alerted and will follow up today, and that if anyone is in danger right now they should call 911.";
+
 async function runTool(ctx: Ctx, inp: TurnInput, st: TurnState, name: string, a: Record<string, unknown>): Promise<Record<string, unknown>> {
   switch (name) {
     case "open_case": {
       const intent = s(a.intent, 60);
+      // An allegation opened as an ordinary case would skip the pages: run the allegation path instead
+      // (P1 grievance, Administration, administrator + clinical lead paged).
+      if (isAllegationCategory(intent)) {
+        await runAllegation(ctx, inp, st, s(a.title, 120) || "reported to the concierge", "model");
+        return { ok: true, administrator_paged: true, instruction: ALLEGATION_INSTRUCTION, _ids: st.caseIds };
+      }
       if (!inp.pack.intents[intent] || intent === "emergency") return { ok: false, error: "unknown_intent" };
       const priority = (["P2", "P3", "P4"].includes(s(a.priority)) ? s(a.priority) : "P3") as Priority;
       const id = await createCase(ctx, inp, st, {
@@ -1366,12 +1381,7 @@ async function runTool(ctx: Ctx, inp: TurnInput, st: TurnState, name: string, a:
 
     case "report_allegation": {
       await runAllegation(ctx, inp, st, s(a.summary, 120) || "reported to the concierge", "model");
-      return {
-        ok: true,
-        administrator_paged: true,
-        instruction: "Thank the caller, tell them the administrator has been alerted and will follow up today, and that if anyone is in danger right now they should call 911.",
-        _ids: st.caseIds,
-      };
+      return { ok: true, administrator_paged: true, instruction: ALLEGATION_INSTRUCTION, _ids: st.caseIds };
     }
   }
   return { ok: false, error: "unknown_tool" };

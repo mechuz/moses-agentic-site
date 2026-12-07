@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://hooks.zapier.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0A0E1A">
@@ -28,8 +28,8 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/evenline/assets/icon-32.png">
   <link rel="apple-touch-icon" href="/evenline/assets/icon-180.png">
   <link rel="stylesheet" href="/evenline/assets/tokens.css?v=1">
-  <link rel="stylesheet" href="/evenline/assets/site.css?v=2">
-  <script src="/evenline/assets/site.js?v=2"></script>
+  <link rel="stylesheet" href="/evenline/assets/site.css?v=3">
+  <script src="/evenline/assets/site.js?v=3"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -49,7 +49,7 @@
     </div>
     <div class="nav-cta">
       <a class="nav-live" href="/evenline/app/">Open live demo</a>
-      <a class="btn btn-ember btn-sm" href="mailto:welcome@mosesagentic.com?subject=Evenline%20demo">Book a demo</a>
+      <a class="btn btn-ember btn-sm" href="/evenline/#demo">Book a demo</a>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Menu"><span></span><span></span></button>
     </div>
   </div>
@@ -70,7 +70,7 @@
       <p class="hero-sub">One number for residents, families, referrals and staff — answered in seconds, 24/7, routed, tracked, proven.</p>
       <div class="cta-row">
         <a class="btn btn-ember btn-lg" href="/evenline/app/">Open live demo</a>
-        <a class="btn btn-glass btn-lg" href="mailto:welcome@mosesagentic.com?subject=Evenline%20demo">Book a demo</a>
+        <a class="btn btn-glass btn-lg" href="/evenline/#demo">Book a demo</a>
       </div>
       <p class="hero-note">The live demo runs in your browser with a fictional community. No sign-up.</p>
     </div>
@@ -78,7 +78,7 @@
     <div class="hero-visual">
       <div class="hero-glow" aria-hidden="true"></div>
       <div class="phone-wrap">
-      <div class="float-chip" data-at="2700" aria-hidden="true"><span class="live-dot"></span>Answered in 3 s<span class="fc-sep"></span>English<span class="fc-sep"></span>Calm</div>
+      <div class="float-chip" data-at="1550" aria-hidden="true"><span class="live-dot"></span>Answered in 3 s<span class="fc-sep"></span>English<span class="fc-sep"></span>Calm</div>
 
       <div class="phone" role="img" aria-label="A family-app conversation at 2:14 AM. Dana, a resident's daughter, asks for a diabetic-friendly snack for her mother. The Evenline AI opens case 1482 and pages Rosa, the night aide. At 2:23 AM Rosa replies in the same thread that it is done.">
         <div class="phone-screen">
@@ -94,20 +94,20 @@
             <span class="ph-sub">Answered by Evenline</span>
           </div>
           <div class="ph-thread" aria-hidden="true">
-            <div class="ph-day" data-at="300"><b>Family app</b> Today 2:14 AM</div>
-            <div class="msg out" data-at="700">Hi, it’s Dana, Margaret Ruiz’s daughter. Mom’s awake and hungry, and she’s on a diabetic diet. Can someone bring her a snack?</div>
-            <div class="typing" data-at="1500" data-until="2650"><i></i><i></i><i></i></div>
-            <div class="msg-by" data-at="2700">Evenline AI · The Laurel</div>
-            <div class="msg in" data-at="2700">I’m sorry she’s up, Dana. I’ve opened case #1482 and paged Rosa, the night aide on 2 West, to bring a snack from Margaret’s approved list. She’ll reply here when it’s done.</div>
-            <div class="msg-by" data-at="6100">Rosa · Night aide · 2:23 AM</div>
-            <div class="msg in" data-at="6100">All done. Margaret had sugar-free pudding and decaf tea. She says goodnight.</div>
-            <div class="msg out" data-at="7400">Thank you. You have no idea what a relief that is.</div>
+            <div class="ph-day"><b>Family app</b> Today 2:14 AM</div>
+            <div class="msg out">Hi, it’s Dana, Margaret Ruiz’s daughter. Mom’s awake and hungry, and she’s on a diabetic diet. Can someone bring her a snack?</div>
+            <div class="typing" data-at="400" data-until="1500"><i></i><i></i><i></i></div>
+            <div class="msg-by" data-at="1550">Evenline AI · The Laurel</div>
+            <div class="msg in" data-at="1550">I’m sorry she’s up, Dana. I’ve opened case #1482 and paged Rosa, the night aide on 2 West, to bring a snack from Margaret’s approved list. She’ll reply here when it’s done.</div>
+            <div class="msg-by" data-at="4600">Rosa · Night aide · 2:23 AM</div>
+            <div class="msg in" data-at="4600">All done. Margaret had sugar-free pudding and decaf tea. She says goodnight.</div>
+            <div class="msg out" data-at="5900">Thank you. You have no idea what a relief that is.</div>
           </div>
           <div class="ph-input" aria-hidden="true"><span>Message</span><span class="ph-send"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
         </div>
       </div>
 
-      <div class="case-card done" data-at="4300" aria-hidden="true">
+      <div class="case-card done" data-at="2900" data-done-at="5000" aria-hidden="true">
         <div class="cc-top">
           <span class="cc-id">Case #1482 · Dining</span>
           <span class="pill pill-ok is-done"><svg viewBox="0 0 12 12" width="10" height="10"><path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Resolved</span>
@@ -369,7 +369,7 @@
           <div class="ct-side">
             <div class="ct-block">
               <p class="ct-k">Departments</p>
-              <ul class="chips" data-f="depts"><li>Nursing</li><li>Rehab</li><li>Social Services</li><li>Admissions</li><li>Dietary</li><li>Housekeeping</li><li>Maintenance</li><li>Business Office</li><li>Activities</li><li>Medical Records</li></ul>
+              <ul class="chips" data-f="depts"><li>Nursing</li><li>Rehab</li><li>Social Services</li><li>Admissions</li><li>Dietary</li><li>Housekeeping</li><li>Maintenance</li><li>Business Office</li><li>Activities</li><li>Medical Records</li><li>Administration</li></ul>
             </div>
             <div class="ct-block">
               <p class="ct-k">Admissions stages</p>
@@ -599,7 +599,7 @@
           <h3>Line</h3>
           <p class="plan-for">The 24/7 line and the cases behind it.</p>
           <p class="price"><span class="cur">$</span>690<span class="per">/ building / mo</span></p>
-          <a class="btn btn-dark btn-block" href="mailto:welcome@mosesagentic.com?subject=Evenline%20demo%20(Line)">Book a demo</a>
+          <a class="btn btn-dark btn-block" href="/evenline/#demo" data-plan="Line">Book a demo</a>
           <ul class="incl">
             <li>24/7 AI line: voice, SMS, website chat and family app</li>
             <li>Cases with SLA clocks and escalation</li>
@@ -613,7 +613,7 @@
           <h3>Growth</h3>
           <p class="plan-for">Fill beds and shifts. Protect your reputation.</p>
           <p class="price"><span class="cur">$</span>1,290<span class="per">/ building / mo</span></p>
-          <a class="btn btn-ember btn-block" href="mailto:welcome@mosesagentic.com?subject=Evenline%20demo%20(Growth)">Book a demo</a>
+          <a class="btn btn-ember btn-block" href="/evenline/#demo" data-plan="Growth">Book a demo</a>
           <ul class="incl">
             <li><b>Everything in Line, plus</b></li>
             <li>Admissions CRM and referral partners</li>
@@ -627,7 +627,7 @@
           <h3>Portfolio</h3>
           <p class="plan-for">For operators with five or more buildings.</p>
           <p class="price"><span class="from">from</span><span class="cur">$</span>990<span class="per">/ building / mo</span></p>
-          <a class="btn btn-dark btn-block" href="mailto:welcome@mosesagentic.com?subject=Evenline%20demo%20(Portfolio)">Talk to us</a>
+          <a class="btn btn-dark btn-block" href="/evenline/#demo" data-plan="Portfolio">Talk to us</a>
           <ul class="incl">
             <li><b>Everything in Growth, plus</b></li>
             <li>Owner portfolio roll-up</li>
@@ -716,15 +716,124 @@
     </div>
   </section>
 
-  <!-- FINAL CTA -->
-  <section class="final" aria-labelledby="final-h">
+  <!-- BOOK A DEMO -->
+  <section class="final demo" id="demo" aria-labelledby="demo-h">
     <div class="final-bg" aria-hidden="true"><div class="final-line"><i></i></div><div class="final-dot"></div></div>
-    <div class="wrap final-in" data-reveal>
-      <h2 id="final-h" class="h-xl">Tonight, every call gets answered.</h2>
-      <p class="lede">See Evenline with your care type, your departments and your hardest questions.</p>
-      <div class="cta-row center">
-        <a class="btn btn-ember btn-lg" href="/evenline/app/">Open live demo</a>
-        <a class="btn btn-glass btn-lg" href="mailto:welcome@mosesagentic.com?subject=Evenline%20demo">Book a demo</a>
+    <div class="wrap demo-grid">
+      <div class="demo-copy" data-reveal>
+        <p class="eyebrow on-dark">Book a demo</p>
+        <h2 id="demo-h" class="h-lg">Tonight, every call gets answered.</h2>
+        <p class="lede">Tell us about your buildings. We’ll show you Evenline with your care type, your departments and your hardest questions.</p>
+        <ul class="demo-next">
+          <li><b>A reply within one business day,</b> by email, to find a time.</li>
+          <li><b>A 30-minute video call</b> set up for your care type and your routing.</li>
+          <li><b>No obligation.</b> Pricing is published above.</li>
+        </ul>
+        <p class="demo-alt">Prefer to look around first? <a href="/evenline/app/">Open the live demo</a>. No sign-up.</p>
+      </div>
+
+      <div class="demo-card" data-reveal>
+        <p class="demo-nojs">To book a demo, email <a href="mailto:welcome@mosesagentic.com?subject=Evenline%20demo%20request">welcome@mosesagentic.com</a> with your name, organization, role, number of buildings and care types.</p>
+
+        <form class="df" id="demo-form" novalidate aria-labelledby="df-h" aria-describedby="df-req">
+          <h3 class="df-h" id="df-h">Request a demo</h3>
+          <p class="df-req" id="df-req">All fields are required unless marked optional.</p>
+
+          <div class="df-errs" id="df-errs" role="alert" tabindex="-1" hidden></div>
+
+          <div class="df-row">
+            <div class="df-f">
+              <label for="df-name">Name</label>
+              <input id="df-name" name="name" type="text" autocomplete="name" maxlength="120" required aria-describedby="df-name-err">
+              <p class="df-err" id="df-name-err" hidden></p>
+            </div>
+            <div class="df-f">
+              <label for="df-email">Work email</label>
+              <input id="df-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="160" spellcheck="false" required aria-describedby="df-email-err">
+              <p class="df-err" id="df-email-err" hidden></p>
+            </div>
+          </div>
+
+          <div class="df-row">
+            <div class="df-f">
+              <label for="df-org">Organization</label>
+              <input id="df-org" name="organization" type="text" autocomplete="organization" maxlength="160" required aria-describedby="df-org-err">
+              <p class="df-err" id="df-org-err" hidden></p>
+            </div>
+            <div class="df-f">
+              <label for="df-role">Your role</label>
+              <select id="df-role" name="role" required aria-describedby="df-role-err">
+                <option value="">Choose one</option>
+                <option>Owner or operator</option>
+                <option>Executive director</option>
+                <option>Administrator</option>
+                <option>Nursing or clinical leader</option>
+                <option>Admissions or sales</option>
+                <option>Operations leader</option>
+                <option>IT or compliance</option>
+                <option>Other</option>
+              </select>
+              <p class="df-err" id="df-role-err" hidden></p>
+            </div>
+          </div>
+
+          <div class="df-row">
+            <div class="df-f">
+              <label for="df-buildings">Number of buildings</label>
+              <input id="df-buildings" name="buildings" type="number" inputmode="numeric" min="1" max="999" step="1" required aria-describedby="df-buildings-hint df-buildings-err">
+              <p class="df-hint" id="df-buildings-hint">Count each agency as one.</p>
+              <p class="df-err" id="df-buildings-err" hidden></p>
+            </div>
+            <div class="df-f">
+              <label for="df-phone">Phone <span class="df-opt">(optional)</span></label>
+              <input id="df-phone" name="phone" type="tel" autocomplete="tel" maxlength="40" aria-describedby="df-phone-err">
+              <p class="df-err" id="df-phone-err" hidden></p>
+            </div>
+          </div>
+
+          <fieldset class="df-care" id="df-care" aria-describedby="df-care-err">
+            <legend>Care types <span class="df-opt">(choose all that apply)</span></legend>
+            <div class="df-chips">
+              <label class="df-chip"><input type="checkbox" name="care" value="SNF"><span>Skilled nursing (SNF)</span></label>
+              <label class="df-chip"><input type="checkbox" name="care" value="ALF"><span>Assisted living (ALF)</span></label>
+              <label class="df-chip"><input type="checkbox" name="care" value="Memory care"><span>Memory care</span></label>
+              <label class="df-chip"><input type="checkbox" name="care" value="CCRC"><span>CCRC</span></label>
+              <label class="df-chip"><input type="checkbox" name="care" value="Home care"><span>Home care</span></label>
+              <label class="df-chip"><input type="checkbox" name="care" value="Hospice"><span>Hospice</span></label>
+              <label class="df-chip"><input type="checkbox" name="care" value="Adult day"><span>Adult day</span></label>
+            </div>
+            <p class="df-err" id="df-care-err" hidden></p>
+          </fieldset>
+
+          <div class="df-f">
+            <label for="df-msg">Anything we should know? <span class="df-opt">(optional)</span></label>
+            <p class="df-phi" id="df-phi">Please don’t include resident or patient health information.</p>
+            <textarea id="df-msg" name="message" rows="4" maxlength="1500" aria-describedby="df-phi"></textarea>
+          </div>
+
+          <div class="df-hp" aria-hidden="true">
+            <label for="df-website">Leave this field empty</label>
+            <input id="df-website" name="website" type="text" tabindex="-1" autocomplete="off">
+          </div>
+          <input type="hidden" name="plan" id="df-plan" value="">
+
+          <div class="df-fail" id="df-fail" role="alert" hidden>
+            <p><b>We couldn’t send your request.</b> Your details are still here. Please email us instead: <a id="df-mail" href="mailto:welcome@mosesagentic.com?subject=Evenline%20demo%20request">welcome@mosesagentic.com</a>.</p>
+          </div>
+
+          <div class="df-actions">
+            <button class="btn btn-ember btn-lg" type="submit" id="df-submit">Request a demo</button>
+            <p class="df-status" id="df-status" role="status" aria-live="polite"></p>
+          </div>
+          <p class="df-fine">We use these details only to reply about Evenline. See the Moses Agentic <a href="/privacy/">website privacy policy</a>.</p>
+        </form>
+
+        <div class="df-done" id="df-done" hidden>
+          <span class="df-done-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 12.5 10 17.5 19.5 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <h3 class="df-h" id="df-done-h" tabindex="-1">Thank you. Your request is in.</h3>
+          <p id="df-done-p">We’ll email you within one business day to set up a time.</p>
+          <p class="df-fine">Questions in the meantime? Email <a href="mailto:welcome@mosesagentic.com?subject=Evenline%20demo%20request">welcome@mosesagentic.com</a>, or <a href="/evenline/app/">open the live demo</a>.</p>
+        </div>
       </div>
     </div>
   </section>

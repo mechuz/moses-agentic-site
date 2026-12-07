@@ -15,6 +15,7 @@ import { el, placeCall, sendSms, twiml } from "./twilio.ts";
 import { sendEmail } from "./brevo.ts";
 import { formatLocal, formatLocalDate, isOpen, isQuietHours } from "./time.ts";
 import { type EmergencyKind, emergencyLabel } from "./safety.ts";
+import { allegationDepartment, BILLING_DEPARTMENTS, feedbackBlockReason, LOW_RATING_MAX, packLeaders } from "./care-rules.ts";
 import { type PushMessage, type PushPlatform, pushSender } from "./push.ts";
 import type {
   CallOff,
@@ -482,18 +483,62 @@ export async function pageEmergency(
  * Abuse / neglect / exploitation allegation (CMS F609): page the administrator (and abuse coordinator) and
  * the charge nurse, and record the state-report deadlines on the case. The page carries no caller words.
  */
+/**
+ * Who an allegation pages (care rules, migration 0004): the administrator / executive director / agency director
+ * and the pack's clinical lead (DON, Health & Wellness Director, Clinical Manager, Program Director, hospice
+ * Clinical Director), plus the abuse-prevention coordinator, the Administration department contacts and the
+ * charge nurse (SMS only, to protect the resident now). Never the Business Office or Billing.
+ */
+export function allegationResponders(f: Facility, pack: CarePack): {
+  administrator: Responder[];
+  clinicalLead: Responder[];
+  others: Responder[];
+  all: Responder[];
+  titles: { administrator: string; clinical_lead: string };
+} {
+  const oc = f.settings.oncall ?? {};
+  const leaders = packLeaders(pack);
+  const rungs = (oc.ladder ?? []) as Responder[];
+  const byRole = (...roles: string[]) => rungs.filter((r) => !!r.role && roles.includes(r.role));
+  const contactsOf = (department: string) => {
+    const map = f.settings.department_contacts ?? {};
+    const key = Object.keys(map).find((k) => k.toLowerCase() === department.toLowerCase());
+    return key && !BILLING_DEPARTMENTS.has(key.toLowerCase()) ? (map[key] ?? []) : [];
+  };
+  const administrator = dedupe(oc.administrator ? [oc.administrator] : byRole("administrator", "executive_director"));
+  const named = (oc as Record<string, unknown>)[leaders.clinical_lead_role] as Responder | undefined;
+  let clinicalLead = dedupe(
+    oc.clinical_lead ? [oc.clinical_lead] : named ? [named] : byRole("clinical_lead", leaders.clinical_lead_role),
+  );
+  // Last resort: the clinical department's own contacts (better than no clinical lead at all).
+  if (!clinicalLead.length) clinicalLead = dedupe(contactsOf(pack.emergency_rules.clinical_department));
+  const others = dedupe([oc.abuse_coordinator, ...contactsOf(allegationDepartment(pack)), oc.charge_nurse]);
+  // No administrator on file: the whole ladder, so somebody with authority still hears about it.
+  const all = dedupe([...administrator, ...clinicalLead, ...others, ...(administrator.length ? [] : ladder(f))]);
+  return {
+    administrator,
+    clinicalLead,
+    others,
+    all,
+    titles: { administrator: leaders.administrator_title, clinical_lead: leaders.clinical_lead_title },
+  };
+}
+
 export async function pageAllegation(
   ctx: Ctx,
   p: { facility: Facility; pack: CarePack; caseRow: Pick<CaseRow, "id" | "number" | "facility_id" | "org_id">; channel: string },
-): Promise<{ sms: number; calls: number; responders: number; push: number }> {
+): Promise<{ sms: number; calls: number; responders: number; push: number; administrator: number; clinical_lead: number }> {
   const { facility, caseRow } = p;
   const oc = facility.settings.oncall ?? {};
-  const responders = dedupe([oc.administrator, oc.abuse_coordinator, oc.charge_nurse, ...(oc.administrator ? [] : ladder(facility))]);
+  const who = allegationResponders(facility, p.pack);
+  const responders = who.all;
+  const paged = `${who.titles.administrator} and ${who.titles.clinical_lead}`;
   const now = Date.now();
   const due2h = new Date(now + 2 * 3600_000);
   const due24h = new Date(now + 24 * 3600_000);
   const link = consoleUrl(facility, `cases/${caseRow.id}`);
-  const sms = `EVENLINE ALLEGATION — ${facility.name}: a ${p.channel} caller reported possible abuse or neglect. P1 grievance case #${caseRow.number}. ` +
+  const sms = `EVENLINE ALLEGATION — ${facility.name}: a ${p.channel} caller reported possible abuse, neglect, exploitation or mistreatment. ` +
+    `P1 grievance case #${caseRow.number} (${allegationDepartment(p.pack)}); paging the ${paged}. ` +
     `Reportable: notify the state agency by ${formatLocal(due2h, facility.timezone)} if serious bodily injury, otherwise by ${formatLocal(due24h, facility.timezone)}. ${link}`;
   const say = `Evenline alert at ${facility.name}. A caller reported possible abuse or neglect. This may need a report to the state within two hours. ` +
     `Case number ${caseRow.number}. Details are in your text messages.`;
@@ -506,10 +551,11 @@ export async function pageAllegation(
     data: { kind: "allegation", case_id: caseRow.id },
     collapseId: `case-${caseRow.id}`,
   }, "allegation_page", related);
+  const isChargeNurse = (r: Responder) => r.role === "charge_nurse" || (!!oc.charge_nurse?.phone && r.phone === oc.charge_nurse.phone);
   const [smsRes, callRes] = await Promise.all([
     Promise.allSettled(responders.filter((r) => r.phone).map((r) => sendSmsLogged(ctx, { facility, to: r.phone, body: sms, purpose: "allegation_page", related, critical: true }))),
     Promise.allSettled(
-      responders.filter((r) => r.phone && r.role !== "charge_nurse" && r !== oc.charge_nurse).map((r) =>
+      responders.filter((r) => r.phone && !isChargeNurse(r)).map((r) =>
         placeCallLogged(ctx, { facility, to: r.phone, say, purpose: "allegation_page", related, critical: true })
       ),
     ),
@@ -525,18 +571,26 @@ export async function pageAllegation(
       })
     )),
   ]);
-  const out = { sms: count(smsRes), calls: count(callRes), responders: responders.length, push: await pushed };
+  const out = {
+    sms: count(smsRes),
+    calls: count(callRes),
+    responders: responders.length,
+    push: await pushed,
+    administrator: who.administrator.length,
+    clinical_lead: who.clinicalLead.length,
+  };
   await caseEvent(
     ctx,
     caseRow,
     "grievance",
-    `Allegation of abuse or neglect reported via the ${p.channel} line. State report due within 2 hours if serious bodily injury ` +
+    `Allegation of abuse, neglect, exploitation or mistreatment reported via the ${p.channel} line. State report due within 2 hours if serious bodily injury ` +
       `(by ${formatLocal(due2h, facility.timezone)}), otherwise within 24 hours (by ${formatLocal(due24h, facility.timezone)}). ` +
       `Protect the resident, start the investigation and document both.`,
     { report_due_2h: due2h.toISOString(), report_due_24h: due24h.toISOString(), regulation: "CMS F609 / 42 CFR 483.12(c)" },
   );
-  await caseEvent(ctx, caseRow, "notification", "Administrator paged (allegation)", out);
+  await caseEvent(ctx, caseRow, "notification", `${paged} paged (allegation)`, out);
   if (out.sms + out.calls === 0) ctx.log.error("allegation_page_undelivered", { case_id: caseRow.id, responders: responders.length });
+  if (!who.clinicalLead.length) ctx.log.error("allegation_no_clinical_lead", { case_id: caseRow.id, facility_id: facility.id });
   return out;
 }
 
@@ -1087,27 +1141,49 @@ export async function handleOfferReply(ctx: Ctx, f: Facility, contact: Contact, 
 
 // ============================================================================ reputation
 
+export type ReputationResult = "review_sent" | "recovery" | "deferred" | "skipped" | "excluded";
+
 /**
  * After a resolved case is rated:
- *   every rating -> one neutral review request (consent + recipient quiet hours; FTC/Google: honest reviews,
- *     no incentives, no gating). Only reputation.ask_all = false restricts it to min_rating and up, and the
- *     README warns that this is review gating.
- *   rating <= 2 -> also a service-recovery alert to the administrator.
+ *   excluded case (grievance, allegation, any P1, crisis / self-harm, death or end-of-life, flagged sensitive;
+ *     see care-rules.ts) -> nothing goes to the family. The database refuses those ratings and review requests
+ *     too (migration 0004); this check keeps the engine from even trying.
+ *   every other rating -> one neutral review request (consent + recipient quiet hours; FTC/Google: honest
+ *     reviews, no incentives, no gating). The score never decides who is asked: reputation.ask_all cannot be
+ *     false and min_rating is ignored. No review_url means no review requests at all.
+ *   rating <= LOW_RATING_MAX -> also a service-recovery alert to the administrator.
  * When nothing is left to do, reputation_processed_at is set so the sweeper never selects the case again.
  */
 export async function reputationFollowUp(
   ctx: Ctx,
   f: Facility,
   c: CaseRow,
-): Promise<"review_sent" | "recovery" | "deferred" | "skipped"> {
+): Promise<ReputationResult> {
   if (!["resolved", "closed"].includes(c.status) || c.satisfaction == null) return "skipped";
   const rep = f.settings.reputation ?? {};
-  let result: "review_sent" | "recovery" | "deferred" | "skipped" = "skipped";
-  const processed = async () => {
-    await ctx.db.from("cases").update({ reputation_processed_at: new Date().toISOString() }).eq("id", c.id).is("reputation_processed_at", null);
+  let result: ReputationResult = "skipped";
+  const processed = async (): Promise<boolean> => {
+    const r = await ctx.db.from("cases").update({ reputation_processed_at: new Date().toISOString() }).eq("id", c.id).is("reputation_processed_at", null)
+      .select("id");
+    return !!(r.data as unknown[] | null)?.length;
   };
 
-  if (c.satisfaction <= 2 && !c.recovery_alerted_at) {
+  const blocked = feedbackBlockReason(c);
+  if (blocked) {
+    if (await processed()) {
+      await audit(ctx.db, ctx.actor, {
+        org_id: f.org_id,
+        facility_id: f.id,
+        action: "review_request_blocked",
+        entity: "cases",
+        entity_id: c.id,
+        detail: { reason: blocked },
+      }, ctx.log);
+    }
+    return "excluded";
+  }
+
+  if (c.satisfaction <= LOW_RATING_MAX && !c.recovery_alerted_at) {
     const claimed = must(
       await ctx.db.from("cases").update({ recovery_alerted_at: new Date().toISOString() }).eq("id", c.id).is("recovery_alerted_at", null).select("id"),
       "claim recovery",
@@ -1127,13 +1203,11 @@ export async function reputationFollowUp(
     }
   }
 
-  const askAll = rep.ask_all ?? true;
-  const minRating = rep.min_rating ?? 4;
-  if (c.review_requested_at || !rep.review_url || !c.contact_id || !(askAll || c.satisfaction >= minRating)) {
+  // No gating: every family that rated gets the same request, whatever the score.
+  if (c.review_requested_at || !rep.review_url || !c.contact_id) {
     await processed();
     return result;
   }
-
   const contact = must(await ctx.db.from("contacts").select(CONTACT_COLS).eq("id", c.contact_id).maybeSingle(), "review contact") as Contact | null;
   const canSms = !!contact?.phone && !!contact?.consent_sms && !contact?.sms_opted_out_at;
   const canEmail = !!contact?.email && !!contact?.consent_email;
@@ -1180,7 +1254,7 @@ export async function reputationFollowUp(
     action: "review_requested",
     entity: "cases",
     entity_id: c.id,
-    detail: { channel: canSms ? "sms" : "email", rating: c.satisfaction, ask_all: askAll },
+    detail: { channel: canSms ? "sms" : "email", rating: c.satisfaction, ask_all: true },
   }, ctx.log);
   return "review_sent";
 }

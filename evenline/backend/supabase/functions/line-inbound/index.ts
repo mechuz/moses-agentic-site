@@ -23,9 +23,9 @@ import { ConfigError, functionsBaseUrl, optEnv } from "../_shared/env.ts";
 import { background, detach, xml } from "../_shared/http.ts";
 import { logger, maskPhone } from "../_shared/log.ts";
 import { audit } from "../_shared/audit.ts";
-import { CONCIERGE_ACTOR, guessLanguage, handleTurn, transferNumberFor, type TurnAction, type TurnResult } from "../_shared/concierge.ts";
+import { CONCIERGE_ACTOR, guessLanguage, handleTurn, isHospice, transferNumberFor, type TurnAction, type TurnResult } from "../_shared/concierge.ts";
 import { confirmCallOff, type Ctx, handleOfferReply, notifyDepartment } from "../_shared/notify-core.ts";
-import { detectAllegation, detectEmergency, detectOfferReply, detectSmsKeyword, isSpanishKeyword } from "../_shared/safety.ts";
+import { detectAllegation, detectEmergency, detectOfferReply, isSpanishKeyword, smsKeywordDecision } from "../_shared/safety.ts";
 import {
   dial,
   gather,
@@ -520,10 +520,17 @@ async function handleSms(db: Db, p: URLSearchParams, started: number): Promise<R
   if (seen.data?.length) return xml(twiml());
 
   const contact = await findOrCreateContact(db, facility, from);
+  const pack = await loadCarePack(db, facility.care_type);
 
   // Opt-out / opt-in / help (TCPA). Revocations in plain words ("please stop texting me") count too
   // (FCC 2024 rule); we confirm those ourselves because Twilio only handles the exact keywords.
-  const kw = detectSmsKeyword(body);
+  // A bare YES opts back in only a number that is opted out; otherwise it is an ordinary reply (a call-off YES).
+  // Safety comes first (SPEC §5): "stop he can't breathe" is not an opt-out at all, and a message that revokes
+  // consent and also reports an emergency ("stop texting me, there's a fire") is recorded as an opt-out but still
+  // goes through the concierge turn below, so staff are paged; the opt-out is confirmed after the safety reply.
+  const decision = smsKeywordDecision(body, { optedOut: !!contact?.sms_opted_out_at, hospice: isHospice(pack) });
+  const kw = decision.keyword;
+  let stopAfterTurn: string | null = null;
   if (kw && contact) {
     const spanish = isSpanishKeyword(body) || (contact.language ?? "en").startsWith("es") || guessLanguage(body) === "es";
     const now = new Date().toISOString();
@@ -538,18 +545,19 @@ async function handleSms(db: Db, p: URLSearchParams, started: number): Promise<R
       action: `sms_keyword_${kw}`,
       entity: "contacts",
       entity_id: contact.id,
-      detail: { exact_keyword: twilioHandlesKeyword(body), spanish },
+      detail: { exact_keyword: twilioHandlesKeyword(body), spanish, safety_first: decision.safetyFirst },
     }, log);
-    if (kw === "help") return xml(twiml(message(smsHelpText(facility, spanish))));
-    if (kw === "stop" && !twilioHandlesKeyword(body)) return xml(twiml(message(smsStopConfirmation(facility, spanish))));
-    return xml(twiml());
+    if (decision.safetyFirst) stopAfterTurn = smsStopConfirmation(facility, spanish);
+    else {
+      if (kw === "help") return xml(twiml(message(smsHelpText(facility, spanish))));
+      if (kw === "stop" && !twilioHandlesKeyword(body)) return xml(twiml(message(smsStopConfirmation(facility, spanish))));
+      return xml(twiml());
+    }
   }
-
-  const pack = await loadCarePack(db, facility.care_type);
 
   // A staff member confirming a call-off or answering a shift offer. Checked for every contact row with this
   // phone, so a CNA who is also on file as a family member still reaches the call-off flow.
-  const yn = detectOfferReply(body);
+  const yn = stopAfterTurn ? null : detectOfferReply(body);
   if (yn && from && E164.test(from)) {
     const ctx: Ctx = { db, actor: CONCIERGE_ACTOR, log };
     const staffRows = (await contactsByPhone(db, facility, from)).filter((c) => c.kind === "staff");
@@ -582,7 +590,8 @@ async function handleSms(db: Db, p: URLSearchParams, started: number): Promise<R
     deadline: started + TURN_BUDGET_MS,
   });
   log.info("sms_turn", { conversation_id: conv.id, action: result.action, silent: result.silent, ms: Date.now() - started });
-  return xml(result.silent ? twiml() : twiml(message(result.reply)));
+  const reply = [result.silent ? "" : result.reply, stopAfterTurn ?? ""].filter(Boolean).join(" ");
+  return xml(reply ? twiml(message(reply)) : twiml());
 }
 
 /** One SMS thread per contact: reuse the open thread if it was active in the last 24 hours. */

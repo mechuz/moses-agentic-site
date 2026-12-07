@@ -386,11 +386,16 @@ button{font:inherit;color:inherit}
 .vf-s{font-size:12px;color:var(--ok-text);font-weight:600}
 
 /* v: reputation */
+/* Two families, two scores, the same review request: the low score also alerts the administrator (no gating). */
 .v-rep{display:grid;gap:10px}
-.vr-stars{display:grid;gap:6px;font-size:12px;color:var(--graphite)}
-.vr-stars svg{width:96px;height:17px}
-.vr-stars .st{fill:var(--ember)}
-.vr-req{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;background:var(--paper);font-size:12.5px;font-weight:600}
+.vr-case{display:grid;gap:8px;padding:11px 12px;border-radius:14px;background:var(--paper)}
+.vr-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px}
+.vr-top b{font-weight:600}
+.vr-st{flex:none;width:80px;height:14px;fill:var(--ember)}
+.vr-st .off{fill:var(--line-2)}
+.vr-outs{display:flex;flex-wrap:wrap;gap:6px}
+.vr-never{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:2px 4px 0;font-size:12px;color:var(--graphite)}
+.vr-never b{font-weight:600;color:var(--ink)}
 
 /* v: compliance */
 .v-cmp{display:grid;gap:0;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line)}

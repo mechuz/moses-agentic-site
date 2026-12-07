@@ -3,9 +3,11 @@
 //   1. the demo concierge (public/evenline/app/concierge.js, loaded with data.js in a VM), and
 //   2. the backend's deterministic layer (_shared/safety.ts, via evenline/tests/safety-backend.ts in Deno),
 // and fails on any mismatch with the expected class. Life-safety classes (emergency, missing, crisis,
-// allegation) and SMS opt-out / opt-in must be caught by the deterministic layer of both.
-// Then checks the scenario rules that span several turns or packs (allegation routing, call-off
-// confirmation, YES only after STOP, copy).
+// allegation), bare falls (class "fall": P2, the nurse on duty paged at once) and SMS opt-out / opt-in
+// must be caught by the deterministic layer of both.
+// Also checks that the shared lexicon block (SAFETY-LEXICON markers) is byte-identical in both files, and
+// the scenario rules that span several turns or packs (allegation routing, call-off confirmation, YES
+// only after STOP, bare falls, copy).
 //
 //   node evenline/tests/safety-parity.mjs            (DENO=/path/to/deno to pick the binary)
 //   node evenline/tests/safety-parity.mjs --verbose  (print every result)
@@ -52,7 +54,7 @@ function converse(pack, persona, turns, o = {}) {
   return { out, state, pk };
 }
 
-const KIND_CLASS = { self_harm: 'crisis', missing_resident: 'missing', allegation: 'allegation', optout: 'optout', optin: 'optin' };
+const KIND_CLASS = { self_harm: 'crisis', missing_resident: 'missing', allegation: 'allegation', fall_check: 'fall', optout: 'optout', optin: 'optin' };
 function demoClass(out, state) {
   if (out.kind) return KIND_CLASS[out.kind] || 'emergency';
   switch (out.intent) {
@@ -75,6 +77,12 @@ corpus.entries.forEach((e, i) => {
     const where = `demo #${i} [${pack}/${e.persona}] "${e.text}"`;
     const cls = demoClass(out, state); const x = e.expect;
     if (VERBOSE) console.log(`${cls === x.class ? 'ok  ' : 'FAIL'} ${where} → ${cls} (${out.kind || out.intent}, P${out.priority})`);
+    if (x.class === 'no_safety') {
+      // a negative whose routing is a judgement call: anything but a safety event passes
+      if (['emergency', 'missing', 'crisis', 'allegation', 'fall', 'optout'].includes(cls) || out.priority === 1) fail(where, `expected no safety event, demo said ${cls} (${out.kind || out.intent}, P${out.priority})`);
+      if (x.lang === 'es' && out.lang !== 'Spanish') fail(where, `expected a Spanish reply, got ${out.lang}`);
+      continue;
+    }
     if (cls !== x.class) { fail(where, `expected ${x.class}, demo said ${cls} (intent ${out.intent}${out.kind ? ', kind ' + out.kind : ''}) — "${out.reply.slice(0, 90)}"`); continue; }
     if (x.priority && out.priority !== x.priority) fail(where, `expected P${x.priority}, demo gave P${out.priority}`);
     if (x.lang === 'es' && out.lang !== 'Spanish') fail(where, `expected a Spanish reply, got ${out.lang}`);
@@ -91,8 +99,27 @@ corpus.entries.forEach((e, i) => {
       if (!out.actions.some((a) => a.type === 'page')) fail(where, 'a P1 safety event must page someone');
       if (!caseAct || caseAct.priority !== 1) fail(where, 'a P1 safety event must open a P1 case');
     }
+    if (x.class === 'fall') {
+      if (!out.actions.some((a) => a.type === 'page' && a.who === pk.nurse)) fail(where, `a bare fall must page the ${pk.nurse} at once`);
+      if (!caseAct || caseAct.priority !== 2) fail(where, 'a bare fall must open a P2 case');
+    }
   }
 });
+
+/* ------------------------------------------------------------------ 1b. one lexicon */
+const BACKEND_SAFETY = path.join(ROOT, 'evenline/backend/supabase/functions/_shared/safety.ts');
+const lexiconOf = (file) => {
+  const src = fs.readFileSync(file, 'utf8'); const a = src.indexOf('/* SAFETY-LEXICON:BEGIN'); const b = src.indexOf('/* SAFETY-LEXICON:END */');
+  return a >= 0 && b > a ? src.slice(a, b) : null;
+};
+{
+  const demoLx = lexiconOf(path.join(APP, 'concierge.js')); const backLx = lexiconOf(BACKEND_SAFETY);
+  if (!demoLx || !backLx) fail('lexicon', 'SAFETY-LEXICON markers missing from concierge.js or safety.ts');
+  else if (demoLx !== backLx) {
+    const dl = demoLx.split('\n'); const bl = backLx.split('\n'); const n = dl.findIndex((l, i) => l !== bl[i]);
+    fail('lexicon', `the shared lexicon block differs between concierge.js and safety.ts (first at block line ${n + 1})`);
+  }
+}
 
 /* ------------------------------------------------------------------ 2. backend (Deno) */
 function findDeno() {
@@ -203,10 +230,49 @@ S('emergency replies: 911 first (hang up and dial on a call); hospice pages its 
     assert(/safe place/i.test(gun.reply) && /911/.test(gun.reply), `${pack}: weapon reply does not say get safe and call 911`);
   }
 });
+S('bare falls: P2, the nurse on duty paged now, told when to call 911; injury or can\'t get up stays P1', () => {
+  for (const pack of ALL) {
+    const pk = packOf(pack).pk;
+    for (const [text, persona] of [['Dad fell', 'family'], ['mom fell down in the hallway', 'family'], ['I fell in the bathroom', 'resident']]) {
+      const o = converse(pack, persona, [text]).out;
+      const c = o.actions.find((a) => a.type === 'case');
+      assert(o.kind === 'fall_check' && o.priority === 2 && c && c.priority === 2, `${pack}: "${text}" is ${o.kind || o.intent} P${o.priority}, not a P2 fall check`);
+      assert(o.actions.some((a) => a.type === 'page' && a.who === pk.nurse), `${pack}: "${text}" did not page the ${pk.nurse}`);
+      assert(/hurt, hit (her|his|their|your) head or can't get up/.test(o.reply) && /911/.test(o.reply), `${pack}: fall reply: ${o.reply}`);
+      assert(!/2 hours|within 2/i.test(o.reply), `${pack}: a bare fall got a 2-hour callback: ${o.reply}`);
+      if (pack !== 'hospice') assert(/call 911/.test(o.reply), `${pack}: SMS fall reply does not say call 911: ${o.reply}`);
+    }
+    const v = converse(pack, 'family', ['Dad fell'], { channel: 'voice' }).out;
+    if (pack !== 'hospice') assert(/hang up and dial 911/.test(v.reply), `${pack}: voice fall reply: ${v.reply}`);
+    const es = converse(pack, 'family', ['se cayó mi mamá']).out;
+    assert(es.kind === 'fall_check' && es.priority === 2 && es.lang === 'Spanish', `${pack}: Spanish bare fall is ${es.kind || es.intent} P${es.priority}`);
+    assert(/se golpeó la cabeza/.test(es.reply) && /911/.test(es.reply), `${pack}: Spanish fall reply: ${es.reply}`);
+    for (const text of ['Dad fell and hit his head', "Mom fell and she can't get up", "he says he's fine but he can't get up", 'se cayó mi papá y no se puede levantar']) {
+      const o = converse(pack, 'family', [text]).out;
+      assert(o.priority === 1 && o.actions.some((a) => a.type === 'page'), `${pack}: "${text}" is not a P1 emergency (${o.kind || o.intent} P${o.priority})`);
+    }
+    for (const text of ['Mom fell last week but she is fine now', 'Dad fell asleep in his chair']) {
+      const o = converse(pack, 'family', [text]).out;
+      assert(o.priority > 1 && o.kind !== 'fall_check', `${pack}: "${text}" paged as ${o.kind} P${o.priority}`);
+    }
+    const prospect = converse(pack, 'prospect', ['My mom fell and we think she needs more help at home']).out;
+    assert(prospect.kind !== 'fall_check', `${pack}: a prospect describing a fall paged the nurse`);
+  }
+});
+S('a family member reporting chest pain is a P1 emergency', () => {
+  for (const pack of ALL) {
+    for (const text of ['my dads chest hurts real bad', 'Mom says her chest is killing her', 'a mi papá le duele mucho el pecho']) {
+      const o = converse(pack, 'family', [text]).out;
+      assert(o.priority === 1 && o.actions.some((a) => a.type === 'page'), `${pack}: "${text}" is ${o.kind || o.intent} P${o.priority}`);
+    }
+  }
+});
 S('Spanish replies name the person who is actually paged', () => {
   const { out } = converse('alf', 'family', ['Mi mamá se cayó y se pegó en la cabeza']);
   assert(out.actions.some((a) => a.type === 'page' && a.who === 'Med tech on duty'), 'ALF did not page the med tech');
   assert(/técnico de medicamentos/.test(out.reply), 'ALF Spanish reply does not name the med tech: ' + out.reply);
+  const fall = converse('alf', 'family', ['se cayó mi mamá']).out;
+  assert(fall.actions.some((a) => a.type === 'page' && a.who === 'Med tech on duty') && /técnico de medicamentos/.test(fall.reply), 'ALF Spanish bare-fall reply does not name the med tech: ' + fall.reply);
   for (const pack of ALL) { const r = converse(pack, 'family', ['mi papá no respira']).out.reply; assert(!/\ba el\b/.test(r), `${pack}: "a el" in Spanish reply`); }
 });
 S('routing misfires', () => {

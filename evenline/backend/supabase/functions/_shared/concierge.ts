@@ -43,7 +43,7 @@ import {
   detectAllegation,
   detectClinical,
   detectEmergency,
-  detectHospiceEvent,
+  detectFallCheck,
   detectHumanRequest,
   EMERGENCY_KINDS,
   type EmergencyHit,
@@ -51,6 +51,8 @@ import {
   emergencyLabel,
   emergencyScript,
   extractPasscode,
+  fallCheckScript,
+  fallPronoun,
   mentionsAny,
   passcodeCue,
   ub,
@@ -181,7 +183,8 @@ export async function handleTurn(inp: TurnInput): Promise<TurnResult> {
   }
 
   // ---- 3. emergencies and allegations first ----------------------------------------------------------
-  const hit: EmergencyHit | null = (isHospice(inp.pack) ? detectHospiceEvent(text) : null) ?? detectEmergency(text);
+  // In a hospice pack a death at home or a physical crisis is a hospice event (symptom_crisis): the hospice nurse first.
+  const hit: EmergencyHit | null = detectEmergency(text, { hospice: isHospice(inp.pack) });
   if (hit) {
     if (hit.lang === "es") st.lang = "es";
     await runEmergency(ctx, inp, st, hit.kind, hit.matched, "detector");
@@ -204,6 +207,22 @@ export async function handleTurn(inp: TurnInput): Promise<TurnResult> {
       sentiment: null,
       confidence: 1,
       summary: "Allegation of abuse or neglect reported; administrator paged; state-report clock started.",
+      end: false,
+    });
+  }
+  // A fall with no injury stated ("Dad fell", "se cayó mi mamá"): not a 9-1-1 script and never a 2-hour callback. The
+  // nurse on duty is paged now (P2) and the caller is told to call 9-1-1 if the person is hurt, hit their head or can't
+  // get up. Prospective families and referral partners describing a fall are not paging the nurse about a resident.
+  const fall = st.contact?.kind === "prospect" || st.contact?.kind === "referral_partner" ? null : detectFallCheck(text);
+  if (fall) {
+    if (fall.lang === "es") st.lang = "es";
+    await runFallCheck(ctx, inp, st, fall.matched);
+    return await finish(ctx, inp, st, {
+      reply: fallCheckScript(st.lang, { voice: inp.channel === "voice", hospice: isHospice(inp.pack), pronoun: fallPronoun(text) }),
+      intent: "clinical_question",
+      sentiment: null,
+      confidence: 1,
+      summary: "Fall reported with no injury stated; nurse on duty paged (P2).",
       end: false,
     });
   }
@@ -528,6 +547,57 @@ async function runEmergency(ctx: Ctx, inp: TurnInput, st: TurnState, kind: Emerg
     entity: "cases",
     entity_id: c.id,
     detail: { kind, source, deduplicated: existing.length > 0, conversation_id: st.conv.id },
+  }, inp.log);
+}
+
+/**
+ * A fall with no injury stated: P2 clinical case in the pack's clinical department, and the department's responders
+ * (by default the on-call charge nurse) are texted and pushed at once (notifyDepartment pages P1 and P2 cases).
+ * One per conversation per 30 minutes.
+ */
+async function runFallCheck(ctx: Ctx, inp: TurnInput, st: TurnState, matched: string) {
+  const department = routeIntent(inp.facility, inp.pack, "clinical_question");
+  const since = new Date(Date.now() - 30 * 60_000).toISOString();
+  const existing = must(
+    await inp.db.from("cases").select(CASE_COLS).eq("conversation_id", st.conv.id).eq("department", department)
+      .in("priority", ["P1", "P2"]).gte("created_at", since).limit(1),
+    "recent fall check",
+  ) as CaseRow[];
+  let c = existing[0];
+  if (!c) {
+    c = must(
+      await inp.db
+        .from("cases")
+        .insert({
+          facility_id: inp.facility.id,
+          conversation_id: st.conv.id,
+          contact_id: st.contact?.id ?? null,
+          resident_id: inp.channel === "chat" ? null : st.contact?.resident_id ?? null,
+          title: "Fall reported, no injury stated — nurse check now",
+          description: `Reported by ${inp.channel} caller${inp.callerPhone ? ` ${maskPhone(inp.callerPhone)}` : ""}. Detected phrase: "${matched}". ` +
+            "The caller was told to call 9-1-1 if the person is hurt, hit their head or can't get up.",
+          category: "clinical_question",
+          department,
+          priority: "P2",
+          source: "ai",
+        })
+        .select(CASE_COLS)
+        .single(),
+      "create fall check",
+    ) as CaseRow;
+    const pages = notifyDepartment(ctx, inp.facility, inp.pack, c);
+    const wait = Math.max(500, Math.min(6000, inp.deadline - Date.now() - 1500));
+    await Promise.race([pages.catch(() => {}), new Promise((r) => setTimeout(r, wait))]);
+    await background(pages);
+  }
+  st.caseIds.push(c.id);
+  await audit(inp.db, CONCIERGE_ACTOR, {
+    org_id: inp.facility.org_id,
+    facility_id: inp.facility.id,
+    action: "ai_fall_check",
+    entity: "cases",
+    entity_id: c.id,
+    detail: { deduplicated: existing.length > 0, conversation_id: st.conv.id },
   }, inp.log);
 }
 

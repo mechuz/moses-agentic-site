@@ -25,7 +25,7 @@ import { logger, maskPhone } from "../_shared/log.ts";
 import { audit } from "../_shared/audit.ts";
 import { CONCIERGE_ACTOR, guessLanguage, handleTurn, isHospice, transferNumberFor, type TurnAction, type TurnResult } from "../_shared/concierge.ts";
 import { confirmCallOff, type Ctx, handleOfferReply, notifyDepartment } from "../_shared/notify-core.ts";
-import { detectAllegation, detectEmergency, detectOfferReply, isSpanishKeyword, smsKeywordDecision } from "../_shared/safety.ts";
+import { detectOfferReply, hasSafetySignal, isSpanishKeyword, smsKeywordDecision } from "../_shared/safety.ts";
 import {
   dial,
   gather,
@@ -301,7 +301,8 @@ async function voiceGather(db: Db, p: URLSearchParams, url: URL, started: number
   if (first === "slow") {
     detach(turnP.catch((e) => log.error("voice_turn_failed", { conversation_id: conv.id, err: e instanceof Error ? e.message : String(e) })));
     const l = voiceFor(facility, guessLanguage(speech) ?? lang);
-    const urgent = !!detectEmergency(speech) || !!detectAllegation(speech);
+    // Same checks as the turn itself (emergency, allegation, a fall to check on), so the filler never sounds routine.
+    const urgent = hasSafetySignal(speech, { hospice: isHospice(pack) });
     const filler = urgent
       ? (es(l) ? "Estoy avisando al personal ahora mismo. Por favor no cuelgue." : "I'm alerting our staff right now. Please stay on the line.")
       : (es(l) ? "Un momento, por favor." : "One moment while I check that.");
@@ -556,8 +557,9 @@ async function handleSms(db: Db, p: URLSearchParams, started: number): Promise<R
   }
 
   // A staff member confirming a call-off or answering a shift offer. Checked for every contact row with this
-  // phone, so a CNA who is also on file as a family member still reaches the call-off flow.
-  const yn = stopAfterTurn ? null : detectOfferReply(body);
+  // phone, so a CNA who is also on file as a family member still reaches the call-off flow. A reply that also
+  // reports danger ("nope, still no sign of Mr. Aldana anywhere") goes to the concierge turn: safety comes first.
+  const yn = stopAfterTurn || hasSafetySignal(body, { hospice: isHospice(pack) }) ? null : detectOfferReply(body);
   if (yn && from && E164.test(from)) {
     const ctx: Ctx = { db, actor: CONCIERGE_ACTOR, log };
     const staffRows = (await contactsByPhone(db, facility, from)).filter((c) => c.kind === "staff");

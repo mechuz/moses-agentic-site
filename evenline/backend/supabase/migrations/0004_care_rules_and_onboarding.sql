@@ -1,6 +1,6 @@
 -- =============================================================================
--- Evenline 0004: shared care rules (feedback exclusions, grievance resolve gate, allegation routing) and
--- onboarding keys
+-- Evenline 0004: shared care rules (feedback exclusions, grievance resolve gate, allegation routing and lock)
+-- and onboarding keys
 -- =============================================================================
 -- What this migration adds or changes, by area:
 --   Feedback    cases.sensitive / sensitive_reason. No satisfaction rating and no review request, ever, for a
@@ -14,8 +14,14 @@
 --   Grievances  Resolving (not only closing) a grievance or an allegation needs the written investigation
 --               summary and the decision on the grievance record. A grievance cannot be created resolved.
 --   Allegations Every pack gets an "Administration" department; abuse_allegation routes there in all seven
---               packs and cannot be overridden or re-routed to Business Office / Billing. Allegation cases are
---               always P1 and always on the grievance log. Pack emergency_rules name who is paged: the
+--               packs (no facility override). A case filed with, or later given, an allegation category is
+--               moved to the pack's allegation department, made P1 and put on the grievance log.
+--               cases.is_allegation records that it has been an allegation; the server sets it and nobody
+--               can clear it. From then on, open or resolved, the case cannot leave the allegation categories,
+--               cannot drop below P1, cannot leave the grievance log and cannot leave the allegation
+--               department: an UPDATE that tries is refused, whoever writes the row (signed-in staff, the
+--               service role, a superuser). A wrongly filed allegation is resolved with the investigation's
+--               written finding, never recategorised. Pack emergency_rules name who is paged: the
 --               administrator / executive director (agency, center director) and the clinical lead (DON,
 --               Health & Wellness Director, Clinical Manager, Program Director, Clinical Director). That
 --               clinical lead (a director of the pack's clinical department) can see Administration cases.
@@ -79,12 +85,21 @@ $$;
 -- =============================================================================
 alter table public.cases
   add column sensitive        boolean not null default false,
-  add column sensitive_reason text check (sensitive_reason in ('grievance', 'allegation', 'p1', 'crisis', 'end_of_life', 'flagged'));
+  add column sensitive_reason text check (sensitive_reason in ('grievance', 'allegation', 'p1', 'crisis', 'end_of_life', 'flagged')),
+  add column is_allegation    boolean not null default false;
 comment on column public.cases.sensitive is
   'No satisfaction rating and no review request, ever. Set automatically for grievances, allegations, P1, crisis '
   'and death / end-of-life cases, or by staff; once set it cannot be cleared.';
 comment on column public.cases.sensitive_reason is
   'grievance | allegation | p1 | crisis | end_of_life | flagged (set by staff). Server-maintained.';
+comment on column public.cases.is_allegation is
+  'True once the case has had an abuse / neglect / exploitation / mistreatment category. Server-maintained and '
+  'sticky (tg_12_cases_allegation): the case then stays an allegation, P1, on the grievance log and in the '
+  'pack''s allegation department, open or resolved, whoever writes the row.';
+-- Belt and braces for the trigger: holds even for a superuser session that skips triggers
+-- (session_replication_role = replica). The department needs the pack, so only the trigger checks it.
+alter table public.cases add constraint cases_allegation_sticky
+  check (not is_allegation or (public.is_allegation_category(category) and priority = 'P1' and is_grievance));
 
 alter table public.orgs add column slug text check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and length(slug) <= 64);
 create unique index orgs_slug_uidx on public.orgs (slug) where slug is not null;
@@ -205,22 +220,42 @@ $$;
 
 -- Runs before tg_15_cases_department and tg_20_cases_rules (name order), so the P1 clock is computed for it.
 -- Allegations are P1, on the grievance log in every pack, and always sit in the pack's allegation department
--- (Administration): the administrator (abuse coordinator) owns them. A new or recategorised allegation is moved
--- there; re-routing an open allegation anywhere else is refused, whoever writes the row.
+-- (Administration): the administrator (abuse coordinator) owns them.
+--   * A new allegation, or a case recategorised as one, is moved there, made P1 and put on the grievance log
+--     (whatever priority or department the writer sent), and cases.is_allegation is set.
+--   * is_allegation is sticky: any value a writer sends is replaced, and once true it stays true.
+--   * Once it is set (or the old row had an allegation category), the case stays one, open or resolved. An
+--     UPDATE that changes the category to a non-allegation category, the priority below P1, the department
+--     away from the allegation department, or takes it off the grievance log is refused, alone or combined,
+--     whoever writes the row (staff, the clinical lead, the service role, a superuser). Moving between
+--     allegation categories (abuse -> neglect) is allowed. Resolving and closing still need the written record
+--     (tg_25_cases_care_rules; closing also the closed grievance record, 0001).
 create function public.tg_cases_allegation()
 returns trigger
 language plpgsql security definer
 set search_path = ''
 as $$
 declare
-  v_was boolean := tg_op = 'UPDATE' and public.is_allegation_category(old.category);
+  v_was boolean := tg_op = 'UPDATE' and (old.is_allegation or public.is_allegation_category(old.category));
   v_dep text;
 begin
-  if not public.is_allegation_category(new.category) then
+  new.is_allegation := v_was or public.is_allegation_category(new.category);
+  if not new.is_allegation then
     return new;
   end if;
-  if v_was and old.priority = 'P1' and new.priority is distinct from 'P1' then
+  if v_was and not public.is_allegation_category(new.category) then
+    raise exception 'Case #% is an allegation of abuse, neglect, exploitation or mistreatment: it stays one', old.number
+      using errcode = 'check_violation',
+            hint = 'Write what the investigation found (for example "not substantiated") on the grievance record and '
+                   'resolve the case; an allegation is never recategorised.';
+  end if;
+  -- An explicit priority change away from P1 is refused; an unchanged non-P1 (a row from before 0004) is raised.
+  if v_was and new.priority is distinct from 'P1' and new.priority is distinct from old.priority then
     raise exception 'Case #% is an allegation of abuse, neglect, exploitation or mistreatment: it stays P1', old.number
+      using errcode = 'check_violation';
+  end if;
+  if v_was and old.is_grievance and not new.is_grievance then
+    raise exception 'Case #% is in the grievance log and cannot be un-marked', old.number
       using errcode = 'check_violation';
   end if;
   new.priority := 'P1';
@@ -253,7 +288,8 @@ language plpgsql security definer
 set search_path = ''
 as $$
 declare
-  v_reason  text := public.feedback_block_reason(new.is_grievance, new.category, new.priority);
+  v_reason  text := case when new.is_allegation then 'allegation'
+                         else public.feedback_block_reason(new.is_grievance, new.category, new.priority) end;
   v_missing text[];
   v_found   boolean := false;
   v_inv     text;
@@ -286,7 +322,7 @@ begin
 
   if new.status in ('resolved', 'closed')
      and (tg_op = 'INSERT' or old.status not in ('resolved', 'closed'))
-     and (new.is_grievance or public.is_allegation_category(new.category)) then
+     and (new.is_grievance or new.is_allegation or public.is_allegation_category(new.category)) then
     select true, nullif(btrim(g.investigation), ''), nullif(btrim(g.decision), '')
       into v_found, v_inv, v_dec
       from public.grievances g
@@ -297,7 +333,8 @@ begin
         case when v_dec is null then 'decision (written decision)' end], null);
       raise exception 'Case #% is %: write the investigation summary and the decision on the grievance record before %',
                       new.number,
-                      case when public.is_allegation_category(new.category) then 'an allegation' else 'a grievance' end,
+                      case when new.is_allegation or public.is_allegation_category(new.category)
+                           then 'an allegation' else 'a grievance' end,
                       case when new.status = 'closed' then 'closing it' else 'resolving it' end
         using errcode = 'check_violation',
               hint = 'Missing: ' || array_to_string(v_missing, ', ') || '.';
@@ -329,14 +366,16 @@ begin
   if new.related_entity is distinct from 'cases' or new.related_id is null then
     raise exception 'A review request must name the rated case (related_entity cases, related_id)' using errcode = 'check_violation';
   end if;
-  select x.number, x.facility_id, x.status, x.satisfaction, x.sensitive, x.sensitive_reason, x.is_grievance, x.category, x.priority
+  select x.number, x.facility_id, x.status, x.satisfaction, x.sensitive, x.sensitive_reason, x.is_grievance, x.category, x.priority,
+         x.is_allegation
     into c
     from public.cases x
    where x.id = new.related_id;
   if not found or c.facility_id is distinct from new.facility_id then
     raise exception 'Review request refused: case not found in this facility' using errcode = 'check_violation';
   end if;
-  v_why := coalesce(public.feedback_block_reason(c.is_grievance, c.category, c.priority),
+  v_why := coalesce(case when c.is_allegation then 'allegation' end,
+                    public.feedback_block_reason(c.is_grievance, c.category, c.priority),
                     case when c.sensitive then coalesce(c.sensitive_reason, 'flagged') end);
   if v_why is not null then
     raise exception 'Review request refused for case #%: it is %', c.number, public.feedback_block_label(v_why)
@@ -370,7 +409,8 @@ begin
   if not found or not public.can_view_case(c.facility_id, c.department, c.status, c.assignee_id, c.contact_id) then
     raise exception 'case not found' using errcode = 'no_data_found';
   end if;
-  v_why := coalesce(public.feedback_block_reason(c.is_grievance, c.category, c.priority),
+  v_why := coalesce(case when c.is_allegation then 'allegation' end,
+                    public.feedback_block_reason(c.is_grievance, c.category, c.priority),
                     case when c.sensitive then coalesce(c.sensitive_reason, 'flagged') end);
   if v_why is not null then
     raise exception 'Case #% takes no satisfaction rating or review request: it is %', c.number, public.feedback_block_label(v_why)
@@ -405,8 +445,8 @@ create policy cases_insert on public.cases for insert to authenticated
 -- =============================================================================
 -- 7. Existing rows
 -- =============================================================================
--- Allegations from 0003 that sat in Business Office (ALF, MC, CCRC) move to Administration; everything that is
--- now sensitive is flagged. The triggers above do the work.
+-- Allegations from 0003 that sat in Business Office (ALF, MC, CCRC) move to Administration, become P1 grievances
+-- and get is_allegation; everything that is now sensitive is flagged. The triggers above do the work.
 update public.cases
    set category = category
  where public.is_allegation_category(category)

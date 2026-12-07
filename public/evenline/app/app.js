@@ -114,22 +114,54 @@
   const ui = { route: 'today', param: null, query: {}, caseView: 'board', caseDept: 'all', leadView: 'board', lineFilter: 'all', live: true, sim: null,
     famAll: false, pendingPack: null, undoPack: null, del: null, lastMissing: null };
   const me = () => store.db.me;
-  const toastsEl = () => $('#toasts');
+  /* Toasts. One polite live region (#announce) reads every toast aloud. The visual stack keeps clear of an open drawer:
+     beside it on wide screens (CSS: body.drawer-open), and on narrow screens, where the drawer fills the screen, inside it
+     just above its footer, taking room from the drawer's body instead of covering it. So a toast never sits over the
+     drawer's fields or buttons. Toasts dismiss themselves after a few seconds (paused while one has keyboard focus), and a
+     route change clears them. */
+  const TOASTS = document.getElementById('toasts');
+  const NARROW = matchMedia('(max-width: 900px)');
+  let announceT = null;
+  function announce(text) {
+    const a = document.getElementById('announce'); if (!a) return;
+    clearTimeout(announceT); a.textContent = ''; announceT = setTimeout(() => { a.textContent = text; }, 80); // emptied first, so the same words are read again
+  }
+  function placeToasts() {
+    const dr = document.getElementById('drawer'); document.body.classList.toggle('drawer-open', !!dr);
+    if (!TOASTS) return;
+    if (dr && NARROW.matches && !ui.sim) {
+      const foot = $('.drawer-f', dr); if (TOASTS.parentNode !== dr || TOASTS.nextElementSibling !== foot) dr.insertBefore(TOASTS, foot || null);
+      TOASTS.classList.add('in-drawer');
+    } else {
+      if (TOASTS.parentNode !== document.body) document.body.appendChild(TOASTS);
+      TOASTS.classList.remove('in-drawer');
+    }
+  }
   /** Toasts: capped, duplicates collapse into one with a count, tap or swipe to dismiss. opts.quiet suppresses (used while the simulator shows events inline). */
   function toast(title, sub, kind, opts) {
-    opts = opts || {}; const host = toastsEl(); if (!host || opts.quiet) return;
+    opts = opts || {}; const host = TOASTS; if (!host || opts.quiet) return;
+    placeToasts(); announce(title + (sub ? '. ' + sub : ''));
     const key = title + '|' + (sub || '');
-    const dup = $$('.toast', host).find((x) => x.dataset.key === key && x.style.opacity !== '0');
-    if (dup) { const n = (+dup.dataset.n || 1) + 1; dup.dataset.n = n; const b = $('b', dup); if (b) b.textContent = title + ' · ×' + n; clearTimeout(dup._t); dup._t = setTimeout(() => dismissToast(dup), 4600); return; }
-    const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); el.dataset.key = key;
+    const dup = $$('.toast', host).find((x) => x.dataset.key === key && !x.classList.contains('out'));
+    if (dup) { const n = (+dup.dataset.n || 1) + 1; dup.dataset.n = n; const b = $('b', dup); if (b) b.textContent = title + ' · ×' + n; dup._born = Date.now(); armToast(dup, 4600); return; }
+    const el = document.createElement('div'); el.className = 'toast'; el.dataset.key = key; el._born = Date.now();
     el.innerHTML = `<span class="ic" data-bg="${kind === 'bad' ? 'rgba(229,72,77,.3)' : kind === 'ok' ? 'rgba(47,179,109,.3)' : 'rgba(245,158,43,.3)'}">${ic(kind === 'bad' ? 'alert' : kind === 'ok' ? 'check' : 'spark')}</span><div><b>${esc(title)}</b>${sub ? '<span>' + esc(sub) + '</span>' : ''}</div>` +
       (opts.action ? `<button class="tact" data-act="${opts.action.act}">${esc(opts.action.label)}</button>` : '') + `<button class="tx" data-act="toastx" aria-label="Dismiss">${ic('x')}</button>`;
+    el.addEventListener('animationend', () => el.classList.add('shown'), { once: true }); // moving with the drawer must not replay the entrance
+    el.addEventListener('focusin', () => clearTimeout(el._t));
+    el.addEventListener('focusout', (e) => { if (!el.contains(e.relatedTarget)) armToast(el, 3000); });
     host.appendChild(el);
-    const max = matchMedia('(max-width: 900px)').matches ? 2 : 4; const all = $$('.toast', host);
-    all.slice(0, Math.max(0, all.length - max)).forEach((x) => x.remove());
-    el._t = setTimeout(() => dismissToast(el), opts.action ? 9000 : 4600);
+    const max = NARROW.matches ? 2 : 4; const all = $$('.toast', host);
+    all.slice(0, Math.max(0, all.length - max)).forEach((x) => { clearTimeout(x._t); x.remove(); });
+    armToast(el, opts.action ? 9000 : 4600);
+    // Inside the drawer the stack takes room from the drawer's body: keep the field being edited (and its error) in view.
+    const ae = document.activeElement;
+    if (host.classList.contains('in-drawer') && ae && ae.closest && ae.closest('.drawer-b')) { const er = document.getElementById(ae.getAttribute('aria-describedby') || ''); (er || ae).scrollIntoView({ block: 'nearest' }); }
   }
-  function dismissToast(el) { if (!el || !el.isConnected) return; clearTimeout(el._t); el.style.transition = 'opacity .3s, transform .3s'; el.style.opacity = '0'; el.style.transform = 'translateY(8px)'; setTimeout(() => el.remove(), 300); }
+  function armToast(el, ms) { clearTimeout(el._t); el._t = setTimeout(() => dismissToast(el), ms); }
+  function dismissToast(el) { if (!el || !el.isConnected) return; clearTimeout(el._t); el.classList.add('out'); setTimeout(() => el.remove(), 300); }
+  /** A route change clears the toasts about the page being left; ones raised by the action that navigated (younger than keepMs) stay. */
+  function clearToasts(keepMs) { const t = Date.now(); if (TOASTS) $$('.toast', TOASTS).forEach((x) => { if (t - (x._born || 0) > (keepMs || 0)) { clearTimeout(x._t); x.remove(); } }); }
 
   /* ------------------------------------------------------------------ nav */
   const NAV = [
@@ -404,6 +436,31 @@
   function deleteAccount(r) {
     if (r.kind === 'family') { const dd = store.d(r.facility); const ct = dd && dd.contacts.find((x) => x.id === r.userId); if (ct) { ct.deleted = r.doneAt; ct.verified = false; ct.sms = false; ct.phone = ''; ct.email = ''; } return; }
     const u = (store.db.users || []).find((x) => x.id === r.userId); if (u) u.deleted = r.doneAt;
+  }
+  /** Shows what is missing right under each field (not in a toast that could cover it), focuses the first one, and reads
+      the summary aloud. errs = [[field name, message], …]. Each message clears once its field has text. */
+  function showFieldErrors(form, errs, summary) {
+    clearFieldErrors(form);
+    errs.forEach(([name, msg]) => {
+      const fl = form.elements[name]; if (!fl) return; const id = fl.id + '-err';
+      const p = document.createElement('p'); p.className = 'ferr'; p.id = id; p.innerHTML = ic('alert') + '<span>' + esc(msg) + '</span>';
+      fl.insertAdjacentElement('afterend', p); fl.setAttribute('aria-invalid', 'true'); fl.setAttribute('aria-describedby', id);
+    });
+    const first = errs.length && form.elements[errs[0][0]];
+    if (first) { first.focus({ preventScroll: true }); first.scrollIntoView({ block: 'center' }); }
+    announce(summary);
+  }
+  function clearFieldErrors(form, field) {
+    $$(field ? '#' + CSS.escape(field.id + '-err') : '.ferr', form).forEach((x) => x.remove());
+    (field ? [field] : $$('[aria-invalid]', form)).forEach((x) => { x.removeAttribute('aria-invalid'); x.removeAttribute('aria-describedby'); });
+  }
+  /** The record's missing parts, as [field, message] for showFieldErrors. */
+  function missingRecord(g, c, doing) {
+    const what = feedbackBlock(c) === 'allegation' ? 'this allegation' : 'this grievance';
+    const out = [];
+    if (!String(g.investigation || '').trim()) out.push(['investigation', 'Write the investigation summary before you ' + doing + ' ' + what + '.']);
+    if (!String(g.decision || '').trim()) out.push(['decision', 'Write the decision before you ' + doing + ' ' + what + '.']);
+    return out;
   }
   /** The surveyor-facing record: investigation, findings, written decision, corrective action, dates. */
   function grievanceForm(c, g) {
@@ -841,7 +898,7 @@
   /** Builds the panel once per conversation. Replies are appended, so typing and focus survive. */
   function buildSim() {
     const s = ui.sim; let el = $('#sim');
-    document.body.classList.toggle('sim-open', !!s);
+    document.body.classList.toggle('sim-open', !!s); placeToasts();
     if (!s) { if (el) el.remove(); if (simOpener && simOpener.isConnected) simOpener.focus({ preventScroll: true }); simOpener = null; return; }
     const keep = $('#sim input[name=t]'); const typed = keep ? keep.value : ''; const hadFocus = keep && document.activeElement === keep;
     if (!el) { el = document.createElement('div'); el.id = 'sim'; el.className = 'sim'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Talk to Evenline'); document.body.appendChild(el); }
@@ -911,7 +968,10 @@
   }
   function runConcierge(text, o) {
     const f = store.db.facilities.find((x) => x.id === o.fac) || store.fac(); const pk = Object.assign({}, store.pack(f)); pk.route = Object.assign({}, pk.route, f.route || {});
-    return window.EVC.respond(text, { persona: o.persona, verified: !!(o.contact && o.contact.verified), pack: pk, fac: f, knowledge: store.d(f.id).knowledge, settings: store.db.settings, state: o.state, residentFirst: o.res ? o.res.first : '', callerName: o.name, openBeds: f.capacity - f.occupied, partner: o.partner || 'St. Brendan Medical Center', channel: o.channel, optedOut: !!(o.contact && o.contact.sms === false) });
+    // The contact as stored now: a STOP in any earlier conversation (sms === false) means a bare YES opts back in.
+    // Callers with no stored contact (new families, staff, hospitals) leave optedOut unset, so this conversation's own STOP counts.
+    const ct = o.contact ? contactOf(o.contact.id, f.id) || o.contact : null;
+    return window.EVC.respond(text, { persona: o.persona, verified: !!(ct && ct.verified), pack: pk, fac: f, knowledge: store.d(f.id).knowledge, settings: store.db.settings, state: o.state, residentFirst: o.res ? o.res.first : '', callerName: o.name, openBeds: f.capacity - f.occupied, partner: o.partner || 'St. Brendan Medical Center', channel: o.channel, optedOut: ct ? ct.sms === false : undefined });
   }
   // Emergencies are filed under the same categories as the live service, so the feedback rule reads them the same way.
   const KIND_CAT = { self_harm: 'self_harm', behavioral_crisis: 'behavioral_crisis', death: 'death_notification', symptom_crisis: 'symptom_crisis' };
@@ -1002,7 +1062,7 @@
   };
   const AMBIENT_STAFF = { facility: ["Calling out sick for tonight's shift", "My kid is sick, can't make day shift tomorrow"], home: ["I'm sick and can't make my morning visit", 'Car trouble, I can\'t make my afternoon visit'], hospice: ["I'm sick and can't do my visits today"], adc: ["I'm sick and can't drive the morning van route", 'Calling out sick today'] };
   function ambient() {
-    if (!ui.live || document.hidden || store.db.current == null) return;
+    if (!ui.live || document.hidden || store.db.current == null || !(window.EVC && window.EVC.respond)) return;
     const d = store.d(); const f = store.fac(); const pk = store.pack(); const style = ['home', 'hospice', 'adc'].includes(pk.id) ? pk.id : 'facility';
     const pick = (a) => a[Math.floor(Math.random() * a.length)];
     const kind = Math.random();
@@ -1101,6 +1161,7 @@
     const ae = document.activeElement; if (!opener && ae && ae !== document.body && !ae.closest('#drawer')) opener = { el: ae, href: ae.getAttribute('href') };
     const s = document.createElement('div'); s.className = 'scrim'; s.dataset.act = 'close'; s.id = 'scrim'; document.body.appendChild(s);
     document.body.insertAdjacentHTML('beforeend', html); const d = $$('.drawer').pop(); d.id = 'drawer'; d.tabIndex = -1; d.focus({ preventScroll: true });
+    placeToasts();
   }
   function restoreOpener() {
     const o = opener; opener = null; if (!o) return;
@@ -1109,7 +1170,8 @@
     if (el) el.focus({ preventScroll: true });
   }
   function closeDrawer(silent) {
-    const a = $('#scrim'), b = $('#drawer'); if (a) a.remove(); if (b) b.remove();
+    const a = $('#scrim'), b = $('#drawer'); if (b && TOASTS && b.contains(TOASTS)) document.body.appendChild(TOASTS);
+    if (a) a.remove(); if (b) b.remove(); placeToasts();
     if (silent) return;
     ui.del = null;
     if (drawerFor) { drawerFor = null; location.hash = '#/' + ui.route; } else restoreOpener();
@@ -1121,7 +1183,7 @@
     if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT') && !ae.closest('#sim')) { renderSide(); return; }
     if ($('#drawer')) {
       renderSide(); if (!drawerFor || drawerFor[0] === 'n' || $('#drawer form[data-dirty]')) return;
-      const html = drawerHtml(drawerFor); if (!html) return; const sig = focusSig(); const old = $('#drawer'); const tmp = document.createElement('div'); tmp.innerHTML = html; const nd = tmp.firstElementChild; nd.id = 'drawer'; nd.tabIndex = -1; nd.style.animation = 'none'; const sc = ($('.drawer-b', old) || {}).scrollTop || 0; old.replaceWith(nd); const nb = $('.drawer-b', nd); if (nb) nb.scrollTop = sc; if (sig) restoreFocus(sig); else if (ae && ae.closest && ae.closest('#drawer')) nd.focus({ preventScroll: true }); return;
+      const html = drawerHtml(drawerFor); if (!html) return; const sig = focusSig(); const old = $('#drawer'); const tmp = document.createElement('div'); tmp.innerHTML = html; const nd = tmp.firstElementChild; nd.id = 'drawer'; nd.tabIndex = -1; nd.style.animation = 'none'; const sc = ($('.drawer-b', old) || {}).scrollTop || 0; old.replaceWith(nd); placeToasts(); const nb = $('.drawer-b', nd); if (nb) nb.scrollTop = sc; if (sig) restoreFocus(sig); else if (ae && ae.closest && ae.closest('#drawer')) nd.focus({ preventScroll: true }); return;
     }
     render();
   }
@@ -1219,8 +1281,14 @@
           const g = recordFor(d, c);
           if (g) {
             takeRecordEdits(g, c);
-            const miss = !String(g.investigation || '').trim() ? 'investigation' : !String(g.decision || '').trim() ? 'decision' : null;
-            if (miss) { toast('Write the investigation summary and decision first', (feedbackBlock(c) === 'allegation' ? 'An allegation' : 'A grievance') + ' is ' + (v === 'closed' ? 'closed' : 'resolved') + ' only with both on file', null); const fl = $('#g-' + miss); if (fl) fl.focus(); break; }
+            const doing = v === 'closed' ? 'close' : 'resolve'; const miss = missingRecord(g, c, doing);
+            if (miss.length) {
+              const summary = (miss.length > 1 ? 'Write the investigation summary and the decision first. ' : miss[0][1] + ' ') + (feedbackBlock(c) === 'allegation' ? 'An allegation' : 'A grievance') + ' is ' + (v === 'closed' ? 'closed' : 'resolved') + ' only with both on file.';
+              const form = $('#drawer form[data-form="grievance"][data-id="' + c.id + '"]');
+              // Shown next to the fields it sends you to; a toast is only the fallback when the record is not on screen.
+              if (form) showFieldErrors(form, miss, summary); else toast('Write the investigation summary and decision first', summary, null);
+              break;
+            }
             if (v === 'closed' && !g.closed) g.closed = now();
           }
         }
@@ -1294,8 +1362,10 @@
       const c = d.cases.find((x) => String(x.id) === form.dataset.id); const g = d.grievances.find((x) => x.caseId === c.id); const fd = new FormData(form);
       ['investigation', 'findings', 'decision', 'corrective'].forEach((f) => { g[f] = String(fd.get(f) || '').trim(); });
       const sent = fromIsoDay(fd.get('decisionSent')); const closed = fromIsoDay(fd.get('closed'));
-      if (closed && (!g.investigation || !g.decision)) { toast('Write the investigation summary and decision first', 'A grievance closes only with both on file', null); $(!g.investigation ? '#g-investigation' : '#g-decision', form).focus(); return; }
-      if (sent && !g.decision) { toast('Add the written decision', 'The sent date belongs to a written decision', null); $('#g-decision', form).focus(); return; }
+      const miss = closed ? missingRecord(g, c, 'close') : [];
+      if (miss.length) { showFieldErrors(form, miss, (miss.length > 1 ? 'Write the investigation summary and the decision first. ' : miss[0][1] + ' ') + 'A grievance closes only with both on file.'); return; }
+      if (sent && !g.decision) { showFieldErrors(form, [['decision', 'Write the decision first. The date sent belongs to a written decision.']], 'Write the decision first. The date sent belongs to a written decision.'); return; }
+      clearFieldErrors(form);
       g.decisionSent = sent; g.closed = closed;
       if (closed && open(c)) { c.status = 'closed'; c.resolvedAt = c.resolvedAt || now(); }
       c.log.push({ t: now(), k: 'note', b: 'Grievance record updated by ' + me().name + (closed ? ' · closed' : sent ? ' · decision sent' : '') });
@@ -1316,6 +1386,7 @@
   });
   document.addEventListener('input', (e) => {
     const f = e.target.closest && e.target.closest('#drawer form'); if (f) f.dataset.dirty = '1';
+    if (f && e.target.getAttribute('aria-invalid') === 'true' && String(e.target.value || '').trim()) clearFieldErrors(f, e.target);
     if (e.target.id === 'q') searchMenu(e.target);
   });
   document.addEventListener('keydown', (e) => {
@@ -1345,7 +1416,8 @@
   document.addEventListener('scroll', (e) => { if (e.target.classList && e.target.classList.contains('board')) fitBoards(); }, { capture: true, passive: true });
   window.addEventListener('resize', fitBoards, { passive: true });
   window.addEventListener('scroll', () => { const t = $('.top'); if (t) t.classList.toggle('scrolled', window.scrollY > 4); }, { passive: true });
-  window.addEventListener('hashchange', () => { closeMenu(); render(); });
+  window.addEventListener('hashchange', () => { closeMenu(); clearToasts(400); render(); });
+  if (NARROW.addEventListener) NARROW.addEventListener('change', placeToasts);
   store.on(rerender);
 
   // boot

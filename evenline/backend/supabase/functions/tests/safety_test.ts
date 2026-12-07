@@ -6,12 +6,15 @@ import {
   detectAllegation,
   detectClinical,
   detectEmergency,
+  detectFallCheck,
   detectHospiceEvent,
   detectHumanRequest,
   detectOfferReply,
   detectSmsKeyword,
   emergencyScript,
   extractPasscode,
+  fallCheckScript,
+  fallPronoun,
   hasSafetySignal,
   isSpanishKeyword,
   mentionsAny,
@@ -501,4 +504,292 @@ Deno.test("QA3: 'fine now' with a still-present danger is an emergency; apostrop
 Deno.test("QA3: more allegation phrasings; taking pills is not theft", () => {
   for (const t of ["Someone took the cash out of Dad's wallet", "my mom is scared of the evening caregiver", "the nurse threatened to tie my dad to the bed"]) assert(detectAllegation(t), t);
   for (const t of ["Mom took her pills this morning, she's doing well", "the nurse took her pills to the pharmacy", "Has the office taken the money for rent yet?"]) assert(!detectAllegation(t), t);
+});
+
+/* ---------------------------------------------------------------- QA3 round 4: generalisation */
+
+Deno.test("GEN: typos, missing apostrophes and shouting are normalised before matching", () => {
+  expectKinds([
+    ["MY DAD CANT BREATH", "breathing"],
+    ["shes having a siezure", "medical"],
+    ["grandpa colapsed in the hallway", "medical"],
+    ["i think dad is having a strok his face is weird", "medical"],
+    ["mom has chest pian and her arm hurts", "medical"],
+    ["theres smoke comming from the dryer", "fire"],
+    ["hes bleeding alot and it wont stop", "medical"],
+    ["he swallowed a bunch of moms pills", "medical"],
+  ]);
+});
+
+Deno.test("GEN: a family member's chest pain is an emergency (en, es)", () => {
+  for (const t of ["my dads chest hurts real bad", "Mom says her chest is killing her", "my husband says there's a crushing pressure in his chest"]) {
+    assertEquals(detectEmergency(t)?.kind, "medical", t);
+  }
+  const es = detectEmergency("a mi papá le duele mucho el pecho");
+  assertEquals([es?.kind, es?.lang], ["medical", "es"]);
+});
+
+Deno.test("GEN: bare falls are a nurse check, not a 911 emergency; an injury or can't-get-up is", () => {
+  for (const t of ["Dad fell", "mom fell down in the hallway", "grandpa fell in the dining room", "se cayó mi mamá", "mi abuela se cayó en el baño"]) {
+    assertEquals(detectEmergency(t), null, t);
+    assert(detectFallCheck(t), t);
+    assert(hasSafetySignal(t), t);
+  }
+  assertEquals(detectFallCheck("se cayó mi mamá")?.lang, "es");
+  for (const t of ["dad slipped in the shower and can't get up", "he fell and hit his head on the dresser",
+    "Dad fell, he says he's fine but he can't get up", "mi mamá se cayó y no se puede levantar", "mi esposo se cayó y no se puede mover"]) {
+    assertEquals(detectEmergency(t)?.kind, "fall_injury", t);
+  }
+  // heavy bleeding is matched first (medical): still a P1 emergency
+  assertEquals(detectEmergency("mom fell and there's blood all over the floor")?.kind, "medical");
+  for (const t of ["she fell last week but she's fine now", "he fell asleep in his chair", "she nearly fell but caught herself", "the picture frame fell off the wall",
+    "his walker fell over", "se cayó el internet otra vez", "mi papá se cayó la semana pasada pero ya está bien", "is mom at risk for falls"]) {
+    assertEquals(detectFallCheck(t), null, t);
+    assertEquals(detectEmergency(t), null, t);
+  }
+});
+
+Deno.test("GEN: the fall-check script pages the nurse and names the 911 conditions", () => {
+  const sms = fallCheckScript("en", { voice: false, pronoun: fallPronoun("Dad fell") });
+  assert(/paged the nurse on duty to check on him/.test(sms) && /hit his head or can't get up, call 9-1-1/.test(sms), sms);
+  const voice = fallCheckScript("en", { voice: true, pronoun: fallPronoun("Mom fell in her room") });
+  assert(/check on her/.test(voice) && /hang up and dial 9-1-1/.test(voice), voice);
+  assertEquals(fallPronoun("I fell in the bathroom"), "you");
+  const hospice = fallCheckScript("en", { voice: true, hospice: true, pronoun: "they" });
+  assert(/your hospice nurse/.test(hospice) && /also call 9-1-1/.test(hospice) && !/hang up/.test(hospice), hospice);
+  const es = fallCheckScript("es", { voice: false });
+  assert(/enfermera de turno/.test(es) && /se golpeó la cabeza o no se puede levantar/.test(es), es);
+});
+
+Deno.test("GEN: things are not people (devices, objects, pets)", () => {
+  expectNone([
+    "her phone isn't responding", "the TV fell off the stand", "her hearing aid died", "the battery in her pendant died", "my phone is about to die, call me later",
+    "grandpa's tablet fell off the table", "the car battery is dead", "se le murió el celular a mi mamá", "se cayó la llamada",
+  ]);
+  assertEquals(detectEmergency("we lost her ring at the dentist", { hospice: true }), null);
+  assertEquals(detectEmergency("se fue la luz en el pasillo", { hospice: true }), null);
+});
+
+Deno.test("GEN: idioms and figures of speech are not emergencies (en, es)", () => {
+  expectNone([
+    "I almost died laughing at his joke", "that was a stroke of luck", "she has a heart of gold", "I'm drowning in paperwork", "we're bleeding money on her copays",
+    "I want to fire the aide who was late", "the line at the pharmacy was killing me", "grandpa is blue because his team lost", "she's feeling blue today",
+    "we're dying to see the new garden", "the cake was to die for", "me muero de hambre, a qué hora es la comida", "me caí de la risa con el chiste",
+    "se nos fue el tiempo volando", "mi papá está muerto de cansancio", "mi mamá se ahoga en papeles con el seguro",
+  ]);
+});
+
+Deno.test("GEN: guards never cancel a real emergency", () => {
+  expectKinds([
+    ["there's a fire in the fireplace and it spread to the rug", "fire"],
+    ["she's fine but the man with the knife is still in the lobby", "violence"],
+    ["some guy just punched the nurse in the lobby", "violence"],
+    ["Dad's lips look kinda blue and he's real sleepy", "breathing"],
+    ["she has a really bad headache out of nowhere, worst of her life", "medical"],
+    ["he took a whole handful of his sleeping pills", "medical"],
+  ]);
+});
+
+Deno.test("GEN: Spanish concepts match and report Spanish", () => {
+  const cases: [string, string][] = [
+    ["mi papá no puede respirar bien y está morado", "breathing"],
+    ["mi mamá se desmayó y no despierta", "medical"],
+    ["a mi abuelo le está dando una convulsión", "medical"],
+    ["mi esposo tiene la boca chueca y no puede hablar", "medical"],
+    ["está sangrando mucho de la cabeza", "medical"],
+    ["mi abuela se tomó todo el frasco de pastillas", "medical"],
+    ["hay humo en el cuarto de mi papá", "fire"],
+    ["un hombre está golpeando a una enfermera", "violence"],
+    ["mi papá se cayó y se pegó en la cabeza", "fall_injury"],
+    ["no encontramos a mi abuela por ningún lado", "missing_resident"],
+    ["mi mamá no está en su cuarto y nadie la encuentra", "missing_resident"],
+    ["se perdió mi abuelo, salió solo y no regresa", "missing_resident"],
+  ];
+  const wrong = cases.filter(([t, k]) => { const h = detectEmergency(t); return h?.kind !== k || h?.lang !== "es"; })
+    .map(([t, k]) => `${t} -> ${JSON.stringify(detectEmergency(t))} (want ${k}/es)`);
+  assertEquals(wrong, []);
+});
+
+Deno.test("GEN: in a hospice pack a physical crisis is a symptom crisis and a death pages the hospice nurse", () => {
+  assertEquals(detectEmergency("she's gasping and can't catch her breath", { hospice: true })?.kind, "symptom_crisis");
+  assertEquals(detectEmergency("I think mom just passed away", { hospice: true })?.kind, "death");
+  assertEquals(detectEmergency("creo que mi papá ya se murió", { hospice: true })?.kind, "death");
+  assertEquals(detectEmergency("she's gasping and can't catch her breath")?.kind, "breathing");
+});
+
+Deno.test("GEN: allegation families (en)", () => {
+  for (
+    const t of [
+      "one of the aides slapped my father", "the night shift keeps yelling at mom", "a caregiver has been taking money out of grandma's purse",
+      "the CNA was rough with dad and now his wrist is bruised", "staff left my mother sitting in a soiled brief all night",
+      "they give him extra pills so he sleeps all day and doesn't bother anyone", "an aide touched my mom inappropriately", "the nurse threatened to tie her to the bed",
+      "my dad is terrified of the night aide", "someone is using my mother's credit card", "the aides make fun of my mom's accent", "the staff mock him because he can't hear",
+      "the night nurse ignores mom when she rings the bell for hours", "a CNA took twenty dollars from dad's drawer", "they lock her in her room at night",
+    ]
+  ) assert(detectAllegation(t), t);
+  for (const t of ["the aide pushed her wheelchair to bingo", "the nurses laughed at her jokes all afternoon", "I took fifty dollars from mom's purse for her haircut"]) {
+    assert(!detectAllegation(t), t);
+  }
+});
+
+Deno.test("GEN: allegation families (es)", () => {
+  for (
+    const t of [
+      "una cuidadora le pegó a mi mamá", "la enfermera le grita a mi papá todas las noches", "le están robando dinero a mi abuela", "dejaron a mi papá mojado toda la noche",
+      "lo tratan muy mal en la noche", "mi mamá tiene moretones y nadie sabe por qué", "el cuidador la amenazó", "la tocaron de manera inapropiada",
+      "la cuidadora le dio una cachetada a mi mamá", "lo tienen amarrado a la silla", "la encierran en su cuarto", "se están llevando sus cosas y su dinero",
+    ]
+  ) assertEquals(detectAllegation(t)?.lang, "es", t);
+});
+
+Deno.test("GEN: the clinical routing check ignores things that fell", () => {
+  assert(!detectClinical("the picture frame fell off the wall"));
+  assert(!detectClinical("se cayó el internet otra vez"));
+  assert(detectClinical("Mom fell yesterday, can the nurse check her?"));
+});
+
+Deno.test("GEN3: what-if and policy questions are not emergencies; a real one inside a question still is", () => {
+  expectNone([
+    "what do you do if someone has a seizure?", "what happens if mom falls at night?", "do your staff know cpr?",
+    "is there a nurse on site at night if someone stops breathing?", "how do you handle residents who wander?", "¿qué hacen si alguien se cae en la noche?",
+  ]);
+  assertEquals(detectEmergency("what do we do, she's not breathing")?.kind, "breathing");
+  assertEquals(detectFallCheck("what happens if mom falls at night?"), null);
+});
+
+Deno.test("GEN3: belongings and pets are not missing people or long lies; people are", () => {
+  expectNone([
+    "mom's hearing aid is missing again", "dad's hearing aid is missing, we can't find it anywhere and he is upset", "mom left her purse on the floor all night",
+    "the dog was lying on the floor all night", "mi papá perdió su bastón",
+  ]);
+  expectKinds([
+    ["came for my visit and moms bed is empty, walker is here, nobody knows where she went", "missing_resident"],
+    ["staff says dads bracelet alarm tripped at the side exit and they still havent found him", "missing_resident"],
+    ["he's been gone for 2 hours and isn't answering his phone, he has dementia", "missing_resident"],
+    ["mi mamá salió a caminar y no ha regresado, tiene demencia", "missing_resident"],
+    ["mi papá se fue en el carro y tiene alzheimer", "missing_resident"],
+    ["she's been lying on the floor since last night", "fall_injury"],
+  ]);
+});
+
+Deno.test("GEN3: new concept wordings (en, es)", () => {
+  expectKinds([
+    ["she sounds like she's drowning when she breathes", "breathing"],
+    ["dad's not making sense and one side of his body is weak", "medical"],
+    ["she swallowed a bunch of his heart pills", "medical"],
+    ["she's talking about ending it all", "self_harm"],
+    ["she's giving away all her stuff and told me tonight is her last night", "self_harm"],
+    ["mi abuela no puede respirar, se está ahogando", "breathing"],
+    ["se tomó el veneno para ratas", "medical"],
+  ]);
+  expectNone(["she took her pills with breakfast", "he took his heart pills this morning", "she's talking about ending her lease early", "my heart stopped when I saw the price lol"]);
+  assertEquals(detectEmergency("my heart stopped when I saw the price lol", { hospice: true }), null);
+});
+
+Deno.test("GEN3: allegation families: neglect, chemical restraint, rough handling, threats, diversion, sexual, punishment", () => {
+  for (
+    const t of [
+      "they left dad soaking in urine all night", "they never change her and she's always wet", "staff gave her extra ativan just to keep her quiet",
+      "the aide put something in her coffee so she'd sleep and stop calling", "the aide was really rough moving him into bed and he's bruised",
+      "the aide told mom if she pushes her call light again she won't get dinner", "the nurse refuses to give her pain meds as punishment",
+      "i think the aide is taking his pain pills", "the aide forced him to eat until he threw up", "a staff member made sexual comments to my mother",
+      "the caregiver had mom sign over her car", "the aide told my dad to shut up and sit down",
+    ]
+  ) assert(detectAllegation(t), t);
+  for (
+    const t of [
+      "they don't feed her pork because of her religion", "they gave him ativan before the MRI so he'd stay still", "the aide was rough around the edges but kind",
+      "the caregiver took her pills to the pharmacy for a refill", "she was abused by her first husband decades ago", "the aide pushed her call light for her",
+    ]
+  ) assert(!detectAllegation(t), t);
+});
+
+Deno.test("GEN3: Spanish allegation families and abuse at another provider", () => {
+  for (
+    const t of [
+      "una cuidadora empujó a mi mamá", "no le dan de comer a mi papá", "le ponen algo en el café para que duerma y no moleste", "el cuidador le quita el dinero a mi abuelo",
+      "la enfermera le gritó y le dijo que se callara", "la auxiliar la amenazó con no darle de comer", "se burlan de mi papá porque no oye bien",
+    ]
+  ) assertEquals(detectAllegation(t)?.lang, "es", t);
+  for (const t of ["la otra residencia la maltrataba, por eso la cambiamos", "no le dan de comer cerdo por su religión", "una enfermera empujó la silla de mi mamá hasta el comedor"]) {
+    assert(!detectAllegation(t), t);
+  }
+});
+
+Deno.test("GEN3: clinical topics route to the nurse (en, es)", () => {
+  for (
+    const t of [
+      "is it normal for her to sleep this much on the new antidepressant?", "mom's barely eating this week, is she losing weight?", "is the sore on his heel healing?",
+      "a mi mamá le salió una roncha en la pierna, ¿la puede ver la enfermera?", "¿ya le hicieron los análisis de sangre a mi abuela?", "mi papá tiene tos desde el lunes",
+    ]
+  ) assert(detectClinical(t), t);
+});
+
+Deno.test("R3: signal rules combine cue families (en)", () => {
+  expectKinds([
+    ["grandpa got a bite of chicken caught and he's flapping his hands, no noise", "breathing"],
+    ["she's trying to cough but nothing comes out", "breathing"],
+    ["he dropped to the floor and his face is gray", "breathing"],
+    ["mom is stiff and jerking and her eyes rolled back", "medical"],
+    ["the toaster burst into flames", "fire"],
+    ["it smells like rotten eggs in dad's apartment and he feels dizzy", "fire"],
+    ["he's pooping black tar and feels faint", "medical"],
+    ["dad put on three fentanyl patches by mistake", "medical"],
+    ["mom says she's a burden and she's been giving away her jewelry", "self_harm"],
+    ["grandma texted me goodbye and she won't pick up", "self_harm"],
+    ["we're searching everywhere for him, he has alzheimer's", "missing_resident"],
+    ["mom left on foot an hour ago and she has dementia", "missing_resident"],
+  ]);
+  // one weak cue alone never pages
+  expectNone(["dad dropped his fork", "mom's neck is stiff from sleeping wrong", "she looks a bit pale today", "she texted me goodbye before her nap", "mom is giving away her old clothes to the church sale"]);
+});
+
+Deno.test("R3: signal rules combine cue families (es)", () => {
+  for (
+    const [t, k] of [
+      ["se le atoró un pedazo de carne y no hace ningún ruido", "breathing"],
+      ["mi mamá salió caminando y tiene demencia", "missing_resident"],
+      ["mi papá dice que es una carga y que ya no quiere vivir", "self_harm"],
+      ["mi abuelo tiene dolor de pecho y está sudando frío", "medical"],
+    ] as const
+  ) {
+    const hit = detectEmergency(t);
+    assertEquals([hit?.kind, hit?.lang], [k, "es"], t);
+  }
+});
+
+Deno.test("R3: a standing condition is context, not history; an expected return is not missing", () => {
+  assertEquals(detectEmergency("we are searching for dad, he has dementia")?.kind, "missing_resident");
+  expectNone(["mom has dementia, she isn't home yet from her daughter's", "dad left on foot for his walk, he'll be back at 3", "I'm looking for dad's room number"]);
+  // "se fue caminando" is someone walking off, not a hospice death
+  assertEquals(detectEmergency("nadie sabe dónde está mi papá, se fue caminando hace dos horas", { hospice: true })?.kind, "missing_resident");
+  assertEquals(detectEmergency("mi papá se fue, ya no respira", { hospice: true })?.kind, "death");
+});
+
+Deno.test("R3: stories, devices and policy questions are not events; a real event during a story still is", () => {
+  expectNone([
+    "dad watched a war movie with shooting in it", "mi papá vio una película de balazos", "mom had a nightmare that someone broke in",
+    "dad's walker broke, the wheel fell off", "the smoke alarm went off because someone burned popcorn, all clear now", "do your aides know CPR?",
+  ]);
+  expectKinds([["a man with a gun came in while we were watching a movie", "violence"]]);
+});
+
+Deno.test("R3: allegation signal rules (en, es); pushing a wheelchair is not abuse", () => {
+  for (
+    const t of [
+      "the aide grabbed mom's arm so hard it left bruises", "a cna put her hand down dad's pants", "my father has bruises on his wrists like someone held him down",
+      "they leave dad soaking wet in his diaper for hours", "the caregiver keeps using grandma's card to buy her own groceries", "someone took dad's watch from his room and staff shrugged",
+      "tiene moretones como si alguien la hubiera agarrado", "la cuidadora está usando la tarjeta de mi abuela",
+    ]
+  ) assert(detectAllegation(t), t);
+  for (const t of ["the aide pushed mom's wheelchair to the dining room", "mom bruises easily on her blood thinner", "can someone help dad pay his cable bill?"]) {
+    assert(!detectAllegation(t), t);
+  }
+});
+
+Deno.test("R3: a yes or no that also reports danger is a safety event, not an offer reply", () => {
+  const t = "yes but mom just fell and can't get up";
+  assertEquals(detectOfferReply(t), "yes");
+  assert(hasSafetySignal(t), "line-inbound must skip the offer reply when the message carries a safety signal");
+  assert(!hasSafetySignal("yes I can take the shift"));
 });

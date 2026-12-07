@@ -266,6 +266,18 @@ select.sel{height:32px;border-radius:9px;border:1px solid var(--border-2);backgr
 .toast .ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.1);flex:none}
 body.sim-open .toasts{right:432px}
 @keyframes toastin{from{opacity:0;transform:translateY(12px) scale(.97)}}
+.toast.shown{animation:none}
+.toast.out{opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s}
+/* An open drawer is never covered: toasts sit beside it on wide screens, and on narrow screens (where it fills the
+   screen) they join the drawer just above its footer, taking room from its body (app.js placeToasts). */
+@media (min-width:901px){body.drawer-open .toasts{right:calc(min(520px,100vw) + 22px)}}
+.toasts.in-drawer{position:static;inset:auto;z-index:auto;flex:none;gap:8px;padding:10px 16px 0;pointer-events:auto}
+.toasts.in-drawer:empty{display:none}
+.toasts.in-drawer .toast{max-width:none;box-shadow:none;padding:10px 8px 10px 12px}
+/* What a form still needs, under the field itself */
+.ferr{display:flex;align-items:flex-start;gap:6px;margin:6px 0 0;color:var(--bad-text);font-size:12.5px;font-weight:600;line-height:1.4}
+.ferr svg.i{width:15px;height:15px;margin-top:1px}
+input.field[aria-invalid="true"],textarea.field[aria-invalid="true"]{border-color:var(--bad)}
 .menu{position:fixed;z-index:70;background:var(--surface);border:1px solid var(--border-2);border-radius:14px;box-shadow:var(--sh-3);padding:6px;min-width:290px;animation:pop .2s var(--ease)}
 .menu button{display:flex;gap:10px;align-items:center;width:100%;padding:9px 10px;border-radius:9px;text-align:left}
 .menu button:hover{background:var(--hover)}

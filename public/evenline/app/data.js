@@ -124,7 +124,7 @@
       payers: ['Medicare hospice benefit', 'Medicaid', 'Commercial'],
       sources: ['Hospital referral', 'Physician referral', 'SNF referral', 'Family call', 'ALF referral'],
       compliance: 'CMS hospice CoPs · complaint log',
-      oncall: ['On-call RN', 'Clinical director', 'Administrator'], nurse: 'On-call hospice nurse', admin: 'Clinical manager', sales: 'Intake nurse', scheduler: 'Clinical manager',
+      oncall: ['On-call RN', 'Clinical director', 'Administrator'], nurse: 'On-call hospice nurse', admin: 'Administrator', sales: 'Intake nurse', scheduler: 'Clinical manager',
       elopement: false, emergencyStyle: 'hospice',
       tour: { noun: 'visit from our intake nurse', see: 'talk through hospice care at home, with no obligation', slots: [SLOT(-1, 960, 'today at 4:00 pm'), SLOT(-2, 600, 'tomorrow at 10:00 am')] },
       shifts: ['Day visits 8a–4:30p', 'Evening on-call 4:30p–8a', 'Weekend on-call'], staffRoles: ['Hospice aide', 'RN case manager', 'LPN', 'Hospice aide'], defaultRole: 'Hospice aide',
@@ -462,6 +462,144 @@
     return '(901) 555-0199';
   }
 
+  /* ------------------------------------------------------------------ sample public reviews (fictional), per care type
+     [stars, review, drafted reply]. Every review in a building is different. Replies never confirm that someone lives or
+     is cared for here and never mention care details; complaints get an invitation to call ({admin}, {phone}). */
+  const REVIEWS = {
+    alf: [
+      [5, 'Mom moved in this spring and is eating better than she has in years. The dining staff know her coffee order by heart.', 'Thank you for sharing this. Our dining team works hard to learn what each person likes, and we will make sure they see your note.'],
+      [5, 'I called close to midnight with a question about a medication change. Someone answered right away and the med tech called me back within 20 minutes.', 'Thank you. Being reachable at any hour matters to us, and we are glad the call back came quickly.'],
+      [5, 'Dad went from staying in his apartment all day to never missing Tuesday trivia. The life enrichment team is the real deal.', 'Thank you for the kind words. We will pass them to our life enrichment team.'],
+      [5, 'Our tour felt relaxed and nobody pushed. The move-in coordinator handled every detail during a really hard week.', 'Thank you for writing. Moving is a big step for any family, and we are glad the process felt calm.'],
+      [5, "Housekeeping is thorough and the apartments always smell fresh. Small things like that matter when you can't visit every day.", 'Thank you. We will share this with our housekeeping team; they take real pride in their work.'],
+      [5, 'The wellness director sat with us for an hour before move-in and really listened. We felt heard from day one.', 'Thank you. Listening first is how we try to start with every family.'],
+      [5, 'Mostly the same caregivers every week, and they greet everyone by name. That consistency means a lot.', 'Thank you for noticing. Our team will be glad to read this.'],
+      [5, 'When something changes we get a text, and a real person follows up the same day. Exactly what we hoped for.', 'Thank you for taking the time to write. Keeping families informed is a promise we take seriously.'],
+      [4, 'Kind caregivers and a lovely building. Weekend parking is tight, which is my only complaint.', 'Thank you for the feedback. We know weekend parking is tight and are adding overflow spaces near the side entrance.'],
+      [4, 'Great activities and friendly staff. The monthly statement took two calls to understand, but the business office sorted it out.', 'Thank you. We are making our monthly statement easier to read, and our business office is always glad to walk through it.'],
+      [4, 'Dad is happy here. Bus outings fill up fast, so sign up early.', 'Thank you for the tip. We are adding a second outing on busy weeks.'],
+      [3, "The caregivers are wonderful, but the laundry keeps mixing up Mom's clothes with someone else's.", 'Thank you for telling us. We now label every item at move-in and run a weekly lost-and-found check. Please call us at {phone} so we can help.'],
+      [3, 'Lunch is good, but dinner is often lukewarm by the time it reaches the table.', 'Thank you for the honest feedback. Our dining manager is checking plate temperatures at dinner every night this month.'],
+      [2, 'Waited three days for a call back about a rent increase. Staff are nice, but the front office needs help.', 'We are sorry. Three days is too long to wait for an answer. Our {admin} would like to talk with you directly. Please call {phone}.'],
+      [1, 'Billed twice for the same month and it took weeks to fix. Very frustrating.', 'We apologize. Billing mistakes should be fixed fast. Please call our {admin} at {phone} so we can review every line with you.'],
+    ],
+    mc: [
+      [5, 'The staff meet Dad where he is every day. When he gets restless in the late afternoon they walk with him and he settles right down.', 'Thank you for writing this. Patience is what our care partners bring every day, and we will share your note with them.'],
+      [5, "Music hour is the best part of Mom's week. She doesn't always remember names, but she knows every word of the old songs.", 'Thank you. Music reaches people in a special way, and our program team will love reading this.'],
+      [5, 'Secure without feeling locked in. The courtyard garden is a lovely place to sit together.', 'Thank you. The garden was made for just that, and we are glad it is a place to spend time together.'],
+      [5, "The program director explained everything in plain words and asked about our family's routines before move-in.", 'Thank you for the kind words. Learning each person\'s routines is where good memory care starts.'],
+      [5, 'I can call any time of night and someone who knows the neighborhood picks up.', 'Thank you. Being reachable at any hour matters, and we will pass this to the team.'],
+      [5, "Small neighborhoods and the same care partners most days. Mom knows their faces even when she can't name them.", 'Thank you. Consistent staffing is something we work hard at, and it is good to hear it shows.'],
+      [5, 'They send a photo when Dad joins an activity. It makes my whole day.', 'Thank you. Sharing good moments with families is one of our favorite parts of the day.'],
+      [5, 'The nurse called me the same afternoon when something seemed off, before I even asked.', 'Thank you for writing. Calling families early is part of how we work.'],
+      [4, 'Caring staff and a calm building. I wish visiting hours ran a little later on weekdays.', 'Thank you for the feedback. Families can arrange later visits with the front desk, and we are looking at longer weekday hours.'],
+      [4, 'Wonderful care partners. The front desk phone used to ring a long time at shift change.', 'Thank you for pointing this out. Calls now roll to our answering line around the clock, so no one should wait.'],
+      [4, 'Mom is settled and safe. The meals are fine, nothing special.', 'Thank you. Our dining team is adding finger foods and more familiar favorites this season.'],
+      [3, "Good people, but we've had to remind staff about Dad's hearing aids more than once.", 'Thank you for telling us. We would like to talk it through. Please call us at {phone}.'],
+      [3, 'The building is lovely, but weekend activities are thin.', 'Thank you for the feedback. We are adding weekend programs led by our program team, starting this month.'],
+      [2, 'Clothes keep going missing, and it took a week to get a call back about it.', 'We are sorry. That is too long to wait. Our {admin} would like to speak with you directly. Please call {phone}.'],
+      [1, 'Asked twice for a care conference and waited over a month.', 'We apologize. A care conference should be set up within days. Please call our {admin} at {phone} so we can schedule one right away.'],
+    ],
+    snf: [
+      [5, 'Dad came here for rehab after his hip surgery. The therapy team had him walking the hallway in a week and home in three.', 'Thank you for sharing this. Our therapy team will be thrilled to read it.'],
+      [5, 'The nurses explain things clearly and call back the same day. I never feel left in the dark.', 'Thank you. Clear, timely updates are something our nursing team works hard at.'],
+      [5, 'Admissions had a bed ready the same day the hospital called. Everything was set up when we arrived.', 'Thank you for writing. Hospital discharges move fast, and we try to be ready when families need us.'],
+      [5, 'The social worker helped us sort out Medicare and plan for going home. Above and beyond.', 'Thank you. We will pass your kind words to our social services team.'],
+      [5, 'Clean rooms, no odors, and housekeeping says hello every morning.', 'Thank you. Our housekeeping team will be glad to hear it.'],
+      [5, "The night shift aides are patient and gentle. Mom says they're the best part of her stay.", 'Thank you. Our night team does not always get the credit it deserves, so this means a lot.'],
+      [5, 'The care plan meeting started on time and everyone came prepared: nursing, therapy, dietary and social services.', 'Thank you. Coming prepared is how we respect a family\'s time.'],
+      [5, 'Long-term care here feels like a neighborhood. The activities director remembers everyone\'s birthday.', 'Thank you for the kind words. We will share them with our activities team.'],
+      [4, "Excellent therapy. The rooms are a little dated, but they're spotless.", 'Thank you. A room refresh is underway on the rehab hall this year.'],
+      [4, 'Good nursing care. Getting a call back from the business office took a few tries.', 'Thank you for the feedback. Our business office now returns every call within one business day.'],
+      [4, 'Friendly staff and good food for a nursing home. TV reception in the rooms could be better.', 'Thank you. We are upgrading the in-room TV service this spring.'],
+      [3, 'Therapy was great, but the call light sometimes took too long at night.', 'Thank you for telling us. We have added night staff and check call-light times every week. We would like to hear more at {phone}.'],
+      [3, 'Meals often come out cold on the second floor.', 'Thank you. Our dining team changed the tray order so the second floor is served first, and we check temperatures daily.'],
+      [2, 'The discharge paperwork was missing on the day Dad went home, and we waited four hours.', 'We are sorry for the long wait. Our {admin} would like to hear from you directly. Please call {phone}.'],
+      [1, 'Personal items went missing and nobody followed up.', 'We apologize. Missing belongings should always get a follow-up. Please call our {admin} at {phone} so we can look into it right away.'],
+    ],
+    ccrc: [
+      [5, 'We moved into independent living two years ago and have more friends now than we did in our old neighborhood.', 'Thank you for writing. Community is what this place is all about.'],
+      [5, 'When my husband needed rehab, he went to the Health Center down the hall instead of across town. I could visit every day.', 'Thank you. Having every level of care on one campus is exactly why families choose a life plan community.'],
+      [5, 'The fitness center and pool beat my old gym, and the classes fit every ability.', 'Thank you. Our wellness team will be glad to hear it.'],
+      [5, 'Maintenance fixed a leaky faucet within an hour of my call. On a Sunday.', 'Thank you. Our maintenance team takes pride in quick fixes, Sundays included.'],
+      [5, 'The sales team was patient through a year of questions and never pushed us.', 'Thank you. Choosing a life plan community is a big decision, and it should never be rushed.'],
+      [5, 'Three places to eat and a chef who takes requests. The dining is excellent.', 'Thank you for the kind words. We will pass them to our culinary team.'],
+      [5, 'Mom moved from assisted living to memory care here, and the staff made the change gentle. Same campus, familiar faces.', 'Thank you for writing. Making each move feel familiar is something our team works hard at.'],
+      [5, 'The concierge desk knows everyone by name and always has the shuttle schedule handy.', 'Thank you. Our concierge team will be glad to read this.'],
+      [4, 'Wonderful campus and people. The monthly fee went up more than we expected this year.', 'Thank you for the honest feedback. Our business office is glad to walk through how fees are set and what they cover.'],
+      [4, 'Lovely apartments. Parking near the clubhouse is hard to find on event nights.', 'Thank you. We are adding a shuttle loop on event nights so parking is less of a hunt.'],
+      [4, 'Great activities calendar. The shuttle could make more trips to the shopping center.', 'Thank you for the suggestion. We are adding Saturday shuttle runs this season.'],
+      [3, 'Independent living is great, but the wait for an assisted living apartment was longer than we were told.', 'Thank you for telling us. Our timelines should be accurate. Please call us at {phone} so we can talk it through.'],
+      [3, 'The dining room is short-staffed some evenings and service is slow.', 'Thank you. We are hiring more dining staff and have added a second host at dinner.'],
+      [2, 'Health Center updates were hard to get. We had to call several times.', 'We are sorry. Families should never have to chase an update. Our {admin} would like to speak with you. Please call {phone}.'],
+      [1, 'Work orders sat for weeks without anyone calling us back.', 'We apologize. Every work order should get a call back within a day. Please call our {admin} at {phone} so we can make it right.'],
+    ],
+    home: [
+      [5, 'Our caregiver arrives on time every morning, and Mom actually looks forward to her visits.', 'Thank you for writing. We will make sure your note reaches our caregivers and scheduling team.'],
+      [5, 'They matched Dad with a caregiver who shares his love of baseball. Small thing, big difference.', 'Thank you. Finding the right match is something our care managers take seriously.'],
+      [5, 'The free assessment was thorough, and the care manager explained every option, including the ones that cost less.', 'Thank you. We want every family to choose the plan that fits them.'],
+      [5, 'When our usual caregiver was out sick, a replacement was at the door within two hours.', 'Thank you. Covering visits quickly is a promise we work hard to keep.'],
+      [5, "With an overnight caregiver I can finally sleep. I can't say enough good things.", 'Thank you for sharing this. Rest for family caregivers matters too.'],
+      [5, 'Scheduling answered on a Saturday night and moved a visit with no fuss.', 'Thank you. Our on-call scheduler is there around the clock.'],
+      [5, 'Light housekeeping, meals and errands, all done with a smile. The house feels lived in again.', 'Thank you. We will pass this along to the team.'],
+      [5, 'The care manager checks in every few weeks and adjusts the plan when needs change.', 'Thank you. Regular check-ins are part of every care plan.'],
+      [4, 'Great caregivers. The invoice is confusing, though billing explained it when I called.', 'Thank you for the feedback. We are making our invoices simpler to read.'],
+      [4, "Very reliable. We've had three different weekend caregivers in a month, which is hard for Dad.", 'Thank you. We aim for the same weekend caregivers and are building a dedicated weekend team.'],
+      [4, 'Kind and professional. I wish we got a heads-up text when the caregiver is running late.', 'Thank you for the suggestion. We have shared it with our scheduling team.'],
+      [3, "The caregivers are lovely, but they've been 20 to 30 minutes late several times.", 'Thank you for telling us. We have changed how we plan travel time between visits. Please call us at {phone} so we can review your schedule.'],
+      [3, 'The care is fine, but it took two weeks to start after the assessment.', 'Thank you for the feedback. Service should start within days of an assessment. We would welcome a call at {phone}.'],
+      [2, 'A visit was missed and no one called us until we called them.', 'We are sorry. A missed visit should always come with a call from us first. Our {admin} would like to speak with you. Please call {phone}.'],
+      [1, "Billed for hours that weren't worked, and it took a month to get the refund.", 'We apologize. Billing should always match the visits on record. Please call our {admin} at {phone} so we can review every line with you.'],
+    ],
+    hospice: [
+      [5, 'The on-call nurse came out at two in the morning and stayed until Dad was comfortable. We never felt alone.', 'Thank you for writing. We will share your words with our nursing team.'],
+      [5, 'Our nurse explained what to expect in plain words and always made time for our questions.', 'Thank you. Clear, honest conversations are at the heart of what we do.'],
+      [5, 'The chaplain visited every week and simply listened. It meant more than I can say.', 'Thank you for the kind words. We will pass them to our spiritual care team.'],
+      [5, 'The hospital bed and oxygen were delivered the same day we signed on.', 'Thank you. Getting equipment in place quickly helps families focus on what matters.'],
+      [5, 'The social worker helped with paperwork we didn\'t know we needed and found a respite stay so I could rest.', 'Thank you for writing. Supporting family caregivers is part of our work.'],
+      [5, 'Our aide was gentle and patient, and she always took a few minutes to chat.', 'Thank you. Our aides will be glad to hear this.'],
+      [5, "They came to Mom's nursing home and worked right alongside the staff there. Seamless.", 'Thank you. Working closely with care partners is how this should work.'],
+      [5, 'The bereavement team still checks on me months later. I didn\'t expect that.', 'Thank you for sharing this. Our bereavement team will be glad to read it.'],
+      [4, 'Compassionate nurses. The weekend phone line once kept me on hold longer than I wanted.', 'Thank you for the feedback. Calls now reach a live answer around the clock, and the on-call nurse is paged right away.'],
+      [4, 'Wonderful team. Medication deliveries were late a couple of times.', 'Thank you. We have moved pharmacy deliveries earlier in the day.'],
+      [4, 'Very caring staff. The first week felt rushed with so many visits and papers.', 'Thank you for telling us. We are spreading out first-week visits so families have more breathing room.'],
+      [3, 'The nurses were kind, but the aide schedule changed often and no one told us ahead of time.', 'Thank you for telling us. We now call families before any schedule change. Please call us at {phone} if we can help.'],
+      [3, 'Good care, but it took a full day to get a call back about a billing question.', 'Thank you for the feedback. Billing questions should be answered within one business day. We would welcome a call at {phone}.'],
+      [2, 'We waited over three hours for a nurse one night, and nobody called to say why.', 'We are truly sorry. That wait is too long. Our {admin} would like to speak with you directly. Please call {phone}.'],
+      [1, 'The equipment pickup was scheduled three times and missed every time.', 'We apologize. Missed pickups are not acceptable. Please call our {admin} at {phone} so we can make this right.'],
+    ],
+    adc: [
+      [5, 'This center lets me keep working. Dad comes home tired and happy, and the van is never late.', 'Thank you for writing. Supporting working caregivers is a big part of why we are here.'],
+      [5, 'The van driver walks Mom to the door every afternoon and waits until I wave.', 'Thank you. We will pass this to our transportation team.'],
+      [5, 'Chair yoga, music and lunch with friends. Mom talks about it all evening.', 'Thank you. Our program team will love reading this.'],
+      [5, 'The nurse handles the noon medications and texts me if anything seems different.', 'Thank you. Keeping families informed is something our nursing team takes seriously.'],
+      [5, 'Our visit day was relaxed, and they let Dad join lunch before we decided.', 'Thank you. A visit day is the best way to see if the center is a good fit.'],
+      [5, 'Staff are patient with memory loss and never rush anyone.', 'Thank you for the kind words. We will share them with the team.'],
+      [5, 'Enrollment was simple, and they helped us apply for the Medicaid waiver.', 'Thank you. Our enrollment team is glad to help with paperwork.'],
+      [5, 'The Thursday caregiver support group has been a lifeline for me.', 'Thank you for sharing this. Caregivers need support too.'],
+      [4, 'Great program. The center closes at 5:30, which is tight with my commute.', 'Thank you for the feedback. We are looking at a later pickup time on weekdays.'],
+      [4, 'Kind staff and good activities. Lunch could have more variety.', 'Thank you. We are adding new lunch options this season.'],
+      [4, 'Dad enjoys it. Pickup times shifted a few times when new riders joined.', 'Thank you for the feedback. We now text families the day before any route change.'],
+      [3, 'Activities are good, but the afternoon van was 40 minutes late twice last month.', 'Thank you for telling us. We have adjusted the afternoon routes. Please call us at {phone} so we can check yours.'],
+      [3, "Fine program, but it's hard to reach anyone by phone during the morning drop-off.", 'Thank you for the feedback. Calls are now answered around the clock, even during drop-off.'],
+      [2, 'The van missed our pickup one morning and nobody called to let us know.', 'We are sorry. A missed pickup should always come with a call from us. Our {admin} would like to speak with you. Please call {phone}.'],
+      [1, "Charged for days Dad didn't attend, and it took weeks to fix.", 'We apologize. Billing should match attendance every time. Please call our {admin} at {phone} so we can review your statement.'],
+    ],
+  };
+  /** n reviews from a care type's pool, never the same one twice: lows first (3★, 2★, 1★ by building size), then 4★ and
+      5★. A star level that runs out borrows from the nearest one; when the pool is used up there are simply fewer. */
+  function pickReviews(pool, n, rnd) {
+    const by = { 1: [], 2: [], 3: [], 4: [], 5: [] };
+    pool.forEach((x) => by[x[0]].push(x));
+    Object.values(by).forEach((a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } });
+    const lows = n >= 12 ? [3, 2, 1] : n >= 7 ? [3, 2] : [rnd() < 0.5 ? 3 : 2];
+    const fours = Math.max(1, Math.round(n * 0.2));
+    const want = lows.concat(Array(fours).fill(4), Array(Math.max(0, n - lows.length - fours)).fill(5));
+    const out = [];
+    want.forEach((s) => { const k = [s, s - 1, s + 1, s - 2, s + 2, s - 3, s + 3, s - 4, s + 4].find((x) => by[x] && by[x].length); if (k) out.push(by[k].pop()); });
+    return out;
+  }
+
   /** G holds what must be unique across the whole portfolio: people's full names and phone numbers. */
   function genFacility(f, idStart, G) {
     const P = PACKS[f.care]; const r = rng(f.id); const pick = (a) => a[Math.floor(r() * a.length)]; const now = Date.now();
@@ -621,27 +759,19 @@
         reason: pick(['Sick', 'Child sick', 'Car trouble', 'Family emergency', 'Sick']), at: now - age, status: st, texted: 3 + Math.floor(r() * 6), declined: Math.floor(r() * 3),
         coveredBy: st === 'covered' ? pick(FIRST_A) + ' ' + pick(LAST)[0] + '.' : null, fillMin: st === 'covered' ? 6 + Math.floor(r() * 40) : null });
     }
-    // reviews, each with a reply written for that review
-    const REV5 = [
-      ['The staff treat Mom like family. Communication has been excellent — I always know what is going on.', 'Thank you for trusting us with your mom. Keeping families in the loop matters to us, and we will pass your note to the whole team.'],
-      ['Every question gets answered fast, even at night. Huge peace of mind.', 'Peace of mind at 2 am is exactly what we are going for. Thank you for taking the time to write this.'],
-      ['Clean, warm and the activities are wonderful. Dad has made real friends.', 'We love hearing that your dad has found friends here. Our activities team will be thrilled to read this.'],
-      ['From the first call to move-in day, the team made a hard decision feel easy.', 'Choosing care is a big decision, and we are honored you chose us. Thank you for the kind words.'],
-      ['The nurses explain everything and call me back the same day.', 'Thank you — our nursing team works hard to keep families informed, and we will share this with them.'],
-    ];
-    const REV3 = [['Good care overall but laundry keeps losing clothes.', 'Thank you for the honest feedback. We have added labeling at intake and a weekly lost-and-found check; our housekeeping lead would like to help track down the missing items.'],
-      ['Food has gotten better but still inconsistent.', 'Thank you for telling us. Our dining manager is tasting every tray line this month and would love to hear what your family enjoys most.']];
-    const REV1 = [['Waited too long for someone to call me back about my father.', 'We are sorry — that wait is not acceptable. Our executive director would like to speak with you directly; please call us at ' + f.phone + '.'],
-      ['Billing errors two months in a row.', 'We apologize for the errors and the frustration. Our business office manager will review every line with you; please call us at ' + f.phone + '.']];
-    const reviews = []; const used = new Set();
-    for (let i = 0; i < Math.round(9 * scale); i++) {
-      const roll = r(); const stars = roll < 0.66 ? 5 : roll < 0.8 ? 4 : roll < 0.9 ? 3 : roll < 0.95 ? 2 : 1;
-      const src = stars >= 4 ? REV5 : stars === 3 ? REV3 : REV1;
-      let k = Math.floor(r() * src.length); for (let tries = 0; tries < src.length && used.has(stars + ':' + k); tries++) k = (k + 1) % src.length; used.add(stars + ':' + k);
-      const replyStatus = stars >= 4 ? (r() < 0.7 ? 'posted' : 'draft') : (r() < 0.5 ? 'awaiting' : 'posted');
-      reviews.push({ id: f.id + '-rv' + i, facility: f.id, source: pick(['Google', 'Google', 'Google', 'Caring.com', 'Yelp']), stars, author: pick(FIRST_A) + ' ' + pick(LAST)[0] + '.', body: src[k][0],
-        at: now - (1 + Math.floor(r() * 89)) * DAY - Math.floor(r() * 20) * HOUR, replyStatus, reply: src[k][1] });
-    }
+    // Public reviews (sample data): every text is unique in the building and written for its care type. Replies never
+    // confirm that the reviewer's family member is a resident, patient, client or participant, and never mention care
+    // details; a complaint gets an invitation to call. {admin} and {phone} are this building's own.
+    const reviewPool = (REVIEWS[f.care] || REVIEWS.alf).map(([stars, body, reply]) => [stars, body, reply.replace(/\{admin\}/g, roleText(P.admin)).replace(/\{phone\}/g, f.phone)]);
+    const reviews = []; const authors = new Set();
+    pickReviews(reviewPool, Math.round(9 * scale), r).forEach(([stars, body, reply], i) => {
+      // Low ratings: the newest draft reply waits for approval (and most low-star drafts do); others were approved and posted.
+      const low = stars <= 3; const replyStatus = low ? (i === 0 || r() < 0.5 ? 'awaiting' : 'posted') : r() < 0.7 ? 'posted' : 'draft';
+      const days = replyStatus === 'posted' ? 6 + Math.floor(r() * 84) : 1 + Math.floor(r() * 12);
+      let author = ''; for (let k = 0; k < 40; k++) { const first = pick(FIRST_A); author = first + ' ' + pick(LAST)[0] + '.'; if (!authors.has(first)) { authors.add(first); break; } }
+      reviews.push({ id: f.id + '-rv' + i, facility: f.id, source: pick(['Google', 'Google', 'Google', 'Caring.com', 'Yelp']), stars, author, body,
+        at: now - days * DAY - Math.floor(r() * 20) * HOUR, replyStatus, reply });
+    });
     // incidents
     const itypes = INCIDENT_TYPES[P.emergencyStyle === 'home' ? 'home' : f.care === 'hospice' ? 'hospice' : f.care === 'adc' ? 'adc' : 'facility'];
     const incidents = [];
@@ -713,9 +843,9 @@
   };
 
   /* ------------------------------------------------------------------ store */
-  const KEY = 'evenline-demo-v5';
+  const KEY = 'evenline-demo-v6';
   function fresh(current) {
-    const db = { v: 5, org: ORG, current: current || 'laurel', facilities: FACILITIES.map((f) => Object.assign({}, f)), data: {}, seq: 0,
+    const db = { v: 6, org: ORG, current: current || 'laurel', facilities: FACILITIES.map((f) => Object.assign({}, f)), data: {}, seq: 0,
       settings: { rates: true, overnightTeam: false, languages: ['English', 'Spanish'], tone: 'Warm', handoffConfidence: 0.7 },
       me: Object.assign({}, ME), users: seedUsers(), notify: JSON.parse(JSON.stringify(NOTIFY_DEFAULT)), deletionRequests: [] };
     let id = 1001;
@@ -724,10 +854,10 @@
     db.seq = Math.max(2000, id + 10);
     return db;
   }
-  try { localStorage.removeItem('evenline-demo-v3'); localStorage.removeItem('evenline-demo-v4'); } catch (e) { /* ignore */ }
+  try { ['evenline-demo-v3', 'evenline-demo-v4', 'evenline-demo-v5'].forEach((k) => localStorage.removeItem(k)); } catch (e) { /* ignore */ }
   let db;
   try { db = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { db = null; }
-  if (!db || db.v !== 5 || !db.data || (db.generated && Date.now() - db.generated > 6 * HOUR)) { db = fresh(db && db.v === 5 && db.current); db.generated = Date.now(); }
+  if (!db || db.v !== 6 || !db.data || (db.generated && Date.now() - db.generated > 6 * HOUR)) { db = fresh(db && db.v === 6 && db.current); db.generated = Date.now(); }
   const listeners = new Set();
   const store = {
     get db() { return db; },

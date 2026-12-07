@@ -5,7 +5,10 @@
 --      or cases flagged sensitive; every other rated case gets the review request whatever the score.
 --   2. Grievances and allegations need a written investigation summary and decision to resolve or close.
 --   3. Allegations are P1 and route to Administration in all seven packs; the administrator and the pack's
---      clinical lead are named for paging; never Business Office / Billing.
+--      clinical lead are named for paging; never Business Office / Billing. Once a case has been an allegation
+--      (cases.is_allegation, sticky) it cannot be recategorised, lowered below P1, taken off the grievance log or
+--      moved out of Administration, open or resolved, alone or combined, by the superuser, the service role, the
+--      owner or the clinical lead.
 \set ON_ERROR_STOP 1
 set client_min_messages = notice;
 
@@ -286,6 +289,132 @@ select test.login('a0000000-0000-4000-8000-000000000004');   -- director of Hous
 select test.expect('Housekeeping director does not', (select count(*) from public.cases where title = 'snf allegation'), 0);
 select test.login('a0000000-0000-4000-8000-000000000005');   -- staff, no departments
 select test.expect('frontline staff do not', (select count(*) from public.cases where title = 'snf allegation'), 0);
+rollback;
+
+\echo '--- 0004: once an allegation, always an allegation (no recategorising, no lower priority, no other department)'
+begin;
+-- The ALF clinical lead (Health & Wellness Director: a director of Wellness at The Laurel), added for this block.
+insert into auth.users (id, email) values ('a0000000-0000-4000-8000-00000000000b', 'hwd@evenline.test');
+insert into public.members (user_id, org_id, role, facility_ids, departments) values
+  ('a0000000-0000-4000-8000-00000000000b', '10000000-0000-4000-8000-000000000001', 'director',
+   '{20000000-0000-4000-8000-000000000002}', '{Wellness}');
+insert into public.cases (facility_id, title, category, department, priority, source) values
+  ('20000000-0000-4000-8000-000000000002', 'lock alf',   'abuse_allegation', 'Administration', 'P1', 'ai'),
+  ('20000000-0000-4000-8000-000000000001', 'lock snf',   'neglect',          'Nursing',        'P2', 'staff'),
+  ('20000000-0000-4000-8000-000000000006', 'lock hosp',  'exploitation',     'Billing',        'P3', 'staff'),
+  ('20000000-0000-4000-8000-000000000002', 'lock plain', 'dining',           'Dining',         'P3', 'staff');
+select test.expect('allegations carry the sticky flag; the ordinary case does not',
+  (select count(*) from public.cases where title like 'lock %' and is_allegation = (title <> 'lock plain')), 4);
+
+-- Superuser (this session), through a normal UPDATE.
+select test.expect_error('superuser: category alone (allegation -> general) is refused',
+  $$update public.cases set category = 'general' where title = 'lock alf'$$,
+  'Case #% is an allegation of abuse, neglect, exploitation or mistreatment: it stays one');
+select test.expect_error('superuser: category + priority (-> general, P3) is refused',
+  $$update public.cases set category = 'general', priority = 'P3' where title = 'lock alf'$$, '%it stays one');
+select test.expect_error('superuser: category + department (-> billing, Business Office) is refused',
+  $$update public.cases set category = 'billing', department = 'Business Office' where title = 'lock alf'$$, '%it stays one');
+select test.expect_error('superuser: category + priority + department (-> billing, P4, Business Office) is refused',
+  $$update public.cases set category = 'billing', priority = 'P4', department = 'Business Office' where title = 'lock alf'$$, '%it stays one');
+select test.expect_error('superuser: a hospice allegation to billing / Billing is refused',
+  $$update public.cases set category = 'billing', department = 'Billing' where title = 'lock hosp'$$, '%it stays one');
+select test.expect_error('superuser: priority alone (-> P4) is refused',
+  $$update public.cases set priority = 'P4' where title = 'lock snf'$$, '%it stays P1');
+select test.expect_error('superuser: department alone (-> Business Office) is refused',
+  $$update public.cases set department = 'Business Office' where title = 'lock snf'$$, '%never route to Business Office');
+select test.expect_error('superuser: taking it off the grievance log is refused',
+  $$update public.cases set is_grievance = false where title = 'lock snf'$$, '%cannot be un-marked');
+update public.cases set is_allegation = false where title = 'lock alf';
+select test.expect('superuser: the flag cannot be cleared', (select is_allegation::int from public.cases where title = 'lock alf'), 1);
+select test.expect_error('...and "clearing" it in the same statement does not let a recategorisation through',
+  $$update public.cases set is_allegation = false, category = 'general', priority = 'P4' where title = 'lock alf'$$, '%it stays one');
+select test.expect_error('superuser skipping triggers (replica mode): the check constraint still refuses it',
+  $sql$do $do$ begin
+      set local session_replication_role = replica;
+      update public.cases set category = 'general', priority = 'P4' where title = 'lock alf';
+    end $do$$sql$, '%cases_allegation_sticky%');
+set local session_replication_role = origin;
+-- Allowed: moving between allegation categories, and ordinary edits.
+update public.cases set category = 'mistreatment' where title = 'lock alf';
+update public.cases set status = 'in_progress', description = 'Statements being taken.' where title = 'lock alf';
+select test.expect_text('abuse -> mistreatment is allowed; still a flagged, sensitive P1 grievance in Administration',
+  (select category || ':' || priority::text || ':' || is_grievance::text || ':' || department || ':' || is_allegation::text || ':' || sensitive_reason
+     from public.cases where title = 'lock alf'), 'mistreatment:P1:true:Administration:true:allegation');
+-- Nobody can set the flag on an ordinary case either (server-maintained).
+update public.cases set is_allegation = true where title = 'lock plain';
+select test.expect_text('the flag is not writable on an ordinary case',
+  (select is_allegation::text || ':' || priority::text || ':' || department from public.cases where title = 'lock plain'), 'false:P3:Dining');
+
+-- The ALF clinical lead (sees Administration cases), signed in.
+select test.login('a0000000-0000-4000-8000-00000000000b');
+select test.expect('clinical lead sees the ALF allegation', (select count(*) from public.cases where title = 'lock alf'), 1);
+select test.expect_error('clinical lead: category alone is refused',
+  $$update public.cases set category = 'general' where title = 'lock alf'$$, '%it stays one');
+select test.expect_error('clinical lead: category + priority (-> general, P3) is refused',
+  $$update public.cases set category = 'general', priority = 'P3' where title = 'lock alf'$$, '%it stays one');
+select test.expect_error('clinical lead: category + department + priority (-> billing, Business Office, P4) is refused',
+  $$update public.cases set category = 'billing', department = 'Business Office', priority = 'P4' where title = 'lock alf'$$, '%it stays one');
+select test.expect_error('clinical lead: priority alone is refused',
+  $$update public.cases set priority = 'P3' where title = 'lock alf'$$, '%it stays P1');
+select test.expect_error('clinical lead: department alone is refused',
+  $$update public.cases set department = 'Wellness' where title = 'lock alf'$$, '%never route to Wellness');
+
+-- The service role (edge functions).
+select test.login(null, 'service_role');
+select test.expect_error('service role: category alone is refused',
+  $$update public.cases set category = 'general' where title = 'lock snf'$$, '%it stays one');
+select test.expect_error('service role: category + priority is refused',
+  $$update public.cases set category = 'complaint', priority = 'P4' where title = 'lock snf'$$, '%it stays one');
+select test.expect_error('service role: category + department is refused',
+  $$update public.cases set category = 'billing', department = 'Business Office' where title = 'lock snf'$$, '%it stays one');
+select test.expect_error('service role: priority alone is refused',
+  $$update public.cases set priority = 'P2' where title = 'lock snf'$$, '%it stays P1');
+
+-- The owner, signed in.
+select test.login('a0000000-0000-4000-8000-000000000001');
+select test.expect_error('owner: category alone is refused',
+  $$update public.cases set category = 'general' where title = 'lock hosp'$$, '%it stays one');
+select test.expect_error('the resolve gate still holds after the refused attempts',
+  $$update public.cases set status = 'resolved' where title = 'lock hosp'$$, 'Case #% is an allegation: write the investigation summary%');
+reset role;
+select test.expect_text('after every attempt: unchanged',
+  (select string_agg(title || '=' || category || '/' || priority::text || '/' || department || '/' || is_grievance::text || '/' || is_allegation::text, ', ' order by title)
+     from public.cases where title like 'lock %' and title <> 'lock plain'),
+  'lock alf=mistreatment/P1/Administration/true/true, lock hosp=exploitation/P1/Administration/true/true, '
+  || 'lock snf=neglect/P1/Administration/true/true');
+
+-- Resolved (with the written record) it still cannot be recategorised, lowered or moved; reopened it is the same allegation.
+update public.grievances set investigation = 'Statements from both shifts; camera footage reviewed.',
+       decision = 'Not substantiated; state agency informed of the outcome.'
+ where case_id = (select id from public.cases where title = 'lock snf');
+update public.cases set status = 'resolved' where title = 'lock snf';
+select test.expect_error('resolved allegation: category is refused',
+  $$update public.cases set category = 'general' where title = 'lock snf'$$, '%it stays one');
+select test.expect_error('resolved allegation: priority is refused',
+  $$update public.cases set priority = 'P4' where title = 'lock snf'$$, '%it stays P1');
+select test.expect_error('resolved allegation: department is refused',
+  $$update public.cases set department = 'Business Office' where title = 'lock snf'$$, '%never route to Business Office');
+select test.expect_error('resolved allegation: reopen + recategorise in one statement is refused',
+  $$update public.cases set status = 'in_progress', category = 'general', priority = 'P4' where title = 'lock snf'$$, '%it stays one');
+update public.cases set status = 'in_progress' where title = 'lock snf';
+select test.expect_text('reopened: still a P1 grievance allegation in Administration',
+  (select status::text || ':' || category || ':' || priority::text || ':' || department || ':' || is_allegation::text from public.cases where title = 'lock snf'),
+  'in_progress:neglect:P1:Administration:true');
+rollback;
+
+\echo '--- 0004: an allegation row from before 0004 (not P1, wrong department, no flag) is fixed by the backfill update'
+begin;
+set local session_replication_role = replica;   -- write the old shape without the 0004 triggers
+insert into public.cases (org_id, facility_id, title, category, department, priority, source, sla_due_at) values
+  ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000002', 'legacy alf', 'abuse_allegation',
+   'Business Office', 'P3', 'staff', now() + interval '24 hours');
+set local session_replication_role = origin;
+update public.cases set category = category where title = 'legacy alf';   -- what 0004 section 7 runs
+select test.expect_text('legacy allegation -> flagged, sensitive P1 grievance in Administration',
+  (select priority::text || ':' || is_grievance::text || ':' || department || ':' || is_allegation::text || ':' || sensitive_reason
+     from public.cases where title = 'legacy alf'), 'P1:true:Administration:true:allegation');
+select test.expect_error('...and from then on it is locked',
+  $$update public.cases set category = 'billing', priority = 'P4', department = 'Business Office' where title = 'legacy alf'$$, '%it stays one');
 rollback;
 
 \echo '--- 0004: a family report of abuse is never rejected'

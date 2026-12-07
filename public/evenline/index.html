@@ -28,7 +28,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/evenline/assets/icon-32.png">
   <link rel="apple-touch-icon" href="/evenline/assets/icon-180.png">
   <link rel="stylesheet" href="/evenline/assets/tokens.css?v=1">
-  <link rel="stylesheet" href="/evenline/assets/site.css?v=3">
+  <link rel="stylesheet" href="/evenline/assets/site.css?v=4">
   <script src="/evenline/assets/site.js?v=3"></script>
 </head>
 <body>
@@ -287,12 +287,18 @@
           <div class="tile-copy">
             <p class="t-k">Reputation</p>
             <h3>Earn the review.</h3>
-            <p>Every family with a resolved case can be invited to leave an honest review, not just the happy ones. Low ratings also alert your administrator for same-day service recovery.</p>
+            <p>After a request is resolved, the family is asked to rate it. Every family that rates gets the same review request, whatever the score. Grievances, allegations, emergencies, crises and end-of-life cases are never asked. Low ratings also alert your administrator.</p>
           </div>
           <div class="v v-rep" aria-hidden="true">
-            <div class="vr-stars"><svg viewBox="0 0 100 18"><g class="st"><path d="M9 1l2.4 5 5.4.6-4 3.8 1.1 5.4L9 13.1 4.1 15.8l1.1-5.4-4-3.8 5.4-.6z"/><path transform="translate(20)" d="M9 1l2.4 5 5.4.6-4 3.8 1.1 5.4L9 13.1 4.1 15.8l1.1-5.4-4-3.8 5.4-.6z"/><path transform="translate(40)" d="M9 1l2.4 5 5.4.6-4 3.8 1.1 5.4L9 13.1 4.1 15.8l1.1-5.4-4-3.8 5.4-.6z"/><path transform="translate(60)" d="M9 1l2.4 5 5.4.6-4 3.8 1.1 5.4L9 13.1 4.1 15.8l1.1-5.4-4-3.8 5.4-.6z"/><path transform="translate(80)" d="M9 1l2.4 5 5.4.6-4 3.8 1.1 5.4L9 13.1 4.1 15.8l1.1-5.4-4-3.8 5.4-.6z"/></g></svg><span>Case resolved · family rated it 5/5</span></div>
-            <div class="vr-req">Review request sent <span class="pill pill-ok">Every family</span></div>
-            <div class="vr-req vr-low">Case rated 2/5 · administrator alerted <span class="pill pill-warn">Recovery</span></div>
+            <div class="vr-case">
+              <div class="vr-top"><svg class="vr-st" viewBox="0 0 100 18"><g><path d="M9 1l2.4 5 5.4.6-4 3.8 1.1 5.4L9 13.1 4.1 15.8l1.1-5.4-4-3.8 5.4-.6z"/><path transform="translate(20)" d="M9 1l2.4 5 5.4.6-4 3.8 1.1 5.4L9 13.1 4.1 15.8l1.1-5.4-4-3.8 5.4-.6z"/><path transform="translate(40)" d="M9 1l2.4 5 5.4.6-4 3.8 1.1 5.4L9 13.1 4.1 15.8l1.1-5.4-4-3.8 5.4-.6z"/><path transform="translate(60)" d="M9 1l2.4 5 5.4.6-4 3.8 1.1 5.4L9 13.1 4.1 15.8l1.1-5.4-4-3.8 5.4-.6z"/><path transform="translate(80)" d="M9 1l2.4 5 5.4.6-4 3.8 1.1 5.4L9 13.1 4.1 15.8l1.1-5.4-4-3.8 5.4-.6z"/></g></svg><b>Family rated 5/5</b></div>
+              <div class="vr-outs"><span class="pill pill-ok"><svg viewBox="0 0 12 12" width="10" height="10"><path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Review request sent</span></div>
+            </div>
+            <div class="vr-case">
+              <div class="vr-top"><svg class="vr-st" viewBox="0 0 100 18"><g><path d="M9 1l2.4 5 5.4.6-4 3.8 1.1 5.4L9 13.1 4.1 15.8l1.1-5.4-4-3.8 5.4-.6z"/><path transform="translate(20)" d="M9 1l2.4 5 5.4.6-4 3.8 1.1 5.4L9 13.1 4.1 15.8l1.1-5.4-4-3.8 5.4-.6z"/></g><g class="off"><path transform="translate(40)" d="M9 1l2.4 5 5.4.6-4 3.8 1.1 5.4L9 13.1 4.1 15.8l1.1-5.4-4-3.8 5.4-.6z"/><path transform="translate(60)" d="M9 1l2.4 5 5.4.6-4 3.8 1.1 5.4L9 13.1 4.1 15.8l1.1-5.4-4-3.8 5.4-.6z"/><path transform="translate(80)" d="M9 1l2.4 5 5.4.6-4 3.8 1.1 5.4L9 13.1 4.1 15.8l1.1-5.4-4-3.8 5.4-.6z"/></g></svg><b>Family rated 2/5</b></div>
+              <div class="vr-outs"><span class="pill pill-ok"><svg viewBox="0 0 12 12" width="10" height="10"><path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Same review request sent</span><span class="pill pill-warn">Administrator alerted</span></div>
+            </div>
+            <div class="vr-never"><b>Never asked</b><span>Grievances, allegations, emergencies, crises, end of life</span></div>
           </div>
         </article>
 
@@ -444,7 +450,7 @@
 
       <ul class="rule-mini" data-reveal>
         <li><b>Pricing, your way.</b> Shares published rates only if your building turns that on.</li>
-        <li><b>Outbound, by the rules.</b> Consent checks, STOP and HELP, quiet hours and unsubscribe links on every outbound message, built to support your TCPA, CAN-SPAM and Fair Housing obligations. Review requests go to every family, never only the happy ones.</li>
+        <li><b>Outbound, by the rules.</b> Consent checks, STOP and HELP, quiet hours and unsubscribe links on every outbound message, built to support your TCPA, CAN-SPAM and Fair Housing obligations. Every family that rates a resolved request gets the same review request, whatever the score.</li>
         <li><b>Everything on the record.</b> Every AI action is written to an append-only audit log.</li>
       </ul>
     </div>

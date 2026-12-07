@@ -460,12 +460,12 @@
     const d = store.d(); const rv = d.reviews.slice().sort((a, b) => b.at - a.at);
     const avg = rv.length ? (rv.reduce((a, r) => a + r.stars, 0) / rv.length).toFixed(1) : '—';
     const dist = [5, 4, 3, 2, 1].map((s) => [s + ' ★', rv.filter((r) => r.stars === s).length, s >= 4 ? 'var(--ok)' : s === 3 ? 'var(--warn)' : 'var(--bad)']);
-    const asks = d.cases.filter((c) => c.satisfaction >= 4).length;
-    return `<div class="hello"><div><h2>Reputation</h2><p>Happy families get asked for a review. Unhappy ones reach a manager before they reach Google.</p></div></div>
+    const asks = d.cases.filter((c) => c.satisfaction >= 1).length;
+    return `<div class="hello"><div><h2>Reputation</h2><p>Every family who rates a resolved case is invited to leave a review, whatever the score. No gating, no incentives. Low ratings also alert a manager the same day.</p></div></div>
       <div class="grid g3" style="margin-bottom:16px">
         <div class="card pad" style="display:flex;gap:18px;align-items:center"><div style="font-size:56px;font-weight:750;letter-spacing:-.05em;line-height:1">${avg}</div><div><div style="color:var(--ember);font-size:20px;letter-spacing:2px" aria-label="${avg} out of 5 stars">${'★'.repeat(Math.round(avg) || 0)}</div><div style="color:var(--text-2);font-size:13px">${rv.length} reviews · Google, Caring.com, Yelp</div></div></div>
         <div class="card pad">${hbars(dist)}</div>
-        <div class="card pad"><div style="color:var(--text-2);font-size:12.5px;font-weight:550">Review requests sent · 30d</div><div style="font-size:34px;font-weight:700;letter-spacing:-.04em">${asks}</div><div style="color:var(--text-3);font-size:12.5px">Sent automatically when a family rates a resolved case 4 or 5.</div></div></div>
+        <div class="card pad"><div style="color:var(--text-2);font-size:12.5px;font-weight:550">Review requests sent · 30d</div><div style="font-size:34px;font-weight:700;letter-spacing:-.04em">${asks}</div><div style="color:var(--text-3);font-size:12.5px">Sent after a family rates a resolved case, whatever the score.</div></div></div>
       <div class="card"><div class="card-h"><h3>Reviews</h3></div><div class="rows" style="margin-top:8px">${rv.map((r) => `<div class="row" style="align-items:flex-start;flex-wrap:wrap"><span class="avatar" style="width:36px;height:36px;font-size:12px;background:${hue(r.author)}">${initials(r.author)}</span>
         <span class="t" style="min-width:240px"><b style="white-space:normal">${esc(r.author)} <span style="color:var(--ember)" aria-label="${r.stars} stars">${'★'.repeat(r.stars)}</span><span style="color:var(--text-3)" aria-hidden="true">${'★'.repeat(5 - r.stars)}</span> <span style="font-weight:500;color:var(--text-3)">· ${esc(r.source)} · ${agoText(r.at)}</span></b><span style="white-space:normal;color:var(--text);margin-top:3px">${esc(r.body)}</span>
         <span class="aisum" style="display:block;margin-top:10px;white-space:normal;color:var(--text)"><b>${ic('spark')} ${r.replyStatus === 'posted' ? 'REPLY POSTED' : r.replyStatus === 'awaiting' ? 'DRAFT — NEEDS YOUR APPROVAL (LOW RATING)' : 'DRAFT REPLY'}</b>${esc(r.reply)}</span></span>

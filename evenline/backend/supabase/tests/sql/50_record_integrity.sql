@@ -2,10 +2,14 @@
 -- a0..02 admin, a0..03 director of Nursing at Cedar Glen (the SNF's clinical lead, the DON, who sees Administration
 -- cases), signed in through JWT claims; the service role; and this session, a superuser in normal operation
 -- (triggers on). Every block rolls back.
---   1. What counts as written: a letter or a decimal digit in any script, without the Hangul / halfwidth fillers and
---      the Braille blank. The same answer under every collation the database has (C, C.UTF-8, ICU, ...).
+--   1. What counts as written: a letter (Lu, Ll, Lt, Lo) or a decimal digit in any script, without the Hangul /
+--      halfwidth fillers and the Braille blank. Modifier letters (Lm: the tatweel, the Japanese long vowel mark ...)
+--      alone are blank; Japanese text with them counts. The same answer under every collation the database has (C,
+--      C.UTF-8, ICU, ...); all 397 modifier letters are blank, and the number of code points that count is pinned
+--      to Unicode 15.1.
 --   2. The resolve gate and the grievance close gate refuse invisible records (zero-width, bidi marks, soft hyphen,
---      Hangul filler, Braille blank, punctuation, emoji) for every role, and accept real text in any script.
+--      Hangul filler, Braille blank, modifier letters, punctuation, emoji) for every role, and accept real text in any
+--      script, Japanese with the long vowel mark included.
 --   3. A written investigation summary or decision is never emptied, whatever the case's status: open, resolved,
 --      reopened (round-4 attack: reopen, then empty) or closed. Rewording is allowed and audited.
 --   4. Timelines: an entry never moves to another case (round-4 attack: move an allegation's entries to an ordinary
@@ -40,12 +44,14 @@ create function test.invisible_texts() returns table (label text, t text) langua
          ('left-to-right mark U+200E', E'‎'), ('right-to-left mark U+200F', E'‏'),
          ('soft hyphen U+00AD', E'­'), ('Hangul filler U+3164', E'ㅤ'), ('halfwidth Hangul filler U+FFA0', E'ﾠ'),
          ('Braille blank U+2800', E'⠀'), ('variation selector U+FE0F', E'️'), ('combining acute alone', E'́'),
-         ('punctuation', '.'), ('emoji', E'\U0001F44D'), ('a mix of all of them', E' ​‌ㅤ⠀­.\U0001F44D ')
+         ('Arabic tatweel U+0640 (round-5 attack)', E'\u0640'), ('Japanese long vowel marks U+30FC U+FF70', E'\u30FC\uFF70'),
+         ('modifier letters U+02D0 U+02BC', E'\u02D0\u02BC'),
+         ('punctuation', '.'), ('emoji', E'\U0001F44D'), ('a mix of all of them', E' ​‌ㅤ⠀­\u0640\u30FC.\U0001F44D ')
 $$;
 grant execute on all functions in schema test to authenticated, service_role, anon;
 
 -- ============================================================================ 1. what counts as written
-\echo '--- 0005: written = a letter or a digit in any script; the same under every collation'
+\echo '--- 0005/0006: written = a letter (not a modifier letter) or a digit in any script; the same under every collation'
 begin;
 create temporary table ex (label text primary key, t text, blank boolean) on commit drop;
 insert into ex values
@@ -62,13 +68,25 @@ insert into ex values
   ('punctuation in several scripts', E'— ... ?! ¿¡ «» 。 ،', true),
   ('an emoji', E'\U0001F600', true), ('an emoji sequence', E'\U0001F469\U0001F3FD‍⚕️', true),
   ('a fraction and a superscript (numbers, not digits)', E'½ ²', true),
-  ('all of the above together', E' \t ​‌‍‎‏­ㅤﾠᅟᅠ⠀️́.—\U0001F600', true),
+  ('Arabic tatweel U+0640 (round-5 attack)', E'\u0640', true), ('tatweels', E'\u0640\u0640\u0640', true),
+  ('Japanese long vowel mark U+30FC', E'\u30FC', true), ('halfwidth long vowel mark U+FF70', E'\uFF70', true),
+  ('halfwidth voiced sound marks U+FF9E U+FF9F', E'\uFF9E\uFF9F', true),
+  ('ideographic iteration mark U+3005', E'\u3005', true), ('hiragana and katakana iteration marks', E'\u309D\u309E\u30FD\u30FE', true),
+  ('modifier letter triangular colon U+02D0', E'\u02D0', true), ('modifier letter apostrophe U+02BC', E'\u02BC', true),
+  ('modifier small letters U+02B0 U+1D2C', E'\u02B0\u1D2C', true), ('Thai maiyamok U+0E46', E'\u0E46', true),
+  ('Yi syllable iteration mark U+A015', E'\uA015', true), ('Tangut iteration mark U+16FE0 (astral plane)', E'\U00016FE0', true),
+  ('modifier letters with spaces and punctuation', E' \u0640 \u30FC. \uFF70 \u02D0\u02BC! \u3005 ', true),
+  ('all of the above together', E' \t ​‌‍‎‏­ㅤﾠᅟᅠ⠀️́.—\U0001F600\u0640\u30FC\u02BC', true),
   ('Spanish', 'Se investigó', false), ('Chinese', '调查完成', false), ('Arabic', 'تم التحقيق', false),
   ('Russian', 'Проверено', false), ('one digit', '2', false), ('one letter', 'x', false), ('N/A', 'N/A', false),
   ('an Arabic-Indic digit', E'٣', false), ('Devanagari', 'जाँच पूरी', false), ('Hebrew', 'נבדק', false),
   ('Japanese', '調査済み', false), ('Korean', '조사 완료', false), ('Thai', 'ตรวจสอบแล้ว', false), ('Greek', 'Ελέγχθηκε', false),
   ('German sharp s', 'ß', false), ('a titlecase digraph', E'ǅ', false),
   ('a letter after invisible characters', E'​ㅤ⠀­a', false), ('a word and an emoji', E'ok \U0001F44D', false),
+  ('Japanese with the long vowel mark', 'レビュー済み：データー確認', false), ('Japanese with the iteration mark', '人々に聞き取り', false),
+  ('halfwidth katakana with the long vowel mark', E'\uFF9A\uFF8B\uFF9E\uFF6D\uFF70', false),
+  ('Arabic with a tatweel inside a word', E'\u062A\u0645 \u0627\u0644\u062A\u062D\u0640\u0642\u064A\u0642', false),
+  ('a letter after modifier letters', E'\u0640\u30FCa', false),
   ('a mathematical letter (astral plane)', E'\U0001D400', false), ('a CJK Extension B ideograph (astral plane)', E'\U00020000', false);
 select test.expect_text('every example, under the database''s own collation',
   (select coalesce(string_agg(label, ', ' order by label), 'none') from ex where public.is_blank(t) is distinct from blank), 'none');
@@ -110,6 +128,25 @@ end
 $d$;
 select test.expect('a letter or digit anywhere in the text is enough (one in 20,000 invisible characters)',
   (not public.is_blank(repeat(E'​ㅤ⠀ ', 5000) || 'x' || repeat(E'\U0001F600', 1000)))::int, 1);
+-- Every modifier letter (general category Lm, Unicode 15.1: 397 code points in 71 ranges) is blank on its own.
+select test.expect('no modifier letter (Lm) alone counts as written: all 397 are blank',
+  (select count(*) from (values (688, 705), (710, 721), (736, 740), (748, 748), (750, 750), (884, 884), (890, 890),
+    (1369, 1369), (1600, 1600), (1765, 1766), (2036, 2037), (2042, 2042), (2074, 2074), (2084, 2084), (2088, 2088),
+    (2249, 2249), (2417, 2417), (3654, 3654), (3782, 3782), (4348, 4348), (6103, 6103), (6211, 6211), (6823, 6823),
+    (7288, 7293), (7468, 7530), (7544, 7544), (7579, 7615), (8305, 8305), (8319, 8319), (8336, 8348), (11388, 11389),
+    (11631, 11631), (11823, 11823), (12293, 12293), (12337, 12341), (12347, 12347), (12445, 12446), (12540, 12542),
+    (40981, 40981), (42232, 42237), (42508, 42508), (42623, 42623), (42652, 42653), (42775, 42783), (42864, 42864),
+    (42888, 42888), (42994, 42996), (43000, 43001), (43471, 43471), (43494, 43494), (43632, 43632), (43741, 43741),
+    (43763, 43764), (43868, 43871), (43881, 43881), (65392, 65392), (65438, 65439), (67456, 67461), (67463, 67504),
+    (67506, 67514), (92992, 92995), (94099, 94111), (94176, 94177), (94179, 94179), (110576, 110579), (110581, 110587),
+    (110589, 110590), (122928, 122989), (123191, 123197), (124139, 124139), (125259, 125259)) lm(a, b),
+    generate_series(lm.a, lm.b) cp where public.is_blank(pg_catalog.chr(cp))), 397);
+-- The code points that count: Unicode 15.1 Lu, Ll, Lt, Lo and Nd less the four fillers, 49,095 in the Basic
+-- Multilingual Plane and 137,005 in all (from Python's unicodedata 15.1; the demo console counts the same set).
+select test.expect('code points that count as written, Basic Multilingual Plane',
+  (select count(*) from generate_series(1, 65535) cp where cp not between 55296 and 57343 and not public.is_blank(pg_catalog.chr(cp))), 49095);
+select test.expect('code points that count as written, all planes',
+  (select count(*) from generate_series(1, 1114111) cp where cp not between 55296 and 57343 and not public.is_blank(pg_catalog.chr(cp))), 137005);
 rollback;
 
 -- ============================================================================ 2. invisible records do not pass the gates
@@ -117,7 +154,7 @@ rollback;
 begin;
 insert into public.cases (facility_id, title, category, department, priority, source)
 select '20000000-0000-4000-8000-000000000001', 'gate ' || r, 'abuse_allegation', 'Administration', 'P1', 'ai'
-  from unnest(array['super', 'svc', 'owner', 'admin', 'don']) r;
+  from unnest(array['super', 'svc', 'owner', 'admin', 'don', 'ja']) r;
 insert into public.cases (facility_id, title, category, department, priority, source) values
   ('20000000-0000-4000-8000-000000000001', 'gate griev', 'complaint', 'Dietary', 'P3', 'staff');
 update public.cases set is_grievance = true where title = 'gate griev';
@@ -157,15 +194,24 @@ select test.login('a0000000-0000-4000-8000-000000000002');
 select test.write_and_resolve('gate admin', 'Проверено: опрошены обе смены.', 'Не подтвердилось; семья уведомлена письменно.');
 select test.login('a0000000-0000-4000-8000-000000000003');
 select test.write_and_resolve('gate don', '2', '2');
+-- Japanese with the long vowel mark ー (a modifier letter) counts through its kana and kanji.
+select test.expect_error('DON: an allegation is not resolved with a record of long vowel marks alone',
+  $$select test.write_and_resolve('gate ja', E'\u30FC\u30FC', E'\uFF70')$$, 'Case #% is an allegation: write the investigation summary%');
+select test.write_and_resolve('gate ja', 'レビュー済み：両シフトの職員に聞き取り。', 'データーでは確認できず；家族に書面で通知。');
 reset role;
-select test.expect('...each resolved with a record in Spanish, Chinese, Arabic, Russian, or just "2"',
-  (select count(*) from public.cases where title like 'gate %' and title <> 'gate griev' and status = 'resolved'), 5);
+select test.expect('...each resolved with a record in Spanish, Chinese, Arabic, Russian, Japanese, or just "2"',
+  (select count(*) from public.cases where title like 'gate %' and title <> 'gate griev' and status = 'resolved'), 6);
 
 -- The grievance close gate (0001, 0004) uses the same rule: Hangul fillers are not a complainant, issue or decision.
 select test.login(null, 'service_role');
 select test.expect_error('service role: a grievance record whose fields are Hangul fillers cannot be closed (round-4 attack)',
   $$update public.grievances set complainant = E'ㅤ', issue = E'ㅤ', investigation = E'ㅤ', findings = E'ㅤ',
            decision = E'ㅤ', decision_sent_at = now(), closed_at = now()
+     where case_id = (select id from public.cases where title = 'gate griev')$$,
+  'Grievance cannot be closed; missing: complainant, issue, investigation, findings, decision (written decision)');
+select test.expect_error('...nor with fields of tatweels, long vowel marks and other modifier letters',
+  $$update public.grievances set complainant = E'\u0640', issue = E'\u30FC', investigation = E'\uFF70\u0640',
+           findings = E'\u02D0', decision = E'\u02BC\u3005', decision_sent_at = now(), closed_at = now()
      where case_id = (select id from public.cases where title = 'gate griev')$$,
   'Grievance cannot be closed; missing: complainant, issue, investigation, findings, decision (written decision)');
 select test.expect_error('...nor with zero-width and Braille blank fields',
@@ -243,6 +289,15 @@ select test.expect('the audit log records each rewording (one update per role, w
       and a.detail -> 'changed' ? 'investigation' and a.detail -> 'changed' ? 'decision'
       and a.entity_id in (select id from public.cases where title like 'empty %' and title not in ('empty open', 'empty draft'))), 10);
 
+-- Round-5 attack: a resolved allegation's investigation reworded to a lone tatweel (decision kept) is refused.
+select test.login(null, 'service_role');
+select test.expect_error('service role: a resolved allegation''s investigation reworded to a lone tatweel U+0640',
+  $$update public.grievances set investigation = E'\u0640' where case_id = (select id from public.cases where title = 'empty svc')$$,
+  'Case #%: the written investigation summary cannot be emptied');
+reset role;
+select test.expect_error('superuser: ...nor its decision reworded to Japanese long vowel marks alone',
+  $$update public.grievances set decision = E'\u30FC\uFF70' where case_id = (select id from public.cases where title = 'empty super')$$,
+  'Case #%: the written decision cannot be emptied');
 -- A case that was never resolved: once written, the record stays written too.
 select test.login(null, 'service_role');
 select test.expect_error('service role: an open allegation''s written record cannot be emptied either',

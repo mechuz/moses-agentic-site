@@ -195,6 +195,10 @@ select.sel{height:32px;border-radius:9px;border:1px solid var(--border-2);backgr
 .composer input{flex:1;height:42px;border-radius:12px;border:1px solid var(--border-2);background:var(--surface-2);padding:0 14px;outline:0}
 .composer input:focus{border-color:var(--ember)}
 .detail{border-left:1px solid var(--border);padding:20px}
+.detail-empty{display:grid;place-items:center;text-align:center;color:var(--text-3);font-size:13px}
+.detail-empty>div{max-width:220px}
+.detail-empty svg.i{width:22px;height:22px}
+.detail-empty p{margin:8px 0 0;line-height:1.45}
 .detail h4{margin:22px 0 10px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);font-weight:650}
 .detail h4:first-child{margin-top:0}
 .kv{display:grid;grid-template-columns:100px 1fr;gap:8px 10px;font-size:13px}
@@ -273,7 +277,7 @@ select.sel{height:32px;border-radius:9px;border:1px solid var(--border-2);backgr
 .toast .tact:hover{background:rgba(255,255,255,.2)}
 .toast span{color:rgba(255,255,255,.7);font-size:12.5px}
 .toast .ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.1);flex:none}
-body.sim-open .toasts{right:432px}
+body.sim-open .toasts{right:452px}
 @keyframes toastin{from{opacity:0;transform:translateY(12px) scale(.97)}}
 .toast.shown{animation:none}
 .toast.out{opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s}
@@ -294,14 +298,15 @@ input.field[aria-invalid="true"],textarea.field[aria-invalid="true"]{border-colo
 .menu small{display:block;color:var(--text-3);font-size:11.5px}
 
 /* ---------- simulator */
-.sim{position:fixed;right:24px;bottom:24px;top:24px;width:390px;z-index:65;display:flex;flex-direction:column;background:var(--night);color:#fff;border-radius:34px;box-shadow:var(--sh-3),0 0 0 1px rgba(255,255,255,.06);overflow:hidden;animation:slide .35s var(--ease)}
+.sim{position:fixed;right:24px;bottom:24px;top:24px;width:410px;z-index:65;display:flex;flex-direction:column;background:var(--night);color:#fff;border-radius:34px;box-shadow:var(--sh-3),0 0 0 1px rgba(255,255,255,.06);overflow:hidden;animation:slide .35s var(--ease)}
 .sim-h{padding:18px 20px 12px;display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(255,255,255,.08)}
 .sim-h img{width:36px;height:36px;border-radius:10px}
 .sim-h b{display:block;font-size:15px} .sim-h span{font-size:12px;color:rgba(255,255,255,.55)}
 .sim-h .x{margin-left:auto;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.08);display:grid;place-items:center}
-/* Every caller type stays in view: the pills wrap to a second row rather than scroll out of sight. */
-.personas{display:flex;flex-wrap:wrap;gap:6px;padding:12px 16px}
-.personas button{flex:none;height:30px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.07);color:rgba(255,255,255,.75);font-size:12.5px;font-weight:600}
+/* Every caller type stays in view: the five pills share one row and fill it; on a very narrow screen they wrap to a
+   second row (still filling it) rather than scroll out of sight. */
+.personas{display:flex;flex-wrap:wrap;gap:5px;padding:12px 14px}
+.personas button{flex:1 0 auto;height:30px;padding:0 9px;border-radius:999px;background:rgba(255,255,255,.07);color:rgba(255,255,255,.75);font-size:12.5px;font-weight:600;white-space:nowrap}
 .personas button[aria-pressed="true"]{background:var(--ember-grad);color:var(--ember-ink)}
 .sim .msgs{background:transparent;padding:16px}
 .sim .bub.caller{background:#2A3247;border:0;color:#fff;align-self:flex-end;border-bottom-left-radius:18px;border-bottom-right-radius:6px}
@@ -313,8 +318,9 @@ input.field[aria-invalid="true"],textarea.field[aria-invalid="true"]{border-colo
 .sim .typing i{width:6px;height:6px;border-radius:50%;background:#9AA0AC;animation:blink 1.2s infinite}
 .sim .typing i:nth-child(2){animation-delay:.2s} .sim .typing i:nth-child(3){animation-delay:.4s}
 @keyframes blink{0%,80%,100%{opacity:.3}40%{opacity:1}}
-.chips{display:flex;gap:6px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:none}
-.chips button{flex:none;max-width:250px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.14);color:rgba(255,255,255,.85);font-size:12.5px}
+/* Sample lines show their whole text: a long one wraps inside its chip (up to 210px wide) instead of being cut. */
+.chips{display:flex;align-items:flex-start;gap:6px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:none}
+.chips button{flex:none;width:max-content;max-width:210px;white-space:normal;text-align:left;line-height:1.35;min-height:32px;padding:6px 12px;border-radius:16px;border:1px solid rgba(255,255,255,.14);color:rgba(255,255,255,.85);font-size:12.5px}
 .chips button:hover{background:rgba(255,255,255,.06)}
 .chips.more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}
 .chips.more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px);mask-image:linear-gradient(90deg,transparent,#000 48px)}
@@ -405,10 +411,10 @@ label.lbl{display:block;font-size:12px;font-weight:600;color:var(--text-2);margi
   .kpi .spark{display:none}
   .sim{inset:0;width:auto;border-radius:0;padding-top:env(safe-area-inset-top)}
   .drawer{width:100vw}
-  .toasts{left:12px;right:12px;bottom:auto;top:calc(var(--top-h) + 8px + env(safe-area-inset-top))}
+  .toasts{left:12px;right:12px;top:auto;bottom:calc(74px + env(safe-area-inset-bottom))} /* above the tab bar, clear of the page heading */
   .toast{max-width:none;padding:10px 8px 10px 12px}
-  body.sim-open .toasts{right:12px;top:calc(130px + env(safe-area-inset-top))}
-  body.is-family .toasts{top:calc(12px + env(safe-area-inset-top))}
+  body.sim-open .toasts{right:12px;bottom:auto;top:calc(130px + env(safe-area-inset-top))}
+  body.is-family .toasts{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
   .col{flex:0 0 84vw;min-width:0}
   .kpi.hero.has-spark .delta{padding-right:0}
 }
@@ -545,7 +551,7 @@ select.sel.wide{width:100%;height:40px;border-radius:10px;font-size:13.5px;backg
   .nm-r>span[role="cell"]{justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border)}
   .nm-cl{display:block;font-size:12.5px;font-weight:600;color:var(--text-2)}
   .nm-note{margin:-2px 14px 6px}
-  .fam .toasts{top:12px}
+  .fam .toasts{top:12px;bottom:auto}
 }
 
 /* honesty markers, reputation, deletion */
@@ -577,6 +583,9 @@ select.sel.wide{width:100%;height:40px;border-radius:10px;font-size:13.5px;backg
 .rv-src{font-weight:500;color:var(--text-3)}
 .rv-body{color:var(--text)!important;margin-top:3px}
 .rv-reply{display:block;margin-top:10px;white-space:normal;color:var(--text)}
+.row .t>.rv-reply{white-space:normal;overflow:visible} /* the whole draft shows on a phone too: it is read before it is approved */
+.row .t .rv-reply b{white-space:normal;overflow:visible;align-items:flex-start;line-height:1.35} /* the draft's status label wraps, never cut */
+.rv-reply b svg.i{flex:none;margin-top:1px}
 .note.bad-note{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--bad-soft);color:var(--text);font-size:13px;line-height:1.5}
 .note.bad-note>svg{flex:none;color:var(--bad-text);margin-top:2px}
 .note.bad-note .btn{margin-top:8px;display:flex;width:max-content}

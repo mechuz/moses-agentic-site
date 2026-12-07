@@ -1,8 +1,8 @@
 /* Evenline service worker: offline shell.
    HTML: network first. Same-origin static assets: stale-while-revalidate, so a deploy reaches users on the next load
    even if a ?v= or CACHE bump is forgotten. Bump CACHE to drop old entries immediately. */
-const CACHE = 'evenline-v7';
-const SHELL = ['/evenline/app/', '/evenline/app/app.css?v=7', '/evenline/app/app.js?v=7', '/evenline/app/data.js?v=7', '/evenline/app/concierge.js?v=7',
+const CACHE = 'evenline-v8';
+const SHELL = ['/evenline/app/', '/evenline/app/app.css?v=8', '/evenline/app/app.js?v=8', '/evenline/app/data.js?v=8', '/evenline/app/concierge.js?v=8',
   '/evenline/assets/tokens.css?v=2', '/evenline/assets/icon-192.png', '/evenline/assets/icon.svg'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

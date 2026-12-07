@@ -26,6 +26,7 @@ run "$root/migrations/0002_care_packs.sql"
 run "$root/migrations/0003_channels_and_hardening.sql"
 run "$root/migrations/0004_care_rules_and_onboarding.sql"
 run "$root/migrations/0005_record_integrity.sql"
+run "$root/migrations/0006_written_rule.sql"
 run "$root/seed.sql" > /dev/null
 # NOTICE lines carry the per-assertion "ok" output; any failed assertion raises and stops the run.
 for f in "$here/10_rls_and_rules.sql" "$here/20_channels_and_hardening.sql" "$here/30_care_rules.sql" \

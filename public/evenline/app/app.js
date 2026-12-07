@@ -109,13 +109,21 @@
   const open = (c) => c.status !== 'resolved' && c.status !== 'closed';
   const cap1 = (s) => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
   const plural = (n, one, many) => n + ' ' + (n === 1 ? one : (many || one + 's'));
+  /** What someone said, for a one-line quote: spaces tidied, and past n characters cut at a word, trimmed, then "…". */
+  const quoteText = (s, n) => {
+    const t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); const cps = Array.from(t); if (cps.length <= n) return t;
+    const head = cps.slice(0, n).join(''); const word = cps[n] === ' ' ? head : head.replace(/\s+\S*$/u, '');
+    return (word.length >= n / 2 ? word : head).replace(/[\s,;:–—-]+$/u, '') + '…';
+  };
   /* A grievance or allegation record field counts as written the way the database counts it (migration 0005, is_blank):
-     at least one Unicode letter or digit, in any script, once the Hangul and halfwidth fillers and the Braille blank are
-     taken out. Spaces, zero-width and other format characters, combining marks, punctuation or emoji alone are not written.
-     The database's list is Unicode 15.1, so the letters and digits later versions added (16 and 17) are taken out too:
-     both answer the same for every code point. */
+     at least one Unicode letter of category Lu, Ll, Lt or Lo, or a decimal digit (Nd), in any script, once the Hangul and
+     halfwidth fillers and the Braille blank are taken out. Modifier letters (Lm: the tatweel U+0640, the Japanese long
+     vowel mark U+30FC and U+FF70, U+02D0, U+02BC) do not count on their own; Japanese text counts through its kana and
+     kanji. Spaces, zero-width and other format characters, combining marks, punctuation or emoji alone are not written.
+     The database's list is Unicode 15.1, so UNCOUNTED also takes out every letter and digit later versions added (16
+     and 17), whatever its category, so an engine on either version agrees: both answer the same for every code point. */
   const UNCOUNTED = /[\u115F\u1160\u3164\uFFA0\u2800\u{88F}\u{C5C}\u{CDC}\u{1C89}\u{1C8A}\u{A7CB}-\u{A7CF}\u{A7D2}\u{A7D4}\u{A7DA}-\u{A7DC}\u{A7F1}\u{105C0}-\u{105F3}\u{10940}-\u{10959}\u{10D40}-\u{10D65}\u{10D6F}-\u{10D85}\u{10EC2}-\u{10EC7}\u{11380}-\u{11389}\u{1138B}\u{1138E}\u{11390}-\u{113B5}\u{113B7}\u{113D1}\u{113D3}\u{116D0}-\u{116E3}\u{11BC0}-\u{11BE0}\u{11BF0}-\u{11BF9}\u{11DB0}-\u{11DDB}\u{11DE0}-\u{11DE9}\u{13460}-\u{143FA}\u{16100}-\u{1611D}\u{16130}-\u{16139}\u{16D40}-\u{16D6C}\u{16D70}-\u{16D79}\u{16EA0}-\u{16EB8}\u{16EBB}-\u{16ED3}\u{16FF2}\u{16FF3}\u{187F8}-\u{187FF}\u{18CFF}\u{18D09}-\u{18D1E}\u{18D80}-\u{18DF2}\u{1CCF0}-\u{1CCF9}\u{1E5D0}-\u{1E5ED}\u{1E5F0}-\u{1E5FA}\u{1E6C0}-\u{1E6DE}\u{1E6E0}-\u{1E6E2}\u{1E6E4}\u{1E6E5}\u{1E6E7}-\u{1E6ED}\u{1E6F0}-\u{1E6F4}\u{1E6FE}\u{1E6FF}\u{2B73A}-\u{2B73F}\u{2CEA2}-\u{2CEAD}\u{323B0}-\u{33479}]/gu;
-  const written = (s) => /[\p{L}\p{Nd}]/u.test(String(s == null ? '' : s).replace(UNCOUNTED, ''));
+  const written = (s) => /[\p{Lu}\p{Ll}\p{Lt}\p{Lo}\p{Nd}]/u.test(String(s == null ? '' : s).replace(UNCOUNTED, ''));
   /** What a record field keeps: the trimmed text when it is written, otherwise nothing. */
   const recordText = (s) => (written(s) ? String(s).trim() : '');
 
@@ -241,6 +249,7 @@
   const V = {};
 
   /* ---------- Today */
+  const NEED_MAX = 7; // rows the Needs you card lists; its header says when there are more
   V.today = function () {
     const f = store.fac(), pk = store.pack(), d = store.d(), last = lastStage(pk);
     const answered = d.hourly.reduce((a, b) => a + b, 0);
@@ -275,8 +284,8 @@
       <div class="card"><div class="card-h"><h3>Live on the line</h3><span class="meta"><span class="dot"></span> Evenline is answering</span></div>
         <div class="rows" data-s="margin-top-10px">${live.map(convRow).join('')}</div>
         <div data-s="padding-10px-20px-16px"><a class="btn ghost sm" href="#/line">Open the Line ${ic('arrow')}</a></div></div>
-      <div class="card"><div class="card-h"><h3>Needs you</h3><span class="meta">${plural(need.length, 'item')}</span></div>
-        <div class="rows" data-s="margin-top-10px">${need.length ? need.slice(0, 7).map(([k, i, t, s, href]) => `<a class="row" href="${href}"><span class="ch" data-bg="var(--${k}-soft)" data-fg="var(--${k === 'warn' ? 'warn' : k})">${ic(i)}</span><span class="t"><b>${esc(t)}</b><span>${esc(s)}</span></span><span class="r">${ic('arrow')}</span></a>`).join('') : '<div class="empty">All clear. Nothing needs you right now.</div>'}</div></div>
+      <div class="card"><div class="card-h"><h3>Needs you</h3><span class="meta">${need.length > NEED_MAX ? `Showing ${NEED_MAX} of ${need.length}` : plural(need.length, 'item')}</span></div>
+        <div class="rows" data-s="margin-top-10px">${need.length ? need.slice(0, NEED_MAX).map(([k, i, t, s, href]) => `<a class="row" href="${href}"><span class="ch" data-bg="var(--${k}-soft)" data-fg="var(--${k === 'warn' ? 'warn' : k})">${ic(i)}</span><span class="t"><b>${esc(t)}</b><span>${esc(s)}</span></span><span class="r">${ic('arrow')}</span></a>`).join('') : '<div class="empty">All clear. Nothing needs you right now.</div>'}</div></div>
     </div>
     <div class="grid g3" data-s="margin-top-16px">
       <div class="card"><div class="card-h"><h3>Conversations · last 24 hours</h3></div><div class="card-b"><div class="bars" role="img" aria-label="Conversations per hour over the last 24 hours, ${answered} in total">${hours.map((h, i) => `<i data-h="${Math.max(3, (vals[i] / hmax) * 100)}" class="${i === 23 ? 'now' : ''}" title="${hourLabel(h)} — ${plural(vals[i], 'conversation')}"></i>`).join('')}</div><div class="bars-x"><span>${hourLabel(hours[0])}</span><span>${hourLabel(hours[12])}</span><span>Now</span></div></div></div>
@@ -295,7 +304,7 @@
       .sort(([a, x], [b, y]) => x.priority - y.priority || y.opened - x.opened || b.t - a.t);
     if (!al.length) return { text: c.summary || '', more: 0 };
     const [a, x] = al[0];
-    return { text: (isAllegation(x) ? allegLabel(x) : a.lbl) + ' — “' + String(a.msg || x.title).slice(0, 90) + '”', more: al.length - 1 };
+    return { text: (isAllegation(x) ? allegLabel(x) : a.lbl) + ' — “' + quoteText(a.msg || x.title, 90) + '”', more: al.length - 1 };
   }
   const moreAlerts = (n) => `<span class="more" title="${plural(n, 'more open alert')} in this conversation">+${n} more<span class="sr"> open ${n === 1 ? 'alert' : 'alerts'}</span></span>`;
   function convRow(c) {
@@ -309,16 +318,26 @@
     const F = ui.lineFilter;
     if (F === 'waiting') list = list.filter((c) => c.status === 'waiting'); else if (F === 'open') list = list.filter((c) => c.status !== 'resolved'); else if (F === 'human') list = list.filter((c) => c.handled === 'human');
     const sel = ui.param ? d.convos.find((c) => c.id === ui.param) : null;
+    const flags = convFlags(d);
     return `<div class="line ${sel ? 'has-sel' : ''}">
       <div class="pane list"><div class="toolbar"><div class="seg" role="group" aria-label="Filter">${[['all', 'All'], ['waiting', 'Waiting'], ['open', 'Open'], ['human', 'Staff']].map(([k, l]) => `<button data-act="linef" data-v="${k}" aria-pressed="${F === k}">${l}</button>`).join('')}</div></div>
         ${list.length ? list.map((c) => `<a class="conv" href="#/line/${c.id}" ${sel && sel.id === c.id ? 'aria-current="true"' : ''}><span class="ch ${c.channel}">${ic(chIcon[c.channel])}</span><span class="t"><b>${esc(c.name)}<em>${ago(lastAt(c))}</em></b><p>${esc(preview(c))}</p>
-          <span data-s="display-flex-gap-6px-flex-wrap-wrap">${c.status === 'waiting' ? '<span class="tag warn">Waiting</span>' : c.status === 'resolved' ? '<span class="tag ok">Resolved</span>' : '<span class="tag">Open</span>'}${c.handled === 'ai' ? '<span class="tag ai">AI</span>' : '<span class="tag info">Staff</span>'}${c.lang && c.lang !== 'English' ? `<span class="tag violet">${esc(c.lang)}</span>` : ''}</span></span></a>`).join('') : '<div class="empty">Nothing here.</div>'}
+          <span data-s="display-flex-gap-6px-flex-wrap-wrap">${convBadges(flags[c.id])}${c.status === 'waiting' ? '<span class="tag warn">Waiting</span>' : c.status === 'resolved' ? '<span class="tag ok">Resolved</span>' : '<span class="tag">Open</span>'}${c.handled === 'ai' ? '<span class="tag ai">AI</span>' : '<span class="tag info">Staff</span>'}${c.lang && c.lang !== 'English' ? `<span class="tag violet">${esc(c.lang)}</span>` : ''}</span></span></a>`).join('') : '<div class="empty">Nothing here.</div>'}
       </div>
       ${sel ? threadView(sel) : `<div class="pane thread" data-s="display-grid-place-items-center-color-var-text-3"><div data-s="text-align-center">${ic('phone')}<p>Pick a conversation, or <button class="btn ghost sm" data-act="sim">talk to Evenline</button></p></div></div>`}
-      ${sel ? `<div class="pane detail">${detailInner(sel)}</div>` : '<div class="pane detail"></div>'}
+      ${sel ? `<div class="pane detail">${detailInner(sel)}</div>` : `<div class="pane detail detail-empty"><div>${ic('info')}<p>Pick a conversation to see the caller, the AI summary and any linked cases.</p></div></div>`}
     </div>`;
   };
   const lastAt = (c) => (c.msgs.length ? c.msgs[c.msgs.length - 1].t : c.at);
+  /** Per conversation: whether a case it opened is an open P1, and its allegation (an open one first), if it has one. */
+  function convFlags(d) {
+    const m = {};
+    d.cases.forEach((x) => { if (!x.convId) return; const f = m[x.convId] || (m[x.convId] = { p1: false, alleg: null });
+      if (x.priority === 1 && open(x)) f.p1 = true; if (isAllegation(x) && (!f.alleg || (open(x) && !open(f.alleg)))) f.alleg = x; });
+    return m;
+  }
+  /** Inbox badges in the case styles: P1 while a P1 case from the conversation is open; the allegation's type, kept for good. */
+  const convBadges = (f) => (f ? (f.p1 ? '<span class="tag p1" title="An open P1 case came from this conversation">P1</span>' : '') + (f.alleg ? `<span class="tag bad">${esc(allegLabel(f.alleg))}</span>` : '') : '');
   const RATING = /^\s*([1-5])\s*(\/\s*5|stars?|★)?\s*[.!]?\s*$/i;
   /** List preview: the last thing said, except that a family's rating reply reads as what it is. */
   function preview(c) {
@@ -972,7 +991,7 @@
   }
 
   /* ================================================================== Simulator */
-  const PERSONAS = [['family', 'Family member'], ['prospect', 'New family'], ['referral', 'Hospital'], ['staff', 'Staff'], ['resident', 'Resident']];
+  const PERSONAS = [['family', 'Family'], ['prospect', 'New family'], ['referral', 'Hospital'], ['staff', 'Staff'], ['resident', 'Resident']];
   function simWho(persona) {
     const pk = store.pack(); const ct = famContact(true); const res = residentOf(ct.residentId);
     const ref = pk.id === 'adc' ? ['Ana Ellis, LCSW', 'Social worker · Crestline Family Medicine', 'Crestline Family Medicine'] : pk.id === 'home' ? ['Dana Price, RN', 'Discharge planner · St. Brendan Medical Center', 'St. Brendan Medical Center'] : ['Dana Price, RN', 'Case manager · St. Brendan Medical Center', 'St. Brendan Medical Center'];
@@ -1094,7 +1113,7 @@
     const said = opts.said || (conv.msgs.filter((m) => m.a === 'caller').slice(-1)[0] || { b: '' }).b;
     const lbl = KIND_LBL[r.kind] || (r.intent === 'general' && caseAct ? catLabel(caseAct.category) : LBL[r.intent] || cap1(r.intent));
     if ((r.intent !== 'general' || caseAct) && (!conv.keyMsg || r.priority < (conv.keyPri || 9) || (alertAct && r.priority === conv.keyPri))) { conv.keyMsg = said; conv.keyPri = r.priority; conv.keyLbl = lbl; }
-    conv.summary = conv.keyMsg ? conv.keyLbl + ' — “' + conv.keyMsg.slice(0, 90) + '”' : 'Conversation in progress';
+    conv.summary = conv.keyMsg ? conv.keyLbl + ' — “' + quoteText(conv.keyMsg, 90) + '”' : 'Conversation in progress';
     const lastCaller = () => (conv.msgs.filter((m) => m.a === 'caller').slice(-1)[0] || { b: '' }).b;
     const leadOf = () => (conv.leadId ? d.leads.find((l) => l.id === conv.leadId) : null);
     r.actions.forEach((a) => {

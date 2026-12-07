@@ -60,7 +60,10 @@ import {
   fallCheckScript,
   fallPronoun,
   mentionsAny,
+  mentionsCallOff,
   passcodeCue,
+  selfHarmAct,
+  selfReport,
   ub,
 } from "./safety.ts";
 import {
@@ -233,11 +236,19 @@ export async function handleTurn(inp: TurnInput): Promise<TurnResult> {
       hit.floor ? "floor" : "detector",
     );
     return await finish(ctx, inp, st, {
-      reply: emergencyScript(hit.kind, st.lang, scriptOpts(inp, st, hit.kind)),
+      reply: emergencyScript(
+        hit.kind,
+        st.lang,
+        scriptOpts(inp, st, hit.kind, hit.matched),
+      ),
       intent: "emergency",
       sentiment: null,
       confidence: 1,
-      summary: `Emergency detected (${emergencyLabel(hit.kind)}); staff paged.`,
+      summary:
+        `Emergency detected (${emergencyLabel(hit.kind)}); staff paged.` +
+        (staffCaller(inp, st) && mentionsCallOff(inp.text ?? "")
+          ? " The caller also can't work their shift."
+          : ""),
       end: false,
     });
   }
@@ -600,14 +611,23 @@ function staffCaller(
     : undefined;
 }
 
-function scriptOpts(inp: TurnInput, st: TurnState, kind: EmergencyKind) {
+function scriptOpts(
+  inp: TurnInput,
+  st: TurnState,
+  kind: EmergencyKind,
+  matched = "",
+) {
   const staff = staffCaller(inp, st);
+  const text = inp.text ?? "";
   return {
     elopement: elopement(inp, kind),
     voice: inp.channel === "voice",
     hospice: isHospice(inp.pack),
     staff: !!staff,
     term: staff?.term,
+    self: !!matched && selfReport(text, matched),
+    act: kind === "self_harm" && selfHarmAct(text),
+    callOff: !!staff && mentionsCallOff(text),
   };
 }
 

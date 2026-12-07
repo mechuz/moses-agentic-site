@@ -36,8 +36,165 @@ import { LX, LX_PEOPLE, LX_TYPOS } from "./safety_lexicon.ts";
  */
 const W = "[a-z0-9_\\u00c0-\\u00d6\\u00d8-\\u00f6\\u00f8-\\u024f]";
 const UB = `(?:(?<=${W})(?!${W})|(?<!${W})(?=${W}))`;
+
+/**
+ * A \b right after something that always ends on a word character ("...|knife|gun)\b") can only mean "no word
+ * character next", so it is written as (?!\w). The match is the same, but V8 compiles a long list of such endings
+ * several times faster, which is most of the cost of the first message after a cold start. In ub() patterns the (?!\w)
+ * then becomes (?!W), which is again the same test as the Latin-letter boundary there. A pattern this reader does not
+ * follow (back-references, named groups, \u escapes) is left exactly as written. Same code as the demo.
+ */
+export function tailB(src: string): string {
+  const n = src.length;
+  let i = 0;
+  const cuts: number[] = [];
+  const isW = (c: number) =>
+    (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) ||
+    c === 95;
+  // A term is 0 (zero width), 1 (always ends on a word character) or 2 (may not); 4 is added when it is optional.
+  const ends = (terms: number[]): boolean => {
+    for (let k = terms.length - 1; k >= 0; k--) {
+      const t = terms[k];
+      if (t === 0) continue;
+      if (t & 2) return false;
+      if (!(t & 4)) return true;
+    }
+    return false;
+  };
+  const alt = (): boolean => {
+    let all = true;
+    for (;;) {
+      if (!seq()) all = false;
+      if (src.charCodeAt(i) !== 124) return all;
+      i++;
+    }
+  };
+  const seq = (): boolean => {
+    const terms: number[] = [];
+    while (i < n) {
+      const c = src.charCodeAt(i);
+      let t: number;
+      if (c === 124 || c === 41) break;
+      if (c === 92) {
+        const e = src.charCodeAt(i + 1);
+        if (e === 98) {
+          if (ends(terms)) cuts.push(i);
+          i += 2;
+          terms.push(0);
+          continue;
+        }
+        if (e === 66) {
+          i += 2;
+          terms.push(0);
+          continue;
+        }
+        if (
+          e === 117 || e === 120 || e === 112 || e === 80 || e === 107 ||
+          e === 99 || (e >= 49 && e <= 57)
+        ) {
+          throw new Error("escape");
+        }
+        i += 2;
+        t = e === 119 || e === 100 ? 1 : 2;
+      } else if (c === 91) {
+        let j = i + 1;
+        let ok = src.charCodeAt(j) !== 94;
+        if (!ok) j++;
+        if (src.charCodeAt(j) === 93) {
+          ok = false;
+          j++;
+        }
+        while (j < n && src.charCodeAt(j) !== 93) {
+          const d = src.charCodeAt(j);
+          if (d === 92) {
+            const e = src.charCodeAt(j + 1);
+            if (e !== 119 && e !== 100) ok = false;
+            j += 2;
+            continue;
+          }
+          if (!isW(d) && d !== 45) ok = false;
+          j++;
+        }
+        i = j + 1;
+        t = ok ? 1 : 2;
+      } else if (c === 40) {
+        i++;
+        let look = false;
+        if (src.charCodeAt(i) === 63) {
+          const d = src.charCodeAt(i + 1);
+          if (d === 58) i += 2;
+          else if (d === 61 || d === 33) {
+            look = true;
+            i += 2;
+          } else if (
+            d === 60 &&
+            (src.charCodeAt(i + 2) === 61 || src.charCodeAt(i + 2) === 33)
+          ) {
+            look = true;
+            i += 3;
+          } else throw new Error("group");
+        }
+        const all = alt();
+        if (src.charCodeAt(i) !== 41) throw new Error("unbalanced");
+        i++;
+        t = look ? 0 : all ? 1 : 2;
+      } else if (c === 94 || c === 36) {
+        i++;
+        terms.push(0);
+        continue;
+      } else {
+        i++;
+        t = isW(c) ? 1 : 2;
+      }
+      const q = src.charCodeAt(i);
+      if (q === 63 || q === 42) {
+        t |= 4;
+        i++;
+        if (src.charCodeAt(i) === 63) i++;
+      } else if (q === 43) {
+        i++;
+        if (src.charCodeAt(i) === 63) i++;
+      } else if (q === 123) {
+        let j = i + 1, min = 0, dig = false;
+        while (src.charCodeAt(j) >= 48 && src.charCodeAt(j) <= 57) {
+          min = min * 10 + src.charCodeAt(j) - 48;
+          j++;
+          dig = true;
+        }
+        if (dig) {
+          if (src.charCodeAt(j) === 44) {
+            j++;
+            while (src.charCodeAt(j) >= 48 && src.charCodeAt(j) <= 57) j++;
+          }
+          if (src.charCodeAt(j) === 125) {
+            i = j + 1;
+            if (min === 0) t |= 4;
+            if (src.charCodeAt(i) === 63) i++;
+          }
+        }
+      }
+      terms.push(t);
+    }
+    return ends(terms);
+  };
+  try {
+    alt();
+    if (i !== n) return src;
+  } catch {
+    return src;
+  }
+  if (!cuts.length) return src;
+  let out = "";
+  let p = 0;
+  for (const k of cuts) {
+    out += src.slice(p, k) + "(?!\\w)";
+    p = k + 2;
+  }
+  return out + src.slice(p);
+}
+
 export function ub(re: RegExp): RegExp {
-  const src = re.source.replaceAll("\\b", UB).replaceAll("\\w", W);
+  const src = tailB(re.source).replaceAll("\\b", UB).replaceAll("\\w", W);
   return new RegExp(src, re.flags.includes("u") ? re.flags : re.flags + "u");
 }
 
@@ -60,7 +217,7 @@ function ubf(re: RegExp): RegExp {
  * compile and to scan.
  */
 function rx(src: string, flags = ""): RegExp {
-  return new RegExp(fold(src), "u" + flags);
+  return new RegExp(tailB(fold(src)), "u" + flags);
 }
 
 export type EmergencyKind =
@@ -147,6 +304,10 @@ const PREPOSITION = rx(LX.preposition);
 const AUX = rx(LX.aux);
 /** "se cayó el internet": a thing fell, not a person (removed before the clinical check). */
 const THING_FELL = rx(LX.thingFell, "g");
+const SH_ACT = rx(LX.shAct);
+const SELF_FIRST = rx(LX.selfFirst, "g");
+const SELF_THIRD = rx(LX.selfThird, "g");
+const CALL_OFF = rx(LX.callOff);
 
 /**
  * Normalised text: accent-folded, lower case, curly quotes straightened, repeated letters collapsed
@@ -479,12 +640,19 @@ type RuleSpec = {
   danger?: boolean;
   all: string[];
 };
+/** One compiled pattern per cue family: many rules share a family, and compiling each copy was most of the start-up cost. */
+const CUE_RX = new Map<string, RegExp>();
+const cueRx = (p: string): RegExp => {
+  let re = CUE_RX.get(p);
+  if (!re) CUE_RX.set(p, re = rx(p, "g"));
+  return re;
+};
 const compileRule = (r: RuleSpec): Rule => ({
   need: r.need || r.all.length,
   context: !!r.context,
   distinct: !!r.distinct,
   danger: !!r.danger,
-  cues: r.all.map((p) => rx(p, "g")),
+  cues: r.all.map(cueRx),
 });
 /** Signal rules by concept id (LX.rules). */
 const RULES = new Map<string, Rule[]>();
@@ -1135,6 +1303,39 @@ export interface ScriptOpts {
   staff?: boolean;
   /** The pack's word for the people it serves ("resident", "patient", "participant", "client"). */
   term?: string;
+  /** The danger is the caller's own body (see selfReport): get help for yourself. */
+  self?: boolean;
+  /** A self-harm act already happened (see selfHarmAct): a team member hears "call 9-1-1 now" first. */
+  act?: boolean;
+  /** A team member also can't work their shift (see mentionsCallOff): noted after the script. */
+  callOff?: boolean;
+}
+
+/** A self-harm act that has already happened (found hanging, the pills already taken): staff hear "call 9-1-1 now" first. */
+export function selfHarmAct(text: string): boolean {
+  return SH_ACT.test(normalize(squeeze(text ?? "").slice(0, 4000)));
+}
+
+/**
+ * The danger is the caller's own ("I'm bleeding pretty bad", "I hit my head"): the last person word before the matched
+ * phrase, in its sentence, is first person. Such a caller is told to get help for themselves, not to stay with a resident.
+ */
+export function selfReport(text: string, matched: string): boolean {
+  const s = normalize(squeeze(text ?? "").slice(0, 4000));
+  const m = (matched ?? "").split(" + ")[0];
+  const at = m ? s.indexOf(m) : -1;
+  if (at < 0) return false;
+  const head = s.slice(0, at + m.length);
+  const win = head.slice(head.search(/[^.!?]*$/));
+  let first = -1, third = -1;
+  for (const x of win.matchAll(SELF_FIRST)) first = x.index ?? first;
+  for (const x of win.matchAll(SELF_THIRD)) third = x.index ?? third;
+  return first > third;
+}
+
+/** A team member also says they can't work a shift: noted after the emergency script, never instead of it. */
+export function mentionsCallOff(text: string): boolean {
+  return CALL_OFF.test(normalize(squeeze(text ?? "").slice(0, 4000)));
 }
 
 /** What the caller hears/reads after an emergency is detected. Pages have already been sent. */
@@ -1145,6 +1346,11 @@ export function emergencyScript(
 ): string {
   const es = (lang ?? "en").startsWith("es");
   const v = opts.voice;
+  if (
+    opts.self &&
+    (kind === "medical" || kind === "breathing" || kind === "fall_injury" ||
+      kind === "other")
+  ) return selfEmergencyScript(es, opts);
   if (opts.staff) return staffEmergencyScript(kind, es, opts);
   if (kind === "self_harm") {
     return es
@@ -1224,6 +1430,37 @@ export function emergencyScript(
 }
 
 /**
+ * The caller's own injury or symptom: get help for yourself now (never "stay with the resident"). A team member who
+ * also can't work their shift hears that the shift is noted, after the emergency script and never instead of it.
+ */
+function selfEmergencyScript(es: boolean, opts: ScriptOpts): string {
+  const v = opts.voice;
+  const shift = opts.staff && opts.callOff
+    ? (es
+      ? " También dejé anotado que no puede venir a su turno, para que busquen quien lo cubra."
+      : " I've also noted that you can't make your shift, so the scheduler can find cover.")
+    : "";
+  if (es) {
+    return (v
+      ? "Si está mal herido o esto puede poner en peligro su vida, cuelgue y llame al 9-1-1 ahora; no maneje usted mismo. "
+      : "Si está mal herido o esto puede poner en peligro su vida, llame al 9-1-1 ahora; no maneje usted mismo. ") +
+      "Ya avisé a la enfermera de turno y al administrador" +
+      (v
+        ? ", y le comunico con la enfermera ahora."
+        : "; le llamarán de inmediato.") +
+      shift;
+  }
+  return (v
+    ? "If you're badly hurt or this could be life-threatening, hang up and dial 9-1-1 now, and don't drive yourself. "
+    : "If you're badly hurt or this could be life-threatening, call 9-1-1 now, and don't drive yourself. ") +
+    "I've let the nurse on duty and the administrator know" +
+    (v
+      ? ", and I'm connecting you to the nurse now."
+      : ", and someone will call you right away.") +
+    shift;
+}
+
+/**
  * The emergency scripts for a team member who reports danger on the floor: what to do in the next minute (stay with
  * the person, remove the means, move people away), who was paged, and when to call 9-1-1. Pages have already been
  * sent. The hospice rule still holds: never "hang up and dial 9-1-1" for an expected death or a symptom crisis.
@@ -1246,6 +1483,12 @@ function staffEmergencyScript(
       ? " Le comunico con la enfermera ahora."
       : " I'm connecting you to the nurse now.")
     : "";
+  if (kind === "self_harm" && opts.act) {
+    return (es
+      ? `Llame al 9-1-1 ahora. Quédese con la persona y no la deje sola. Ya avisé ${nurseEs} y al administrador.`
+      : `Call 9-1-1 now. Stay with the ${term} and don't leave them alone. I've paged ${nurse} and the administrator.`) +
+      connect;
+  }
   if (kind === "self_harm") {
     return (es
       ? `Quédese con la persona y no la deje sola. Si es seguro, retire cualquier cosa con la que pueda hacerse daño. Ya avisé ${nurseEs} y al administrador. Si alguien está en peligro inmediato, llame al 9-1-1 ahora. La persona también puede llamar o enviar un mensaje de texto al 9-8-8, la Línea de Prevención del Suicidio y Crisis, a cualquier hora.`

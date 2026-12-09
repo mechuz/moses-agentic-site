@@ -8,8 +8,11 @@
   function read() { try { var c = JSON.parse(localStorage.getItem(KEY) || "null"); return c && c.v === VERSION ? c : null; } catch (e) { return null; } }
   function write(c) { c.v = VERSION; c.at = new Date().toISOString(); try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {} state = c; try { document.dispatchEvent(new CustomEvent("ma-consent", { detail: c })); } catch (e) {} }
   var state = read();
+  /* Global Privacy Control: treated as an opt-out, so analytics and marketing stay off whatever else is stored */
+  var GPC = navigator.globalPrivacyControl === true;
   window.MAConsent = {
-    get: function () { return state || { essential: true, analytics: false, marketing: false }; },
+    gpc: GPC,
+    get: function () { var c = state || { essential: true, analytics: false, marketing: false }; return GPC ? { essential: true, analytics: false, marketing: false, v: c.v, at: c.at, gpc: true } : c; },
     given: function () { return !!state; },
     open: function () { show(true); }
   };
@@ -40,13 +43,14 @@
     if (!document.getElementById("mac-ck-css")) { var st = document.createElement("style"); st.id = "mac-ck-css"; st.textContent = CSS; document.head.appendChild(st); }
     close();
     var c = window.MAConsent.get();
-    var sw = function (k, on, label) { return '<label class="mac-sw"><input type="checkbox" data-k="' + k + '"' + (on ? " checked" : "") + ' aria-label="' + label + '"><span></span></label>'; };
+    var sw = function (k, on, label) { return '<label class="mac-sw"><input type="checkbox" data-k="' + k + '"' + (on && !GPC ? " checked" : "") + (GPC ? " disabled" : "") + ' aria-label="' + label + '"><span></span></label>'; };
     box = el('<div class="mac-ck" role="dialog" aria-labelledby="mac-ck-h" aria-live="polite">'
       + '<h2 id="mac-ck-h"><i aria-hidden="true"></i>' + (settings ? "Cookie settings" : "Cookies on our site") + "</h2>"
       + (settings
         ? '<div class="mac-cat"><div><b>Essential</b><small>Keep the site working: your cart, your choices on this notice, and secure checkout with Stripe. These can\'t be turned off.</small></div><span class="mac-on">Always on</span></div>'
           + '<div class="mac-cat"><div><b>Analytics</b><small>Would help us see which pages are useful. We don\'t use analytics cookies today. If we add them, they stay off unless you turn this on.</small></div>' + sw("analytics", c.analytics, "Analytics cookies") + "</div>"
           + '<div class="mac-cat"><div><b>Marketing</b><small>Would let ads follow up on your visit. We don\'t use marketing cookies today. If we add them, they stay off unless you turn this on.</small></div>' + sw("marketing", c.marketing, "Marketing cookies") + "</div>"
+          + (GPC ? '<p style="margin:0 0 12px;font-size:13.5px">Your browser sends a Global Privacy Control signal, so analytics and marketing stay off.</p>' : "")
           + '<div class="mac-bt"><button type="button" class="go" data-save>Save my choices</button><button type="button" data-all>Accept all</button><a href="/privacy/#cookies">Cookie policy</a></div>'
         : "<p>We use only essential cookies and browser storage to run this site: your cart, your preferences and secure checkout. We don't use advertising or tracking cookies. <a href=\"/privacy/#cookies\">Cookie policy</a></p>"
           + '<div class="mac-bt"><button type="button" class="go" data-all>Accept all</button><button type="button" data-ess>Essential only</button><button type="button" class="ln" data-set>Settings</button></div>')
@@ -63,6 +67,26 @@
   }
 
   document.addEventListener("click", function (e) { var t = e.target.closest("[data-cookie-settings]"); if (t) { e.preventDefault(); show(true); } });
-  function start() { if (!state) show(false); }
+  /* contact consent under every form that asks for an email or phone number (see /disclosures/#contact-consent) */
+  var FN = "By sending, you agree that Moses Agentic may contact you about your request by email, phone or text. Message and data rates may apply. Reply STOP to opt out. Consent is not a condition of purchase. See our <a href=\"/privacy/\">Privacy Policy</a> and <a href=\"/disclosures/#contact-consent\">Disclosures</a>.";
+  function noteForms() {
+    var forms = document.querySelectorAll("form:not([data-disclosed])");
+    for (var i = 0; i < forms.length; i++) {
+      var f = forms[i];
+      if (!f.querySelector('input[type="email"],input[type="tel"],input[name="email"],input[name="phone"]') || f.hasAttribute("data-no-disclosure") || /Subscription Agreement/.test(f.textContent)) continue;
+      f.setAttribute("data-disclosed", "");
+      var p = document.createElement("p"); p.className = "mac-fn"; p.innerHTML = FN;
+      var btn = f.querySelector('button[type="submit"],button:not([type]),input[type="submit"]');
+      if (btn && btn.parentNode) btn.parentNode.insertBefore(p, btn.nextSibling); else f.appendChild(p);
+    }
+  }
+  function start() {
+    var st = document.createElement("style");
+    st.textContent = ".mac-fn{margin:10px 0 0;font:400 12.5px/1.5 Outfit,system-ui,sans-serif;color:#5B6B82;text-align:left;max-width:60ch}.mac-fn a{color:#1F6FFF;text-decoration:underline;font:inherit}";
+    document.head.appendChild(st);
+    noteForms();
+    try { new MutationObserver(function () { noteForms(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+    if (!state) show(false);
+  }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

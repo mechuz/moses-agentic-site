@@ -95,7 +95,7 @@ def footer(year):
         '    <p class="ms-locs">' + PIN + '<b>Based in New York</b> '
         '<span>· <a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a></span></p>\n'
         '    <small>Agents, services and education for real businesses. <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · '
-        '<a href="/terms/">Terms</a> · <a href="/privacy/#cookies" data-cookie-settings>Cookie settings</a> · © %d Moses Agentic LLC</small>\n'
+        '<a href="/terms/">Terms</a> · <a href="/privacy/#cookies" data-cookie-settings>Cookie settings</a> · <a href="/disclosures/">Disclosures</a> · <a href="/disclosures/#privacy-choices">Your privacy choices</a> · © %d Moses Agentic LLC</small>\n'
         '  </div>\n'
         '</footer>' % year
     )

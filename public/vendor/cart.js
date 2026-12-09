@@ -36,6 +36,7 @@
     + ".mac-fab[hidden]{display:none}.mac-fab svg{width:24px;height:24px}.mac-fab b{display:grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:999px;background:#D9F76B;color:#0B2545;font-size:.9rem}"
     + ".mac-fab.bump{animation:macb .45s cubic-bezier(.2,.8,.2,1)}@keyframes macb{40%{transform:scale(1.12)}}"
     + ".mac-ov{position:fixed;inset:0;z-index:70;background:rgba(11,37,69,.45);display:flex;justify-content:flex-end}.mac-ov[hidden]{display:none}"
+    + ".mac-fine{font-size:.78rem!important;line-height:1.45;color:#5B6B82!important}.mac-fine a{color:#1F6FFF}"
     + ".mac-pn{width:min(440px,100%);height:100%;background:#fff;display:flex;flex-direction:column;font:400 1rem/1.45 Outfit,system-ui,sans-serif;color:#0B2545;box-shadow:-20px 0 60px -30px rgba(11,37,69,.6)}"
     + ".mac-hd{display:flex;align-items:center;justify-content:space-between;padding:20px 22px;border-bottom:1px solid #E3EAF3}.mac-hd h2{margin:0;font:600 1.4rem Outfit,system-ui,sans-serif;letter-spacing:-.02em}"
     + ".mac-x{width:44px;height:44px;border:1px solid #E3EAF3;border-radius:12px;background:#fff;font-size:1.5rem;line-height:1;cursor:pointer;color:#0B2545}"
@@ -79,7 +80,9 @@
     var note = direct ? "Secure checkout by Stripe." : CHECKOUT_API ? "One secure checkout by Stripe for everything in your cart." + (bundle ? " Three or more agents: 15% off each agent." : "") : "You'll confirm your order on the next page, then pay securely by Stripe.";
     ft.innerHTML = '<div class="mac-tt"><span>Monthly total</span><span>' + fmt(bundle ? Math.round(m - items.filter(function (c) { return C[c][3] === "agent"; }).reduce(function (s, c) { return s + C[c][1] * .15; }, 0)) : m) + "/mo</span></div>"
       + (one ? '<p class="mac-nt">Due today also includes the one-time ' + fmt(one) + " build.</p>" : "")
-      + '<button class="mac-go" type="button">Check out</button><p class="mac-nt">' + note + '</p><a class="mac-more" href="/marketplace/">Keep shopping</a>';
+      + '<button class="mac-go" type="button">Check out</button><p class="mac-nt">' + note + '</p>'
+      + '<p class="mac-nt mac-fine">Subscriptions renew automatically each month at the price shown until you cancel. Cancel any time by emailing welcome@mosesagentic.com; it takes effect at the end of the period you have paid for. Taxes may apply. By checking out you agree to our <a href="/terms/">Terms</a>. <a href="/disclosures/#subscriptions">Disclosures</a></p>'
+      + '<a class="mac-more" href="/marketplace/">Keep shopping</a>';
   }
   function open() { render(); ov.hidden = false; document.documentElement.classList.add("mac-lock"); ov.querySelector(".mac-x").focus(); }
   function close() { ov.hidden = true; document.documentElement.classList.remove("mac-lock"); }

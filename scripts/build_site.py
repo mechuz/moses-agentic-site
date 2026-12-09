@@ -312,6 +312,32 @@ def sitemap():
     open(os.path.join(PUB, "sitemap.xml"), "w", encoding="utf-8").write(x)
 
 
+CONSENT = '<script src="/vendor/consent.js" defer></script>'
+
+
+def consent():
+    """The cookie notice (/vendor/consent.js) on the Moses pages that do not use the shared shell head.
+    Client sites, proposals and the apps are left alone."""
+    for rel in ("index.html", "about/index.html", "marketplace/index.html", "marketplace/sell/index.html",
+                "privacy/index.html", "terms/index.html", "support/index.html", "404.html"):
+        p = os.path.join(PUB, rel)
+        _consent_file(p)
+    # pages built by newswire.py and the blog share the shell head, which now carries the tag; this covers pages built before it
+    for sect in ("news", "newswire", "blog", "subscribe"):
+        for root, _, files in os.walk(os.path.join(PUB, sect)):
+            for n in files:
+                if n.endswith(".html"):
+                    _consent_file(os.path.join(root, n))
+
+
+def _consent_file(p):
+    if not os.path.isfile(p):
+        return
+    s = open(p, encoding="utf-8").read()
+    if "/vendor/consent.js" not in s and "</head>" in s:
+        open(p, "w", encoding="utf-8").write(s.replace("</head>", CONSENT + "\n</head>", 1))
+
+
 if __name__ == "__main__":
-    home(); about(); marketplace(); sell(); services(); academy(); notfound(); sitemap()
+    home(); about(); marketplace(); sell(); services(); academy(); notfound(); sitemap(); consent()
     print("built")

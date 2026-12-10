@@ -96,7 +96,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
 .tg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .tg span{font-size:.78rem;font-weight:500;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:1px 9px}
 .cf{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:14px}
-.price{font:600 1.35rem Outfit;letter-spacing:-.02em;white-space:nowrap}
+.price{font:600 1.35rem Outfit;letter-spacing:-.02em;white-space:nowrap}.price .trial{display:block;width:max-content;margin-top:6px;padding:2px 9px;border-radius:999px;background:#0B2545;color:#D9F76B;font:600 .74rem/1.5 Outfit,system-ui,sans-serif;letter-spacing:.01em}
 .price small{font:400 .85rem Outfit;color:var(--mut)}
 .btn{display:inline-flex;align-items:center;justify-content:center;height:42px;padding:0 18px;border-radius:999px;border:1px solid var(--blue);background:var(--blue);color:#fff;font:600 .95rem Outfit;cursor:pointer;white-space:nowrap}
 .btn:hover{background:var(--ink);border-color:var(--ink)}
@@ -416,7 +416,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
   /* disclosures shown in each product's details (see /disclosures/) */
   const DISC = { BizziLaw: 'BizziLaw is software for law firms. Moses Agentic is not a law firm and does not give legal advice. Deadlines it calculates are estimates; the firm\'s attorneys remain responsible for all legal work.',
     'Healthcare SurveyPass': 'SurveyPass helps you prepare for inspections. It is not legal, regulatory or clinical advice and does not guarantee survey results.' };
-  const disc = a => `<p class="disc">${DISC[a.n] ? esc(DISC[a.n]) + ' ' : ''}AI software: review its work before you rely on it. ${a.p && !isOS(a) ? 'Billed monthly in US dollars, plus any taxes; renews automatically until you cancel. ' : ''}<a href="/disclosures/">Disclosures</a></p>`;
+  const disc = a => `<p class="disc">${DISC[a.n] ? esc(DISC[a.n]) + ' ' : ''}AI software: review its work before you rely on it. Starts with a free 7-day trial. ${a.p && !isOS(a) ? 'Then billed monthly in US dollars, plus any taxes; renews automatically until you cancel. Cancel before day 8 and you pay nothing. ' : ''}<a href="/disclosures/">Disclosures</a></p>`;
   /* where you use it (Max, December 4, 2026): online now; the Chrome plugin and the desktop download are coming soon */
   const PLAT = [['web', 'Online', 'In your browser, nothing to install', 1], ['chrome', 'Chrome plugin', 'Works inside Chrome, beside your email and your apps', 0], ['desk', 'Desktop app', 'A download for Mac and Windows', 0]];
   const platRow = () => `<div class="plat">${PLAT.map(([k, n, , on]) => `<span class="${on ? 'on' : ''}"><i class="pi-${k}"></i>${n}${on ? '' : ' <em>soon</em>'}</span>`).join('')}</div>`;
@@ -637,7 +637,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
     start();
   };
   const speed = (root, r) => root.querySelectorAll('.vis').forEach(v => (v._an || []).forEach(x => x.playbackRate = r));
-  const price = a => a.p ? `<span class="price">$${a.p.toLocaleString('en-US')}<small> a month</small>${a.per ? `<small class="per">${esc(a.per)}</small>` : ''}</span>` : '<span class="price"><small>Price on request</small></span>';
+  const price = a => a.p ? `<span class="price">$${a.p.toLocaleString('en-US')}<small> a month</small>${a.per ? `<small class="per">${esc(a.per)}</small>` : ''}<small class="trial">Free 7-day trial</small></span>` : '<span class="price"><small>Price on request</small><small class="trial">Free 7-day trial</small></span>';
   $('#groups').innerHTML = GROUPS.map(([k, label, vals, get, open]) => `<details${open ? ' open' : ''}><summary>${label}</summary><div class="opts${k === 'ind' ? ' more' : ''}">${vals.map(v => `<label class="opt"><input type="checkbox" data-k="${k}" value="${esc(v)}"><span>${esc(v)}</span><small>${A.filter(a => get(a).includes(v)).length}</small></label>`).join('')}</div>${k === 'ind' ? `<button type="button" class="showall" data-all>Show all ${vals.length} industries</button>` : ''}</details>`).join('');
   $('#groups').addEventListener('click', e => { const b = e.target.closest('[data-all]'); if (!b) return; const o = b.previousElementSibling.classList.toggle('all'); b.textContent = o ? 'Show fewer' : `Show all ${IND.length} industries`; });
 

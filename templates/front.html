@@ -139,6 +139,7 @@ html.seen .top,html.seen .mid,html.seen .ft{animation:none}
 @keyframes twirl{from{transform:perspective(700px) rotateY(0)}to{transform:perspective(700px) rotateY(360deg)}}
 @media(prefers-reduced-motion:reduce){.b:hover svg{animation:twirl .9s cubic-bezier(.3,.7,.2,1)!important}.b:hover .gear{animation:spin 2.6s linear infinite!important}.b:hover .gear.g2{animation:spin 1.35s linear infinite reverse!important}.b:hover .gear.g3{animation:spin 1s linear infinite reverse!important}.b:hover .bot{animation:nod 1.8s ease-in-out var(--d) infinite!important}.b:hover .ant{animation:ant 1.8s ease-in-out var(--d) infinite!important}}
 .sheet .lead{margin:-4px 0 12px;color:#44546B}
+.trialnote{margin:10px auto 0;display:table;max-width:calc(100% - 32px);padding:6px 14px;border-radius:999px;background:#0B2545;color:#fff;font:500 .95rem/1.4 Outfit,system-ui,sans-serif;text-align:center}.trialnote b{color:#D9F76B;font-weight:700}@media(max-width:480px){.trialnote{font-size:.82rem;padding:5px 12px}}
 </style>
 
 <div class="pg">
@@ -148,6 +149,7 @@ html.seen .top,html.seen .mid,html.seen .ft{animation:none}
 
   <div class="mid">
     <h1>The next era in <em>enterprise services</em></h1>
+    <p class="trialnote"><b>Free 7-day trial</b> on every agent, website and service.</p>
     <form class="find" id="find" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><input type="search" name="q" placeholder="What's your industry?" aria-label="What's your industry?" autocomplete="off"><button type="submit">Find solutions</button></form>
     <div class="three">
 

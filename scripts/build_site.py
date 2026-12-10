@@ -224,7 +224,7 @@ def services():
         pills = "".join('<button type="button" role="radio" aria-checked="%s" data-price="%s" data-per="%s" data-link="%s" data-code="%s">%s</button>'
                         % ("true" if i == 0 else "false", pr, E(per, True), SB + lk, code, E(lb)) for i, (lb, pr, per, lk, code) in enumerate(terms))
         first = terms[0]
-        return ('<article class="card plan"><span class="tag lime">%s</span><h3 class="pg-h3">%s</h3><p>%s</p>%s'
+        return ('<article class="card plan"><span class="tag lime">%s</span><span class="trial">Free 7-day trial</span><h3 class="pg-h3">%s</h3><p>%s</p>%s'
                 '<div class="terms" role="radiogroup" aria-label="Plan length">%s</div>'
                 '<p class="pp"><b>$%s</b> a month<small>%s</small></p>'
                 '<a class="ms-btn go" href="%s" data-cart="%s">Add to cart</a>'
@@ -243,13 +243,13 @@ def services():
                   [("24 months", 499, "24-month plan.", "5kQ8wO9hF7zdfir6P50co0d", "smm-24"),
                    ("12 months", 549, "12-month plan.", "6oUbJ0ctR6v99Y75L10co0e", "smm-12"),
                    ("Monthly", 599, "Month to month. Cancel any time.", "9B6eVc65t9Hl8U33CT0co0f", "smm-m2m")])
-    agentic = ('<article class="card plan"><span class="tag lime">Agentic</span><h3 class="pg-h3">Agents and digital executives</h3>'
+    agentic = ('<article class="card plan"><span class="tag lime">Agentic</span><span class="trial">Free 7-day trial</span><h3 class="pg-h3">Agents and digital executives</h3>'
                '<p>Ready-made agents for your industry, subscribed by the month, or a custom agent built around how your business works.</p>'
                + ul(["Build: an agent shaped around your work", "Deploy: connected to the tools you use", "Operate: we run it and watch it for you"]) +
                '<p class="pp"><b>From $59</b> a month<small>Ready-made agents on the Marketplace.</small></p>'
                '<a class="ms-btn go" href="/marketplace/">Browse agents</a>'
                '<a class="ms-btn ghost go2" href="#contact" data-ask="Custom agent">Custom agent? Get a quote</a></article>')
-    grid = '<div class="cards plans">' + web + social + agentic + '</div><p class="note">Add a plan and any agents to your cart, then check out securely with Stripe. Questions first? <a href="#contact" data-ask="">Talk to us</a>.</p>' + '<p class="note fine">Plans renew automatically each month at the price shown, for the term you choose, until you cancel. Cancel by emailing welcome@mosesagentic.com; it takes effect at the end of the period you have paid for. Taxes may apply. See the <a href="/terms/">Terms</a> and <a href="/disclosures/#subscriptions">Disclosures</a>.</p>'
+    grid = '<div class="cards plans">' + web + social + agentic + '</div><p class="note">Add a plan and any agents to your cart, then check out securely with Stripe. Questions first? <a href="#contact" data-ask="">Talk to us</a>.</p>' + '<p class="note fine">Every plan and agent starts with a free 7-day trial. Nothing is due at checkout except a one-time build fee, where a plan has one. Cancel before day 8 and you pay no monthly fee; otherwise the trial becomes a paid plan automatically. Plans renew automatically each month at the price shown, for the term you choose, until you cancel. Cancel by emailing welcome@mosesagentic.com; it takes effect at the end of the period you have paid for. Taxes may apply. See the <a href="/terms/">Terms</a> and <a href="/disclosures/#subscriptions">Disclosures</a>.</p>'
     three = ('<ol class="steps three"><li><b>Build</b><span>We make it: the website, the pages, the agent.</span></li>'
              '<li><b>Deploy</b><span>We put it live in your business, connected to what you already use.</span></li>'
              '<li><b>Operate</b><span>We keep running it month after month, so your team does not have to.</span></li></ol>')
@@ -257,7 +257,7 @@ def services():
         hero("Services · done for you", "We build it, deploy it and *operate it*",
              "Web, social and agentic. Take one stage, two, or all three.",
              [btn("See plans and prices", "#grid"), btn("Talk to us", "#contact", True, "")])
-        + sec(head("Plans and prices", "Choose <em>exactly what you need.</em>", "Pick a plan and check out. We start as soon as you subscribe.") + grid, "", "grid")
+        + sec(head("Plans and prices", "Choose <em>exactly what you need.</em>", "Every plan starts with a free 7-day trial. Pick a plan and check out; we start as soon as you subscribe.") + grid, "", "grid")
         + sec(head("The stages", "Build. Deploy. <em>Operate.</em>") + three, "soft")
         + form("Services quote", "Questions or a custom quote?", "Tell us what you need and we will come back within one business day.", interest="Services you want")
     )

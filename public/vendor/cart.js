@@ -10,6 +10,8 @@
   "use strict";
   var CHECKOUT_API = "https://fmavsakerfzfgibusmmi.supabase.co/functions/v1/checkout";   /* Moses Supabase project (never Kirby) */
   var SB = "https://buy.stripe.com/";
+  var TRIAL = 7;   /* Max, December 10, 2026: every product starts with a free 7-day trial (set in supabase/functions/checkout) */
+  function trialEnd() { var d = new Date(Date.now() + TRIAL * 864e5); return d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }); }
   var C = {
     "agent-dealdesk": ["The Deal Desk", 249, "7sYeVc79x4n1een4GX0co00", "agent"],
     "agent-surveypass": ["Healthcare SurveyPass", 149, "6oU28q79xaLpfir6P50co0b", "agent"],
@@ -46,6 +48,7 @@
     + ".mac-em{padding:30px 22px;color:#46566E}.mac-ft{padding:18px 22px calc(18px + env(safe-area-inset-bottom,0px));border-top:1px solid #E3EAF3;display:grid;gap:10px}"
     + ".mac-tt{display:flex;justify-content:space-between;font:600 1.15rem Outfit,system-ui,sans-serif}.mac-nt{margin:0;color:#46566E;font-size:.9rem}"
     + ".mac-go{display:flex;align-items:center;justify-content:center;min-height:54px;border:0;border-radius:999px;background:#1F6FFF;color:#fff;font:600 1.05rem Outfit,system-ui,sans-serif;cursor:pointer;text-decoration:none}.mac-go:hover{background:#0B2545}.mac-go[disabled]{opacity:.5;cursor:default}"
+    + ".mac-trial{margin:0;padding:10px 12px;border-radius:12px;background:#F1FBD0;color:#0B2545;font-size:.92rem}.mac-trial b{font-weight:700}"
     + ".mac-more{text-align:center;color:#1F6FFF;font-weight:600;text-decoration:none;padding:6px}"
     + ".mac-toast{position:fixed;left:50%;bottom:calc(var(--mac-b,22px) + 70px);transform:translateX(-50%);z-index:61;background:#0B2545;color:#fff;padding:10px 18px;border-radius:999px;font:500 .95rem Outfit,system-ui,sans-serif}.mac-toast[hidden]{display:none}"
     + "html.mac-lock,html.mac-lock body{overflow:hidden}"
@@ -76,12 +79,11 @@
       m += x[1]; one += x[4] || 0;
       return '<li><div class="n">' + esc(x[0]) + (x[4] ? "<small>Plus a one-time " + fmt(x[4]) + " build</small>" : "") + '<button class="mac-rm" type="button" data-rm="' + c + '">Remove</button></div><div class="p">' + fmt(x[1]) + "/mo</div></li>"; }).join("");
     var bundle = agents() >= 3 && CHECKOUT_API;
-    var direct = items.length === 1 || (items.length === 2 && cmo && items.some(function (c) { return C[c][3] === "website"; }));
-    var note = direct ? "Secure checkout by Stripe." : CHECKOUT_API ? "One secure checkout by Stripe for everything in your cart." + (bundle ? " Three or more agents: 15% off each agent." : "") : "You'll confirm your order on the next page, then pay securely by Stripe.";
+    var note = "One secure checkout by Stripe." + (bundle ? " Three or more agents: 15% off each agent." : "");
     ft.innerHTML = '<div class="mac-tt"><span>Monthly total</span><span>' + fmt(bundle ? Math.round(m - items.filter(function (c) { return C[c][3] === "agent"; }).reduce(function (s, c) { return s + C[c][1] * .15; }, 0)) : m) + "/mo</span></div>"
-      + (one ? '<p class="mac-nt">Due today also includes the one-time ' + fmt(one) + " build.</p>" : "")
+      + '<p class="mac-trial"><b>Free 7-day trial.</b> ' + (one ? "Due today: only the one-time " + fmt(one) + " build. " : "Nothing due today. ") + "Your monthly billing starts " + trialEnd() + " unless you cancel before then.</p>"
       + '<button class="mac-go" type="button">Check out</button><p class="mac-nt">' + note + '</p>'
-      + '<p class="mac-nt mac-fine">Subscriptions renew automatically each month at the price shown until you cancel. Cancel any time by emailing welcome@mosesagentic.com; it takes effect at the end of the period you have paid for. Taxes may apply. By checking out you agree to our <a href="/terms/">Terms</a>. <a href="/disclosures/#subscriptions">Disclosures</a></p>'
+      + '<p class="mac-nt mac-fine">Your free trial lasts 7 days and then becomes a paid subscription automatically. Cancel before it ends and you pay no monthly fee. Subscriptions renew automatically each month at the price shown until you cancel. Cancel any time by emailing welcome@mosesagentic.com; it takes effect at the end of the period you have paid for. Taxes may apply. By checking out you agree to our <a href="/terms/">Terms</a>. <a href="/disclosures/#subscriptions">Disclosures</a></p>'
       + '<a class="mac-more" href="/marketplace/">Keep shopping</a>';
   }
   function open() { render(); ov.hidden = false; document.documentElement.classList.add("mac-lock"); ov.querySelector(".mac-x").focus(); }
@@ -102,15 +104,15 @@
   }
   function checkout(btn) {
     if (!items.length) return;
-    if (items.length === 1) { location.href = SB + C[items[0]][2]; return; }
-    /* the CMO with its included website: the CMO's own checkout link covers both */
-    if (items.length === 2 && items.indexOf("agent-cmo") > -1 && items.some(function (c) { return C[c][3] === "website"; })) { location.href = SB + C["agent-cmo"][2]; return; }
+    /* every checkout goes through the server function so it carries the free trial; if that fails,
+       one item falls back to its Stripe link and several to the /subscribe order page */
+    var single = items.length === 1 ? items[0] : (items.length === 2 && items.indexOf("agent-cmo") > -1 && items.some(function (c) { return C[c][3] === "website"; })) ? "agent-cmo" : "";
     if (CHECKOUT_API) {
       btn.disabled = true; btn.textContent = "Opening secure checkout…";
       fetch(CHECKOUT_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: items }) })
         .then(function (r) { return r.json(); })
         .then(function (d) { if (d && d.url && /^https:\/\/checkout\.stripe\.com\//.test(d.url)) location.href = d.url; else throw 0; })
-        .catch(function () { btn.disabled = false; btn.textContent = "Check out"; location.href = "/subscribe/?p=" + items.join(","); });
+        .catch(function () { btn.disabled = false; btn.textContent = "Check out"; location.href = single ? SB + C[single][2] : "/subscribe/?p=" + items.join(","); });
       return;
     }
     location.href = "/subscribe/?p=" + items.join(",");

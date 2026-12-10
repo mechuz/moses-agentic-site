@@ -31,3 +31,21 @@ def confidentiality(law_firm=False):
         '  <p><b>By signing below, we both agree to this proposal, including this confidentiality agreement.</b></p>\n'
         '  '
     )
+
+
+def continuity():
+    """Service continuity (Max, December 10, 2026): the client's work keeps going if GitHub or any provider we use is down."""
+    return (
+        '<h2 id="continuity">Keeping your work running</h2>\n'
+        '  <p>Your business should not stop because one of our providers does, such as GitHub, where code is stored, or a hosting, AI or phone service.</p>\n'
+        '  <ul class="clean">'
+        '<li><b>Your data is yours.</b> It stays in your own accounts, and we back it up every day to a separate place. '
+        'You can ask for a full copy at any time.</li>'
+        '<li><b>A second copy of your software.</b> We keep a copy of everything we build for you outside the service where it is stored, '
+        'so we can restore it or move it if that service fails.</li>'
+        '<li><b>A fallback for every key task.</b> If a service goes down, we tell you right away, switch to a backup where there is one, '
+        'and keep your team working with a simple fallback, such as calls ringing straight through to your staff.</li>'
+        '<li><b>After an outage.</b> We check that nothing was lost and tell you what happened.</li>'
+        '</ul>\n'
+        '  '
+    )

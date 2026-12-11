@@ -23,7 +23,8 @@ HEAD = (
     '<link rel="stylesheet" href="/vendor/site-shell.css">\n'
     '<link rel="stylesheet" href="/vendor/site-ticker.css">\n'
     '<script src="/vendor/site-shell.js" defer></script>\n'
-    '<script src="/vendor/site-ticker.js" defer></script>'
+    '<script src="/vendor/site-ticker.js" defer></script>\n'
+    '<script src="/vendor/consent.js" defer></script>'
 )
 
 GLOBE = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">'
@@ -94,7 +95,7 @@ def footer(year):
         '    <p class="ms-locs">' + PIN + '<b>Based in New York</b> '
         '<span>· <a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a></span></p>\n'
         '    <small>Agents, services and education for real businesses. <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · '
-        '<a href="/terms/">Terms</a> · © %d Moses Agentic LLC</small>\n'
+        '<a href="/terms/">Terms</a> · <a href="/privacy/#cookies" data-cookie-settings>Cookie settings</a> · <a href="/disclosures/">Disclosures</a> · <a href="/disclosures/#privacy-choices">Your privacy choices</a> · © %d Moses Agentic LLC</small>\n'
         '  </div>\n'
         '</footer>' % year
     )

@@ -249,7 +249,7 @@ def services():
                '<p class="pp"><b>From $59</b> a month<small>Ready-made agents on the Marketplace.</small></p>'
                '<a class="ms-btn go" href="/marketplace/">Browse agents</a>'
                '<a class="ms-btn ghost go2" href="#contact" data-ask="Custom agent">Custom agent? Get a quote</a></article>')
-    grid = '<div class="cards plans">' + web + social + agentic + '</div><p class="note">Add a plan and any agents to your cart, then check out securely with Stripe. Questions first? <a href="#contact" data-ask="">Talk to us</a>.</p>'
+    grid = '<div class="cards plans">' + web + social + agentic + '</div><p class="note">Add a plan and any agents to your cart, then check out securely with Stripe. Questions first? <a href="#contact" data-ask="">Talk to us</a>.</p>' + '<p class="note fine">Plans renew automatically each month at the price shown, for the term you choose, until you cancel. Cancel by emailing welcome@mosesagentic.com; it takes effect at the end of the period you have paid for. Taxes may apply. See the <a href="/terms/">Terms</a> and <a href="/disclosures/#subscriptions">Disclosures</a>.</p>'
     three = ('<ol class="steps three"><li><b>Build</b><span>We make it: the website, the pages, the agent.</span></li>'
              '<li><b>Deploy</b><span>We put it live in your business, connected to what you already use.</span></li>'
              '<li><b>Operate</b><span>We keep running it month after month, so your team does not have to.</span></li></ol>')
@@ -301,7 +301,7 @@ def notfound():
 
 
 def sitemap():
-    urls = ["/", "/about/", "/marketplace/", "/marketplace/sell/", "/services/", "/academy/", "/blog/", "/news/", "/newswire/", "/support/", "/privacy/", "/terms/"]
+    urls = ["/", "/about/", "/marketplace/", "/marketplace/sell/", "/services/", "/academy/", "/blog/", "/news/", "/newswire/", "/support/", "/privacy/", "/terms/", "/disclosures/"]
     for sect in ("blog", "news"):
         d = os.path.join(PUB, sect)
         for n in sorted(os.listdir(d)):
@@ -312,6 +312,32 @@ def sitemap():
     open(os.path.join(PUB, "sitemap.xml"), "w", encoding="utf-8").write(x)
 
 
+CONSENT = '<script src="/vendor/consent.js" defer></script>'
+
+
+def consent():
+    """The cookie notice (/vendor/consent.js) on the Moses pages that do not use the shared shell head.
+    Client sites, proposals and the apps are left alone."""
+    for rel in ("index.html", "about/index.html", "marketplace/index.html", "marketplace/sell/index.html",
+                "privacy/index.html", "terms/index.html", "disclosures/index.html", "support/index.html", "404.html"):
+        p = os.path.join(PUB, rel)
+        _consent_file(p)
+    # pages built by newswire.py and the blog share the shell head, which now carries the tag; this covers pages built before it
+    for sect in ("news", "newswire", "blog", "subscribe"):
+        for root, _, files in os.walk(os.path.join(PUB, sect)):
+            for n in files:
+                if n.endswith(".html"):
+                    _consent_file(os.path.join(root, n))
+
+
+def _consent_file(p):
+    if not os.path.isfile(p):
+        return
+    s = open(p, encoding="utf-8").read()
+    if "/vendor/consent.js" not in s and "</head>" in s:
+        open(p, "w", encoding="utf-8").write(s.replace("</head>", CONSENT + "\n</head>", 1))
+
+
 if __name__ == "__main__":
-    home(); about(); marketplace(); sell(); services(); academy(); notfound(); sitemap()
+    home(); about(); marketplace(); sell(); services(); academy(); notfound(); sitemap(); consent()
     print("built")

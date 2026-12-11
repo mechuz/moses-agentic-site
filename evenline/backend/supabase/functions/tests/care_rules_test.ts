@@ -12,6 +12,7 @@ import {
   feedbackBlockLabel,
   feedbackBlockReason,
   isAllegationCategory,
+  LOW_RATING_MAX,
   PACK_CLINICAL_DEPARTMENT,
   PACK_DEPARTMENTS,
   PACK_LEADERS,
@@ -150,8 +151,8 @@ Deno.test("category lists match the migration", () => {
   assertEquals([...END_OF_LIFE_CATEGORIES].sort(), sqlList("then 'crisis'"));
 });
 
-Deno.test("no rating or review request for grievances, allegations, P1, crisis, death / end of life or flagged cases", () => {
-  // grievance
+Deno.test("no rating or review request for open grievances, allegations, P1, crisis, death / end of life or flagged cases", () => {
+  // grievance (while open; see the next test for closed grievances)
   assertEquals(feedbackBlockReason(kase(true, "complaint", "P2")), "grievance");
   // every allegation word, any priority (the database also forces P1 + grievance)
   for (const c of ALLEGATION_CATEGORIES) {
@@ -222,7 +223,30 @@ Deno.test("no rating or review request for grievances, allegations, P1, crisis, 
   );
 });
 
+Deno.test("ratings 1-10: LOW_RATING_MAX is 6 here and in migration 0010; a grievance is asked only once closed", () => {
+  assertEquals(LOW_RATING_MAX, 6);
+  const m0010 = read("0010_ratings_1_to_10.sql");
+  assert(
+    /create function public\.low_rating_max\(\)[\s\S]{0,200}?select 6/.test(
+      m0010,
+    ),
+    "low_rating_max() returns 6",
+  );
+  assert(m0010.includes("score <= 6"), "needs_alert uses the same threshold");
+  // the shared rule still blocks an open grievance; ratings.ts (sendRatingAsk) and SQL feedback_block_now allow it
+  // once the case is closed with its written decision (F9)
+  assertEquals(feedbackBlockReason(kase(true, "complaint", "P3")), "grievance");
+  assert(m0010.includes("a grievance may be rated once it is CLOSED"));
+});
+
 Deno.test("refusal wording matches public.feedback_block_label", () => {
+  // The latest migration that (re)defines the function holds the wording the database uses now.
+  const DEF = "function public.feedback_block_label(p_reason text)";
+  const names = [...Deno.readDirSync(MIGRATIONS)].map((e) => e.name).sort();
+  const sql = names.filter((n) => n.endsWith(".sql")).map(read)
+    .filter((t) => t.includes(DEF)).pop() ?? "";
+  const at = sql.lastIndexOf(DEF);
+  const body = sql.slice(at, sql.indexOf("$$;", at));
   for (
     const r of [
       "allegation",
@@ -233,7 +257,7 @@ Deno.test("refusal wording matches public.feedback_block_label", () => {
       "flagged",
     ] as const
   ) {
-    assert(m0004.includes(`'${feedbackBlockLabel(r)}'`), r);
+    assert(body.includes(`'${feedbackBlockLabel(r)}'`), r);
   }
 });
 

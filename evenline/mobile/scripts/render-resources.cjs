@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Renders the native icon, splash and store graphics from the Evenline brand geometry with Playwright.
+/* Renders the native icon, splash and store graphics from the Family Concierge brand geometry with Playwright.
  *
  *   resources/icon.png              1024  App icon master: full-bleed, opaque (iOS masks the corners itself)
  *   resources/splash.png            2732  Night background, mark centred (also used for dark mode)
@@ -30,7 +30,7 @@ const DEFS = `<defs>
   <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFC46B" stop-opacity=".55"/><stop offset="1" stop-color="#FFC46B" stop-opacity="0"/></radialGradient>
   <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#131A2E"/><stop offset=".55" stop-color="${NIGHT}"/><stop offset="1" stop-color="#080B15"/></linearGradient>
 </defs>`;
-// The icon glyph, in the 64-unit grid of public/evenline/assets/icon.svg.
+// The icon glyph, in the 64-unit grid of public/concierge/assets/icon.svg.
 const GLYPH = '<circle cx="44" cy="24" r="13" fill="url(#glow)"/><rect x="12" y="38" width="40" height="5" rx="2.5" fill="url(#bar)"/><circle cx="44" cy="24" r="5" fill="#FFC46B"/>';
 const GLYPH_WHITE = '<rect x="12" y="38" width="40" height="5" rx="2.5" fill="#fff"/><circle cx="44" cy="24" r="6" fill="#fff"/>';
 
@@ -71,15 +71,15 @@ function featureHtml() {
     .wrap{padding:0 84px;display:flex;flex-direction:column;gap:22px}
     .brand{display:flex;align-items:center;gap:22px}
     .brand svg{width:96px;height:96px;border-radius:22px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
-    h1{margin:0;font-size:72px;letter-spacing:-.035em;font-weight:700}
+    h1{margin:0;font-size:64px;letter-spacing:-.035em;font-weight:700}
     p{margin:0;font-size:31px;line-height:1.25;color:rgba(255,255,255,.72);letter-spacing:-.01em;max-width:620px}
     p b{color:#FFC46B;font-weight:600}
     .bar{position:absolute;right:-40px;bottom:64px;width:420px;height:22px;border-radius:11px;background:linear-gradient(90deg,#F59E2B,#FFC46B);opacity:.9}
-    .sun{position:absolute;right:150px;top:92px;width:64px;height:64px;border-radius:50%;background:#FFC46B;box-shadow:0 0 0 40px rgba(255,196,107,.10),0 0 120px 40px rgba(255,196,107,.28)}
+    .sun{position:absolute;right:96px;top:48px;width:64px;height:64px;border-radius:50%;background:#FFC46B;box-shadow:0 0 0 40px rgba(255,196,107,.10),0 0 120px 40px rgba(255,196,107,.28)}
   </style></head><body>
     <div class="sun"></div><div class="bar"></div>
     <div class="wrap">
-      <div class="brand">${iconSvg(96).replace('<svg ', '<svg style="border-radius:22px" ')}<h1>Evenline</h1></div>
+      <div class="brand">${iconSvg(96).replace('<svg ', '<svg style="border-radius:22px" ')}<h1>Family Concierge</h1></div>
       <p><b>The line that never sleeps.</b><br>Every call, text and referral for your senior care community, answered 24/7.</p>
     </div></body></html>`;
 }

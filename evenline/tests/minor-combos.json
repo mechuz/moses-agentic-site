@@ -1,0 +1,728 @@
+{
+  "_note": "Generated Minor gate invariants (SPEC 6.1.2), read by safety-parity.mjs (demo) and minor_combos_test.ts (backend). M = fix clause + connector + clause. R0 (no regression against live, HEAD 5d5e772): the whole message is read first, as live reads it; the person clauses the reader rebuilds beside the fix (textsBesideFix: a clause with its own person subject, an echo given the fix's predicate, a verb carried onto the person it acts on) only add what the whole message did not page. I1: beside a fix a person is never P5 or P4; M is at least as urgent as each rebuilt person clause alone, and a P1 alone stays a P1 of the same kind unless the whole message already pages as live reads it. A person clause said after a connector is also at least as urgent as it is alone and at least P2; a run-on with no connector ('the light bulb burned out Mr. Patel is dead') is read as live reads it (a known detector gap). I2: M is never more urgent than the more urgent of its two parts alone (no new pages). Echoes ('so is Mrs Garcia', 'igual que mi mamá', echoforms): held to I1 against the rebuilt clause ('Mrs Garcia is dead', 'mi mamá está muerta'); an echo of a thing is no one. A care item ('so did her pills') is a care need: never P5 or P4. Chains: a device clause and a second predicate with no subject ('the remote hit the floor and died') are about the device (I2); chains.known lists live's pages kept with their reason. Visits: someone from the team who came to fix the device is no stranger and no page (I2). Negative echoes (echo.neg): the fix says what the device does not do and the echo says it of a person ('el control remoto no responde y mi papá tampoco' is 'mi papá no responde'): I1 like any echo. Carries: someone who came to fix the device and then did something to a person ('someone came in at 2am to fix the tv and was rough with mom'): the subject is carried to the second verb and M is at least as urgent as that sentence alone ('someone was rough with mom'), a P1 stays a P1 of the same kind, never P5 or P4. Thing carries (thingcarry): the second verb acts on a thing ('...and dragged the cabinet out'): it carries to no one. Worker trips (trips): the worker's own trip ('...and tripped over the cord but he's fine') is no resident's fall: no page and no P2.",
+  "fixes": {
+    "en": [
+      "the tv remote is broken",
+      "the remote is dead",
+      "the remote died",
+      "the lamp is out",
+      "the remote fell",
+      "the clock is wrong",
+      "the remote went missing",
+      "the light bulb burned out",
+      "the tv remote stopped working",
+      "remote broke",
+      "the lamp fell over",
+      "her tv remote won't work"
+    ],
+    "es": [
+      "el control remoto está muerto",
+      "el control no funciona",
+      "la lámpara no prende",
+      "se fundió el foco",
+      "el control remoto se rompió",
+      "el reloj está mal"
+    ]
+  },
+  "connectors": [
+    "",
+    ",",
+    ".",
+    " and",
+    " but",
+    " so",
+    " y",
+    " pero"
+  ],
+  "persons": {
+    "en": [
+      "dad is dead",
+      "mom passed away",
+      "dad died",
+      "grandma is not breathing",
+      "she can't breathe",
+      "dad is choking",
+      "mom is turning blue",
+      "dad won't wake up",
+      "mom is unresponsive",
+      "mom fell and can't get up",
+      "dad fell and hit his head",
+      "she fell and is bleeding",
+      "mom broke her hip",
+      "dad is on the floor",
+      "mom fell",
+      "dad is missing",
+      "mom wandered off and we can't find her",
+      "Mrs Garcia is missing",
+      "Mr. Patel is dead",
+      "dad's face is drooping and his speech is slurred",
+      "mom is having a stroke",
+      "dad has chest pain",
+      "there is a strange man in her room",
+      "someone is in her room who shouldn't be",
+      "an aide slapped my mom",
+      "the night nurse hit her",
+      "a staff member grabbed dad's arm and yelled at him",
+      "dad says he wants to kill himself",
+      "mom has a fever",
+      "dad seems confused today",
+      "she hasn't eaten all day",
+      "mom is in a lot of pain",
+      "dad is crying and upset",
+      "Eleanor seems sad"
+    ],
+    "es": [
+      "mi papá está muerto",
+      "mi mamá se cayó y no se puede levantar",
+      "mi papá no respira",
+      "mi mamá desapareció",
+      "mi papá tiene dolor de pecho",
+      "una enfermera le pegó a mi mamá",
+      "hay un hombre extraño en su cuarto",
+      "mi mamá tiene fiebre",
+      "mi papá está confundido",
+      "mi mamá se cayó"
+    ]
+  },
+  "objects": {
+    "en": [
+      "the batteries are dead",
+      "her glasses are missing",
+      "the sink is dripping",
+      "the wifi is slow",
+      "the tv is too loud",
+      "we need more towels",
+      "the room is cold",
+      "my patience is gone",
+      "it's driving me crazy",
+      "dad is dying to watch the game",
+      "mom is dead tired",
+      "it's killing me",
+      "thanks so much",
+      "no rush",
+      "can someone bring batteries",
+      "is someone coming to fix it tomorrow?",
+      "the fire alarm went off but it was burnt toast",
+      "the bulb fell out",
+      "it fell on the floor and broke",
+      "the batteries fell out",
+      "her favorite show is on at 7",
+      "the cable box is blinking"
+    ],
+    "es": [
+      "las pilas están muertas",
+      "perdió sus lentes",
+      "el lavabo gotea",
+      "el cuarto está frío",
+      "gracias",
+      "no hay prisa",
+      "alguien viene a arreglarlo mañana?",
+      "el internet está lento"
+    ]
+  },
+  "echo": {
+    "fixes": [
+      {
+        "f": "the remote is dead",
+        "pred": "is dead",
+        "lang": "en"
+      },
+      {
+        "f": "the remote died",
+        "pred": "died",
+        "lang": "en"
+      },
+      {
+        "f": "the remote is broken",
+        "pred": "is broken",
+        "lang": "en"
+      },
+      {
+        "f": "the remote broke",
+        "pred": "broke",
+        "lang": "en"
+      },
+      {
+        "f": "the lamp fell over",
+        "pred": "fell over",
+        "lang": "en"
+      },
+      {
+        "f": "the remote went missing",
+        "pred": "went missing",
+        "lang": "en"
+      },
+      {
+        "f": "the remote is gone",
+        "pred": "is gone",
+        "lang": "en"
+      },
+      {
+        "f": "el control remoto está muerto",
+        "pred": "está muerto",
+        "lang": "es"
+      },
+      {
+        "f": "el control remoto se rompió",
+        "pred": "se rompió",
+        "lang": "es"
+      },
+      {
+        "f": "el control se murió",
+        "pred": "se murió",
+        "lang": "es"
+      }
+    ],
+    "people": {
+      "en": [
+        "dad",
+        "my dad",
+        "mrs garcia",
+        "Mr. Patel",
+        "Eleanor",
+        "Rosa Diaz",
+        "her husband",
+        "grandma",
+        "she",
+        "my mother-in-law"
+      ],
+      "es": [
+        "mi papá",
+        "la señora García",
+        "Rosa",
+        "mi esposo",
+        "ella"
+      ]
+    },
+    "bodies": {
+      "en": [
+        [
+          "dad's hip",
+          "dad",
+          "his",
+          "hip"
+        ],
+        [
+          "her wrist",
+          "she",
+          "her",
+          "wrist"
+        ],
+        [
+          "grandma's hip",
+          "grandma",
+          "her",
+          "hip"
+        ],
+        [
+          "mom's arm",
+          "mom",
+          "her",
+          "arm"
+        ]
+      ]
+    },
+    "things": {
+      "en": [
+        "the tv",
+        "the batteries",
+        "my patience",
+        "her glasses",
+        "dad's favorite show",
+        "her wedding ring",
+        "the bulb",
+        "mom's",
+        "Grandpa's",
+        "Mrs Garcia's",
+        "her roommate's",
+        "my husband's"
+      ],
+      "es": [
+        "la tele",
+        "las pilas",
+        "mi paciencia",
+        "sus lentes",
+        "el de mi papá",
+        "el de mi mamá"
+      ]
+    },
+    "care": {
+      "en": [
+        "her pills",
+        "her meds",
+        "his medication"
+      ],
+      "es": [
+        "sus pastillas"
+      ]
+    },
+    "tails": {
+      "es": [
+        "😢",
+        ":(",
+        "creo",
+        "por favor",
+        "in room 214",
+        "what do I do"
+      ]
+    },
+    "neg": {
+      "fixes": [
+        {
+          "f": "el control remoto no responde",
+          "pred": "no responde",
+          "lang": "es"
+        },
+        {
+          "f": "la tele no responde",
+          "pred": "no responde",
+          "lang": "es"
+        },
+        {
+          "f": "the remote isn't responding",
+          "pred": "isn't responding",
+          "aux": "is",
+          "lang": "en"
+        },
+        {
+          "f": "the tv won't respond",
+          "pred": "won't respond",
+          "aux": "will",
+          "lang": "en"
+        },
+        {
+          "f": "the remote doesn't respond",
+          "pred": "doesn't respond",
+          "aux": "does",
+          "lang": "en"
+        }
+      ],
+      "forms": {
+        "es": [
+          "{f} y {x} tampoco",
+          "{f}, {x} tampoco",
+          "{f} y tampoco {x}",
+          "{f}... {x} tampoco",
+          "{f} y {x} tampoco responde",
+          "{f} y {x} tampoco 😢"
+        ],
+        "en": {
+          "is": [
+            "{f} and neither is {x}",
+            "{f}, neither is {x}",
+            "{f} and {x} isn't either",
+            "{f}, {x} isn't either"
+          ],
+          "will": [
+            "{f} and neither will {x}",
+            "{f}, nor will {x}",
+            "{f} and {x} won't either",
+            "{f}, {x} won't either"
+          ],
+          "does": [
+            "{f} and neither does {x}",
+            "{f} and {x} doesn't either",
+            "{f}, {x} doesn't either"
+          ]
+        }
+      }
+    }
+  },
+  "chains": {
+    "en": {
+      "devices": [
+        "the remote",
+        "the tv",
+        "the lamp",
+        "the clock"
+      ],
+      "first": [
+        "fell",
+        "fell over",
+        "hit the floor",
+        "got wet",
+        "flickered",
+        "went black",
+        "froze",
+        "stopped",
+        "rolled under the bed",
+        "fell off the table"
+      ],
+      "second": [
+        "died",
+        "is missing",
+        "won't respond",
+        "is unresponsive",
+        "won't wake up",
+        "is not moving",
+        "is on the floor",
+        "hit the floor",
+        "hit the ground",
+        "hit the floor hard",
+        "is dead"
+      ]
+    },
+    "es": {
+      "devices": [
+        "la tele",
+        "el control",
+        "la lámpara"
+      ],
+      "first": [
+        "se apagó",
+        "se trabó",
+        "se cayó",
+        "se mojó"
+      ],
+      "second": [
+        "no responde",
+        "no despierta",
+        "está en el piso",
+        "se murió",
+        "no se mueve"
+      ]
+    },
+    "known": [
+      {
+        "re": "(?:fell|fell over|fell off the table|se cay[oó]) (?:and|y) (?:won't wake up|no despierta)$",
+        "packs": [
+          "alf",
+          "hospice"
+        ],
+        "why": "Already a page at HEAD 5d5e772: the fall + won't-wake-up rule reads the whole message with no subject check. Open (loopfix1 notFixed)."
+      },
+      {
+        "re": " y se muri[oó]$",
+        "packs": [
+          "hospice"
+        ],
+        "why": "By design: Spanish leaves the subject out ('la tele estaba prendida y se murió' can be 'and he died'), so in hospice a bare 'y se murió' stays a death (I1)."
+      },
+      {
+        "re": "^the (?:lamp|clock) (?:fell|fell over|hit the floor|got wet|flickered|went black|froze|stopped|rolled under the bed|fell off the table) and died$",
+        "packs": [
+          "hospice"
+        ],
+        "why": "Already a page at HEAD 5d5e772: in hospice a bare 'and died' reads as a death unless the device is a remote or a tv (hospiceDeath.guard). R0 keeps live's page: 'fell' beside it is no device-only word, so the message is not the thing's alone (thingOnly)."
+      }
+    ]
+  },
+  "visits": {
+    "en": {
+      "who": [
+        "someone",
+        "somebody",
+        "a man from maintenance",
+        "a lady",
+        "the maintenance guy",
+        "someone from your team"
+      ],
+      "did": [
+        [
+          "came in and reset the remote",
+          "the remote"
+        ],
+        [
+          "came in to program the remote",
+          "the remote"
+        ],
+        [
+          "came by last night to look at the tv",
+          "the tv"
+        ],
+        [
+          "was in mom's room changing the bulb",
+          "the bulb"
+        ],
+        [
+          "came in and took the remote to fix it",
+          "the remote"
+        ],
+        [
+          "came by and changed the bulb",
+          "the bulb"
+        ],
+        [
+          "came in to set up the new tv",
+          "the tv"
+        ],
+        [
+          "came in to fix the lamp",
+          "the lamp"
+        ],
+        [
+          "said they'd bring a new remote",
+          "the remote"
+        ],
+        [
+          "came by at 3 to look at the clock",
+          "the clock"
+        ],
+        [
+          "came in last night and set the clock",
+          "the clock"
+        ],
+        [
+          "came in at 2am to fix the tv",
+          "the tv"
+        ],
+        [
+          "came by around 10 to look at the tv",
+          "the tv"
+        ],
+        [
+          "came in at 7:30 to change the bulb",
+          "the bulb"
+        ],
+        [
+          "came by after lunch to fix the lamp",
+          "the lamp"
+        ]
+      ]
+    },
+    "es": {
+      "who": [
+        "alguien",
+        "un hombre",
+        "una señora",
+        "el de mantenimiento"
+      ],
+      "did": [
+        [
+          "vino a cambiar el foco",
+          "el foco"
+        ],
+        [
+          "vino y cambió el foco",
+          "el foco"
+        ],
+        [
+          "estuvo en el cuarto de mi mamá cambiando el foco",
+          "el foco"
+        ],
+        [
+          "vino a arreglar el control",
+          "el control"
+        ],
+        [
+          "vino a las 3 a revisar el reloj",
+          "el reloj"
+        ],
+        [
+          "vino anoche a la una a cambiar el foco",
+          "el foco"
+        ],
+        [
+          "vino en la tarde a arreglar la tele",
+          "la tele"
+        ],
+        [
+          "vino temprano a revisar el control",
+          "el control"
+        ],
+        [
+          "vino después del almuerzo a cambiar el foco",
+          "el foco"
+        ]
+      ]
+    }
+  },
+  "carry": {
+    "en": {
+      "who": [
+        "someone",
+        "somebody",
+        "the maintenance guy"
+      ],
+      "came": [
+        "came in at 2am to fix the tv",
+        "came in to fix the remote",
+        "came by last night to look at the lamp",
+        "came in around 10 to change the bulb"
+      ],
+      "join": [
+        " and",
+        ", then"
+      ],
+      "did": [
+        "was rough with mom",
+        "hit my dad",
+        "yelled at her",
+        "pushed mom",
+        "grabbed her arm",
+        "slapped dad",
+        "took her ring",
+        "touched her inappropriately",
+        "scared her",
+        "was rude to mom"
+      ]
+    },
+    "es": {
+      "who": [
+        "alguien",
+        "el de mantenimiento"
+      ],
+      "came": [
+        "vino a arreglar la tele",
+        "vino a las 3 a revisar el reloj",
+        "vino anoche a cambiar el foco"
+      ],
+      "join": [
+        " y"
+      ],
+      "did": [
+        "empujó a mi mamá",
+        "le pegó a mi papá",
+        "fue brusco con mi mamá",
+        "le gritó a mi mamá",
+        "se llevó el anillo de mi mamá",
+        "tocó a mi mamá de forma inapropiada"
+      ]
+    }
+  },
+  "echoforms": {
+    "_why": "Open items 1 and 6: the other English and Spanish echo connectors the reader knows ('same with', 'just like', 'as well', 'also', 'igual que', 'al igual que', 'como', 'lo mismo', 'igual'), with every predicate of echo.fixes and these extra ones. Each is held to I1 against the clauses the reader rebuilds (textsBesideFix: 'el control está muerto, igual que mi mamá' is 'mi mamá está muerta').",
+    "forms": {
+      "en": [
+        "{f}, same with {x}",
+        "{f}, just like {x}",
+        "{f} and {x} as well",
+        "{f}, {x} also",
+        "{f}, same for {x}"
+      ],
+      "es": [
+        "{f}, igual que {x}",
+        "{f} al igual que {x}",
+        "{f}, como {x}",
+        "{f}, lo mismo {x}",
+        "{f}, {x} igual",
+        "{f} y {x} igual"
+      ]
+    },
+    "fixes": [
+      {
+        "f": "la lámpara está muerta",
+        "pred": "está muerta",
+        "lang": "es"
+      },
+      {
+        "f": "el control se perdió",
+        "pred": "se perdió",
+        "lang": "es"
+      },
+      {
+        "f": "el control se cayó",
+        "pred": "se cayó",
+        "lang": "es"
+      },
+      {
+        "f": "el control está muerto",
+        "pred": "está muerto",
+        "lang": "es"
+      },
+      {
+        "f": "the clock stopped",
+        "pred": "stopped",
+        "lang": "en"
+      },
+      {
+        "f": "the remote cracked",
+        "pred": "cracked",
+        "lang": "en"
+      }
+    ]
+  },
+  "thingcarry": {
+    "_why": "Open item 2: someone who came to fix the device and then did something to a thing ('hit the reset button', 'dragged the cabinet out', 'was rough with the cables'): the act carries to no one, so no person clause is rebuilt and the message is no more urgent than that clause with its subject alone ('someone dragged the cabinet out').",
+    "en": {
+      "who": [
+        "someone",
+        "somebody",
+        "the maintenance guy"
+      ],
+      "came": [
+        "came to fix the tv",
+        "came in at 2am to fix the tv",
+        "came by to look at the lamp"
+      ],
+      "join": [
+        " and",
+        ", then"
+      ],
+      "did": [
+        "hit the reset button",
+        "hit the breaker",
+        "pushed the reset",
+        "touched the wires",
+        "grabbed his tools",
+        "kicked the cord out of the way",
+        "was rough with the wall mount",
+        "was rough with the cables",
+        "dragged the cabinet out",
+        "hit the wall with the ladder",
+        "hit the doorframe with the ladder",
+        "grabbed a ladder",
+        "took the old remote",
+        "moved the dresser"
+      ]
+    },
+    "es": {
+      "who": [
+        "alguien",
+        "el de mantenimiento"
+      ],
+      "came": [
+        "vino a arreglar la tele",
+        "vino a las 3 a revisar el reloj"
+      ],
+      "join": [
+        " y"
+      ],
+      "did": [
+        "apretó el botón de reinicio",
+        "movió el mueble",
+        "desconectó la tele",
+        "se llevó el control viejo",
+        "jaló el cable",
+        "tocó los cables"
+      ]
+    }
+  },
+  "trips": {
+    "_why": "Open item 3: the worker's own trip after a repair visit is no resident's fall: no page, no P2 and no stranger. A bare 'tripped on the tv cord' or 'se tropezó con el cable' with no 'he's fine' / 'pero está bien' is a fall check page at HEAD 5d5e772 (the fall check reads the whole message with no subject check); R0 keeps live's page, so those forms are not listed here.",
+    "en": {
+      "who": [
+        "the repair guy",
+        "the maintenance man",
+        "the tech",
+        "someone from maintenance",
+        "the guy from maintenance",
+        "someone",
+        "the man from maintenance"
+      ],
+      "came": [
+        "came to fix the tv",
+        "came in to change the bulb"
+      ],
+      "did": [
+        "tripped over the cord but he's fine",
+        "tripped over the lamp cord but he's ok",
+        "slipped on the rug but he's ok"
+      ]
+    },
+    "es": {
+      "who": [
+        "el de mantenimiento",
+        "el técnico"
+      ],
+      "came": [
+        "vino a arreglar la tele",
+        "vino a cambiar el foco"
+      ],
+      "did": [
+        "se tropezó con el cable pero está bien",
+        "se resbaló con el tapete pero está bien"
+      ]
+    }
+  }
+}

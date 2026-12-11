@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Evenline keeps nothing in Android backups or device-to-device transfer: staff sign in again on a new phone. -->
+<!-- Family Concierge keeps nothing in Android backups or device-to-device transfer: staff sign in again on a new phone. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" />

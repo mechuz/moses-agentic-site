@@ -9,8 +9,8 @@ const { execSync } = require('child_process');
 
 const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'www'));
 const MOBILE = path.resolve(__dirname, '..');
-const APP = path.join(OUT, 'evenline', 'app');
-const NATIVE = path.join(OUT, 'evenline', 'native');
+const APP = path.join(OUT, 'concierge', 'app');
+const NATIVE = path.join(OUT, 'concierge', 'native');
 const SITE = (process.env.EVENLINE_SITE_ORIGIN || 'https://mosesagentic.com').replace(/\/$/, '');
 const flag = (name, dflt) => { const v = process.env[name]; return v === undefined || v === '' ? dflt : /^(1|true|yes|on)$/i.test(v); };
 const pkg = require(path.join(MOBILE, 'package.json'));
@@ -27,7 +27,7 @@ const rel = (p) => path.relative(OUT, p);
 
 // 1a. Links that make sense in a browser but not in an installed app (bundled copy only):
 //     - the brand logo goes home (#/today) instead of opening the marketing site
-//     - "About Evenline" becomes "Help and support" on the support page (contacts, account deletion, text controls),
+//     - "About Family Concierge" becomes "Help and support" on the support page (contacts, account deletion, text controls),
 //       which is also the store listings' support URL. No in-app link leads to the marketing home or its pricing.
 function nativeLinks(file, rules) {
   const f = path.join(APP, file);
@@ -39,24 +39,24 @@ function nativeLinks(file, rules) {
   fs.writeFileSync(f, src);
 }
 nativeLinks('index.html', [
-  [/(<a class="brand"[^>]*?href=")\/evenline\/(")/, '$1#/today$2', 'brand logo -> #/today'],
-  [/<a href="\/evenline\/">((?:(?!<\/a>)[\s\S])*?)About Evenline<\/a>/, '<a href="/evenline/support.html">$1Help and support</a>', 'sidebar "About Evenline" -> Help and support']
+  [/(<a class="brand"[^>]*?href=")\/concierge\/(")/, '$1#/today$2', 'brand logo -> #/today'],
+  [/<a href="\/concierge\/">((?:(?!<\/a>)[\s\S])*?)About Family Concierge<\/a>/, '<a href="/concierge/support.html">$1Help and support</a>', 'sidebar "About Family Concierge" -> Help and support']
 ]);
 nativeLinks('app.js', [
-  [/(about:\s*SITE\s*\+\s*')\/evenline\/(')/, '$1/evenline/support.html$2', 'LINKS.about -> support page'],
-  [/(extLink\(LINKS\.about,\s*')About Evenline(')/, '$1Help and support$2', 'More > "About Evenline" -> Help and support']
+  [/(about:\s*SITE\s*\+\s*')\/concierge\/(')/, '$1/concierge/support.html$2', 'LINKS.about -> support page'],
+  [/(extLink\(LINKS\.about,\s*')About Family Concierge(')/, '$1Help and support$2', 'More > "About Family Concierge" -> Help and support']
 ]);
 
-// 1b. Marketing links -> absolute URLs on the live site. Anything under /evenline/app|assets|native stays local.
-//    Matches the path when it starts a quoted string or url(...): href="/evenline/", '/evenline/security.html'.
-//    A string appended to something else (SITE + '/evenline/privacy.html') is already absolute and is left alone.
-const EXTERNAL = /(?<!\+\s*)(["'`(=]\s*)\/evenline(\/(?!app\/|assets\/|native\/)[^"'`()\s>]*)?(?=["'`)\s>])/g;
+// 1b. Marketing links -> absolute URLs on the live site. Anything under /concierge/app|assets|native stays local.
+//    Matches the path when it starts a quoted string or url(...): href="/concierge/", '/concierge/security.html'.
+//    A string appended to something else (SITE + '/concierge/privacy.html') is already absolute and is left alone.
+const EXTERNAL = /(?<!\+\s*)(["'`(=]\s*)\/concierge(\/(?!app\/|assets\/|native\/)[^"'`()\s>]*)?(?=["'`)\s>])/g;
 let rewrites = 0;
 for (const f of walk(APP)) {
   if (!/\.(html|js|css|webmanifest)$/.test(f) || path.basename(f) === 'sw.js') continue;
   const src = fs.readFileSync(f, 'utf8');
   let n = 0;
-  const out = src.replace(EXTERNAL, (m, pre, rest) => { n++; return pre + SITE + '/evenline' + (rest || '/'); });
+  const out = src.replace(EXTERNAL, (m, pre, rest) => { n++; return pre + SITE + '/concierge' + (rest || '/'); });
   if (n) { fs.writeFileSync(f, out); rewrites += n; console.log(`  rewrote ${n} marketing link(s) in ${rel(f)}`); }
 }
 
@@ -66,7 +66,7 @@ let html = fs.readFileSync(indexPath, 'utf8');
 if (/native-bridge\.js/.test(html)) {
   console.log('  app/index.html already includes native-bridge.js; not injecting');
 } else {
-  const tags = '  <script src="/evenline/native/native-config.js"></script>\n  <script src="/evenline/native/native-bridge.js"></script>\n';
+  const tags = '  <script src="/concierge/native/native-config.js"></script>\n  <script src="/concierge/native/native-bridge.js"></script>\n';
   if (!/<\/head>/i.test(html)) throw new Error('app/index.html has no </head>');
   html = html.replace(/<\/head>/i, tags + '</head>');
   console.log('  injected native-config.js + native-bridge.js into app/index.html');
@@ -79,7 +79,7 @@ if (/native\.css/.test(html)) {
   const links = html.match(/<link rel="stylesheet"[^>]*>/gi) || [];
   if (!links.length) throw new Error('app/index.html links no stylesheet; cannot place native.css');
   const lastLink = links[links.length - 1];
-  html = html.replace(lastLink, lastLink + '\n  <link rel="stylesheet" href="/evenline/native/native.css">');
+  html = html.replace(lastLink, lastLink + '\n  <link rel="stylesheet" href="/concierge/native/native.css">');
   console.log('  linked native.css (safe areas in the wide layout) after ' + (/href="([^"]+)"/.exec(lastLink) || [])[1]);
 }
 // Optional CSP relaxation for WebViews without document-start injection (Capacitor then inlines its bridge).
@@ -91,10 +91,10 @@ if (flag('EVENLINE_CSP_INLINE', false)) {
 html = html.replace(/\s*<link rel="manifest"[^>]*>/i, '');
 fs.writeFileSync(indexPath, html);
 
-// 3. Service worker stub. app.js registers /evenline/app/sw.js whenever the page is on https (which Android's
+// 3. Service worker stub. app.js registers /concierge/app/sw.js whenever the page is on https (which Android's
 //    https://localhost is). The real worker caches cache-first; inside a binary that means stale files after
 //    every update. This one clears any old caches and unregisters itself.
-fs.writeFileSync(path.join(APP, 'sw.js'), `/* Evenline native shell: the app bundle is already offline, so no worker is needed.
+fs.writeFileSync(path.join(APP, 'sw.js'), `/* Family Concierge native shell: the app bundle is already offline, so no worker is needed.
    Clears caches from any earlier worker and unregisters itself. Generated by scripts/prepare-www.cjs. */
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
@@ -111,7 +111,7 @@ const config = {
   appVersion: pkg.version,
   web: { commit, builtAt: new Date().toISOString() },
   siteOrigin: SITE,
-  appUrl: SITE + '/evenline/app/',
+  appUrl: SITE + '/concierge/app/',
   push: { android: flag('EVENLINE_PUSH_ANDROID', hasGoogleServices), ios: flag('EVENLINE_PUSH_IOS', true) },
   persistKeys: ['evenline-theme'],
   homeRoute: 'today'
@@ -123,12 +123,12 @@ fs.writeFileSync(path.join(NATIVE, 'native-config.js'),
 console.log(`  native-config.js: push android=${config.push.android} ios=${config.push.ios}` +
   (config.push.android ? '' : ' (add android/app/google-services.json to enable Android push)'));
 
-// 5. Root page. Capacitor starts at server.appStartPath (/evenline/app/index.html, see capacitor.config.ts), but it
-//    answers every path without a file extension (/evenline/app/, /evenline/) with this root index.html, so this
+// 5. Root page. Capacitor starts at server.appStartPath (/concierge/app/index.html, see capacitor.config.ts), but it
+//    answers every path without a file extension (/concierge/app/, /concierge/) with this root index.html, so this
 //    page forwards to the console file, keeping any #/route. Same strict CSP as the PWA: no inline script, no
 //    inline style (no <style>, no style= attribute, no 'unsafe-inline'); its look comes from start.css.
 fs.writeFileSync(path.join(NATIVE, 'start.js'), `/* Generated by scripts/prepare-www.cjs. Forwards the root page to the console, keeping any #/route. */
-location.replace('/evenline/app/index.html' + (location.hash.length > 2 ? location.hash : '#/today'));
+location.replace('/concierge/app/index.html' + (location.hash.length > 2 ? location.hash : '#/today'));
 `);
 fs.writeFileSync(path.join(NATIVE, 'start.css'), `/* Generated by scripts/prepare-www.cjs. Root page (www/index.html), shown only for a moment or without JavaScript. */
 html, body { margin: 0; height: 100%; background: #0A0E1A; color: #F5F5F7; font: 16px -apple-system, system-ui, sans-serif; }
@@ -142,11 +142,11 @@ const rootHtml = `<!DOCTYPE html>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="${ROOT_CSP}">
-  <title>Evenline</title>
-  <link rel="stylesheet" href="/evenline/native/start.css">
-  <script src="/evenline/native/start.js"></script>
+  <title>Family Concierge</title>
+  <link rel="stylesheet" href="/concierge/native/start.css">
+  <script src="/concierge/native/start.js"></script>
 </head>
-<body><noscript><p class="start-fallback"><a href="/evenline/app/index.html">Open Evenline</a></p></noscript></body>
+<body><noscript><p class="start-fallback"><a href="/concierge/app/index.html">Open Family Concierge</a></p></noscript></body>
 </html>
 `;
 // Guard: the root page must stay CSP-strict (this is what the stores and our own CSP rules expect).
@@ -160,11 +160,11 @@ const inlineProblems = [
 if (inlineProblems.length) throw new Error('prepare-www: root index.html is not CSP-strict: ' + inlineProblems.join(', '));
 fs.writeFileSync(path.join(OUT, 'index.html'), rootHtml);
 
-// 6. Sanity: every root-relative /evenline/ URL in the bundled HTML must exist in www/.
+// 6. Sanity: every root-relative /concierge/ URL in the bundled HTML must exist in www/.
 const missing = [];
 for (const f of [...walk(APP).filter((p) => p.endsWith('.html')), path.join(OUT, 'index.html')]) {
   const s = fs.readFileSync(f, 'utf8');
-  for (const m of s.matchAll(/(?:src|href)="(\/evenline\/[^"?#]+)/g)) {
+  for (const m of s.matchAll(/(?:src|href)="(\/concierge\/[^"?#]+)/g)) {
     if (!fs.existsSync(path.join(OUT, m[1]))) missing.push(`${rel(f)} -> ${m[1]}`);
   }
 }

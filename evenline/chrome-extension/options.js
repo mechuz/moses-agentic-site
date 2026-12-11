@@ -1,4 +1,4 @@
-/* Evenline options: sign-in, building, notifications, appearance, demo controls. */
+/* Family Concierge options: sign-in, building, notifications, appearance, demo controls. */
 import { icon, esc } from './lib/icons.js';
 import { getSettings, saveSettings } from './lib/store.js';
 import { packFor, DEFAULT_APP_URL, DEFAULT_API, originPattern } from './lib/config.js';
@@ -51,9 +51,9 @@ function renderAccount() {
   $('statusIc').innerHTML = icon(signedIn ? 'checkCircle' : expired ? 'alert' : 'sparkle', 20);
   $('statusTitle').textContent = signedIn ? 'Signed in as ' + (auth.email || settings.email) : expired ? 'Signed out' : 'Exploring with sample data';
   $('statusText').textContent = signedIn
-    ? [ROLE[settings.role], 'Your Line from ' + (DEFAULT_API.url && settings.apiBase === DEFAULT_API.url ? 'Evenline' : host) + ', refreshed in the background.'].filter(Boolean).join(' · ')
+    ? [ROLE[settings.role], 'Your Line from ' + (DEFAULT_API.url && settings.apiBase === DEFAULT_API.url ? 'Family Concierge' : host) + ', refreshed in the background.'].filter(Boolean).join(' · ')
     : expired ? SIGNED_OUT_MESSAGE
-      : 'Everything works with fictional residents and families. Sign in with your Evenline work email to see your real Line.';
+      : 'Everything works with fictional residents and families. Sign in with your Family Concierge work email to see your real Line.';
   $('signOut').hidden = !signedIn;
   $('keepRow').hidden = !signedIn;
   $('keep').checked = !!auth.persist;
@@ -66,7 +66,7 @@ function renderAccount() {
   if (!$('email').value) $('email').value = settings.email || '';
   $('apiBase').value = settings.apiBase || DEFAULT_API.url || '';
   $('anonKey').value = settings.anonKey || DEFAULT_API.publishableKey || '';
-  // Evenline's own server is built in: the server fields stay folded away unless it is missing or was changed.
+  // Family Concierge's own server is built in: the server fields stay folded away unless it is missing or was changed.
   if (!DEFAULT_API.url || (settings.apiBase && settings.apiBase !== DEFAULT_API.url)) $('serverBox').open = true;
 }
 
@@ -74,9 +74,9 @@ function readServer() {
   const apiBase = $('apiBase').value.trim().replace(/\/+$/, '');
   const anonKey = $('anonKey').value.trim();
   let u;
-  try { u = new URL(apiBase); } catch (e) { return { error: 'Enter the https:// address of the Evenline server.', field: 'apiBase' }; }
+  try { u = new URL(apiBase); } catch (e) { return { error: 'Enter the https:// address of the Family Concierge server.', field: 'apiBase' }; }
   if (u.protocol !== 'https:' && !(u.protocol === 'http:' && /^(localhost|127\.0\.0\.1)$/.test(u.hostname))) {
-    return { error: 'The Evenline server address must start with https://.', field: 'apiBase' };
+    return { error: 'The Family Concierge server address must start with https://.', field: 'apiBase' };
   }
   if (!anonKey) return { error: 'Add the publishable key for this server.', field: 'anonKey' };
   return { apiBase, anonKey };
@@ -90,7 +90,7 @@ $('emailForm').addEventListener('submit', async (e) => {
   if (server.error) { $('serverBox').open = true; say('emailResult', server.error, 'bad'); $(server.field).focus(); return; }
   // Ask for the server's site access first, while the click still counts as a user gesture.
   const granted = await chrome.permissions.request({ origins: [originPattern(server.apiBase)] }).catch(() => false);
-  if (!granted) { say('emailResult', 'Chrome needs your OK to reach ' + hostOf(server.apiBase) + '. Evenline uses it only to talk to your account.', 'bad'); return; }
+  if (!granted) { say('emailResult', 'Chrome needs your OK to reach ' + hostOf(server.apiBase) + '. Family Concierge uses it only to talk to your account.', 'bad'); return; }
   $('sendCode').disabled = true;
   say('emailResult', 'Sending…');
   const r = await send({ type: 'auth.sendCode', email, apiBase: server.apiBase, anonKey: server.anonKey });
@@ -171,7 +171,7 @@ function renderFacilities(list) {
       '<span class="radio"></span><div class="row-body"><b>' + esc(f.name) + '</b><span>' + esc([packFor(f.care).label, f.city].filter(Boolean).join(' · ')) + '</span></div>' +
       '<span class="care">' + esc(packFor(f.care).short) + '</span></button>').join('')
     : '<div class="row"><div class="row-body"><b>' + (waiting ? 'Sign in to see your buildings' : 'No buildings yet') + '</b><span>' +
-      (waiting ? 'Your buildings appear here after you sign in.' : 'Ask your Evenline administrator to add you to a building.') + '</span></div></div>';
+      (waiting ? 'Your buildings appear here after you sign in.' : 'Ask your Family Concierge administrator to add you to a building.') + '</span></div></div>';
 }
 
 $('facilityList').addEventListener('click', async (e) => {
@@ -229,7 +229,7 @@ $('appUrl').addEventListener('change', async (e) => {
 
 $('simulate').addEventListener('click', async () => {
   const r = await send({ type: 'simulateP1' });
-  if (r && r.ok) toast('P1 sent. Watch for the alert.');
+  if (r && r.ok) toast('Emergency case sent. Watch for the alert.');
   else toast((r && r.error) || 'Could not simulate.', 'bad');
 });
 
@@ -242,7 +242,7 @@ $('resetDemo').addEventListener('click', async () => {
 
 async function renderShortcuts() {
   const cmds = await chrome.commands.getAll();
-  const label = { _execute_action: 'Open the Evenline panel', 'capture-referral': 'Capture a referral' };
+  const label = { _execute_action: 'Open the Family Concierge panel', 'capture-referral': 'Capture a referral' };
   $('shortcutRows').innerHTML = cmds.map((c) => {
     const keys = c.shortcut ? c.shortcut.replace(/⌥/g, 'Alt+').replace(/⇧/g, 'Shift+').replace(/⌘/g, 'Cmd+').replace(/⌃/g, 'Ctrl+').split('+').filter(Boolean) : [];
     return '<div class="sc"><span>' + esc(label[c.name] || c.description || c.name) + '</span><span>' + (keys.length ? keys.map((k) => '<kbd>' + esc(k) + '</kbd>').join('') : 'Not set') + '</span></div>';

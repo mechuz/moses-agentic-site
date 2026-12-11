@@ -2,7 +2,7 @@
   "name": "evenline-mobile",
   "version": "1.0.0",
   "private": true,
-  "description": "Evenline for iOS and Android: Capacitor shell around the Evenline PWA (public/evenline/app).",
+  "description": "Family Concierge for iOS and Android: Capacitor shell around the Family Concierge PWA (public/concierge/app).",
   "license": "UNLICENSED",
   "evenline": {
     "liveSignIn": false,

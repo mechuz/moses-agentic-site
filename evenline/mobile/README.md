@@ -1,6 +1,6 @@
-# Evenline for iOS and Android
+# Family Concierge for iOS and Android
 
-Capacitor 9 shell around the Evenline console PWA (`public/evenline/app/`). One app for staff and families (the
+Capacitor 9 shell around the Family Concierge console PWA (`public/concierge/app/`). One app for staff and families (the
 family view is the PWA's `#/family` route). The web app ships inside the binary, so it starts instantly and works
 offline. Native extras: edge-to-edge drawing with system bar icons that follow the page, haptics, the Android back
 button, `evenline://` deep links, a native splash screen, and push notifications wired end to end in the bridge
@@ -11,14 +11,14 @@ This build is a **demo build**: no sign-in, fictional sample data, nothing leave
 
 ```
 evenline/mobile/
-  capacitor.config.ts       appId com.mosesagentic.evenline, appName Evenline, webDir www (hosted mode commented out)
+  capacitor.config.ts       appId com.mosesagentic.familyconcierge, appName Family Concierge, webDir www (hosted mode commented out)
   package.json              Capacitor 9 + app, haptics, preferences, push-notifications, splash-screen;
                             "evenline": { liveSignIn, appLinks } switches
   src/native-bridge.js      the only app code: talks to the plugins, no-ops in a browser
   src/native.css            safe-area padding for the wide (tablet) layout, bundled copy only
-  scripts/sync-web.sh       public/evenline/{app,assets} -> www/evenline/{app,assets} (+ prepare-www.cjs)
+  scripts/sync-web.sh       public/concierge/{app,assets} -> www/concierge/{app,assets} (+ prepare-www.cjs)
   scripts/prepare-www.cjs   in-app link fixes, bridge injection, root fallback page, privacy guard
-  scripts/patch-native.cjs  Evenline settings for android/ and ios/ (idempotent, runs on every sync)
+  scripts/patch-native.cjs  Family Concierge settings for android/ and ios/ (idempotent, runs on every sync)
   scripts/render-resources.cjs   icon/splash/notification icon/Play graphics, rendered with Playwright
   scripts/store-screenshots.cjs  store screenshots at the required sizes
   resources/                icon.png 1024, splash.png 2732 (+ dark, adaptive layers, notification icon)
@@ -31,7 +31,11 @@ evenline/mobile/
 
 ## Requirements
 
-- **Node 24+** and npm (Capacitor 9's CLI minimum).
+- **Node 24+** and npm (Capacitor 9's CLI minimum). `npm run sync`, and every script that calls it, stops at the
+  `cap sync` step on an older Node (`npm run sync:web` and `npm test` still work). If the machine's default Node is
+  older, keep it and put a Node 24 first on the PATH for this folder only, for example with nvm (`nvm use 24`) or a
+  side-by-side install: `PATH=/opt/node24/bin:$PATH npm run sync` (the folder is wherever Node 24 is unpacked).
+  `node --version` should print v24 or later before you sync.
 - Android: **JDK 21** and the Android SDK with **Platform 37** and Build-Tools 37 (Android Studio's bundled JBR 21 is
   fine; use an Android Studio release that supports AGP 9.4). Gradle 9.8.2 comes with the wrapper.
 - iOS: macOS with **Xcode 27+** (Capacitor 9's minimum), deployment target **iOS 16**, an Apple Developer Program
@@ -42,7 +46,7 @@ evenline/mobile/
 ```bash
 cd evenline/mobile
 npm ci
-npm run sync          # build www/ from public/evenline, copy into both native projects, apply patches
+npm run sync          # build www/ from public/concierge, copy into both native projects, apply patches
 npm run android       # opens Android Studio  (or: npm run run:android to install on a device/emulator)
 npm run ios           # opens Xcode           (first time: Xcode resolves the Swift packages)
 ```
@@ -59,31 +63,31 @@ Every time the PWA changes, `npm run sync` again. That is the whole loop.
 | `npm run bundle:android` | `sync`, then `./gradlew bundleRelease` (signed AAB if `android/keystore.properties` exists). |
 | `npm run resources` | Re-render `resources/` and `store/graphics/` (needs Playwright, not a project dependency). |
 | `npm run assets` | Stage `resources/` into `assets/` and run `npx @capacitor/assets generate --ios --android`. |
-| `npm run native:patch` | Re-apply Evenline's native settings. |
+| `npm run native:patch` | Re-apply Family Concierge's native settings. |
 | `npm run add:android` / `npm run add:ios` | Recreate a native project from scratch (only if you deleted it). |
 | `npm test` | `tests/native.test.cjs`, then `tests/www.test.cjs` (needs Playwright). |
 | `npm run test:native` / `npm run test:www` | One of the two. |
 
 ## How the web app gets in
 
-`scripts/sync-web.sh` copies `public/evenline/app/` and `public/evenline/assets/` to `www/evenline/app/` and
-`www/evenline/assets/`. The PWA uses root-relative URLs (`/evenline/app/app.js`, `/evenline/assets/tokens.css`) and
+`scripts/sync-web.sh` copies `public/concierge/app/` and `public/concierge/assets/` to `www/concierge/app/` and
+`www/concierge/assets/`. The PWA uses root-relative URLs (`/concierge/app/app.js`, `/concierge/assets/tokens.css`) and
 Capacitor serves `www/` at the origin root (`https://localhost` on Android, `capacitor://localhost` on iOS), so
 mirroring the folder layout keeps every URL working with no path rewriting. `scripts/prepare-www.cjs` then changes
 only what must change inside the app (never `public/`):
 
-- **Start page**: `capacitor.config.ts` sets `server.appStartPath: '/evenline/app/index.html'`, so the app opens the
-  console file directly. Capacitor answers every path without a file extension (`/`, `/evenline/app/`) with the
+- **Start page**: `capacitor.config.ts` sets `server.appStartPath: '/concierge/app/index.html'`, so the app opens the
+  console file directly. Capacitor answers every path without a file extension (`/`, `/concierge/app/`) with the
   root `www/index.html` (Android `WebViewLocalServer` in html5 mode, iOS `Router`), so a start page of
-  `/evenline/app/` would load the root page instead.
-- **Root page**: `www/index.html` is the fallback for those paths. It loads `/evenline/native/start.js`, which
-  forwards to `/evenline/app/index.html`, keeping any `#/route` (no inline script; the same CSP rules apply).
-- **In-app links**: the logo goes to `#/today` instead of the marketing site, and "About Evenline" (sidebar and
-  More) becomes **Help and support**, opening `https://mosesagentic.com/evenline/support.html` (contacts, account
+  `/concierge/app/` would load the root page instead.
+- **Root page**: `www/index.html` is the fallback for those paths. It loads `/concierge/native/start.js`, which
+  forwards to `/concierge/app/index.html`, keeping any `#/route` (no inline script; the same CSP rules apply).
+- **In-app links**: the logo goes to `#/today` instead of the marketing site, and "About Family Concierge" (sidebar and
+  More) becomes **Help and support**, opening `https://mosesagentic.com/concierge/support.html` (contacts, account
   deletion, text controls; also the stores' support URL). No in-app link leads to the marketing home or pricing.
   The build warns if the PWA markup it expects has changed.
-- **Other site links** (`/evenline/security.html`, ...) become `https://mosesagentic.com/evenline/...`; the bridge
-  opens them in the system browser. Strings already appended to an origin (`SITE + '/evenline/privacy.html'`) are
+- **Other site links** (`/concierge/security.html`, ...) become `https://mosesagentic.com/concierge/...`; the bridge
+  opens them in the system browser. Strings already appended to an origin (`SITE + '/concierge/privacy.html'`) are
   left alone.
 - **Bridge scripts**: `native-config.js` and `native-bridge.js` are added to `app/index.html` before `</head>`
   (skipped if the PWA already includes `native-bridge.js`). Both are `'self'` scripts, so the PWA's strict CSP stays
@@ -98,7 +102,7 @@ only what must change inside the app (never `public/`):
 - **Web manifest link** removed (only useful for browser installs).
 - **Privacy guard**: the build fails if the console's CSP `connect-src` allows anything beyond `'self'` while
   `evenline.liveSignIn` is false (the store answers would then be wrong), and warns on the reverse.
-- Sanity check: the build fails if any `/evenline/...` file referenced by the app's HTML is missing.
+- Sanity check: the build fails if any `/concierge/...` file referenced by the app's HTML is missing.
 
 Options (environment variables): `EVENLINE_WEB_SRC` (PWA folder), `EVENLINE_SITE_ORIGIN`, `EVENLINE_PUSH_ANDROID`,
 `EVENLINE_PUSH_IOS`, `EVENLINE_CSP_INLINE` (see "Old Android WebViews").
@@ -114,15 +118,15 @@ checks the native projects and `store/*.md` against them.
 
 | Switch | `false` (today) | `true` |
 |---|---|---|
-| `liveSignIn` | Demo build. `PrivacyInfo.xcprivacy` declares no collected data; the store answers are "Data Not Collected" (App Store) and "No data collected" (Play). The console's CSP must stay `connect-src 'self'`. Ship to TestFlight and Play testing tracks only. | The console signs in to the Evenline backend. The privacy manifest lists name, email, phone, health, messages, other user content, user ID, device ID and product interaction (linked, not tracking, app functionality); use the "When live sign-in ships" answers in `store/`. |
-| `appLinks` | Only the `evenline://` scheme opens the app. No `autoVerify` intent filter, no Associated Domains. | Android gets an `autoVerify` https filter for `mosesagentic.com/evenline/app`, iOS gets `applinks:mosesagentic.com`. Publish `/.well-known/assetlinks.json` and `/.well-known/apple-app-site-association` on the site **first** (README > Signing and release), or verification fails. |
+| `liveSignIn` | Demo build. `PrivacyInfo.xcprivacy` declares no collected data; the store answers are "Data Not Collected" (App Store) and "No data collected" (Play). The console's CSP must stay `connect-src 'self'`. Ship to TestFlight and Play testing tracks only. | The console signs in to the Family Concierge backend. The privacy manifest lists name, email, phone, health, messages, other user content, user ID, device ID and product interaction (linked, not tracking, app functionality); use the "When live sign-in ships" answers in `store/`. |
+| `appLinks` | Only the `evenline://` scheme opens the app. No `autoVerify` intent filter, no Associated Domains. | Android gets an `autoVerify` https filter for `mosesagentic.com/concierge/app`, iOS gets `applinks:mosesagentic.com`. Publish `/.well-known/assetlinks.json` and `/.well-known/apple-app-site-association` on the site **first** (README > Signing and release), or verification fails. |
 
 ### Hosted mode (optional)
 
 Uncomment `server.url` (and remove `appStartPath`) in `capacitor.config.ts` to load
-`https://mosesagentic.com/evenline/app/` instead of the bundled copy: web changes ship without a store release, but the app needs the network to start, App Review is
+`https://mosesagentic.com/concierge/app/` instead of the bundled copy: web changes ship without a store release, but the app needs the network to start, App Review is
 stricter about apps that are only a website (guideline 4.2), and the PWA itself must then serve the bridge (copy
-`src/native-bridge.js` to `public/evenline/app/native-bridge.js` and include it; it is inert in browsers). Keep
+`src/native-bridge.js` to `public/concierge/app/native-bridge.js` and include it; it is inert in browsers). Keep
 `allowNavigation` to the hosts you trust. A hosted console talks to a server, so it needs `liveSignIn: true` and the
 live privacy answers.
 
@@ -138,11 +142,11 @@ What happens automatically on device:
 |---|---|
 | System bars | The app draws edge to edge (below). The bridge samples the page colour under the status bar and above the navigation bar after every route change, theme change and resume, and sets light or dark icons through Capacitor's built-in System Bars plugin (both bars on Android, the status bar on iOS). It never sets a bar colour: Android 15+ ignores bar colours for edge-to-edge apps. |
 | Splash | Hidden two frames after the console first paints (4 s safety net). |
-| Android back | Closes an open `.menu` / the Talk-to-Evenline panel / any visible `[data-native-back]` element, else detail route -> section (history back), section -> `#/today`, Today -> minimize. The page can claim it: `addEventListener('evenline-native:back', e => { e.preventDefault(); ... })`. |
-| Links | `/evenline/...` marketing links and other-host `http(s)` links open in the system browser. |
-| Deep links | `evenline://line/<id>`, `evenline://cases/<id>` ... route to that screen. `https://mosesagentic.com/evenline/app/#/...` routes the same way, but the OS only hands the app those links when `appLinks` is on. |
-| Push | Never prompts on its own. If permission was already granted, re-registers at launch to refresh the token. Android channels `p1` (urgent), `line`, `updates`. Notification tap routes by `data.route`, `data.case_id`, `data.conversation_id` or `data.lead_id`. Foreground pushes on Android show a toast in `#toasts`; on iOS the system banner shows (`presentationOptions` badge, sound, banner, list). P1 pushes buzz. The console does not call `push.enable()` yet, so this build never asks for permission. |
-| Haptics | Selection tick on tab bar / nav taps; warning buzz when the console shows a P1 toast. |
+| Android back | Closes an open `.menu` / the Talk to Family Concierge panel / any visible `[data-native-back]` element, else detail route -> section (history back), section -> `#/today`, Today -> minimize. The page can claim it: `addEventListener('evenline-native:back', e => { e.preventDefault(); ... })`. |
+| Links | `/concierge/...` marketing links and other-host `http(s)` links open in the system browser. |
+| Deep links | `evenline://line/<id>`, `evenline://cases/<id>` ... route to that screen. `https://mosesagentic.com/concierge/app/#/...` routes the same way, but the OS only hands the app those links when `appLinks` is on. |
+| Push | Never prompts on its own. If permission was already granted, re-registers at launch to refresh the token. Android channels `p1` ("Emergencies (severity 5)"), `line`, `updates`. Notification tap routes by `data.route`, `data.case_id`, `data.conversation_id` or `data.lead_id`. Foreground pushes on Android show a toast in `#toasts`; on iOS the system banner shows (`presentationOptions` badge, sound, banner, list). Severity 5 (internal P1) pushes buzz. The console does not call `push.enable()` yet, so this build never asks for permission. |
+| Haptics | Selection tick on tab bar / nav taps; warning buzz when the console shows a severity 5 (Emergency) toast. |
 | Preferences | `evenline-theme` is mirrored to native Preferences and restored if WebView storage is wiped. |
 
 API for the PWA:
@@ -171,7 +175,7 @@ console sends anything to a server, turn on `liveSignIn` in the same release.
 
 ## Edge to edge (Android 15+)
 
-Apps targeting API 35+ draw edge to edge on Android 15 and later, and API 36 removes the opt-out. Evenline embraces
+Apps targeting API 35+ draw edge to edge on Android 15 and later, and API 36 removes the opt-out. Family Concierge embraces
 it: `MainActivity` calls `EdgeToEdge.enable`, the console draws under the status and navigation bars and pads its
 header, tab bar and sheets with `env(safe-area-inset-*)` (`viewport-fit=cover`), as it already does on iOS. The wide
 layout gets the same from `src/native.css` (tests check it with Chromium's safe-area emulation).
@@ -194,7 +198,7 @@ switches, not the file: `npm run sync` rewrites it.
 ## Icons and splash
 
 `resources/icon.png` (1024, full-bleed, opaque: iOS rounds the corners) and `resources/splash.png` (2732, night
-background, mark centred) are the masters, rendered from the brand geometry in `public/evenline/assets/icon.svg`
+background, mark centred) are the masters, rendered from the brand geometry in `public/concierge/assets/icon.svg`
 and `mark.svg` by `npm run resources`. The adaptive icon layers, the dark splash and the white status-bar
 notification icon are rendered alongside. Then:
 
@@ -211,7 +215,7 @@ Android 12+ draws its own splash (the adaptive icon on `windowSplashScreenBackgr
 Nothing is sent until the backend has device tokens and credentials. Setup, once per environment:
 
 **iOS (APNs)**
-1. Apple Developer > Identifiers: App ID `com.mosesagentic.evenline` with **Push Notifications** enabled
+1. Apple Developer > Identifiers: App ID `com.mosesagentic.familyconcierge` with **Push Notifications** enabled
    (automatic signing does this when it sees the entitlement).
 2. Keys > **+** > Apple Push Notifications service (APNs) > download the `.p8` (once). Note the **Key ID** and your
    **Team ID**. Store the key as a secret (e.g. Supabase secret `APNS_KEY_P8`), never in git.
@@ -220,11 +224,11 @@ Nothing is sent until the backend has device tokens and credentials. Setup, once
    Capabilities you should see Push Notifications.
 4. The token the app reports on iOS is an **APNs device token**. Send to `api.push.apple.com` (TestFlight/App
    Store builds) or `api.sandbox.push.apple.com` (Xcode debug builds) with a JWT signed by the `.p8`, topic
-   `com.mosesagentic.evenline`. (To use FCM for iOS too you would add the Firebase iOS SDK to exchange the APNs
+   `com.mosesagentic.familyconcierge`. (To use FCM for iOS too you would add the Firebase iOS SDK to exchange the APNs
    token for an FCM token; not needed if the server speaks APNs.)
 
 **Android (FCM)**
-1. Firebase console > add project > add Android app `com.mosesagentic.evenline` > download `google-services.json`
+1. Firebase console > add project > add Android app `com.mosesagentic.familyconcierge` > download `google-services.json`
    to `android/app/google-services.json` (git-ignored; keep it in CI secrets).
 2. `npm run sync`. `sync-web.sh` sees the file and turns Android push on in `native-config.js`; the Gradle build
    applies the google-services plugin automatically. Without the file Android push stays off on purpose:
@@ -258,7 +262,7 @@ is fictional, an assisted living community, where the care department is Wellnes
 ```jsonc
 // FCM v1 message
 { "token": "<fcm token>",
-  "notification": { "title": "P1 · The Laurel at Brookhaven", "body": "Emergency case routed to Wellness. Open Evenline." },
+  "notification": { "title": "Severity 5 Emergency · case #1482", "body": "The Laurel at Brookhaven · routed to Wellness. Open Family Concierge." },
   "data": { "case_id": "8f2c…", "priority": "1" },             // or route: "#/line/<id>", conversation_id, lead_id
   "android": { "priority": "HIGH", "notification": { "channel_id": "p1" } } }   // p1 | line | updates
 // APNs
@@ -295,15 +299,15 @@ tokens the services report as unregistered (FCM `UNREGISTERED`, APNs 410).
    `public/`, not added here), check it is served as JSON, then set `"appLinks": true` and `npm run sync`:
    ```json
    [{ "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": { "namespace": "android_app", "package_name": "com.mosesagentic.evenline",
+      "target": { "namespace": "android_app", "package_name": "com.mosesagentic.familyconcierge",
                   "sha256_cert_fingerprints": ["<SHA-256 from Play Console>"] } }]
    ```
 
 ### iOS (App Store)
 
 1. Xcode > App target > Signing & Capabilities: Team = Moses Agentic, "Automatically manage signing", bundle ID
-   `com.mosesagentic.evenline`. Push Notifications should be listed (entitlement already present).
-2. App Store Connect > My Apps > **+** New App: platform iOS, name Evenline, bundle ID above, SKU `evenline-ios`.
+   `com.mosesagentic.familyconcierge`. Push Notifications should be listed (entitlement already present).
+2. App Store Connect > My Apps > **+** New App: platform iOS, name Family Concierge, bundle ID above, SKU `family-concierge-ios`.
 3. Version = `package.json` version (patched into `MARKETING_VERSION`); bump **Build** (`CURRENT_PROJECT_VERSION`)
    for every upload (Xcode > General, or `cd ios/App && agvtool new-version -all <n>`).
 4. `npm run sync`, then in Xcode 27+: Any iOS Device (arm64) > Product > **Archive** > Distribute App > App Store Connect
@@ -315,8 +319,8 @@ tokens the services report as unregistered (FCM `UNREGISTERED`, APNs 410).
    and `npm run sync` (adds `applinks:mosesagentic.com` to `App.entitlements`; automatic signing enables Associated
    Domains on the App ID):
    ```json
-   { "applinks": { "details": [ { "appIDs": ["<TEAMID>.com.mosesagentic.evenline"],
-       "components": [ { "/": "/evenline/app/*" } ] } ] } }
+   { "applinks": { "details": [ { "appIDs": ["<TEAMID>.com.mosesagentic.familyconcierge"],
+       "components": [ { "/": "/concierge/app/*" } ] } ] } }
    ```
    The `evenline://` scheme works without any of this.
 
@@ -333,7 +337,7 @@ Checked December 2026. Re-check both stores' notices before each submission.
   maintenance until May 2027; Capacitor 6, which this app used before, is long out of support. CocoaPods' trunk
   went read-only on 2 Dec 2026, so the iOS project uses Swift Package Manager.
 - **Play account deletion.** The Data safety form's Delete account URL is
-  `https://mosesagentic.com/evenline/support.html#delete-account` (`store/google-play.md`).
+  `https://mosesagentic.com/concierge/support.html#delete-account` (`store/google-play.md`).
 
 ## Old Android WebViews
 
@@ -375,11 +379,11 @@ On Linux (Node 24.22, Playwright Chromium 158, OpenJDK 21, Android SDK Platform 
   to edge, night window, privacy manifest content and its Copy Bundle Resources entry, no Associated Domains, URL
   scheme, export compliance, CSP vs. `liveSignIn`, store notes vs. the build). `tests/www.test.cjs` 59 checks pass:
   no inline scripts or handlers; the start page renders with no console errors, CSP violations or 404s; the server
-  answers extensionless paths like Capacitor and `/`, `/evenline/app/`, `/evenline/app/#/cases` and `/evenline/`
+  answers extensionless paths like Capacitor and `/`, `/concierge/app/`, `/concierge/app/#/cases` and `/concierge/`
   all land on the console with the right route; no in-app link leads to the marketing home or pricing; the iPad
   layout clears emulated status bar and home indicator insets; native mode
   against a fake Capacitor on Android and iOS (splash, both system bars light/dark with no colour calls, padded bars
-  on a WebView 120 user agent, back button ladder, deep links, push enable -> token, P1 buzz + toast, notification
+  on a WebView 120 user agent, back button ladder, deep links, push enable -> token, severity 5 buzz + toast, notification
   routing, external links, theme restore, Android push off without `google-services.json`). Screenshots in
   `tests/screens/`.
 - `./gradlew assembleDebug` **BUILD SUCCESSFUL** (`app-debug.apk`, 7.1 MB) and `./gradlew assembleRelease`

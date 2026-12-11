@@ -1,4 +1,4 @@
--- RLS + business-rule test suite for the Evenline migrations. Run ONLY against a disposable database (run.sh).
+-- RLS + business-rule test suite for the Family Concierge migrations. Run ONLY against a disposable database (run.sh).
 -- Each block runs in a transaction and rolls back; the setup at the top (test schema, users, members) does not.
 \set ON_ERROR_STOP 1
 set client_min_messages = notice;
@@ -75,7 +75,7 @@ insert into public.members (user_id, org_id, role, facility_ids, departments, co
 \echo '--- owner'
 begin; select test.login('a0000000-0000-4000-8000-000000000001');
 select test.expect('owner facilities', (select count(*) from public.facilities), 7);
-select test.expect('owner cases', (select count(*) from public.cases), 4);
+select test.expect('owner cases', (select count(*) from public.cases), 8);
 select test.expect('owner grievances', (select count(*) from public.grievances), 1);
 select test.expect('owner audit rows visible', ((select count(*) from public.audit_log) > 0)::int, 1);
 select test.expect('owner members', (select count(*) from public.members), 9);
@@ -83,7 +83,7 @@ rollback;
 
 \echo '--- admin'
 begin; select test.login('a0000000-0000-4000-8000-000000000002');
-select test.expect('admin cases', (select count(*) from public.cases), 4);
+select test.expect('admin cases', (select count(*) from public.cases), 8);
 select test.expect_error('admin cannot create an owner',
   $$insert into public.members (user_id, org_id, role) values ('a0000000-0000-4000-8000-00000000000a', '10000000-0000-4000-8000-000000000001', 'owner')$$,
   '%row-level security%');
@@ -141,7 +141,7 @@ rollback;
 
 \echo '--- oncall'
 begin; select test.login('a0000000-0000-4000-8000-000000000006');
-select test.expect('oncall sees open Cedar Glen cases', (select count(*) from public.cases), 3);
+select test.expect('oncall sees open Cedar Glen cases', (select count(*) from public.cases), 4);
 select test.expect('oncall leads (not team)', (select count(*) from public.leads), 0);
 select test.expect('oncall call-offs', (select count(*) from public.call_offs), 1);
 select test.expect('oncall grievances', (select count(*) from public.grievances), 0);
@@ -149,13 +149,13 @@ rollback;
 begin;
 update public.cases set status = 'resolved' where id = '60000000-0000-4000-8000-000000000001';
 select test.login('a0000000-0000-4000-8000-000000000006');
-select test.expect('oncall loses sight of resolved case', (select count(*) from public.cases), 2);
+select test.expect('oncall loses sight of resolved case', (select count(*) from public.cases), 3);
 rollback;
 
 \echo '--- family (Nora, Cedar Glen)'
 begin; select test.login('a0000000-0000-4000-8000-000000000007');
 select test.expect('family facilities', (select count(*) from public.facilities), 1);
-select test.expect('family own cases', (select count(*) from public.cases), 2);
+select test.expect('family own cases', (select count(*) from public.cases), 3);
 select test.expect('family grievances', (select count(*) from public.grievances), 0);
 select test.expect('family conversations', (select count(*) from public.conversations), 1);
 select test.expect('family messages', (select count(*) from public.messages), 2);
@@ -188,7 +188,7 @@ rollback;
 
 \echo '--- family (Luis, Cedar Glen)'
 begin; select test.login('a0000000-0000-4000-8000-000000000008');
-select test.expect('family2 own cases', (select count(*) from public.cases), 1);
+select test.expect('family2 own cases', (select count(*) from public.cases), 2);
 select test.expect('family2 conversations', (select count(*) from public.conversations), 0);
 select test.expect('family2 messages', (select count(*) from public.messages), 0);
 rollback;
@@ -196,7 +196,7 @@ rollback;
 \echo '--- family (Ruth, Juniper House) broadcasts'
 begin; select test.login('a0000000-0000-4000-8000-000000000009');
 select test.expect('family3 broadcasts', (select count(*) from public.broadcasts), 1);
-select test.expect('family3 cases', (select count(*) from public.cases), 0);
+select test.expect('family3 cases (the reopened closet door)', (select count(*) from public.cases), 1);
 rollback;
 
 \echo '--- outsider'

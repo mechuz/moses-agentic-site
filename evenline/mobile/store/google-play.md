@@ -1,6 +1,6 @@
-# Google Play Console: Evenline (Android)
+# Google Play Console: Family Concierge (Android)
 
-Everything to fill in for the first release. Limits are Play Console's. Clear the "Evenline" trademark search
+Everything to fill in for the first release. Limits are Play Console's. Clear the "Family Concierge" trademark search
 (SPEC) before publishing.
 
 ## Read first: which build goes where
@@ -32,7 +32,7 @@ start at all). `sync-web` refuses to build if the console could reach a server w
   31 Aug 2026 (the extension to 1 Nov 2026 has passed). This project targets **API 37** (Capacitor 9:
   `compileSdkVersion`/`targetSdkVersion` 37, `minSdkVersion` 26 = Android 8.0), so it is ahead of the rule. Check
   Play Console's policy status page before each upload; the floor rises each August.
-- **Package name**: `com.mosesagentic.evenline` (permanent once uploaded).
+- **Package name**: `com.mosesagentic.familyconcierge` (permanent once uploaded).
 - **Signing**: Play App Signing with your upload key (README > Signing and release > Android). Release builds are
   shrunk with R8.
 
@@ -40,30 +40,30 @@ start at all). `sync-web` refuses to build if the console could reach a server w
 
 | Field | Value |
 |---|---|
-| App name (30) | **Evenline** |
+| App name (30) | **Family Concierge** |
 | Short description (80) | **Every call, case and referral for your senior care community, answered 24/7.** (76) |
 | App category | Application > **Business** |
 | Tags (up to 5) | Business, Productivity, Communication, CRM, Customer support *(pick the closest from Play's tag list)* |
-| Email | the Evenline support address on call |
-| Website | https://mosesagentic.com/evenline/ |
-| Privacy policy | https://mosesagentic.com/evenline/privacy.html |
+| Email | the Family Concierge support address on call |
+| Website | https://mosesagentic.com/concierge/ |
+| Privacy policy | https://mosesagentic.com/concierge/privacy.html |
 
 **Full description** (4,000). Written for what the app shows; the last two paragraphs change when live sign-in
 ships.
 
-> Evenline answers every call, text, web chat, family message and referral for your senior living or care community, around the clock, with a person always one step away. The Evenline app puts that line in your pocket.
+> Family Concierge answers every call, text, web chat, family message and referral for your senior living or care community, around the clock, with a person always one step away. The Family Concierge app puts that line in your pocket.
 >
 > THE LINE
 > See every conversation as it happens: who is calling, how they are related to the resident, and a one-line summary of what they need. See who is waiting and for how long, and take over any conversation in one tap.
 >
 > CASES WITH A CLOCK
-> Every request and concern becomes a case routed to the right department, with an owner and a response-time target. P1 emergencies come first, with the emergency steps on screen. Mark a concern as a grievance and it moves into the grievance log, ready for surveyors.
+> Every request and concern becomes a case routed to the right department, with an owner and a response-time target. Severity 5 emergencies come first, with the emergency steps on screen. Mark a concern as a grievance and it moves into the grievance log, ready for surveyors.
 >
 > ADMISSIONS
 > Inquiries and hospital referrals land in your pipeline with their source, so you can see speed to lead, book tours and follow up the same day.
 >
 > STAFFING
-> Call-offs are taken, logged and covered: Evenline texts your replacement list in order and tells the scheduler when the shift is filled.
+> Call-offs are taken, logged and covered: Family Concierge texts your replacement list in order and tells the scheduler when the shift is filled.
 >
 > FAMILIES
 > Families get their own view of the app: message the community, follow their requests, see updates and events.
@@ -85,7 +85,7 @@ When live sign-in ships, replace the last two paragraphs with:
 
 ### Category: Business, not Medical
 
-Same reasoning as the App Store (see `app-store.md`): Evenline is B2B operations and communication software for
+Same reasoning as the App Store (see `app-store.md`): Family Concierge is B2B operations and communication software for
 care providers. It does not diagnose, treat or advise, so the **Medical** category (and the extra scrutiny and
 user expectations that come with it) does not fit; buyers look for it among business tools. The health-related
 data the live service handles is declared in the Health apps declaration and the live Data safety answers below,
@@ -108,7 +108,7 @@ before submitting so they match the current console. Every name, building and nu
 ## App content (Policy > App content)
 
 ### Privacy policy
-https://mosesagentic.com/evenline/privacy.html (covers the Android app: data per account, push tokens, no
+https://mosesagentic.com/concierge/privacy.html (covers the Android app: data per account, push tokens, no
 analytics or crash SDKs, nothing in Android backups, deletion).
 
 ### App access
@@ -116,7 +116,7 @@ This build: **All functionality in my app is available without any access restri
 fictional sample data.
 
 Optional note for reviewers (Play shows it with the app):
-> No sign-in: the app opens with fictional sample data (a fictional operator, residents and phone numbers), and nothing you do leaves the device. Try Today > "Talk to Evenline" (simulated call), Line > Waiting > Take over, Cases, Leads (Admissions on tablets), and More > Family app preview (in the sidebar on tablets). Account deletion: Settings > Account > Request account deletion (on a phone: More > Account); family app: Account > Delete my account.
+> No sign-in: the app opens with fictional sample data (a fictional operator, residents and phone numbers), and nothing you do leaves the device. Try Today > "Talk to Family Concierge" (simulated call), Line > Waiting > Take over, Cases, Leads (Admissions on tablets), and More > Family app preview (in the sidebar on tablets). Account deletion: Settings > Account > Request account deletion (on a phone: More > Account); family app: Account > Delete my account.
 
 ### Ads
 No, the app does not contain ads.
@@ -146,7 +146,7 @@ Expected rating: **Everyone / PEGI 3 / USK 0** (live build adds the interactive 
 No.
 
 ### Health apps declaration
-Evenline is software for care-provider operations. Declare:
+Family Concierge is software for care-provider operations. Declare:
 - **Medical > Healthcare services and management** (care-provider operations: requests, case routing, admissions,
   family communication). Do **not** select clinical decision support, disease management or medical device.
 - No health-research or Health Connect data.
@@ -170,18 +170,18 @@ created (the app never registers, and FCM auto-init is off). Links to the suppor
 in the browser.
 
 **Delete account URL** (Data safety > Data deletion, and Play's account deletion requirement):
-`https://mosesagentic.com/evenline/support.html#delete-account`
+`https://mosesagentic.com/concierge/support.html#delete-account`
 
-Play requires this web link for apps that let users create accounts in the app. Evenline accounts are created by
+Play requires this web link for apps that let users create accounts in the app. Family Concierge accounts are created by
 each community's administrator, so the requirement does not strictly apply, but give it anyway: it is the same path
-the live build needs. The page meets Play's rules for the link: it names Evenline (the listing name) and Moses
+the live build needs. The page meets Play's rules for the link: it names Family Concierge (the listing name) and Moses
 Agentic, shows the steps prominently, works without the app (email route), and says which data is deleted and which
 is kept and for how long:
 
 - **In the app** (two steps, can be cancelled until completed):
   - Staff: **Settings > Account > Request account deletion** (on a phone: More > Account).
   - Family members: family app > **Account** > **Delete my account**.
-- **On the web**: email welcome@mosesagentic.com from the account's address, subject "Delete my Evenline account".
+- **On the web**: email welcome@mosesagentic.com from the account's address, subject "Delete my Family Concierge account".
 - **Within 30 days** the community administrator completes it; the person gets an email when it is done.
 - **Deleted**: sign-in, profile, contact details, notification settings, device push tokens and, for family
   members, the passcode.
@@ -207,7 +207,7 @@ Set `"liveSignIn": true`, run `npm run sync`, then:
 | Does your app collect or share any of the required user data types? | **Yes** |
 | Is all of the user data collected by your app encrypted in transit? | **Yes** (HTTPS/TLS only; cleartext disabled) |
 | Do you provide a way for users to request that their data is deleted? | **Yes**: in the app (above) and at the Delete account URL |
-| Data shared with third parties? | **No** (processors acting on Evenline's behalf, such as hosting and SMS/voice carriers, are not "sharing" under Play's definitions) |
+| Data shared with third parties? | **No** (processors acting on Family Concierge's behalf, such as hosting and SMS/voice carriers, are not "sharing" under Play's definitions) |
 
 **Data types collected** (all: collected, not shared, processed not ephemerally, **required**, purpose
 **App functionality**; "Account management" where noted)
@@ -233,11 +233,11 @@ From the merged manifest of the release build (`aapt2 dump permissions`):
 
 | Permission | Why |
 |---|---|
-| `INTERNET`, `ACCESS_NETWORK_STATE` | WebView and, in the live build, the Evenline backend. |
+| `INTERNET`, `ACCESS_NETWORK_STATE` | WebView and, in the live build, the Family Concierge backend. |
 | `POST_NOTIFICATIONS` (Android 13+) | Declared for operational alerts. Never requested in this build; the live build asks only when the user turns notifications on. |
 | `VIBRATE` | Haptic feedback. |
 | `WAKE_LOCK`, `com.google.android.c2dm.permission.RECEIVE` | Added by Firebase Cloud Messaging (push delivery, when configured). |
-| `com.mosesagentic.evenline.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Added by AndroidX; signature-level, internal to the app. |
+| `com.mosesagentic.familyconcierge.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Added by AndroidX; signature-level, internal to the app. |
 
 No sensitive or restricted permissions (no location, SMS, call log, contacts, accessibility, all-files access),
 so no permission declaration forms are needed.
@@ -249,7 +249,7 @@ Users see them in Android settings.
 
 | Channel id | Name | Importance |
 |---|---|---|
-| `p1` | Urgent (P1) | Max (heads-up, sound, vibration) |
+| `p1` | Emergencies (severity 5) | Max (heads-up, sound, vibration) |
 | `line` | The Line | High |
 | `updates` | Updates | Default |
 
@@ -262,7 +262,7 @@ The server picks the channel with `android.notification.channel_id`; `line` is t
    tablet). Check the system bars on light and dark screens, the back button, deep link `evenline://cases`, the
    deletion sheet, links opening in the browser, dark mode.
 3. Closed testing for prospects. **Production** only with the live build, with a staged rollout (20% -> 100%).
-4. Release name: `1.0.0 (n)`. Release notes (500 per language): "First release of Evenline for Android."
+4. Release name: `1.0.0 (n)`. Release notes (500 per language): "First release of Family Concierge for Android."
 5. App Links are off (`appLinks: false`, no `autoVerify` filter). To turn them on: publish
    `https://mosesagentic.com/.well-known/assetlinks.json` with the Play App Signing certificate first (README),
    then set `"appLinks": true` and `npm run sync`.

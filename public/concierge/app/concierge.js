@@ -1,4 +1,4 @@
-/* Evenline concierge — demo brain.
+/* Family Concierge — demo brain of the line.
    A deterministic router that follows the same safety rules as the production concierge
    (evenline/backend/supabase/functions/_shared/safety.ts + concierge.ts). The order is fixed:
      1. carrier keywords (STOP / START / HELP / AYUDA; a bare YES opts back in only after STOP),
@@ -105,7 +105,7 @@
      evenline/tests/safety-corpus.json through both layers. Edit both copies together. */
 /* SAFETY-LEXICON:BEGIN
    Shared word lists for the deterministic safety layer. This block is byte-identical in
-   public/evenline/app/concierge.js and evenline/backend/supabase/functions/_shared/safety_lexicon.ts, and
+   public/concierge/app/concierge.js and evenline/backend/supabase/functions/_shared/safety_lexicon.ts, and
    evenline/tests/safety-parity.mjs fails if the two copies differ. It is data only: each side compiles it
    with the same small engine (normalise, then match concepts, then apply the context filters).
    Patterns are matched against normalised text: accent-folded, lower case, apostrophes restored, repeated
@@ -1848,9 +1848,11 @@ const LX = {
       String.raw`\b(he|she|they|mom|mother|dad|father|husband|wife|grandma|grandmother|grandpa|grandfather|patient)\s*('s|is) dead\b(?! (tired|set|serious|wrong|right|on|last|end|beat|air|weight|asleep))|\b(no longer|stopped|isn'?t|is not|not) breathing\b(?! (well|right|normally|good|easily|easy|very well|great))|\bno (heartbeat|pulse)\b|\bheart (has )?stopped\b|\b(i think|we think) (s?he|they)('?s| is| are) gone\b|\b(we|i) (just )?lost (him|her|mom|dad)\b(?! (at|in|on|for|to|during|again))(?!\s+(\w+\s+)?(${LX_OBJECTS}|${LX_DEVICES})\b)`,
       String.raw`\b(took|taken|has taken) (his|her|their) (last|final) breath\b|\b(can'?t|cannot|couldn'?t) (find|feel) (a |her |his |their |any )?(pulse|heartbeat)\b`,
     ],
-    es: [String.raw`\bfalleci(o|ó)\b|\bse (nos )?(murio|murió)\b|\bse nos fue\b${LX_NOT_THING}(?! (volando|rapido|rápido)\b)|\bse fue\b${LX_NOT_THING}(?! (a|al|de|del|con|para|sin|por|en|temprano|tarde|hace|ya|y)\b)|\bmuri(o|ó)\b|\b(esta|está) muert[oa]\b|\bya no respira\b|\bdej(o|ó) de respirar\b|\bno respira\b|\bno tiene pulso\b|\bel corazon (se le )?(paro|paró)\b`],
+    es: [String.raw`\bfalleci(o|ó)\b|\bse (nos )?(murio|murió)\b|\bse nos fue\b${LX_NOT_THING}(?! (volando|rapido|rápido)\b)|\bse fue\b${LX_NOT_THING}(?! (a|al|de|del|con|para|sin|por|en|temprano|tarde|hace|ya|y)\b)|\bmuri(o|ó)\b|\b(se )?acaba(n)? de (morir|fallecer)\b|\b(esta|está) muert[oa]\b|\bya no respira\b|\bdej(o|ó) de respirar\b|\bno respira\b|\bno tiene pulso\b|\bel corazon (se le )?(paro|paró)\b`],
     // "Se fue caminando" is someone walking off, not a death; a hearing aid that "died"; a death in the past ("since Dad died", "the night Grandpa passed").
     guard: [LX_HEART_IDIOM, String.raw`\b(hearing aids?|phone|cell|battery|batteries|tablet|ipad|tv|remote|radio|laptop|computer|watch|plants?|flowers?|fish|goldfish|printer|charger|device|speaker|alexa|pager|pendant|car)\b(?:(?!\b(he|she|they|mom|dad|grandma|grandpa)\b)[^.!?]){0,40}\b(died|is dead|went dead)\b|\b(since|after|when) (\w+ ){0,2}(died|passed|passed away)\b|\bthe (night|day|morning|evening|week) (\w+ ){0,2}(passed|passed away|died)\b`, String.raw`\bse (fue|salio) (caminando|a pie|sol[oa]|solit[oa]|sin avisar|de la casa|del cuarto|a la (tienda|calle))\b|\b(nadie sabe|no sabemos) (donde|a donde|por donde)\b|\b(left|walked off|wandered off|went out) (on foot|alone|by (herself|himself))\b`],
+    // thing: "el control remoto está muerto" is a thing, unless the clause also has a death of its own ("la planta se murió y mi papá se murió") or says it of a person too ("el control se murió y mi papá también"). The engines use it only for a message that names no person at all (SPEC 6.1.2).
+    thing: [String.raw`(?<!\b(muri[oó]|murieron|falleci[oó]|muert[oa]s?|morir|fallecer)\b[^.!?]*)\b(control(es)?( remotos?)?( de la (tele|televisi[oó]n))?|celular(es)?|tel[eé]fonos?|bater[ií]as?|pilas?|carros?|plantas?|flores|pez|peces|p[aá]jaros?|internet|tele|televisi[oó]n|televisor(es)?|radio|reloj(es)?|focos?|l[aá]mparas?|bombillos?|bombillas?|aparatos?|computadoras?|tabletas?|aud[ií]fonos?|cargador(es)?) (ya )?(est[aá]n? |se )?(muert[oa]s?|muri[oó]|murieron|acaban? de (morir|fallecer))\b(?![^.!?]*\b(muri[oó]|murieron|falleci[oó]|muert[oa]s?|morir|fallecer)\b)(?![^.!?]*(?<!\bde (mi |su |la |el |nuestr[oa] )?)\b(${LX_KIN_ES}|abuelit[oa]|mami|papi|ella|ellos|ellas)s?\b( \w+)? (tambi[eé]n|igual)\b *([.!?,;]|$|(y|pero|por favor|ayuda|auxilio|urgente|creo)\b))(?![^.!?]*\b(tambi[eé]n|igual) (a |para )?((mi|mis|su|sus|nuestr[oa]s?|el|la) )?(${LX_KIN_ES}|abuelit[oa]|mami|papi|[eé]l|ella)s?\b *([.!?,;]|$|(por favor|ayuda|auxilio|urgente|creo)\b))`],
   },
   hospiceSymptom: {
     guard: [String.raw`\b(the way|like|as|just like|exactly like) (the |our |his |her |their )?(hospice )?(nurse|doctor|team|chaplain|aide|social worker)s? (said|told us|explained|warned|described|prepared us)\b|\b(is|'s|seems|looks|is resting) (so |very )?(comfortable|peaceful|calm|resting (comfortably|peacefully))\b(?! (but|until|except))`, String.raw`\b(seizure|pain|nausea|anxiety|agitation|comfort|breathing|morphine|ativan|haldol) (meds?|medications?|medicines?|pills?|kit|box|refills?|orders?|prescriptions?)\b[^.!?]{0,20}\b(refill|renew|reorder|order|running low|almost out|ran out|pick ?up|pharmacy|delivered|delivery)\b|\b(refill|renew|reorder|order|pick ?up)\b[^.!?]{0,20}\b(seizure|pain|nausea|anxiety|comfort|morphine) (meds?|medications?|medicines?|pills?)\b|\b(seizure|pain|nausea|anxiety|comfort) (meds?|medications?|medicines?|pills?) refills?\b`],
@@ -2194,6 +2196,11 @@ const LX = {
   /** hospice false: not used in a hospice pack (stopping food or saying goodbyes is often part of dying). */
   const CONCEPTS = LX.concepts.map((c) => Object.assign(concept(c.id, c.kind, c.flags, c.en, c.es, c.guard), { hospice: c.hospice }));
   const HOSPICE_DEATH = concept('hospice_death', 'death', 'hnq', LX.hospiceDeath.en, LX.hospiceDeath.es, LX.hospiceDeath.guard);
+  /* The same, for a message that names no person at all (emergencyIn's thing, SPEC 6.1.2): a thing as the subject ("the
+   * lamp hit the floor and died") is no death in English (flag d), and "el control remoto está muerto" is a thing in
+   * Spanish (LX.hospiceDeath.thing). With any person in the message the words are read as a death, as always. Same as
+   * HOSPICE_DEATH_THING in safety.ts. */
+  const HOSPICE_DEATH_THING = Object.assign(concept('hospice_death', 'death', 'hnqd', LX.hospiceDeath.en, LX.hospiceDeath.es, LX.hospiceDeath.guard.concat(LX.hospiceDeath.thing)), { flagsEs: 'hnq' });
   const HOSPICE_SYMPTOM = concept('hospice_symptom', 'symptom_crisis', 'hq', LX.hospiceSymptom.en, LX.hospiceSymptom.es, LX.hospiceSymptom.guard);
   const FALL_CHECK = concept('fall_check', 'fall_injury', 'hFdqn', LX.fallCheck.en, LX.fallCheck.es, LX.fallCheck.guard);
   /** In a hospice pack a physical crisis is a symptom crisis: the hospice nurse is paged first. */
@@ -2247,7 +2254,7 @@ const LX = {
   /** A concept's phrase lists first, then its signal rules; every match goes through the same filters. */
   function conceptHit(t, c) {
     for (const [lang, re] of [['en', c.en], ['es', c.es]]) {
-      const m = liveMatch(t, re, c.flags, c.guard);
+      const m = liveMatch(t, re, lang === 'es' && c.flagsEs !== undefined ? c.flagsEs : c.flags, c.guard);
       if (m) return { kind: c.kind, matched: m[0].slice(0, 80), lang };
     }
     for (const r of RULES.get(c.id) || []) {
@@ -2257,19 +2264,20 @@ const LX = {
     return null;
   }
   /** Emergencies in priority order (same as detectEmergency in the backend). t is safetyText(). If no concept matches,
-      the text is read again with typing slips fixed, then the danger-term floor is checked. */
-  function emergencyIn(t, hospice) {
+      the text is read again with typing slips fixed, then the danger-term floor is checked. thing: the message names
+      no person at all (HOSPICE_DEATH_THING). */
+  function emergencyIn(t, hospice, thing) {
     if (!t) return null;
-    const hit = conceptsIn(t, hospice);
+    const hit = conceptsIn(t, hospice, thing);
     if (hit) return hit;
     const ft = floorText(t);
-    return (ft !== t ? conceptsIn(ft, hospice) : null) || floorHit(ft, t, hospice);
+    return (ft !== t ? conceptsIn(ft, hospice, thing) : null) || floorHit(ft, t, hospice);
   }
-  function conceptsIn(t, hospice) {
+  function conceptsIn(t, hospice, thing) {
     for (const c of CONCEPTS) {
       if (hospice && c.hospice === false) continue;
       if (hospice && c.id === 'breathing') {
-        const h = conceptHit(t, HOSPICE_DEATH) || conceptHit(t, HOSPICE_SYMPTOM);
+        const h = conceptHit(t, thing ? HOSPICE_DEATH_THING : HOSPICE_DEATH) || conceptHit(t, HOSPICE_SYMPTOM);
         if (h) return h;
       }
       const hit = conceptHit(t, c);
@@ -2397,6 +2405,49 @@ const LX = {
     return false;
   }
   const FALL_WORD = ub(/\b(fell|falls|fallen|had a fall|took a fall|se cay[oó]|ca[ií]da)\b/i);
+  /** Someone fell ("my dad fell this morning", "she fell again last night", "mi papá se cayó"), not a thing ("the remote
+   *  fell") and not an idiom (the exclusions are taken out first: "fell asleep"). */
+  const PERSON_FELL = ub(/\b(fell|has fallen|had a fall|took a fall|se cay[oó]|se ha ca[ií]do|tuvo una ca[ií]da)\b/i);
+  function personFell(x) {
+    // a fall asked about for admission, a "what if", a policy question or history ("she fell last year, is that a problem
+    // for admission?") is not one to call about now (as acuteNow)
+    const s = normalize(String(x)).replace(THING_FELL_ALL, ' '); const g = new RegExp(PERSON_FELL.source, PERSON_FELL.flags.replace('g', '') + 'g');
+    for (let m; (m = g.exec(s));) {
+      const sent = sentenceAround(s, m.index, m[0].length);
+      if ((ADMISSION_Q.test(sent) || HYPOTHETICAL.test(sent) || POLICY_Q.test(sent) || HISTORY.test(sent) || HABITUAL.test(sent) || FINE.test(sent)) && !ONGOING.test(sent)) continue;
+      return true;
+    }
+    return false;
+  }
+  /** The backend's clinical net (detectClinical() in _shared/safety.ts, copied verbatim; safety-parity.mjs checks the two
+   *  agree on the corpora): a clinical topic that the backend sends to the nurse as a P2 case, whatever the model says. The
+   *  tour states use it so both engines triage what is said beside a tour alike (tourClinical, SPEC 3.8). */
+  const ubf = (re) => { const u = ub(re); return new RegExp(fold(u.source), u.flags); };
+  const CLIN_NET_DRUGS =
+    "tylenol|acetaminophen|paracetamol|aspirin|aspirina|ibuprofen|ibuprofeno|advil|motrin|aleve|naproxen|benadryl|melatonin|melatonina|warfarin|coumadin|eliquis|xarelto|plavix|aricept|donepezil|namenda|memantine|seroquel|quetiapine|haldol|haloperidol|ativan|lorazepam|xanax|alprazolam|morphine|morfina|oxycodone|hydrocodone|tramadol|gabapentin|metformin|lasix|furosemide|prednisone|antibiotics?|antibióticos?|laxatives?|miralax|senna|insulin|nitro(glycerin)?|blood thinners?|anticoagulantes?|antidepressants?|antidepresivos?|sleeping pills?|anti-?anxiety (meds|medication|pills)";
+  const CLIN_NET = ubf(
+    new RegExp(
+      String
+        .raw`\b((knees?|back|hips?|legs?|feet|foot|shoulders?|neck|joints?|stomach|tummy|belly|head|hands?|arms?|wrists?|ankles?)( \w+){0,4} (are |is |'s |'re )?(killing|bothering) (him|her|them|me)|(can|could) (the|a|your) nurse (look at|check|see|come (see|look at))|burn\w* (when|while) (s?he|they|i|you)? ?(pee|pees|peeing|urinat\w*)|puffy|puff\w* (ankles?|feet|legs|hands|eyes)|(o2 )?sats? (was|is|of|at|reading) \d{2}|breathing treatments?|(b12|flu|insulin|allergy|vitamin|cortisone|steroid|shingles|pneumonia|tetanus) (shot|shots|injection)s?|sleeping all day|new (med|meds|medication|medicine)|bp( is| was| of| at| reading)? \d{2,3}|\d{2,3} ?/ ?\d{2,3}|(blood )?sugar( is| was| of| at| reading| reads)? \d{2,3}|bs \d{2,3}|bad breath|breath (smells|stinks)|dental|dentist|tooth|teeth|toothache|gums?|gas pains?|gassy|bloat\w*|indigestion|heart ?burn|acid reflux|reflux|nause\w*|pains|itch\w*|(red |pink |purple |dark )?spots|bumps|hives|blisters?|earache|ear ?ache|eye drops|pink ?eye|fell|falls|fallen|falling|had a fall|took a fall|feel(s|ing)? (sick|unwell|ill|awful|terrible|bad|dizzy|faint)|not feeling (well|good)|(is|'s|seems?|looks?|been|got|gets|getting) (very |really |so |a little )?(sick|ill)|medication|medications|meds|medicine|pills?|dose|dosage|prescription|refill|re-?order|pharmacy|inhalers?|nebulizers?|neb treatments?|puffers?|swallow\w*|thin liquids|thicken(ed|er|ing)?|blood pressure|blood sugar|glucose|insulin|fever|(her|his|their|my|a|body) temperature|running a (temperature|temp|fever)|temp of \d+|rash|wound|bed ?sores?|pressure (sore|injury|ulcer)|infection|uti|oxygen|vitals?|vital signs|side effects?|symptoms?|diagnos\w*|pain (meds|medication|management|medicine)|(in|having|has|with) (a lot of |so much |some |severe |bad |terrible |constant )?pain|pain (is|has been|got|getting|keeps)|hurts|hurting|aches?|aching|headaches?|stomach ?aches?|cough(s|ed|ing)?|congest\w*|sore throat|short of breath|out of breath|wheez\w*|should (s?he|they|i|we) (take|stop|start|be taking|skip)|(can|could|should|may) (s?he|they|we|i|my \w+|mom|dad) (take|stop|start|skip|double|crush)|(is it|is that) (ok|okay|safe|alright) to (give|take|stop|crush)|${CLIN_NET_DRUGS}|flu shot|flu vaccine|booster|vaccin\w*|covid (shot|test|vaccine)|shingles shot|immuniz\w*|doctor|physician|rounds|nurse practitioner|podiatrist|dentist|cardiologist|neurologist|psychiatrist|labs?|lab results?|blood (work|test)|x-?ray|scan|swollen|swelling|dizzy|dizziness|confus(ed|ion)|agitat\w*|restless|not eating|won'?t eat|stopped eating|not drinking|vomit\w*|throwing up|diarrh\w*|constipat\w*|dehydrat\w*|weight loss|appetite|(losing|lose|lost|gaining|gained|dropping|dropped) (so much |a lot of |some )?weight|barely (eating|drinking|eats|drinks|touching (her|his|their) (food|plate|meals?))|(sore|wound|incision|ulcer|stitches|cut|bruise|skin tear|scab)\b[^.!?]{0,30}\bheal\w*|sleep(ing|s)? (this|so) much|is (it|that|this) normal (for (her|him|them|s?he|mom|dad|my \w+)|that (s?he|they|mom|dad|my \w+))|(worried|concerned) about (her|his|their|my (mom|dad|mother|father|husband|wife)'?s?|mom'?s?|dad'?s?) (\w+ )?(health|cough|breathing|eating|weight|memory|skin|sleep|mood|behavio\w*|condition|pain|meds|medication|falls?|confusion|swallowing)|hospice eligib\w*)\b` +
+        String
+          .raw`|\b(arde|ardor|al orinar|gripa|(la |trae la |tiene la )?presi[oó]n (un poco |muy |bien |algo )?(alta|baja)|duele|muelas?|dientes?|dentista|enc[ií]as?|comez[oó]n|picaz[oó]n|manchas|granos|gases|agruras|acidez|n[aá]useas?|se cayó|caída|(revisar|checar|tomar|tomarle|revisarle|checarle) (la |le la )?presi[oó]n|maread[oa]s?|mareadit[oa]s?|medicamentos?|medicina|pastillas?|dosis|receta|presión (arterial|alta|baja)|azúcar|insulina|fiebre|temperatura (alta|de \d+)|sarpullido|herida|infecci[oó]n|oxígeno|síntomas?|dolor|le duele|mareos?|v[oó]mit\w*|hinchad[oa]|vacuna\w*|médic[oa]|doctor(a)?|tos|gripe|resfriado|confundid[oa]|no quiere comer|ronchas?|ampollas?|moret[oó]n(es)?|llagas?|[uú]lceras?|an[aá]lisis (de (sangre|orina)|cl[ií]nicos)|estudios de (sangre|laboratorio)|laboratorio|(bajando|baj[oó]|perdi[oó]|perdiendo|subiendo|subi[oó]) (mucho )?(de )?peso|apenas (come|toma|bebe)|casi no (come|toma|bebe)|cicatriz|(puede|debe|puedo|podemos) (tomar|darle)|preocupad[oa] por su (salud|tos|memoria|peso))\b`,
+      "i",
+    ),
+  );
+  const CLIN_NET_CONTEXT = ubf(
+    /\b(room|shower|water|thermostat|heat|heater|heating|air|a\/?c|hallway|building|laundry|dryer|washer|oven|food|soup|coffee|dining|parking|bill|billing|invoice)\b/i,
+  );
+  const CLIN_NET_EXCLUDED = rx(LX.clinicalExcluded);
+  function clinicalNet(text) {
+    const t = safetyText(text).replace(THING_FELL_ALL, ' ');
+    const m = CLIN_NET.exec(t);
+    if (!m) return CLIN_NET_EXCLUDED.test(normalize(text));
+    // A doctor/scan/labs mention in a sentence about the building ("the doctor's parking spot") is not clinical.
+    if (/^(doctor|rounds|scan|labs?)$/i.test(m[0]) && CLIN_NET_CONTEXT.test(t)) return false;
+    return true;
+  }
+  /** "hasn't eaten in 3 days": left to the lead flow as before (acuteSafety's own reply), never the nurse case alone. */
+  const NOT_EATING = ub(/\b(not|isn't|hasn't|has not|won't|stopped|no ha|no quiere) (eating|drinking|eaten|drunk|had anything|comido|tomado|comer)\b[^.!?]{0,30}/gi);
   const CLIN_WEAK = ub(/\b(nurse|nurses|doctor|physician|hearing aids?|glasses|eyeglasses|dentures|walker|wheelchair|cane|incontinen\w*|briefs|catheter|feeding tube|enfermera|médico)\b/i);
   const PRAISE = ub(/\b(wonderful|amazing|great job|fantastic|excellent|so kind|so sweet|angel|grateful|appreciate (you|the|all|how|everything)|thank you (so much )?for (taking|being|all|everything|the care|your)|best (caregiver|aide|nurse|staff|team)|love (the|how|it|her|him|them)|has been (great|wonderful|amazing|so kind|lovely|fantastic)|have been (great|wonderful|amazing|so kind|lovely)|(wanted|want|just wanted) to (say )?thank|(say|said) thank you|thank (you|u) (all|guys|so much|from the bottom|to everyone)|(thanks?|thank you) (to|for) (the|your|all|everyone|every|everything)|many thanks|never forget|made (her|him|them|mom|dad|my \w+|us) (feel )?(so |very )?(comfortable|at peace|peaceful|happy|safe|loved)|maravillos\w*|excelentes?|amables?|agradecid\w*|muchas gracias|gracias (a|por) (todo|todos|todas|el equipo|ustedes|su|sus|la|las|los|el)|(les|le) agradezco|(lo|la|los|las) cuidaron (tan|muy) bien|nunca (lo |los |les )?olvidaremos)\b/i);
   const REQUEST = ub(/\b(can|could|would|will) (someone|somebody|you|they|anyone)\b|\bplease\b|\bneed(s|ed)?\b|\bfix\w*|\bbroken\b|\bbroke\b|\b(isn't|is not|aren't|won't|doesn't|does not|not) (work\w*|turning|coming|draining|flushing|heating|cooling)\b|\bstuck\b|\bleak\w*|\bcold\b|\blate\b|\bmissing\b|\bdirty\b|\bpor favor\b|\bnecesit\w*/i);
@@ -2417,12 +2468,36 @@ const LX = {
   const SPANISH_STRONG = ub(/(^|\s|¿|¡)(hola|gracias|por favor|necesit\w+|ayuda|habitaci[oó]n|enfermera|cu[aá]nto|quiero|est[aá]|mam[aá]|pap[aá]|abuel[ao]|espos[ao]|funciona|factura|hablar|trabajar|turno|estoy|desapareci\w*|despierta|respira|humo|pasillo|encuentro|dolor|fiebre|pastillas|dieron|cay[oó]|cuesta|comida|tiene|puede|qu[eé]|d[oó]nde|cu[aá]ndo|aire|acondicionado|mañana|noche|visita|horas|llev[aeo]\w*|también|señor|señora|semana|próxima|cambiar|cuidado|sí|duele|pecho|respir\w*|sangr\w*|incendio|fuego|cocina|ahog\w*|incon?sciente|perdi[oó]|fuga|alarma|sonando|pistola|cuchillo|arma|morir|vivir|mucho|levantar|cabeza|hombre|mujer|queja|enferm\w*|desmay\w*|golpe\w*|maltrat\w*|mensajes|manden|escriban|simulacros?|estufa|prende|ganas|verla|verlo|cancelar|cita|lunes|martes|miércoles|jueves|viernes|sábado|olor|podemos|despertar|adentro|cuarto|celular|tiempo|volando|muri[oó]|tel[eé]fono|se nos|se me|lentes|expediente|copia|huele|quemad\w*|matar|voy|suicid\w*|quitarse|quitarme|aparece|armad[oa]|amenaz\w*|infarto|secadora|ahoga|vida|salió|edificio)(?=$|[\s,.!?¿¡])/i);
   const SPANISH_WEAK = /(^|\s)(no|se|el|la|los|las|de|en|y|un|una|mi|mis|con|para|que|del|al|lo|le|es|muy|por)(?=$|[\s,.!?])/gi;
 
+  /* A records request in the family's own words: a request verb, then whose records and which ones ("I need my mothers
+     records", "a copy of dads hospice records", "copies of her care plan and nursing notes", "necesito los expedientes de
+     mi mamá"). Giving or sending records to us ("I have her records", "we sent her records over") is not a request.
+     Same pattern as the backend's RECORDS_ASK (_shared/records.ts). */
+  const REC_REL = String.raw`(?:mom|mother|mum|mama|dad|father|papa|husband|wife|grandma|grandmother|grandpa|grandfather|aunt|uncle|brother|sister|son|daughter|parent|client|patient|loved one)`;
+  const REC_OWNER = String.raw`(?:her|his|their|my|our|(?:(?:my|our|her|his) )?${REC_REL}(?:['’]?s))`;
+  const REC_QUAL = String.raw`(?:(?:medical|health|hospice|nursing|clinical|hospital|rehab|therapy|care|complete|full|entire|old|past|discharge|treatment|medication|immunization|vaccination|lab|home ?care|home health)\s+){0,3}`;
+  const REC_STRONG = String.raw`(?:medical|health|hospice|nursing|clinical|hospital|rehab|therapy|visit|progress|discharge|immunization|vaccination|lab|mar|medication administration|trust|resident trust|personal funds?|admission)`;
+  const REC_DOC = String.raw`(?:records|(?:medical|health) record|charts?|medical files?|files?|(?:nursing|visit|progress|care|clinical|nurse['’]?s|doctor['’]?s|aide['’]?s|therapy|caregiver['’]?s?) notes|medication (?:list|records?)|med list|discharge (?:papers|paperwork|summary|summaries)|mars?|medication administration records?|(?:trust (?:fund|account)|resident (?:trust|fund)|personal funds?) (?:ledgers?|statements?|records?)|(?:admission|move[- ]in|residency|resident) (?:contract|agreement)s?)`;
+  const REC_REQ = String.raw`(?:need|needs|needed|want|wants|wanted|would like|['’]d like|get|getting|obtain|request|requesting|requested|see|view|review|look at|access|pick up|print|download|(?:can|could|may) (?:i|we) have|(?:send|fax|e-?mail|mail|forward|give|release|share|transfer) (?:me|us)|(?:send|fax|e-?mail|mail|forward|release|transfer) (?:a copy|copies))`;
+  const REC_LINK = String.raw`(?:\s+for)?(?:\s+to\s+(?:get|see|request|have|obtain|view|access|review|read|pick up))?(?:\s+(?:a|the|an))?(?:\s+(?:full|complete|certified|printed|official|paper|electronic|digital))?(?:\s+(?:copy|copies|printout|set)\s+of)?(?:\s+all)?(?:\s+of)?(?:\s+the)?`;
+  const REC_PLAN = String.raw`\b(?:copy|copies|printout) of (?:(?:the|a) )?(?:${REC_OWNER} )?(?:care plan|plan of care|service plan)s?\b|\b(?:send|fax|e-?mail|mail) (?:me|us) (?:${REC_OWNER}|the) (?:care plan|plan of care|service plan)\b`;
+  const REC_EN = String.raw`\b${REC_REQ}${REC_LINK}\s+(?:${REC_OWNER}\s+${REC_QUAL}|the\s+(?=${REC_STRONG}\b)${REC_QUAL})${REC_DOC}\b`;
+  const REC_REG_ES = String.raw`(?:expedientes?|historial(?:es)?|archivo m[eé]dico|registros (?:m[eé]dicos|cl[ií]nicos|de enfermer[ií]a|de salud)|notas (?:de enfermer[ií]a|de la enfermera|de las visitas|de visitas|m[eé]dicas|cl[ií]nicas)|papeles (?:m[eé]dicos|cl[ií]nicos|del hospital|de (?:su |la )?salud)|documentos (?:m[eé]dicos|cl[ií]nicos)|registros? de medicamentos|hojas? de medicamentos|contrato de (?:admisi[oó]n|ingreso)|estados? de cuenta del fondo)`;
+  const REC_REQ_ES = String.raw`(?:necesito|necesitamos|necesita|quiero|queremos|quisiera|quisi[eé]ramos|pido|pedimos|solicito|solicitamos|me gustar[ií]a (?:tener|obtener|ver|pedir|recibir)|(?:puedo|podemos|podr[ií]a|podr[ií]amos) (?:obtener|conseguir|tener|ver|pedir|solicitar|recibir)|(?:me|nos) (?:puede|pueden|podr[ií]a|podr[ií]an) (?:mandar|enviar|dar|pasar)|(?:m[aá]nde|env[ií]e|d[eé])(?:me|nos)|obtener|conseguir|solicitar|pedir)`;
+  const REC_LINK_ES = String.raw`(?:\s+(?:una|la|las|unas))?(?:\s+(?:copia|copias|fotocopia|fotocopias))?(?:\s+(?:completa|completas|certificada|certificadas))?(?:\s+(?:de|del|de los|de las))?(?:\s+(?:el|la|los|las|su|sus|todo el|todos los))?`;
+  const REC_ES = String.raw`\b${REC_REQ_ES}(?:\s+(?:ver|tener|obtener|conseguir|revisar|consultar|pedir|solicitar|recibir|sacar|leer))?${REC_LINK_ES}\s+${REC_REG_ES}\b|\bcopias? del? (?:su |sus )?plan(?:es)? de cuidados?\b`;
+  const RECORDS_ASK = `${REC_EN}|${REC_PLAN}|${REC_ES}`;
   // Departmental routing, in priority order (maintenance before housekeeping so "the light is out" never goes to cleaning).
   const PERSONAL = 'glasses|eyeglasses|reading glasses|hearing aids?|dentures|partial|rings?|wedding ring|necklace|bracelet|earrings?|watch|jewelry|wallet|purse|phone|cell ?phone|remote|tv remote|control remoto|control de la tele|keys?|llaves|celular|teléfono|cardigan|sweaters?|slippers|clothes|clothing|socks|shoes|robe|blanket|lentes|gafas|anteojos|audífonos?|dentadura|anillo|cartera|ropa';
+  /** Device and repair words live's DEPTS did not know (a clock, "la tele", "no prende"): Maintenance's, routine, but only
+   *  after every department and the weak clinical words, so a message with them is routed exactly as live routed it
+   *  ("la enfermera le gritó al televisor" stays the nurse's). */
+  const MAINT_MORE = ub(/\b(clocks?|reloj|tele|telly|televisor|clicker|l[aá]mparas?|bombillos?|bombillas?|no sirve|no prende|no enciende|(se )?descompuso|se fundi[oó])\b/i);
   const DEPTS = [
     // Lost belongings (glasses, hearing aids, dentures, clothes) are a personal-items search, not a clinical question.
     ['lostitem', ub(new RegExp(`\\b(lost|loses|losing|misplaced|can't find|cannot find|can't locate|missing|went missing|perdi[oó]|perdieron|no encuentr\\w+)\\b[^.!?]{0,30}\\b(${PERSONAL})\\b|\\b(${PERSONAL})\\b[^.!?]{0,30}\\b(is |are |went |has been |have been |got |se )?(lost|missing|gone|misplaced|perdid[oa]s?|perdi[oó]|perdieron)\\b`, 'i'))],
     ['caregiver', ub(/\bcaregiver('s)? (is |was )?(late|running late|hasn't (shown|come|arrived)|didn't (show|come)|never (showed|came)|no.?show|not here|isn't here)\b|\b(hasn't|has not|didn't) (shown|show) up\b|\bno.?show\b/i)],
+    // Records before the other departments: a records request has a legal clock. Only a caregiver no-show outranks it.
+    ['records', ub(new RegExp(/\b(medical records|health records|records request|registros (médicos|clínicos)|papeles médicos|hipaa (request|release|authori[sz]ation|form)|release of (information|records)|roi (form|request)|copy of (her|his|their|the|my|mom's|dad's) (medical )?(records|chart|file)|(see|look at|view|read|review) (her|his|my|their|mom's|dad's|mother's|father's) (medical |health )?(records|chart|file)|(her|his|their) (medical )?chart|expediente (médico|clínico)|historial (médico|clínico)|copia de su expediente|ver (su|el) expediente)\b/i.source + '|' + RECORDS_ASK, 'i'))],
     ['scheduling', ub(/\b(reschedul\w*|move (the |thursday's |monday's |tuesday's |wednesday's |friday's |saturday's |sunday's |this week's |next week's )?visit|extra hours|more hours|add hours|change (the |my |her |his )?(time|visit|schedule)|visit (time|schedule)|más horas|cambiar (la )?visita|will be (out|absent)|absent)\b/i)],
     ['therapy', ub(/\b(therapy|therapist|physical therapy|occupational therapy|speech therapy|pt session|ot session|rehab (session|schedule|gym))\b/i)],
     ['maintenance', ub(/\b(thermostat|heat|heater|heating|freezing in|too (hot|cold) in|a\/?c|air condition\w*|aire acondicionado|calefacci[oó]n|tv|television|televisi[oó]n|cable|lights?|lamp|bulbs?|light ?bulbs?|outlet|power|wi-?fi|internet|remote|hot water|toilet|sink|faucet|shower|drip\w*|leak\w*|clog\w*|doors?|lock|locks|window|windows|blinds|closet|drawer|smoke detector|detector|alarm|chirp\w*|broken|roto|rota|luz|puerta|no funciona|gotea|goteando|fuga|regadera|lavabo|excusado|inodoro|tapad[oa]|calentador|agua caliente|foco|enchufe|descompuest[oa])\b/i)],
@@ -2432,21 +2507,25 @@ const LX = {
     ['billing', ub(/\b(representative payee|payee|social security|ssi|bill|bills|billing|invoice|charge[sd]?|payment|pay|autopay|statement|refund|owe|balance|insurance|medicare|medicaid|cover(ed|s)?|factura|pago|cobr\w*|cuenta)\b/i)],
     ['transport', ub(/\b(ride|rides|transport\w*|appointment|pick (her|him|them) up|drive (her|him)|van|bus|driver|drop.?off|pick.?up|transporte)\b/i)],
     ['bereavement', ub(/\b(grief|grieving|bereavement|memorial|mourning|duelo)\b/i)],
-    ['records', ub(/\b(medical records|health records|records request|copy of (her|his|their|the|my|mom's|dad's) (medical )?(records|chart|file)|(her|his|their) (medical )?chart|expediente (médico|clínico)|historial (médico|clínico)|copia de su expediente)\b/i)],
     ['social', ub(/\b(care conference|care plan|meeting about|family meeting|social worker|roommate|arrangements|funeral|power of attorney|advance directive|trabajador(a)? social)\b/i)],
     ['activities', ub(/\b(activit\w*|class|classes|bingo|outing|events?|festival|church|chapel|chaplain|music|painting|exercise|games?|program|actividad\w*|capell[aá]n)\b/i)],
     ['visit', ub(/\b(visit|visiting|bring (the )?(kids|grandkids|dog|family)|come by|stop by|visita)\b/i)],
   ];
+  /* Someone came to fix a remote, TV, lamp or clock ("un señor vino a arreglar el control"): a repair visit. */
+  const REPAIR_VISIT = ub(/\b(vino|vinieron|pas[oó]|estuvo|came|come)\b[^.!?]*?\b(arregl\w*|repar\w*|revis\w*|compon\w*|cambi\w*|reinici\w*|fix\w*|repair\w*)\b[^.!?]*?\b(control|tele|televisi[oó]n|televisor|l[aá]mparas?|focos?|bombill[oa]s?|reloj|luz|remote|tv|lamps?|bulbs?|clocks?)\b/i);
+  /* Records requests are Routine (P3) and carry a regulatory due time (recordsClock) whatever their severity. */
   const PRI = { lostitem: 3, scheduling: 3, caregiver: 2, therapy: 3, dining: 3, laundry: 4, housekeeping: 3, maintenance: 3, billing: 3, transport: 3, social: 3, bereavement: 3, records: 3, activities: 4, visit: 4 };
-  // Categories with no route of their own use the pack's equivalent department.
-  const ROUTE_ALIAS = { lostitem: ['laundry', 'housekeeping'], records: ['records', 'billing'] };
+  // Categories with no route of their own use the pack's equivalent department. Records with no Medical Records
+  // department go to Administration (dept() below), never to the business office or billing.
+  const ROUTE_ALIAS = { lostitem: ['laundry', 'housekeeping'], records: ['records'] };
   /** Fire and evacuation drills are a general question, not an emergency. */
   const DRILL_Q = ub(/\b(fire|evacuation|tornado|emergency) drills?\b|\bsimulacros?\b|\bevacuation plan\b/i);
   const ES_DEPT = { Wellness: 'Bienestar', 'Life Enrichment': 'Actividades', Dining: 'Comedor', Housekeeping: 'Limpieza', Maintenance: 'Mantenimiento', 'Business Office': 'la oficina administrativa', Sales: 'Ventas',
     'Memory Care Program': 'Programa de Memoria', Nursing: 'Enfermería', Rehab: 'Rehabilitación', 'Social Services': 'Servicios Sociales', Admissions: 'Admisiones', Dietary: 'Nutrición', Activities: 'Actividades',
     'Medical Records': 'Expedientes Médicos', 'Independent Living': 'Vida Independiente', 'Assisted Living': 'Vida Asistida', 'Memory Care': 'Cuidado de Memoria', 'Health Center': 'Centro de Salud',
     Scheduling: 'Horarios', 'Care Management': 'Coordinación de Cuidado', Intake: 'Admisión', Billing: 'Facturación', HR: 'Recursos Humanos', Clinical: 'el equipo clínico', 'Social Work': 'Trabajo Social',
-    'Spiritual Care': 'Cuidado Espiritual', Bereavement: 'Duelo', Program: 'Programa', Transportation: 'Transporte', Enrollment: 'Inscripción' };
+    'Spiritual Care': 'Cuidado Espiritual', Bereavement: 'Duelo', Program: 'Programa', Transportation: 'Transporte', Enrollment: 'Inscripción',
+    Administration: 'la administración' };
   /** "the Business Office", "the Front Desk", but "Nursing", "Administration". */
   const enTeam = (name) => (/\b(office|desk|department|center|team)$/i.test(name) ? 'the ' + name : name);
   const esTo = (name) => { const x = esTeam(name); return x.startsWith('el ') ? 'al ' + x.slice(3) : 'a ' + x; };
@@ -2466,13 +2545,27 @@ const LX = {
     t = t.charAt(0).toUpperCase() + t.slice(1);
     return prefix ? prefix + ' — ' + t : t;
   }
+  /** Two or more English function words: the message reads as English. */
+  const EN_FUNCTION = /(^|[^a-z'])(the|and|is|are|was|my|i|i'm|you|we|it|to|for|with|of|this|that|what|can|do|does|have|has|she|he|her|his|they|please|would|could|will|any|next|works?|need|want|thanks|thank)(?=$|[^a-z'])/gi;
+  const englishWords = (t) => (fold(String(t)).match(EN_FUNCTION) || []).length >= 2;
   function isSpanish(t) {
     if (SPANISH_STRONG.test(t) || /[ñ¿¡]/.test(t)) return true;
-    const w = t.match(SPANISH_WEAK); return !!(w && w.length >= 3);
+    const w = t.match(SPANISH_WEAK); return !!w && new Set(w.map((x) => x.trim().toLowerCase())).size >= 3;
   }
   /* Carrier / TCPA keywords (same lists as detectSmsKeyword in the backend). */
   const STOP_WORDS = ['STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT', 'OPTOUT', 'OPT OUT', 'OPT-OUT', 'REVOKE', 'PARAR', 'ALTO', 'BASTA', 'CANCELAR'];
   const START_WORDS = ['START', 'UNSTOP', 'YES START', 'SUBSCRIBE', 'OPT IN', 'OPTIN', 'INICIAR'];
+  /** The exact keywords the carrier answers with its own opt-out text on the line (twilioHandlesKeyword in the backend). */
+  const CARRIER_STOP_EXACT = new Set(['STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT', 'REVOKE', 'OPTOUT']);
+  const carrierAnswersStop = (raw) => CARRIER_STOP_EXACT.has(String(raw).trim().replace(/[.!]+$/, '').toUpperCase());
+  /** The staff note when someone opts out with a tour still booked (any opt-out: the exact carrier keyword, which the
+   *  carrier answers, or their own words): the tour stays booked and the reminder can't be texted, so the team calls.
+   *  Same words as tourText.optedOutNote in _shared/tours.ts; the date is absolute, so it reads the same on any day. */
+  function optedOutNote(raw, date) {
+    const r = String(raw).trim().replace(/[.!]+$/, '');
+    const by = carrierAnswersStop(raw) ? r.toUpperCase() : `"${r.replace(/\s+/g, ' ').slice(0, 60)}"`;
+    return `Opted out by ${by} with a tour still booked on ${date}; call to confirm.`;
+  }
   /** A revocation in plain words, at any length (FCC 2024: revocation by any reasonable means). */
   const STOP_PHRASE = F(/\b(stop|quit|cease|end|cancel)\s+(texting|messaging|sending|contacting|calling|txting)\s+(me|us|this number|my (phone|number))\b|\b(stop|quit) (all )?(the )?(texts|messages|txts)\b|\b(no more|don't send( me)?( any)?( more)?) (texts|messages|sms|txts)\b|\b(don't|do not|never) (text|message|contact) (me|us|this number) (any ?more|again)\b|\b(take|remove) (me|my number|this number) (off|from) (this|the|your) (list|texts|messages)\b|\bunsubscribe me\b|\bopt (me )?out\b|\bno me (escriban|manden|envíen|mande|envíe) (más )?(mensajes|textos)\b|\bno más mensajes\b|\bdej(e|en) de (escribirme|mandarme mensajes|enviarme mensajes)\b|\bcancelar (los )?mensajes\b|\bya no me (escriban|escriba|manden|mande|envíen|envíe)\b|\bno me (escriban|escriba) más\b|^\s*no me (escriban|escriba)[.!]*$/i);
   const STOP_TOKEN = F(/\b(stop|stopall|unsubscribe|optout|revoke)\b/i);
@@ -2515,34 +2608,1478 @@ const LX = {
     [/\b(friend|neighbor|amig[oa])\b/i, 'Friend', 'your friend', 'su amigo'],
   ].map(([re, v, en, es]) => [ub(re), v, en, es]);
   function inferWho(t) { for (const [re, v, en, es] of WHO) if (re.test(t)) return { value: v, en, es }; return null; }
-  const NEED = ub(/\b(bath\w*|shower\w*|dress\w*|medications?|meds|memory|dementia|alzheimer\w*|forget\w*|confus\w*|wander\w*|fall(s|ing)?|fell|mobility|independent|rehab|therapy|pt|ot|wound|iv|oxygen|stroke|surgery|hip|knee|hospital|discharg\w*|help with|needs help|can't (live|be|stay) alone|diabet\w*|incontinen\w*|meals|cooking|companionship|company|lonely|overnight|24.?hour|live.?in|comfort|pain|hospice|day program|while i work|transportation|sundown\w*|exit.?seeking|trying to leave)\b/i);
-  const TIMING = ub(/\b(asap|as soon as possible|right away|immediately|urgent\w*|this week|next week|this month|next month|within (a|30|\d+|two|three|a few) (days?|weeks?|months?)|30 days|1.?3 months|one to three months|(a )?few months|couple (of )?months|planning ahead|just (looking|planning|researching|starting)|not sure|no rush|soon|by (january|february|march|april|may|june|july|august|september|october|november|december|the end of \w+)|after the holidays|before the holidays|spring|summer|winter|tomorrow|friday|monday|tuesday|wednesday|thursday|saturday|sunday|next year|pronto|este mes|el próximo mes|lo antes posible)\b/i);
+  /** The caller's own name for the lead card: "My name is Sam Ortiz", "Hi, this is Sam", "me llamo Rosa" (raw text; never a day or month). */
+  const SELF_NAME = /(?:\b[Mm]y name is|\b[Mm]e llamo|\b[Mm]i nombre es|^\s*(?:(?:[Hh]i|[Hh]ello|[Hh]ey|[Hh]ola)[,!]?\s+)?[Tt]his is)\s+([A-Z][\p{Ll}'-]+(?:\s+[A-Z][\p{Ll}'-]+)?)/u;
+  const NOT_SELF_NAME = /^(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day\b|^(?:January|February|March|April|May|June|July|August|September|October|November|December|Lunes|Martes|Jueves|Viernes|Domingo)\b/;
+  function selfNameOf(raw) { const m = String(raw || '').match(SELF_NAME); return m && !NOT_SELF_NAME.test(m[1]) ? m[1] : ''; }
+  const NEED = ub(/\b(bath\w*|shower\w*|dress\w*|medications?|meds|memory|dementia|alzheimer\w*|forget\w*|confus\w*|wander\w*|fall(s|ing)?|fell|mobility|independent|rehab|therapy|pt|ot|wound|iv|oxygen|stroke|surgery|hip|knee|hospital|discharg\w*|help with|needs help|can't (live|be|stay) alone|diabet\w*|incontinen\w*|meals|cooking|companionship|company|lonely|overnight|24.?hour|live.?in|comfort|pain|hospice|day program|while i work|transportation|sundown\w*|exit.?seeking|trying to leave|bañ\w*|duch\w*|vestir\w*|visti\w*|medicinas?|medicamentos?|pastillas|memoria|demencia|olvid\w*|confundid[oa]s?|se pierde|se desorienta|camina\w*|movilidad|independiente|rehabilitaci[oó]n|terapia|herida|ox[ií]geno|derrame|cirug[ií]a|cadera|rodilla|diabet\w*|incontinencia|comidas|cocinar|compañ[ií]a|ayuda (con|para)|necesita ayuda|no puede (vivir|estar|quedarse) sol[oa]|sol[oa] (todo el d[ií]a|en casa)|de noche|24 horas|dolor|hospicio|mientras trabajo|transporte|andadera|silla de ruedas|bast[oó]n|walker|rollator|cane|wheel ?chair)\b/i);
+  const TIMING = ub(/\b(asap|as soon as possible|right away|immediately|urgent\w*|this week|next week|this month|next month|within (a|30|\d+|two|three|a few) (days?|weeks?|months?)|30 days|1.?3 months|one to three months|(a )?few months|couple (of )?months|planning ahead|just (looking|planning|researching|starting)|not sure|no rush|soon|by (january|february|march|april|may|june|july|august|september|october|november|december|the end of \w+)|after the holidays|before the holidays|spring|summer|winter|tomorrow|friday|monday|tuesday|wednesday|thursday|saturday|sunday|next year|pronto|este mes|el próximo mes|lo antes posible|(dentro de|en) (un|una|unos|unas|\d+|dos|tres|pocos|pocas) (d[ií]as?|semanas?|mes(es)?)|esta semana|(la )?pr[oó]xima semana|(la )?semana que viene|el mes que viene|(el )?pr[oó]ximo mes|cuanto antes|lo m[aá]s pronto posible|urgente|de inmediato|no hay prisa|sin prisa|no (estoy|estamos) segur[oa]s?|solo (estoy|estamos) (viendo|buscando|planeando)|con tiempo|el (pr[oó]ximo )?año|despu[eé]s de (las fiestas|navidad)|de 1 a 3 meses|en 30 d[ií]as)\b/i);
   function timingFrom(t) {
     const m = t.match(TIMING); const dis = /\bdischarg\w*/i.test(t);
     if (dis) return 'Hospital discharge' + (m ? ' ' + m[0].toLowerCase() : '');
     return m ? m[0].charAt(0).toUpperCase() + m[0].slice(1).toLowerCase() : '';
   }
   const DAYS = [['sun', 0], ['mon', 1], ['tue', 2], ['wed', 3], ['thu', 4], ['fri', 5], ['sat', 6]];
-  /** "Saturday at 10", "1:30", "the 4 o'clock", "today at 4" → {day, min, part}. */
-  function parseWhen(t) {
-    const s = t.toLowerCase(); let day = null; let min = null;
+  const DAYS_ES = [['domingo', 0], ['lunes', 1], ['martes', 2], ['mi[eé]rcoles', 3], ['jueves', 4], ['viernes', 5], ['s[aá]bado', 6]];
+  const PW_UNIT = String.raw`(?:days?|d[ií]as?|weeks?|months?|years?|yrs?|hours?|hrs?|minutes?|mins?|times?|nights?|meals?|pills?|lbs?|pounds?|kg|more|of|people|persons?|adults?|kids?|children|sons?|daughters?|dogs?|cats?|questions?|floors?|steps?|noches?|semanas?|mes(?:es)?|a[ñn]os?|horas?|minutos?|veces|comidas|pastillas|kilos|libras|personas?|hij[oa]s|perr[oa]s?|gat[oa]s?|preguntas|pisos?)`;
+  const PW_HOUR = new RegExp(String.raw`\b(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.|o'?clock)?(?![\d/]|(?:st|nd|rd|th)\b|\s*${PW_UNIT}\b)`);
+  const PW_WORD = new RegExp(String.raw`\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon)(?:[\s-](thirty|fifteen|forty[\s-]five))?\b(?!\s*${PW_UNIT}\b)`);
+  /** "Saturday at 10", "1:30", "the 4 o'clock", "today at 4" → {day, min, part}. With an offer of posMax times open, a
+   *  bare 1..posMax ("2, actually no", "3 - wait") may mean a position, so it is not an hour: only a time written as one
+   *  ("at 2", "2pm", "2:00") or said with a day or a part of the day is ("Thursday 2", "2 in the afternoon"). */
+  function parseWhen(t, posMax) {
+    // "2 people", "we are 2", "somos 2", "2 adults and 1 kid", "me + 1" is a head-count, not 2:00 pm (TOUR_COUNT)
+    const s = t.toLowerCase().replace(TOUR_COUNT_ALL, ' '); let day = null; let min = null;
     if (/\btoday\b|\bhoy\b/.test(s)) day = -1; else if (/\btomorrow\b|\bmañana\b/.test(s)) day = -2;
-    for (const [d, i] of DAYS) if (new RegExp('\\b' + d + '(day|s|nesday|rsday|urday|\\.)?\\b').test(s)) { day = i; break; }
+    for (const [d, i] of DAYS) if (new RegExp('\\b' + d + '(day|s|sday|nesday|rsday|urday|\\.)?\\b').test(s)) { day = i; break; }
+    if (day == null || day < 0) for (const [d, i] of DAYS_ES) if (new RegExp('\\b' + d + '\\b').test(s)) { day = i; break; }
     const words = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, noon: 12, twelve: 12 };
-    const m = s.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.|o'?clock)?(?![\d/])/);
-    if (m && !/\b\d{1,2}\/\d/.test(s)) {
+    // "the 2nd one" or "the 4th" is a position or a date, not 2:00 or 4:00 pm; "in 3 days", "2 of my kids" or "3 more
+    // questions" count something, so they are not 3:00 or 2:00 pm either (PW_UNIT)
+    const m = s.match(PW_HOUR);
+    const said = (k, at) => k >= 1 && k <= (posMax || 0) && day == null && !/\b(morning|afternoon|evening|tonight|noon|mañana por|tarde|noche)\b/.test(s) && !/\b(at|around|about|by|after|before|say|a las|como a las|tipo)\s*$/.test(s.slice(0, at));
+    if (m && said(+m[1], m.index) && !m[2] && !m[3]) { /* a position, not an hour */ } else if (m && !/\b\d{1,2}\/\d/.test(s)) {
       let h = +m[1]; const mm = +(m[2] || 0); const ap = m[3] || '';
       if (h >= 1 && h <= 12) { if (/p/.test(ap) && h < 12) h += 12; else if (!/a/.test(ap) && h >= 1 && h <= 6) h += 12; min = h * 60 + mm; }
     } else {
-      const w = s.match(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon)(?:[\s-](thirty|fifteen|forty[\s-]five))?\b/);
-      if (w) { let h = words[w[1]]; if (h >= 1 && h <= 6) h += 12; min = h * 60 + (w[2] ? (w[2] === 'thirty' ? 30 : w[2] === 'fifteen' ? 15 : 45) : 0); }
+      const w = s.match(PW_WORD);
+      // "the first one", "that one", "the one on Friday" use "one" as a pronoun: it is an hour only when it reads as a time.
+      const oneIsTime = !w || w[1] !== 'one' || !!w[2] || /\b(at|around|about|by|after|before|say)\s+one\b|\bone\s*(o'?clock|am|pm|a\.m\.|p\.m\.|ish)\b/.test(s);
+      if (w && oneIsTime && !(said(words[w[1]], w.index) && !w[2])) { let h = words[w[1]]; if (h >= 1 && h <= 6) h += 12; min = h * 60 + (w[2] ? (w[2] === 'thirty' ? 30 : w[2] === 'fifteen' ? 15 : 45) : 0); }
     }
     let part = null; if (/\bmorning\b/.test(s)) part = 'am'; else if (/\bafternoon\b/.test(s)) part = 'pm'; else if (/\bevening\b/.test(s)) part = 'eve';
     return { day, min, part };
   }
-  function matchSlot(t, slots) {
-    const w = parseWhen(t); if (w.day == null && w.min == null && !w.part) return { kind: 'none' };
-    const c = slots.filter((s) => (w.day == null || s.day === w.day) && (w.min == null || Math.abs(s.min - w.min) <= 15) && (!w.part || (w.part === 'am' ? s.min < 720 : w.part === 'pm' ? s.min >= 720 && s.min < 1020 : s.min >= 1020)));
+  /* A tour preference in the prospect's words ("any morning next week", "afternoons are best", "el sábado por la tarde"):
+     the offer shows open times that fit it. Same as tourPref() / slotsFor() / offerFor() in _shared/tours.ts. */
+  const PREF_DOW = [['sundays?|domingos?', 0], ['mondays?|lunes', 1], ['tuesdays?|tues|martes', 2], ['wednesdays?|miercoles', 3], ['thursdays?|thurs|jueves', 4], ['fridays?|fri|viernes', 5], ['saturdays?|sabados?', 6]];
+  const PREF_MORNING_ES = /\b(por|en|de) la manana\b|\b(las|en las|por las) mananas\b|\btemprano\b/g;
+  /** { dows, part 'am'|'pm'|'eve', week 'this'|'next', rel 'today'|'tomorrow', min } or null when nothing is stated. */
+  function tourPref(text) {
+    let s = fold(String(text || '')).toLowerCase(); const p = { dows: [], part: null, week: null, rel: null, min: null };
+    if (/\bmornings?\b|\bearly\b|\bbefore (noon|lunch)\b/.test(s) || s.search(PREF_MORNING_ES) >= 0) p.part = 'am';
+    else if (/\bafternoons?\b|\bafter (lunch|noon)\b|\b(por|en|de) la tarde\b|\b(las|en las|por las) tardes\b|\bdespues de(l)? (almuerzo|mediodia|comer)\b/.test(s)) p.part = 'pm';
+    else if (/\bevenings?\b|\bafter work\b|\b(por|en|de) la noche\b|\bdespues del trabajo\b/.test(s)) p.part = 'eve';
+    s = s.replace(PREF_MORNING_ES, ' ');
+    if (/\btoday\b|\bhoy\b/.test(s)) p.rel = 'today'; else if (/\btomorrow\b|\bmanana\b/.test(s)) p.rel = 'tomorrow';
+    for (const [w, i] of PREF_DOW) if (new RegExp('\\b(' + w + ')\\b').test(s)) p.dows.push(i);
+    if (/\bweekends?\b|\bfin(es)? de semana\b/.test(s)) p.dows.push(0, 6);
+    if (/\bweekdays?\b|\bentre semana\b/.test(s)) p.dows.push(1, 2, 3, 4, 5);
+    if (/\bnext week\b|\bproxima semana\b|\bsemana que viene\b/.test(s)) p.week = 'next'; else if (/\bthis week\b|\besta semana\b/.test(s)) p.week = 'this';
+    let h = null; let mm = 0; let ap = ''; let m;
+    if ((m = s.match(/\b(\d{1,2})(?::(\d{2}))?\s*(a\.?\s?m\b\.?|p\.?\s?m\b\.?)/))) { h = +m[1]; mm = +(m[2] || 0); ap = m[3][0]; }
+    else if ((m = s.match(/\b(?:at|around|about|by|a las|como a las)\s+(\d{1,2})(?::(\d{2}))?\b/) || s.match(/\b(\d{1,2}):(\d{2})\b/))) { h = +m[1]; mm = +(m[2] || 0); }
+    else if (/\b(noon|mediodia)\b/.test(s)) h = 12;
+    if (h != null && h >= 0 && h <= 23 && mm < 60) { if (ap === 'p' && h < 12) h += 12; else if (ap === 'a' && h === 12) h = 0; else if (!ap && h >= 1 && h <= 6) h += 12; p.min = h * 60 + mm; }
+    return p.dows.length || p.part || p.week || p.rel || p.min != null ? p : null;
+  }
+  /** Later words win, field by field ("afternoons" then "next week" is afternoons next week). */
+  function mergePref(a, b) {
+    if (!a || !b) return b || a || null;
+    return { dows: b.dows.length ? b.dows : a.dows, part: b.part || a.part, week: b.week || a.week, rel: b.rel || a.rel, min: b.min != null ? b.min : a.min };
+  }
+  // ---- a reply that only picks from an offer of tour times (SPEC 3.8) ----
+  // Same as tourPick() in _shared/tours.ts; evenline/tests/tour-picks.json holds the cases both engines are tested on.
+  const TP_POS =
+    String.raw`(1|2|3|one|two|three|uno|dos|tres|first|second|third|1st|2nd|3rd|primer[oa]?|segund[oa]|tercer[oa]?|last|ultim[oa])`;
+  const TP_DET =
+    String.raw`(?:(?:the|el|la|number|option|opcion|numero|slot|choice)\s+)*#?\s*`;
+  const TP_NOUN =
+    String.raw`(?:\s+(?:one|option|slot|time|choice|opcion|horario|hora))?`;
+  const TP_YES = new RegExp(
+    String.raw`^(?:(?:yes|yess+|yeah|yea|yep|yup|ok|okay|okey|oki|sure|perfect|great|alright|all right|absolutely|definitely|si+|sip|ya|vale|claro|bueno|dale|perfecto|listo|de acuerdo|orale|andale|sale)(?:[\s,.!]+|$))+`,
+  );
+  // "works", "is fine", "me da igual": the person does not mind which (with two named times: the first one named).
+  const TP_OK =
+    String.raw`(?:works?|would work)(?: (?:best|better|well|great))?(?: for (?:me|us|her|him|them|(?:my|our|his|her|their) [a-z]+))?|(?:is|are|sounds|seems|looks|would be|will be) (?:good|fine|great|perfect|ok|okay|best|better|ideal)(?: (?:with|for|to) (?:me|us|her|him|them|(?:my|our|his|her|their) [a-z]+))?|(?:that|this|it)(?:'?s| is| would be| will be| sounds| looks)? (?:good|fine|great|perfect|ok|okay|best|better|ideal)|(?:that|this|it) (?:works|would work|will work)|(?:me|nos) (?:funciona|sirve|queda bien)|esta bien|esta perfecto|(?:(?:me|nos) )?da (?:igual|lo mismo)|either way|both work|cualquiera(?: de (?:los|las) dos)?|el que sea|la que sea|lo que sea|(?:it )?does(?:n'?t| not) matter(?: (?:to|for) (?:me|us))?|no matter|(?:i |we )?don'?t (?:mind|care)|no importa|whichever(?: one)?(?: (?:is fine|works))?|either(?: one)?(?: (?:is fine|works))?`;
+  // A polite tail is still only a pick: "1 please and thank you", "2 if possible", "1 ok", "2 por favor".
+  const TP_POST = String.raw`(?:[\s,.!?]*(?:${TP_OK}|please+|pls|plz|plis+|porfa(?:vor)?|porfis|porfi|por fa|x ?fa|(?:and )?(?:thanks|thank you|thank u|thx|ty|tysm)(?: (?:so much|very much|a lot))?|ok|okay|if possible|if (?:that'?s|that is) (?:ok|okay|possible)|por favor|(?:muchas |mil )?gracias|si (?:es )?posible|si se puede|(?:ja|je|ha|he|ji){2,}[jh]?|lol|sale|va|bendiciones|(?:que )?dios (?:le|te|los|les) bendiga|saludos|see you (?:then|there|soon)|nos vemos|(?:ahi|alli) estaremos|instead|rather|then|actually|after all|al final|despues de todo|sorry|perdon|mejor|en cambio|en vez de eso|en lugar de eso))*`;
+  // "I'd like 1", "let's do the 2nd one", "quiero la 2": a pick with the wish in front.
+  const TP_WANT =
+    /^(?:(?:i'?d|i would|we'?d|we would) (?:like|prefer|love)(?: to (?:do|book|take|go with))?|(?:i'?d|i would|we'?d|we would) rather(?: (?:do|have|take|book|go with))?|(?:i'?ll|i will|we'?ll|we will) (?:take|do|go with)|let'?s (?:do|book|go with)|(?:i|we) (?:want|prefer|choose|pick)|(?:i'?m|we'?re) going with|go with|quiero|queremos|prefiero|preferimos|me gustaria|nos gustaria|me quedo con|nos quedamos con|elijo|escojo)\s+/;
+  // A friendly emoji or emoticon is not part of the pick ("1 👍", "2 :)").
+  const TP_EMOJI =
+    /(?:(?![🔪🗡⚔🔫💊💉🩸🩹🚑🚨🆘☠💀⚰🪦🔥🧨💣🤕🤒🤢🤮😵🚒🚓🏥⚠🛑])\p{Extended_Pictographic}[\u{1F3FB}-\u{1F3FF}\u{FE0F}\u{200D}]*)+|(?<=^|\s)(?:[:;=]'?-?[()dp/|\\]|<3|x-?d|\^_?\^)(?=\s|$)/gu;
+  const TP_SLOT = new RegExp(String.raw`^${TP_DET}${TP_POS}${TP_NOUN}${TP_POST}$`);
+  // "not 1, 2", "no la 1, la 2", "not 3 but 1": the second. A comma or a "but" must come between the two, so "not the
+  // first one" or "not the first two" is never "not first, (but) one": a position turned down alone picks nothing.
+  const TP_NOT = new RegExp(
+    String.raw`^(?:not|no)\s+${TP_DET}${TP_POS}${TP_NOUN}(?:\s*[,;]\s*(?:(?:but|sino|pero)\s+)?|\s+(?:but|sino|pero)\s+)${TP_DET}${TP_POS}${TP_NOUN}${TP_POST}$`,
+  );
+  // "No, the second one", "no the second one", "no, la 2": a no to what was asked, then a pick. Without the comma a
+  // Spanish "no la 2" is "not the 2nd" (nothing), and "no 2" is nothing.
+  const TP_NO = new RegExp(
+    String.raw`^(?:(?:no|nope|nah)[\s,;.!—–-]+)*(?:no|nope|nah)(?:\s*[,;.!—–-]+\s*|\s+(?=the\s))${TP_DET}${TP_POS}${TP_NOUN}${TP_POST}$`,
+  );
+  // "1 or 2" (ask which), "either 1 or 2 is fine", "1 or 2 works" (the first one named).
+  const TP_PAIR = new RegExp(
+    String.raw`^(either,?\s+|ya sea\s+|cualquiera,?\s+|whichever,?\s+)?${TP_DET}${TP_POS}${TP_NOUN}\s*,?\s+(?:or|o)\s+${TP_DET}${TP_POS}${TP_NOUN}(${TP_POST})$`,
+  );
+  // "either", "whichever", "cualquiera" alone: the first time offered. "Any time", "it doesn't matter" and "da igual"
+  // are not a pick: the earliest time is proposed and asked about first (SPEC 3.8).
+  const TP_ANY = new RegExp(
+    String.raw`^(?:either(?: one)?|whichever(?: one)?|cualquiera(?: de (?:los|las) dos)?|el que sea|la que sea)(?:\s+(?:is (?:fine|good|ok|okay|easier|better)|works))?${TP_POST}$`,
+  );
+  // After "which one would you like: A or B?": the first, the second, the earlier, the later of the two.
+  const TP_FIRST = new RegExp(
+    String.raw`^${TP_DET}(?:first|1st|former|primer[oa]?)${TP_NOUN}${TP_POST}$`,
+  );
+  const TP_SECOND = new RegExp(
+    String.raw`^${TP_DET}(?:second|2nd|latter|segund[oa])${TP_NOUN}${TP_POST}$`,
+  );
+  const TP_EARLY = new RegExp(
+    String.raw`^${TP_DET}(?:earlier|earliest|sooner|soonest|(?:de )?mas temprano|(?:de )?mas pronto)${TP_NOUN}${TP_POST}$`,
+  );
+  const TP_LATE = new RegExp(
+    String.raw`^${TP_DET}(?:later|latest|last|(?:de )?mas tarde|ultim[oa])${TP_NOUN}${TP_POST}$`,
+  );
+  // "Sí 2:00 pm", "at 2", "2pm": a time, matched against the open times like any other time.
+  const TP_TIME = new RegExp(
+    String.raw`^(?:at |a las |como a las |(?:the|el|la) (?=\d{1,2}(?::\d{2})?\s*(?:a\.?\s?m\b|p\.?\s?m\b)|\d{1,2}:\d{2}))?\d{1,2}(?::\d{2})?\s*(?:a\.?\s?m\b\.?|p\.?\s?m\b\.?|o'?clock)?(?:\s+(?:today|tomorrow|hoy|manana))?${TP_POST}$`,
+  );
+  // After a booking from the offer (a correction, SPEC 3.8): "the earlier one" / "the later one" is the time offered just
+  // before or after the booked one.
+  const TP_REL_EARLY = new RegExp(
+    String.raw`^${TP_DET}(?:earlier|sooner|(?:de )?mas temprano|(?:de )?mas pronto|anterior)${TP_NOUN}${TP_POST}$`,
+  );
+  const TP_REL_LATE = new RegExp(
+    String.raw`^${TP_DET}(?:later|(?:de )?mas tarde|siguiente)${TP_NOUN}${TP_POST}$`,
+  );
+  // A change of mind or a request form in front of a pick ("actually 3", "wait no, 1", "sorry, the second one", "can we do
+  // 2 instead?", "how about the 3rd", "mejor la 3", "no, wait, 1", "hmm actually 2"): what follows is read as the pick.
+  const TP_FIX =
+    String.raw`(?:actually|wait|hold on|hang on|oops|whoops|sorry|my bad|i meant|i mean|i said|wrong one|wrong (?:time|number|slot|option)|scratch that|make (?:it|that)|(?:change|switch|swap|move|put) (?:it |that |me |us |the tour |our tour |my tour |the time )?(?:to|for|over to)|put (?:me|us) (?:down )?for|on second thought|never ?mind|nvm|en realidad|perdon|perdone|digo|quise decir|dije|me equivoque|mejor|o sea|espere|espera|cambielo a|cambiela a|(?:cambi|pas|muev|mov)[a-z]*(?:me|nos) a|(?:lo |la )?(?:cambio|paso|muevo) a|(?:cambiar|cambia|cambie|cambiamos|cambiarla|cambiarlo|pasar|pasarla|pasarlo|mover|moverla|moverlo) a)`;
+  const TP_FIX_PRE = new RegExp(
+    String.raw`^(?:(?:hmm+|um+|uh+|erm|oh|ah|ay|ugh+|argh+|oh no|uh oh|well|bueno|pues|eh|see you (?:then|there|soon)|sounds good|thanks|thank you|gracias)[\s,.;!—–-]+|(?:(?:no|nope|nah)[\s,.;!—–-]+)?${TP_FIX}\b(?:[\s,.;!—–-]+(?:no|nope|nah)\b)?[\s,.;!—–-]*|(?:(?:no|nope|nah)\s+)*(?:no|nope|nah)\s*[,;.!—–-]+\s*|(?:(?:can|could|may) (?:we|i|you) (?:please )?(?:do|have|get|take|go with|(?:switch|change|move|swap|put) (?:it |that |me |us |the tour |our tour |my tour )?(?:to|for|over to)|book)|(?:can|could) (?:it|that) be|how about|what about|(?:se puede|podemos|puede ser|podria ser|seria posible)(?: hacer)?|(?:la|lo) (?:podemos|puede|pueden|podria|podrian) (?:mover|cambiar|pasar)(?: a)?)\s+)+`,
+  );
+  // "1, no wait, 2", "la 1, no, la 2", "2... actually 3": a change of mind inside the message; the last position counts.
+  const TP_SELF_SPLIT = new RegExp(
+    String.raw`[\s,.;!—–-]*\b(?:no|nope|nah|${TP_FIX})\b[\s,.;!—–-]*`,
+    "g",
+  );
+  // "1 not 2", "la 1, no la 2": the first. After a booking from the offer: "nah 1", "no 1" (no comma) is the position named
+  // when it is not the one booked; "the earliest one", "the latest one" is the first or last time offered.
+  const TP_NOT_AFTER = new RegExp(
+    String
+      .raw`^${TP_DET}${TP_POS}${TP_NOUN}\s*,?\s+(?:not|no)\s+${TP_DET}${TP_POS}${TP_NOUN}${TP_POST}$`,
+  );
+  const TP_NO_BARE = new RegExp(
+    String.raw`^(?:no|nope|nah)\s+${TP_DET}${TP_POS}${TP_NOUN}${TP_POST}$`,
+  );
+  const TP_MOST_EARLY = new RegExp(
+    String
+      .raw`^${TP_DET}(?:earliest|soonest|first available|(?:la )?mas temprana|(?:el )?mas temprano)${TP_NOUN}${TP_POST}$`,
+  );
+  const TP_MOST_LATE = new RegExp(
+    String.raw`^${TP_DET}(?:latest|(?:la |el )?mas tarde)${TP_NOUN}${TP_POST}$`,
+  );
+  // "what about the first one, is it long?": a question about a time, not a pick (with a note that asks something).
+  const TP_ASK_HEAD = /^(?:what about|how about|que tal)\b/;
+  const TP_ASK_NOTE =
+    /^(?:is|are|will|does|do|did|how|who|whom|where|what|when|which|can|could|should|would|es|son|sera|dura|cuanto|cuanta|quien|donde|cuando|hay|puedo|podemos)\b/;
+  // After a booking from the offer, a time named for one of the offered times ("actually 1 pm", "the 9am", "the morning
+  // one", "tomorrow morning instead", "mejor a la 1", "la de la 1", "la de mañana"): the one offered time it fits, read
+  // from opts.clock (each time's local minutes and day from today), only when exactly one fits (T3, SPEC 3.8).
+  const TP_TREF_FILL = new Set([
+    "the", "el", "la", "las", "lo", "los", "one", "de", "del", "at", "a", "for", "to", "on", "in", "en", "por", "slot",
+    "time", "tour", "option", "instead", "then", "please", "better", "best", "is", "would", "be", "works", "work",
+    "mejor", "ok", "okay", "o'clock", "oclock", "horario", "hora", "visita", "that", "this", "rather", "after", "all",
+    "sorry", "favor", "cambio", "al", "final",
+  ]);
+  const TP_TREF_DET = new Set(["the", "el", "la", "las", "lo", "los", "de", "del", "one"]);
+  const TP_DOW = {
+    sunday: 0, sun: 0, domingo: 0, monday: 1, mon: 1, lunes: 1, tuesday: 2, tue: 2, tues: 2, martes: 2, wednesday: 3,
+    wed: 3, miercoles: 3, thursday: 4, thu: 4, thur: 4, thurs: 4, jueves: 4, friday: 5, fri: 5, viernes: 5, saturday: 6,
+    sat: 6, sabado: 6,
+  };
+  function timeRef(
+    b,
+    clock,
+    dayOk,
+  ) {
+    if (!clock || !clock.length) return -1;
+    const r = ` ${b} `.replace(/[,;!?¿¡]+/g, " ")
+      .replace(/(\d)\s*([ap])\.?\s?m\b\.?/g, "$1$2m")
+      .replace(/\b(?:de|por|en) la manana\b/g, " MORN ")
+      .replace(/\b(?:de|por|en) la tarde\b/g, " AFT ")
+      .replace(/\b(?:de|por|en) la noche\b/g, " EVE ");
+    let day = null;
+    let dow = null;
+    let part = null;
+    let h = null;
+    let mm = 0;
+    let ap = null;
+    let det = false;
+    for (const w of r.split(/\s+/).filter(Boolean)) {
+      let m;
+      if (w === "today" || w === "hoy") {
+        if (day === 1) return -1;
+        day = 0;
+      } else if (w === "tomorrow" || w === "manana") {
+        if (day === 0) return -1;
+        day = 1;
+      } else if (TP_DOW[w] != null) {
+        if (dow != null && dow !== TP_DOW[w]) return -1;
+        dow = TP_DOW[w];
+      } else if (w === "morning" || w === "MORN") part = "am";
+      else if (w === "afternoon" || w === "AFT") part = "pm";
+      else if (w === "evening" || w === "EVE") part = "eve";
+      else if (w === "noon" || w === "mediodia") {
+        if (h != null) return -1;
+        h = 12;
+        ap = "pm";
+      } else if ((m = w.match(/^(\d{1,2})(?::(\d{2}))?(am|pm)?$/))) {
+        if (h != null) return -1;
+        h = +m[1];
+        mm = m[2] ? +m[2] : 0;
+        ap = m[3] ?? null;
+        if (h < 1 || h > 23 || mm > 59 || (h > 12 && ap)) return -1;
+      } else if (w === "am" || w === "pm") {
+        if (h == null || ap) return -1;
+        ap = w;
+      } else if (TP_TREF_FILL.has(w)) {
+        if (TP_TREF_DET.has(w)) det = true;
+      } else return -1;
+    }
+    // A day of the week named alone is a time named ("on second thought, tuesday"); "tomorrow" alone needs "the" or a move.
+    if (
+      h == null && part == null && dow == null &&
+      !(day != null && (det || dayOk))
+    ) return -1;
+    const hits = [];
+    clock.forEach((c, i) => {
+      if (day != null && c.day !== day) return;
+      if (dow != null && c.dow !== dow) return;
+      if (part === "am" && c.min >= 720) return;
+      if (part === "pm" && (c.min < 720 || c.min >= 1020)) return;
+      if (part === "eve" && c.min < 960) return;
+      if (h != null) {
+        const base = (h % 12) * 60 + mm;
+        const ok = h > 12
+          ? c.min === h * 60 + mm
+          : ap
+          ? c.min === base + (ap === "pm" ? 720 : 0)
+          : c.min === base || c.min === base + 720;
+        if (!ok) return;
+      }
+      hits.push(i);
+    });
+    return hits.length === 1 ? hits[0] : -1;
+  }
+  // A yes alone to one time offered or proposed ("yes", "ok", "sounds good", "book it", "sí, resérvelo").
+  const TP_BOOKIT =
+    String.raw`(?:(?:please |yes )?(?:book it|book (?:that|this)(?: one)?|go ahead(?: and book it)?|please do|do it|reserve it|lock it in|that'?s fine|fine|reservelo|reservela|reservalo|reservala|apartelo|apartela|hagalo|adelante))`;
+  const TP_YES_ONLY = new RegExp(String.raw`^(?:${TP_BOOKIT}|${TP_OK})${TP_POST}$`);
+  const TP_POST_ONLY = new RegExp(String.raw`^${TP_POST}$`);
+  // A pick with another time asked for ("2 but an hour later", "2 please but can we make it 30 min later?", "can we do 2
+  // at 4:30", "la 2 pero a las 4:30"): not a pick (kind "shift"); the asked time goes to the team (SPEC 3.8).
+  const TP_SHIFT_HEAD = new RegExp(
+    String.raw`^${TP_DET}${TP_POS}${TP_NOUN}${TP_POST}(?=[\s,.;!—–-]|$)`,
+  );
+  const TP_SHIFT_FILL =
+    /^(?:[\s,.;:!¿¡—–-]+|(?:but|pero|only|just|solo|and|y|maybe|perhaps|tal vez|quizas|please|por favor|is it possible to|would it be possible to|can|could|would|we|you|i|it|that|this|the time|the tour|make|do|move|push|change|switch|have|se puede|podemos|puede ser|podria ser|se podria|seria posible|hacerlo|hacerla|moverlo|moverla|cambiarlo|cambiarla|pasarlo|pasarla|que sea|to|for|be|if)\b)/;
+  const TP_SHIFT_TAIL =
+    /(?:[\s,.;:!?¿¡—–-]+|\b(?:instead|then|if possible|if that'?s (?:ok|okay|possible)|please|por favor|si se puede|si es posible|en vez|en cambio|thanks|thank you|gracias|works?|(?:would|will|could) (?:work|be (?:ok|okay|possible|better|fine))|(?:is|be) (?:ok|okay|possible|better|fine)))+$/;
+  const TP_SHIFT_BY =
+    /^(?:(?:about|around|like|unos|como)\s+)?(?:(\d{1,3}|an?|one|two|three|half an?|ten|fifteen|twenty|thirty|forty[- ]five|forty|una|un|dos|tres|media|diez|quince|veinte|treinta|cuarenta y cinco)\s*(hours?|hrs?|h|minutes?|mins?|horas?|minutos?)(\s+(?:and a half|y media))?\s+|((?:a )?(?:bit|little)(?: bit)?|un poco|un rato|slightly|somewhat)\s+)?(later|after|afterwards|earlier|before|sooner|mas tarde|despues|mas temprano|antes)$/;
+  const TP_SHIFT_AT =
+    /^(?:(at|las|a las|around|about|by|como a las|para las|tipo|a eso de las)\s+)?(\d{1,2})(?::(\d{2}))?\s*(a\.?\s?m\b\.?|p\.?\s?m\b\.?)?$/;
+  const TP_SHIFT_NUM = {
+    a: 1,
+    an: 1,
+    one: 1,
+    un: 1,
+    una: 1,
+    two: 2,
+    dos: 2,
+    three: 3,
+    tres: 3,
+    "half a": 0.5,
+    "half an": 0.5,
+    media: 0.5,
+    ten: 10,
+    diez: 10,
+    fifteen: 15,
+    quince: 15,
+    twenty: 20,
+    veinte: 20,
+    thirty: 30,
+    treinta: 30,
+    forty: 40,
+    "forty five": 45,
+    "forty-five": 45,
+    "cuarenta y cinco": 45,
+  };
+  /** "2 but an hour later" -> slot 2 (index 1) and what was asked instead, else null. */
+  function shiftOf(b, n = 3) {
+    const h = b.match(TP_SHIFT_HEAD);
+    if (!h) return null;
+    let r = b.slice(h[0].length);
+    let verb = 0;
+    for (let k = 0; k < 24; k++) {
+      const f = r.match(TP_SHIFT_FILL);
+      if (!f || !f[0]) break;
+      if (/^(?:push|move)$/.test(f[0])) verb = 2;
+      else if (/^(?:make|change|switch)$/.test(f[0])) verb = Math.max(verb, 1);
+      r = r.slice(f[0].length);
+    }
+    r = r.replace(TP_SHIFT_TAIL, "").trim();
+    if (!r) return null;
+    const by = r.match(TP_SHIFT_BY);
+    if (by) {
+      const dir = /^(?:later|after|afterwards|mas tarde|despues)$/.test(by[5])
+        ? 1
+        : -1;
+      if (!by[1]) return { pos: h[1], delta: null, dir, clock: null };
+      const v = /^\d+$/.test(by[1]) ? +by[1] : TP_SHIFT_NUM[by[1]] ?? NaN;
+      const hour = /^h/.test(by[2]);
+      const mins = v * (hour ? 60 : 1) + (by[3] ? (hour ? 30 : 0) : 0);
+      if (!(mins > 0 && mins <= 12 * 60)) return null;
+      return { pos: h[1], delta: Math.round(mins), dir, clock: null };
+    }
+    const at = r.match(TP_SHIFT_AT);
+    if (
+      !at ||
+      !(at[1] || at[3] || at[4] || verb === 2 || (verb === 1 && +at[2] > n)) ||
+      +at[2] > 23 || +(at[3] ?? 0) > 59
+    ) {
+      return null;
+    }
+    const ap = at[4] ? (/^a/.test(at[4]) ? "am" : "pm") : null;
+    if (ap && (+at[2] < 1 || +at[2] > 12)) return null;
+    return {
+      pos: h[1],
+      delta: null,
+      dir: 0,
+      clock: { h: +at[2], m: +(at[3] ?? 0), ap: +at[2] > 12 ? "pm" : ap },
+    };
+  }
+  /**
+   * The time a "shift" pick asks for: the offered slot (at, starting `slotMin` minutes after local midnight) moved by
+   * the amount asked, or the clock time asked on the slot's own day (with no am/pm, the one nearer the slot); null when
+   * only "a bit later / earlier" was said. The same in _shared/tours.ts.
+   */
+  function shiftTarget(
+    p,
+    slotAt,
+    slotMin,
+  ) {
+    if (p.clock) {
+      let m = (p.clock.h % 12) * 60 + p.clock.m;
+      if (p.clock.ap === "pm") m += 720;
+      // an hour said alone: 1 to 6 is the afternoon (no one tours at 4 am); 7 to 12 the one nearest the time offered
+      else if (
+        !p.clock.ap && (p.clock.h % 12 >= 1 && p.clock.h % 12 <= 6 ||
+          (m + 720 < 1440 && Math.abs(m + 720 - slotMin) < Math.abs(m - slotMin)))
+      ) m += 720;
+      return slotAt + (m - slotMin) * 60000;
+    }
+    return p.delta != null ? slotAt + p.dir * p.delta * 60000 : null;
+  }
+  // A pick, then more ("sí 2, mi mamá se cayó ayer", "1 please, my mom hasn't eaten in 3 days", "3 - my sister will
+  // come too", "si 2 she is fine"): the slot is picked and the rest is a note for the team, while the safety checks still
+  // read all of it (without the yes). The position is a digit or follows "the", "la", "option": "First, ..." is not a
+  // pick. A comma, a dash or a full stop ends the pick; a space only before a person or an "and"/"also". Not a pick (read
+  // whole, as before) when the rest names another position or a time, turns the pick down or changes it, or starts with
+  // what the number counted ("2 and a half"); and never when a "si" in front can be the clinical shorthand ("si 2 she has
+  // a plan", "si 2, rm 214").
+  const TP_SUBJ = String
+    .raw`(?:she'?s|he'?s|they'?re|they'?ll|i'?m|i'?ll|i'?d|we'?ll|we'?re|we'?d|she|he|they|we|i|my|our|her|his|their|mom|mum|mommy|mother|dad|daddy|father|grandma|grandpa|granny|nana|mi|mis|nuestr[oa]s?|su|sus|ella|ellas|ellos|nosotros|yo|mama|papa|abuel[oa]|and|also|but|plus|y|pero|ademas|tambien)\b`;
+  const TP_SEP = String.raw`(?:\s*[,;!—–-]+\s*|\.+\s+|\s+(?=${TP_SUBJ}))`;
+  const TP_SEP_ALL = new RegExp(TP_SEP, "g");
+  const TP_ONE_WORD = /^[^\s\d]+$/;
+  // "2nd time", "the third time", "first time", "la segunda vez": how many times something happened, never the pick part
+  // beside a note ("she fell, 2nd time" books nothing; T1).
+  const TP_OCC =
+    /(?:^|\s)(?:first|second|third|1st|2nd|3rd|last|primer[oa]?|segund[oa]|tercer[oa]?|ultim[oa])\s+(?:time|times|vez)\b/;
+  // Someone else anywhere in a note ("in the morning she gets confused", "se cayó esta mañana", "tiene fiebre en la noche"):
+  // its day or time is when something happens to them, not a time wanted (T4). Not when the writer speaks of coming
+  // ("we can bring her in the morning").
+  const TP_THIRD_IN =
+    /\b(?:she'?s|he'?s|they'?re|she|he|they|her|him|them|ella|ellas|ellos|mom|mum|mommy|mother|dad|daddy|father|grandma|grandpa|granny|nana|husband|wife|mama|papa|madre|padre|abuel[oa]s?|esposo|esposa)\b|\bse (?!(?:pued|podr|pudier|ve|vea|hace|haga|necesit)\w*\b)[a-z]+\b|\b(?:tiene|tenia|tuvo|le (?:duele|dolia|dio|da))\b/;
+  const TP_FIRST_PERSON =
+    /^(?:(?:and|also|but|plus|so|y|pero|ademas|tambien|btw)[\s,]+)*(?:we|i|i'?m|we'?re|i'?d|we'?d|i'?ll|we'?ll|us|our|nosotros|yo|podemos|puedo|preferimos|prefiero|queremos|quiero)\b|\b(?:bring|traer\w*|llevar\w*)\b/;
+  // "could we do 1:30 instead of 1", "is 4:30 possible instead of 4", "4:30 instead of the 4pm": a time asked for one offered
+  // (named by its time or its number), kind "shift" (T2).
+  const TP_INSTEAD_OF =
+    /^(?:is |would |could |how about |what about )?(?:(today|tomorrow|hoy|manana)\s+)?(?:at\s+|a las?\s+)?(\d{1,2})(?::(\d{2}))?\s*(a\.?\s?m\b\.?|p\.?\s?m\b\.?)?(?:\s+(?:be\s+)?(?:possible|ok|okay|doable|work|works|better))?\s+(?:instead of|rather than|en vez de|en lugar de)\s+(.+?)(?:[\s,]+(?:please|pls|por favor|if possible|if that'?s (?:ok|okay|possible)|si se puede|thanks|thank you|gracias))*$/;
+  // "4pm would work if it could be 5pm", "the 4pm works if we can make it 5": the offered time named, then the time asked (T2).
+  const TP_IF_BE =
+    /^(.+?)\s+(?:(?:would|could|will|might)\s+)?(?:work|works|be (?:good|fine|ok|okay|great|perfect)|is (?:good|fine|ok|okay|great|perfect))\s+if\s+(?:it|we|you)\s+(?:could|can|would)\s+(?:be|do|make it|move it to|push it to)\s+(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(a\.?\s?m\b\.?|p\.?\s?m\b\.?)?$/;
+  const TP_HEAD = new RegExp(
+    String
+      .raw`^(?:(?:(?:the|el|la|number|option|opcion|numero|slot|choice)\s+)+#?\s*${TP_POS}|#?\s*(1|2|3))${TP_NOUN}${TP_POST}${TP_SEP}([^\d\s].*)$`,
+  );
+  const TP_HEAD_TIME = new RegExp(
+    String
+      .raw`^(?:at |a las |como a las |(?:the|el|la) (?=\d{1,2}(?::\d{2})?\s*(?:a\.?\s?m\b|p\.?\s?m\b)|\d{1,2}:\d{2}))?(?:\d{1,2}(?::\d{2})?\s*(?:a\.?\s?m\b\.?|p\.?\s?m\b\.?)|\d{1,2}:\d{2})(?:\s+(?:today|tomorrow|hoy|manana))?${TP_POST}${TP_SEP}([^\d\s].*)$`,
+  );
+  const TP_UNIT = String
+    .raw`(?:days?|weeks?|months?|years?|yrs?|hours?|hrs?|minutes?|mins?|times?|nights?|meals?|pills?|lbs?|pounds?|kg|more|of|people|persons?|adults?|kids?|children|dogs?|cats?|questions?|floors?|dias?|noches?|semanas?|mes(?:es)?|anos?|horas?|minutos?|veces|comidas|pastillas|kilos|libras|personas?|perr[oa]s?|gat[oa]s?|preguntas|pisos?)`;
+  // The number belonged to what follows: "2 and a half", "2 o'clock", "3 of them".
+  const TP_HEAD_UNIT =
+    /^(?:and a (?:half|quarter)|y (?:media|cuarto)|o'?clock|ish|thirty|fifteen|forty|of\b|am\b|pm\b|a\.m|p\.m)/;
+  // Another position or a time in the rest: "2, or 3 if not", "2. at 4pm would be better", "1, actually the second one".
+  const TP_HEAD_MORE = new RegExp(
+    String
+      .raw`(?<![\d:.])\b(?:[1-9]|1[0-2])\b(?![:.]\d|\s*${TP_UNIT}\b)|\b(?:the|el|la|option|opcion|number|numero)\s+(?:first|second|third|1st|2nd|3rd|primer[oa]?|segund[oa]|tercer[oa]?|last|ultim[oa]|other|otr[oa]|earlier|later|middle|del medio)\b(?!\s+(?:time|vez)\b)|\b(?:either|whichever|cualquiera)\b`,
+  );
+  // The rest turns the pick down or changes it: "2, actually no", "3 - wait, can we do another day".
+  // A thing that "doesn't work" ("3, my mom's remote doesn't work", "la 3, el control de mi mamá no funciona") is a
+  // repair beside the pick, not the pick turned down (T4).
+  const TP_THING = String.raw`(?:remote(?: control)?|controller|clicker|tv|tele|television|telly|lamp|lights?|bulb|clock|(?:cell ?)?phone|wifi|wi-fi|internet|cable|radio|fan|heater|heat|ac|a/c|air conditioner|toilet|shower|sink|faucet|door|lock|key|button|charger|computer|laptop|ipad|tablet|elevator|thermostat|hearing aid|call (?:light|button)|bed|recliner|fridge|microwave|outlet|dryer|washer|machine|printer|camera|speaker|alexa|echo|device)`;
+  const TP_THING_ES = String.raw`(?:control(?: remoto)?|tele|television|lampara|luz|foco|reloj|telefono|celular|wifi|internet|cable|radio|ventilador|calentador|calefaccion|aire|inodoro|regadera|ducha|puerta|cerradura|llave|boton|cargador|timbre|cama|refri|refrigerador|microondas|computadora|tableta|elevador|termostato|aparato)`;
+  const TP_HEAD_NO = new RegExp(
+    String.raw`^(?:no|nope|nah|not|actually|wait|hmm+|um+|oh)\b|(?<!\b${TP_THING}s?(?:\s+(?:still|just|really|even|also|now))?\s)\b(?:does(?:n'?t| not)|won'?t|will not|is(?:n'?t| not)|can'?t|cannot|would(?:n'?t| not)|might not|may not) (?:work|do|be (?:good|possible|ok|okay)|make it)\b|\b(?:instead|rather|never ?mind|scratch that|change|reschedul\w*|cancel\w*|different (?:time|day)|another (?:time|day)|en realidad|mejor (?:otr[oa]|el|la)|cambi\w*|otro (?:dia|horario)|otra hora|no (?:puedo|podemos|me sirve|nos sirve)|(?<!\b${TP_THING_ES}(?:\s+(?:de|del)(?:\s+(?:la|el|mi|su|mis|sus|nuestr[oa]))?\s+[a-z]+)?(?:\s+(?:ya|todavia|aun|tampoco))?\s)no funciona)\b`,
+  );
+  // A note about someone else ("2 please, my dad fell this morning", "sí 2, mi papá se cayó esta mañana", "3, she has
+  // dialysis tomorrow morning"): its day or time is when something happened to them, not a tour time, so the pick stands
+  // (T4, SPEC 3.8). A note in the first person or about coming ("2, we can't come tomorrow", "2, she can come tomorrow
+  // afternoon") is still read whole.
+  const TP_THIRD =
+    /^(?:(?:and|also|but|plus|y|pero|ademas|tambien|btw|fyi|by the way|oh|ps|p\.s\.|por cierto)[\s,:]+)*(?:she'?s|he'?s|they'?re|she|he|they|ella|ellas|ellos|(?:her|his|their)\s+[a-z]+|(?:my|our|her|his|their|mi|mis|nuestr[oa]s?|su|sus)\s+(?:mom|mum|mommy|mother|dad|daddy|father|grandma|grandpa|granny|nana|husband|wife|aunt|uncle|sister|brother|parents?|mama|papa|madre|padre|abuel[oa]s?|esposo|esposa|tia|tio|herman[oa]|papas|padres)|(?:mom|mum|mommy|mother|dad|daddy|father|grandma|grandpa|granny|nana|mama|papa|abuel[oa])(?:'?s)?)\b/;
+  // A clock time said about someone else ("she has a doctor appointment today at 4"): when it was, not a tour time.
+  const TP_NOTE_CLOCK =
+    /\b(?:at|by|around|a las?|para las?)\s+\d{1,2}(?::\d{2})?(?:\s*(?:am|pm|a\.m\.?|p\.m\.?))?(?![\d:])|\b\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.?|p\.m\.?)(?![a-z])|\b\d{1,2}:\d{2}\b/g;
+  // After a booking, "not 2, the 1pm", "no la de las 4, la de la 1": the second, named any way a correction can name it.
+  const TP_NOT_REF =
+    /^(?:not|no)\s+(.+?)(?:\s*[,;]\s*(?:(?:but|sino|pero)\s+)?|\s+(?:but|sino|pero)\s+)(.+)$/;
+  // "tomorrow at 9:30 instead", "4:15 instead": another time near one offered (within 2 hours, the same day when one is
+  // named) is that time asked instead (kind "shift", T2).
+  const TP_INSTEAD =
+    /^(?:(today|tomorrow|hoy|manana)\s+)?(?:at\s+|a las?\s+)?(\d{1,2})(?::(\d{2}))?\s*(a\.?\s?m\b\.?|p\.?\s?m\b\.?)?(?:\s+(today|tomorrow|hoy|manana))?\s+(?:instead|rather|en vez|en cambio|mejor)\b(?:[\s,.!]*(?:please|pls|por favor|if possible|if that'?s (?:ok|okay|possible)|si se puede|thanks|thank you|gracias))*$/;
+  // The words that move a booking: "change it to tomorrow" names a day alone.
+  const TP_MOVE_WORD =
+    /\b(?:change|switch|swap|move|put|make)\b|\b(?:cambi|pas[aeo]|muev|mov)[a-z]*\b/;
+  const TP_COMING =
+    /\b(?:come|coming|came|visit\w*|tour|make it|be there|get there|stop by|drop by|available|free|busy|work for|ir|venir|vendr\w*|llegar|visita\w*|recorrido|disponible|libre|ocupad[oa])\b/;
+  // After a "si" in front: words that make "si 2 ..." the clinical shorthand (suicidal ideation), so it is read whole.
+  const TP_SI_CONTEXT =
+    /\b(?:plans?|planning|intent\w*|means|ideation|suicid\w*|rm|room|pt|pts|patient|resident|res|client|participant|endors\w*|voic\w*|verbaliz\w*|express\w*|report\w*|states?|stated|active|passive|hx|history|attempt\w*|overdos\w*|od|denies|denied|self[- ]?harm|sh|cutting|kill\w*|die|dying|end (?:it|her life|his life)|cuarto|habitacion|paciente|residente|intento|ideacion|\d{3,4}[a-z]?)\b/;
+  const TP_INDEX = {
+    "1": 0,
+    one: 0,
+    uno: 0,
+    first: 0,
+    "1st": 0,
+    primer: 0,
+    primero: 0,
+    primera: 0,
+    "2": 1,
+    two: 1,
+    dos: 1,
+    second: 1,
+    "2nd": 1,
+    segundo: 1,
+    segunda: 1,
+    "3": 2,
+    three: 2,
+    tres: 2,
+    third: 2,
+    "3rd": 2,
+    tercer: 2,
+    tercero: 2,
+    tercera: 2,
+  };
+  const TP_WORDS = {
+    one: 1,
+    uno: 1,
+    una: 1,
+    two: 2,
+    three: 3,
+    four: 4,
+    five: 5,
+    six: 6,
+    dos: 2,
+    tres: 3,
+    cuatro: 4,
+    cinco: 5,
+    seis: 6,
+  };
+  /** A head-count is not a time or a pick: "2 people", "2 of us", "we are 2", "somos 2", "party of 3", "2 adults and 1
+   *  kid" (3), "me + 1" (2), "me and 1 more" (2). */
+  const TOUR_COUNT =
+    /\b(?:(?:entre\s+(?:\d{1,2}|one|two|three|four|five|six|uno|una|dos|tres|cuatro|cinco|seis)\s+y\s+|(?:\d{1,2}|one|two|three|four|five|six|uno|una|dos|tres|cuatro|cinco|seis)\s*(?:-|–|to|or|o|a)\s*)?(\d{1,2}|one|two|three|four|five|six|uno|una|dos|tres|cuatro|cinco|seis)\s+(?:people|persons?|adults?|kids?|child(?:ren)?|grandkids?|grandchildren|guests?|visitors?|of us|of them|family members|sons?|daughters?|siblings?|sisters?|brothers?|friends?|cousins?|grandsons?|granddaughters?|nieces?|nephews?|of (?:my|our) (?:kids|children|sons|daughters|siblings|sisters|brothers|grandkids|grandchildren|family|friends|cousins|nieces|nephews)|personas?|adultos?|ninos?|ninas?|nietos?|nietas?|visitantes|de nosotros|hij[oa]s?|herman[oa]s?|amig[oa]s?|prim[oa]s?|sobrin[oa]s?|de mis (?:hij[oa]s|herman[oa]s|niet[oa]s|amig[oa]s|prim[oa]s))|(?:we are|we're|we will be|we'll be|there are|there will be|there'll be|party of|group of|seremos|somos|vamos a ser|vendremos|venimos|iremos)\s+(\d{1,2}|two|three|four|five|six|dos|tres|cuatro|cinco|seis)(?:\s+(?:of us|people|personas))?|(?:me|yo)\s*(?:\+|plus|and|y|mas)\s*(\d{1,2}|one|two|three|four|five|uno|una|dos|tres|cuatro|cinco)(?:\s+(?:more|other|others|extra|guests?|people|persons?|adults?|kids?|child(?:ren)?|grandkids?|grandchildren|sons?|daughters?|siblings?|sisters?|brothers?|friends?|of (?:my|our) (?:kids|children|sons|daughters|siblings|sisters|brothers|grandkids|grandchildren|family|friends|cousins|nieces|nephews)|mas|personas?|otr[oa]s?|adultos?|ninos?|ninas?|hij[oa]s?|herman[oa]s?|de mis (?:hij[oa]s|herman[oa]s|niet[oa]s|amig[oa]s|prim[oa]s)))?)\b/;
+  const TOUR_COUNT_ALL = new RegExp(TOUR_COUNT.source, "g");
+
+  /**
+   * What a whole message picks from an offer of tour times (ats: their start times, in the order offered; two: the
+   * two positions the line just asked about with "which one would you like"), or null when the message is anything
+   * more than a pick. "2", "#2", "two", "yes 2", "2 please", "sí 2", "si 2 por favor", "la 2", "el segundo", "the 2nd
+   * one", "not 1, 2": a slot. "1 or 2": a pair to ask about; "either 1 or 2 is fine", "1 or 2 works": a pair either
+   * of which will do (the first one named is booked). "whichever", "either": any. After the which-one question, "the
+   * first", "the second", "the earlier one", "the later one" pick from the two. "Sí 2:00 pm": a time. A head-count
+   * ("2 people", "somos 2") is never a time: alone it is kind "count". `rest` is the message without the yes in
+   * front: "sí 2" is a yes and a pick, not the clinical "SI 2" the safety lexicon reads at the start of a message, so
+   * the safety checks read `rest` (anything more than a pick is not a pick, and is read whole).
+   */
+  /** A booking taken back with no time named ("wait no", "actually tomorrow is better", "mejor mañana"): never kept
+   *  silently; still booked, other open times offered (T3, SPEC 3.8). Same as tourTakeBack() in _shared/tours.ts. */
+  const TOUR_TAKEBACK = new RegExp(String.raw`^(?:(?:hmm+|um+|uh+|oh|ah|ay|well|ok|okay)[\s,.;!]+)*(?:(?:no|nope|nah)[\s,.;!]+)?(?:(?:wait|hold on|hang on|actually|on second thought|scratch that|espere|espera)(?:[\s,.;!]+(?:no|nope|nah|wait|espere|espera|actually))*(?:[\s,.;!]+(?:(?:i'?d rather|let'?s do|can we do|maybe)\s+)?(?:tomorrow|another day|a different (?:day|time)|another time|later|earlier|manana|otro dia|otra hora|otro horario|mas tarde|mas temprano)(?:\s+(?:is|would be|works|would work)(?:\s+(?:better|best))?)?)?|(?:(?:actually|mejor|on second thought)[\s,.;!]+)(?:(?:i'?d rather|let'?s do|can we do|maybe)\s+)?(?:tomorrow|another day|a different (?:day|time)|another time|later|earlier|manana|otro dia|otra hora|otro horario|mas tarde|mas temprano)(?:\s+(?:is|would be|works|would work)(?:\s+(?:better|best))?)?)(?:[\s,.;!]+(?:please|por favor))?$`);
+  function tourTakeBack(text) {
+    const s = fold(String(text == null ? '' : text)).toLowerCase().replace(/[‘’ʼ`]/g, "'").replace(/\s+/g, ' ').trim()
+      .replace(/[\s.!?¡¿]+$/, '').replace(/^[¡¿\s]+/, '');
+    return !!s && s.length <= 80 && TOUR_TAKEBACK.test(s);
+  }
+  function tourPickRaw(
+    text,
+    ats,
+    two,
+    opts,
+  ) {
+    const n = ats.length;
+    const s0 = fold(text).toLowerCase().replace(TP_EMOJI, " ").replace(/[‘’ʼ`]/g, "'")
+      .replace(/\s+/g, " ").trim().replace(/[\s.!?)]+$/, "").replace(/^[¡¿\s]+/, "");
+    if (!n || !s0 || s0.length > 160) return null;
+    const y0 = s0.match(TP_YES);
+    const rest = y0 ? s0.slice(y0[0].length).trim() : s0;
+    let count = null;
+    let s = s0;
+    for (const c of s0.matchAll(TOUR_COUNT_ALL)) {
+      const w = c[1] ?? c[2] ?? c[3];
+      const k = /^\d+$/.test(w) ? +w : TP_WORDS[w] ?? null;
+      if (k != null) count = (count ?? 0) + k + (c[3] != null ? 1 : 0);
+    }
+    if (count != null) {
+      // "2 for 4 people, mom fell": the word that led into the head-count goes with it.
+      s = s0.replace(TOUR_COUNT_ALL, " ")
+        .replace(/\b(?:for|para|with|con)\s*(?=[,.;!]|$)/g, " ")
+        .replace(/\s+/g, " ").replace(/\s+(?=[,.;!])/g, "").replace(
+          /^(?:[\s,.;!&+]|(?:and|y|plus)\b)+|(?:[\s,.;!&+]|\b(?:and|y|plus))+$/g,
+          "",
+        );
+    }
+    const y = s.match(TP_YES);
+    const ask = TP_ASK_HEAD.test((y ? s.slice(y[0].length) : s).trim());
+    const b1 = (y ? s.slice(y[0].length) : s).trim().replace(TP_WANT, "");
+    const b = b1.replace(TP_FIX_PRE, "").replace(TP_WANT, "").trim();
+    // "change it to tomorrow": a day alone names an offered time when the words in front move the booking.
+    const moved = b !== b1 &&
+      TP_MOVE_WORD.test(b1.slice(0, b1.length - b.length));
+    const pos = (w) => {
+      if (w === "last" || /^ultim/.test(w)) return n - 1;
+      const i = TP_INDEX[w];
+      return i != null && i < n ? i : -1;
+    };
+    const slot = (i) =>
+      i >= 0 ? { kind: "slot", index: i, rest, count } : null;
+    // "either works, there will be 3 of us": "either works" is a pick, never only a polite tail beside the count (T5).
+    if (count != null && (!b || (TP_POST_ONLY.test(b) && !TP_ANY.test(b)))) {
+      return { kind: "count", rest, count };
+    }
+    const yes = opts?.yes ?? null;
+    if (
+      yes != null && yes >= 0 && yes < n && count == null &&
+      ((y && (!b || TP_POST_ONLY.test(b))) || TP_YES_ONLY.test(b))
+    ) return slot(yes);
+    if (!b) return null;
+    const pair = two && two[0] < n && two[1] < n && two[0] !== two[1]
+      ? two
+      : null;
+    if (pair) {
+      if (TP_FIRST.test(b)) return slot(pair[0]);
+      if (TP_SECOND.test(b)) return slot(pair[1]);
+      const early = ats[pair[0]] <= ats[pair[1]] ? pair[0] : pair[1];
+      if (TP_EARLY.test(b)) return slot(early);
+      if (TP_LATE.test(b)) return slot(early === pair[0] ? pair[1] : pair[0]);
+    }
+    let m = b.match(TP_NOT);
+    if (m) return pos(m[1]) >= 0 ? slot(pos(m[2])) : null;
+    if ((m = b.match(TP_NO))) return slot(pos(m[1]));
+    if ((m = b.match(TP_NOT_AFTER))) {
+      return pos(m[1]) >= 0 && pos(m[1]) !== pos(m[2]) ? slot(pos(m[1])) : null;
+    }
+    if ((m = b.match(TP_PAIR))) {
+      const i = pos(m[2]);
+      const j = pos(m[3]);
+      if (i < 0 || j < 0) return null;
+      if (i === j) return slot(i); // "1 or 1" names one time
+      const any = !!m[1] || new RegExp(TP_OK).test(m[4]);
+      return { kind: "pair", pair: [i, j], any, rest, count };
+    }
+    if ((m = b.match(TP_SLOT))) {
+      // "3" to an offer of two is a time (3:00 pm), as it always was; "third" is nothing.
+      if (pos(m[1]) < 0) {
+        return /^\d$/.test(m[1]) ? { kind: "time", rest, count } : null;
+      }
+      return slot(pos(m[1]));
+    }
+    const booked = opts?.booked ?? null;
+    if (booked != null && booked >= 0 && booked < n && !pair) {
+      if (TP_REL_EARLY.test(b)) return slot(booked - 1);
+      if (TP_REL_LATE.test(b)) return slot(booked + 1 < n ? booked + 1 : -1);
+      if ((m = b.match(TP_NO_BARE))) {
+        return pos(m[1]) >= 0 && pos(m[1]) !== booked ? slot(pos(m[1])) : null;
+      }
+      const by = ats.map((_x, i) => i).sort((i, j) => ats[i] - ats[j]);
+      if (TP_MOST_EARLY.test(b)) return slot(by[0]);
+      if (TP_MOST_LATE.test(b)) return slot(by[n - 1]);
+      const k = timeRef(b, opts?.clock, moved);
+      if (k >= 0) return slot(k);
+      // "not 2, the 1pm": the second part, named any way a correction names a time.
+      if ((m = b.match(TP_NOT_REF)) && !opts?.nosplit) {
+        const sub = (x) =>
+          tourPick(x, ats, null, { booked, clock: opts?.clock, nosplit: true });
+        const a = sub(m[1]);
+        const c = sub(m[2]);
+        if (
+          a?.kind === "slot" && !a.note && c?.kind === "slot" && !c.note &&
+          c.index !== a.index
+        ) return slot(c.index);
+      }
+      // "can we push it to 5?", "an hour later", "can we move it to 4:30?", "la podemos mover a las 5": another time for the
+      // one booked (T2).
+      const mv = moved ? shiftOf(`${booked + 1} move to ${b}`, n) : null;
+      if (
+        mv ||
+        /^(?:but|pero|can|could|would|is it|se puede|podemos|push|move|make)\b|\b(?:later|earlier|sooner|mas tarde|mas temprano)\b/
+          .test(b)
+      ) {
+        const sb = mv ?? shiftOf(`${booked + 1} ${b}`, n);
+        if (sb) {
+          return {
+            kind: "shift",
+            index: booked,
+            rest,
+            count,
+            delta: sb.delta,
+            dir: sb.dir,
+            clock: sb.clock,
+          };
+        }
+      }
+    }
+    // "1, no wait, 2": every part a position, the last one counts.
+    const parts = b.split(TP_SELF_SPLIT).map((x) => x.trim()).filter(Boolean);
+    if (
+      parts.length >= 2 && b.match(TP_SELF_SPLIT) &&
+      parts.every((x) => TP_SLOT.test(x))
+    ) {
+      const last = parts[parts.length - 1].match(TP_SLOT);
+      return slot(pos(last[1]));
+    }
+    if (TP_ANY.test(b)) return { kind: "any", rest, count };
+    const clock = opts?.clock && opts.clock.length === n ? opts.clock : null;
+    const shiftTo = (
+      i,
+      hh,
+      mi,
+      ap,
+    ) => ({
+      kind: "shift",
+      index: i,
+      rest,
+      count,
+      delta: null,
+      dir: 0,
+      clock: { h: hh, m: mi, ap: hh > 12 ? "pm" : ap },
+    });
+    // "could we do 1:30 instead of 1", "4pm would work if it could be 5pm": the offered time named, another time asked (T2).
+    const insteadOf = (x) => {
+      if (!clock) return null;
+      const io = x.match(TP_INSTEAD_OF);
+      const ib = io ? null : x.match(TP_IF_BE);
+      if (!io && !ib) return null;
+      const ref = (io ? io[5] : ib[1]).replace(/\s+(?:one|slot|time|tour)$/, "").trim();
+      const sm = ref.match(TP_SLOT);
+      const k = sm ? pos(sm[1]) : timeRef(ref, clock);
+      if (k < 0) return null;
+      const hh = +(io ? io[2] : ib[2]);
+      const mi = +((io ? io[3] : ib[3]) ?? 0);
+      const a = io ? io[4] : ib[4];
+      const ap = a ? (/^a/.test(a) ? "am" : "pm") : null;
+      if (!(hh >= 1 && hh <= 23 && mi <= 59 && !(ap && hh > 12))) return null;
+      return shiftTo(k, hh, mi, ap);
+    };
+    const io0 = insteadOf(b);
+    if (io0) return io0;
+    // "tomorrow at 9:30 instead", "4:15 instead": another time near one offered (T2).
+    const insteadAt = (x) => {
+      const im = clock ? x.match(TP_INSTEAD) : null;
+      if (!clock || !im) return null;
+      const d = im[1] ?? im[5];
+      const day = d == null ? null : /^(?:today|hoy)$/.test(d) ? 0 : 1;
+      const hh = +im[2];
+      const mi = +(im[3] ?? 0);
+      const ap = im[4] ? (/^a/.test(im[4]) ? "am" : "pm") : null;
+      if (hh >= 1 && hh <= 23 && mi <= 59 && !(ap && hh > 12)) {
+        const base = (hh % 12) * 60 + mi;
+        const at = hh > 12
+          ? [hh * 60 + mi]
+          : ap
+          ? [base + (ap === "pm" ? 720 : 0)]
+          : [base, base + 720];
+        let best = -1;
+        let bd = Infinity;
+        let tie = false;
+        clock.forEach((c, i) => {
+          if (day != null && c.day !== day) return;
+          const dd = Math.min(...at.map((x) => Math.abs(x - c.min)));
+          if (dd < bd) {
+            bd = dd;
+            best = i;
+            tie = false;
+          } else if (dd === bd) tie = true;
+        });
+        if (best >= 0 && !tie && bd <= 120) {
+          // The offered time itself in words is a time, proposed as before (T1).
+          if (bd === 0) return { kind: "time", rest, count };
+          return {
+            kind: "shift",
+            index: best,
+            rest,
+            count,
+            delta: null,
+            dir: 0,
+            clock: { h: hh, m: mi, ap: hh > 12 ? "pm" : ap },
+          };
+        }
+      }
+      return null;
+    };
+    const ia0 = insteadAt(b);
+    if (ia0) return ia0;
+    // "the 1pm": an offered time named in words; its index lets both engines propose it (T1), never book it.
+    if (TP_TIME.test(b)) {
+      const k = timeRef(b, opts?.clock);
+      return k >= 0 ? { kind: "time", rest, count, index: k } : { kind: "time", rest, count };
+    }
+    // "2 but an hour later": another time asked for a position (shiftOf); undefined when x asks no other time.
+    const shiftAt = (x) => {
+      let sh = shiftOf(x, n);
+      // "the 4pm but can we do 4:15": an offered time named by its time, then another time asked.
+      const hm = !sh && clock ? x.match(/^(.+?)(?=\s*[,;]|\s+(?:but|pero)\b)/) : null;
+      if (hm && clock) {
+        const k = timeRef(hm[1], clock);
+        if (k >= 0) sh = shiftOf(`${k + 1}${x.slice(hm[1].length)}`, n);
+      }
+      if (!sh) return undefined;
+      const i = pos(sh.pos);
+      return i >= 0
+        ? {
+          kind: "shift",
+          index: i,
+          rest,
+          count,
+          delta: sh.delta,
+          dir: sh.dir,
+          clock: sh.clock,
+        }
+        : null;
+    };
+    const sh0 = shiftAt(b);
+    if (sh0 !== undefined) return sh0;
+    // "can we move it to 4:30? mom fell": another time for the one booked, with more after it (T2, T4).
+    const movedAt = (x) => {
+      if (!moved || booked == null || booked < 0 || booked >= n) return null;
+      const sb = shiftOf(`${booked + 1} move to ${x}`, n);
+      return sb
+        ? {
+          kind: "shift",
+          index: booked,
+          rest,
+          count,
+          delta: sb.delta,
+          dir: sb.dir,
+          clock: sb.clock,
+        }
+        : null;
+    };
+    // A pick, then more (TP_HEAD): the slot, with the rest as a note for the team.
+    const h0 = b.match(TP_HEAD);
+    // "the 2nd time she fell": how many times, not a pick (T1).
+    const h = h0 && !TP_OCC.test(b.slice(0, b.length - h0[3].length)) ? h0 : null;
+    const ht = h || h0 ? null : b.match(TP_HEAD_TIME);
+    const note = (h ? h[3] : ht ? ht[1] : "").trim();
+    const ok = (x) => noteOk(x, s0, ask);
+    if (note && ok(note)) {
+      if (ht) {
+        // After a booking, "actually 1pm, she fell last night": the offered time it names, with the note.
+        if (booked != null && booked >= 0 && booked < n) {
+          const k = timeRef(b.slice(0, b.length - ht[1].length), opts?.clock);
+          return k >= 0 ? { kind: "slot", index: k, rest, count, note } : null;
+        }
+        // The offered time it names (index), proposed as alone beside a safety reply (T4); never booked from it.
+        const k = timeRef(b.slice(0, b.length - ht[1].length), opts?.clock);
+        return k >= 0
+          ? { kind: "time", rest, count, note, index: k }
+          : { kind: "time", rest, count, note };
+      }
+      const i = h ? pos(h[1] ?? h[2]) : -1;
+      if (i >= 0) return { kind: "slot", index: i, rest, count, note };
+    }
+    if (opts?.nosplit) return null;
+    // Any other pick beside a note, split where TP_HEAD splits: "the earliest one, and she's been confused today" (the pick
+    // first), "wait, mom fell, can we do 3 instead" (the note first). Each part is read alone; the pick part must be only a
+    // slot pick and the note must pass the same checks as above.
+    const sub = (x) =>
+      tourPick(x, ats, two, { ...opts, yes: null, nosplit: true });
+    const seps = [...b.matchAll(TP_SEP_ALL)];
+    // Another time asked, then more ("2 but an hour later, she fell last night", "la 2 pero a las 5, se cayó anoche"): not a
+    // pick (kind "shift", T2), with the rest as a note answered as if alone (T4).
+    for (const sp of seps) {
+      const at = sp.index ?? 0;
+      // "tomorrow at 9:30 instead? she's been vomiting": the question mark ends the time asked.
+      const head = b.slice(0, at).trim().replace(/[\s?!.]+$/, "");
+      const tail = b.slice(at + sp[0].length).trim();
+      if (!head || !tail || TP_ONE_WORD.test(head)) continue;
+      const hs = insteadOf(head) ?? insteadAt(head) ?? movedAt(head) ??
+        shiftAt(head);
+      if (hs && hs.kind === "shift") return { ...hs, note: tail };
+    }
+    for (const sp of seps) {
+      const at = sp.index ?? 0;
+      const head = b.slice(0, at).trim();
+      const tail = b.slice(at + sp[0].length).trim();
+      if (!head || !tail) continue;
+      // A bare word is never the pick part ("First, how much does it cost?" is not a pick): a digit or more words. "2nd
+      // time" is how many times, never a pick (T1).
+      const hp = (TP_ONE_WORD.test(head) && !TP_ANY.test(head)) || TP_OCC.test(head)
+        ? null
+        : sub(head);
+      if (hp?.kind === "slot" && !hp.note) {
+        return ok(tail)
+          ? { kind: "slot", index: hp.index, rest, count, note: tail }
+          : null;
+      }
+      // "4 works, she hasn't eaten in 3 days": a time, proposed as alone, with the note (T1, T4).
+      if (hp?.kind === "time" && !hp.note && ok(tail)) {
+        const k = timeRef(head, opts?.clock);
+        return k >= 0
+          ? { kind: "time", rest, count, note: tail, index: k }
+          : { kind: "time", rest, count, note: tail };
+      }
+      // "1 or 2, and mom fell yesterday": the two asked about (or the first, when either will do), with the note (T5).
+      if (hp?.kind === "pair" && ok(tail)) {
+        return { ...hp, rest, count, note: tail };
+      }
+      // "either works, mom fell", "whichever, she fell": the first time offered, with the note (T4, T5).
+      if (hp?.kind === "any" && ok(tail)) {
+        return { kind: "any", rest, count: count ?? hp.count, note: tail };
+      }
+      const tp = TP_ONE_WORD.test(tail) || TP_OCC.test(tail) ? null : sub(tail);
+      const front = head.replace(TP_FIX_PRE, "").trim();
+      if (tp?.kind === "slot" && !tp.note && (!front || ok(front))) {
+        return front
+          ? { kind: "slot", index: tp.index, rest, count, note: front }
+          : slot(tp.index);
+      }
+    }
+    return null;
+  }
+  // ---- a fail-safe reading of a reply to an offer of tour times (SPEC 3.8, T1-T5) ----
+  // tourPick() reads the pick; tourGuard() then decides, by one rule, whether it may book or move a tour: only an
+  // unambiguous pick or correction (a position, or a time equal to exactly one offered time) with no time or day modifier
+  // attached. A clause about an event in someone's day ("she fell at 2", "we land at 11", "I work until 11", "fever since
+  // 6") is never a pick, a correction or a shift; it is only triaged as if alone. Any other time named (another clock
+  // time, "pushed back an hour", "a bit later", "1pm-ish", "or 1:30", "be 9:15", another day) is a shift: nothing is
+  // booked, the team checks the time asked. Right after a booking, a reply about the tour time that is not an
+  // unambiguous correction keeps the booking and asks (kind "unclear"); "keep" keeps it. Same as tourGuard() in
+  // _shared/tours.ts.
+  const TG_EVENT =
+    /\b(?:fell|falls?|falling|fall(?:en)?|hit|hits|took|takes|taken|landed|lands?|landing|flights?|fly|flying|works? (?:until|till|til)|working (?:until|till|til)|until|till|til|hasta|gets? off|got off|off work|since|ago|fevers?|feverish|temp|vomit\w*|threw up|throwing up|pain|hurts?|hurting|bleed\w*|naps?|napping|sleeps?|sleeping|slept|asleep|wakes?|woke|waking|lunch|dinner|breakfast|appointments?|dialysis|therapy|pt|church|school|class|meeting|bus|train|traffic|meds|medication|pills?|arriv\w*|leave|leaving|get in|gets in|aterriz\w*|vuelo|llegamos|llego|llega|salimos|salgo|sale (?:de|del|a|temprano|tarde)|trabaj\w*|desde|hace (?:\w+ )?(?:horas?|dias?|minutos?|rato)|se cay\w*|cayo|fiebre|dolor|tomo|pastillas?|medicina|cita (?:con|del?|medica)|clase|reunion|iglesia|escuela|almuerzo|comida|cena|siesta|duerm\w*|despiert\w*)\b/;
+  // About coming to the tour ("she can only come at 5", "we're free after 3"): never an event, so its time is a shift.
+  const TG_COMING =
+    /\b(?:come|coming|came|make it|be there|get there|stop by|drop by|available|free|busy|tour|ir|venir|vendr\w*|venimos|vamos|llegar|recorrido|disponible|libre|ocupad[oa]s?)\b/;
+  // A time alone that belongs to the event next to it ("she fell. at 1", "mom fell, around 3").
+  const TG_TIME_ONLY =
+    /^(?:(?:at|by|around|about|before|after|since|from|until|til|till|a las?|como a las?|hacia las?|desde las?|antes de las?|despues de las?)\s+\d{1,2}(?::\d{2})?\s*(?:[ap]m)?|this morning|last night|yesterday|tonight|earlier today|anoche|ayer|esta manana|hoy temprano)$/;
+  // A position alone at the head of a message, before a subject with no comma ("2 please she fell", "sí 2 mi mamá ...").
+  const TG_POS_HEAD = new RegExp(
+    String
+      .raw`^(?:${TP_DET}${TP_POS}${TP_NOUN}${TP_POST})\s+(?=(?:she'?s|he'?s|they'?re|she|he|they|my|our|her|his|their|mom|mum|dad|grandma|grandpa|mi|mis|su|sus|ella|el|mama|papa|abuel[oa])\b)`,
+  );
+  const TG_SPLIT =
+    /\s*(?:[,;!?]|:(?!\d))+\s*|\.+(?:\s+|$)|\s+[—–-]+\s+|\s*[—–]\s*|\s+(?=(?:but|pero|though|although|aunque|or|and|also|plus|tambien|ademas|y|o)\s)/g;
+  const TG_POS_WORD = {
+    first: 0, "1st": 0, primer: 0, primero: 0, primera: 0, second: 1, "2nd": 1, segundo: 1, segunda: 1, third: 2,
+    "3rd": 2, tercer: 2, tercero: 2, tercera: 2,
+  };
+  const TG_PREP_CLOCK = new Set([
+    "at", "by", "around", "like", "til", "till", "until", "from", "before", "after", "las", "a las", "de las",
+    "para las", "tipo", "como a las", "hacia las", "start at", "starting at", "start",
+  ]);
+  // Words that are never a position ("on second thought", "at first").
+  const TG_NOT_POS =
+    /\b(?:on )?second thoughts?\b|\bat first\b|\bfirst of all\b|\bfirst things first\b|\bpensandolo bien\b|\b(?:the |a |por )?(?:1st|2nd|3rd|first|second|third|primera|segunda|tercera) (?:time|times|vez|occurrence)\b/g;
+  // A time or position turned down inside a clause ("1 not 2", "the 9am rather than the 4pm"): not the one picked.
+  const TG_NOT_BEFORE = /\b(?:not|instead of|rather than|en vez de|en lugar de)\s+(?:(?:the|la|el|de|las|a)\s+)*$/;
+  // A pick corrected inside the same message ("3, no wait, 1", "la 1, no, la 2"): the last one named is meant.
+  const TG_SELF_FIX = /\b(?:no|wait|sorry|actually|i mean|i meant|meant|scratch that|oops|perdon|digo|mejor|quise decir)\b/;
+  const TG_CLOCK =
+    /(?:^|\s)(?:(at|by|around|about|like|or|to|til|till|until|be|from|before|after|then|maybe|but|do|for|start at|starting at|start|a las|a la|de las|de la|para las|tipo|como a las|hacia las|las|o|y|pero)\s+)?(\d{1,2})(?::(\d{2}))?(am|pm)?(?=\s|$)/g;
+  // "2 o'clock", "2 in the afternoon", "2 de la tarde": an hour, never a position
+  const TG_HOUR_MARK = /^\s*(?:OCLK|MORN|AFT|EVE|(?:in the|this|today|tomorrow) (?:morning|afternoon|evening)|at night|tonight)\b/;
+  // a time asked at the end of a clause about an event ("we land at 3 so maybe 5", "llegamos a las 3, entonces a las 5")
+  const TG_EV_TAIL =
+    /\b(?:so|maybe|perhaps|how about|what about|could (?:we|you) do|can (?:we|you) do|entonces|mejor|quizas?|tal vez)\s+(?:(?:so|maybe|perhaps|at|around|like|do|make it|a las|las|mejor|quizas?|tal vez)\s+)*(\d{1,2})(?::(\d{2}))?\s*([ap]\.?\s?m\b\.?|o'?\s?clock)?(?:\s+(?:instead|please|pls|por favor|en vez|mejor))?$/;
+  // a time alone, as asked ("4:15 please", "2 o'clock", "around 4", "9:15 tomorrow", "3 de la tarde", "today at 2", "~2",
+  // "el lunes a las 2", "a las 2 mas o menos")
+  const TG_DAY_W =
+    "today|tomorrow|tonight|hoy|manana|monday|tuesday|wednesday|thursday|friday|saturday|sunday|lunes|martes|miercoles|jueves|viernes|sabado|domingo|tues|thurs|wed|fri";
+  const TG_BARE_TIME = new RegExp(
+    String.raw`^(?:(?:the|el|la|so|or|maybe|perhaps|how about|what about|then|(?:on |el )?(?:${TG_DAY_W})|at|a las|las|a la|around|about|like|by|after|before|until|como a las|a eso de las|sobre las|tipo|hacia las|cerca de las|alrededor de las|despues de las|antes de las|para las|de las|approx\w*|aprox\w*)\s+)*` +
+      String.raw`\d{1,2}(?::\d{2})?\s*(?:[ap]\.?\s?m\b\.?|o'?\s?clock)?(?:\s+(?:one|slot|time|tour|option))?` +
+      String.raw`(?:\s+(?:in the (?:morning|afternoon|evening)|this (?:morning|afternoon|evening)|(?:de|por|en) la (?:manana|tarde|noche)|tonight|(?:on |el )?(?:${TG_DAY_W})|morning|afternoon|evening|aprox\w*|approx\w*|or so|more or less))*` +
+      String.raw`(?:\s*-?\s*ish)?(?:\s+(?:please|pls|por favor|works|would work|is fine|is good|works for us|is better|instead|then|if possible|si se puede))*$`,
+  );
+  // a clause about someone's schedule (not their health) with a clock time in it, right after a booking ("our flight lands
+  // at 1", "I work until 3"): the booking is kept and asked about (C3)
+  const TG_EV_CLOCK =
+    /(?:^|\s)(?:at|by|around|about|until|till|til|before|after|a las|hasta las|antes de las|despues de las|como a las)\s+\d{1,2}\b|\b\d{1,2}:\d{2}\b|\b\d{1,2}\s*(?:[ap]\.?\s?m\b|o'?\s?clock)/;
+  const TG_EV_CLIN =
+    /\b(?:fell|falls?|falling|fall(?:en)?|hit|hits|took|takes|taken|fevers?|feverish|temp|vomit\w*|threw up|throwing up|pain|hurts?|hurting|bleed\w*|meds|medication|pills?|se cay\w*|cayo|fiebre|dolor|tomo|pastillas?|medicina|sangr\w*|bp|blood pressure|sugar|glucose|oxygen|o2|floor|ground|breath\w*|unresponsive|chest|dizzy|confus\w*|seiz\w*|stroke|hospital|ambulance|911|er|doctor|nurse|presion|azucar|piso|suelo|respira\w*|desmay\w*)\b/;
+  const TG_DOW = {
+    sunday: 0, domingo: 0, monday: 1, lunes: 1, tuesday: 2, tues: 2, martes: 2, wednesday: 3, wed: 3, miercoles: 3,
+    thursday: 4, thurs: 4, jueves: 4, friday: 5, fri: 5, viernes: 5, saturday: 6, sabado: 6,
+  };
+  const TG_LATER =
+    /\b(?:(?:hours?|hrs?|minutes?|mins?|horas?|minutos?) (?:after|afterwards|despues)|later|afterwards?|delay\w*|push(?:ed|ing)?(?: (?:it|that|the tour|me|us))? back|mov(?:e|ed|ing)(?: (?:it|that|the tour|me|us))? back|bump(?:ed|ing)?(?: (?:it|that|the tour|me|us))? back|mas tarde|un poco despues|retras\w*|aplaz\w*|atras\w*)\b/;
+  const TG_EARLIER =
+    /\b(?:(?:hours?|hrs?|minutes?|mins?|horas?|minutos?) (?:before|beforehand|antes)|earlier|sooner|(?:mov|bump|pull|push)(?:e|ed|ing|s)?(?: (?:it|that|the tour|me|us))? (?:up|forward|ahead|in)|mas temprano|mas pronto|un poco antes|adelant\w*)\b/;
+  const TG_NOT_REL =
+    /\b(?:the|el|la|los|las)\s+(?:(?:one\s+)?(?:later|earlier|sooner)|mas (?:tarde|temprano|pronto))\b|\b(?:later|earlier|sooner)\s+(?:one|slot|time|option)\b|\b(?:see|talk|text|chat|speak|catch|call|confirm|let you know|get back|check|decide|ask|tell)(?:\s+\w+){0,3}\s+later\b|\bsooner (?:or|rather)\b/g;
+  const TG_DUR =
+    /\b(\d{1,3}|an?|one|two|three|half an?|ten|fifteen|twenty|thirty|forty[- ]five|forty|una|un|dos|tres|media|diez|quince|veinte|treinta|cuarenta y cinco)\s*(hours?|hrs?|h|minutes?|mins?|horas?|minutos?)(\s+(?:and a half|y media))?\b/;
+  const TG_ISH = /\b(?:ish|or so|more or less|mas o menos|approximately|aprox\w*|roughly)\b/;
+  const TG_DAY_OTHER =
+    /\b(?:next week|this weekend|the weekend|weekend|another day|a different day|otro dia|la otra semana|la proxima semana|fin de semana)\b/;
+  const TG_CHANGE =
+    /\b(?:instead|change|switch|swap|move|moved|push|pushed|make (?:it|that)|rather|other one|another|different|not that|wrong|meant|scratch|prefer|resched\w*|cambi\w*|mejor|otr[oa]|en vez|mover\w*|pasar\w*)\b/;
+  const TG_KEEP =
+    /^(?:(?:ok|okay|no|nah|nope|actually|never ?mind|nvm)[\s,.;!]+)*(?:keep(?: it| that| the (?:same|time|tour|booking)| (?:it|that) as is| my (?:time|tour))?|no change|leave it(?: as is)?|it'?s fine as is|mantener(?:la|lo)?|mantenga(?:la|lo)?|dejarla|dejarlo|dejela|dejelo|(?:la |lo )?dejamos (?:asi|igual)|igual|sin cambio)(?:[\s,.;!]+(?:please|pls|thanks|thank you|por favor|gracias))*$/;
+  // Words beside a reference that keep it a plain pick or correction ("the 4pm works", "let's change it to 1", "la de las 4").
+  const TG_FILL = new Set([
+    "the", "el", "la", "las", "los", "lo", "de", "del", "a", "at", "on", "in", "for", "to", "by", "one", "slot", "time",
+    "tour", "option", "please", "pls", "plz", "works", "work", "is", "would", "be", "fine", "good", "great", "perfect",
+    "ok", "okay", "sounds", "better", "best", "then", "that", "this", "it", "yes", "yeah", "yep", "sure", "si", "por",
+    "favor", "me", "nos", "funciona", "sirve", "bien", "esta", "perfecto", "thanks", "thank", "you", "gracias", "let's",
+    "lets", "let", "do", "book", "go", "with", "we'll", "take", "i'll", "how", "about", "other", "instead", "rather",
+    "actually", "wait", "oops", "sorry", "make", "change", "switch", "swap", "move", "push", "put", "can", "could", "we",
+    "i", "us", "meant", "mean", "said", "prefer", "just", "mejor", "otra", "otro", "cambiar", "cambia", "cambie",
+    "cambiala", "cambiarla", "cambiarlo", "cambiemos", "cambiamos", "pasar", "pasarla", "pasarlo", "mover", "moverla",
+    "moverlo", "quiero", "prefiero", "perdon", "digo", "quise", "decir", "en", "vez", "hmm", "um", "oh", "well", "nvm",
+    "nevermind", "never", "mind", "that's", "it's", "i'd", "we'd", "over", "ahh", "ah", "scratch", "will", "we're",
+    "i'm", "going", "rather", "like", "want", "would", "sounds", "o'clock", "oclock", "hora", "horario", "opcion",
+    "number", "numero", "choice", "una", "uno", "dos", "tres", "one", "two", "three", "first", "second", "third", "1st",
+    "2nd", "3rd", "primer", "primero", "primera", "segundo", "segunda", "tercer", "tercero", "tercera", "am", "pm",
+    "today", "tomorrow", "hoy", "manana", "morning", "afternoon", "evening", "MORN", "AFT", "EVE", "monday", "tuesday",
+    "wednesday", "thursday", "friday", "saturday", "sunday", "lunes", "martes", "miercoles", "jueves", "viernes",
+    "sabado", "domingo", "tues", "thurs", "wed", "fri", "noon", "mediodia", "fine", "also", "too", "really", "still",
+  ]);
+
+
+  /** The message as tourPick reads it (folded, lower case, no emoji, no closing punctuation). */
+  function tgNorm(text) {
+    return tgTime(
+      fold(String(text == null ? '' : text)).toLowerCase().replace(TP_EMOJI, " ").replace(/[‘’ʼ`]/g, "'")
+        .replace(/\s+/g, " ").trim().replace(/[\s.!?)]+$/, "").replace(/^[¡¿\s]+/, ""),
+    );
+  }
+
+  /** Clock words as clock times: "~2" (about 2), "half past 1" (1:30), "quarter to 4" (3:45), "la 1 y media" (1:30),
+   *  "mas o menos" (approx). */
+  function tgTime(s) {
+    const hm = (h, m) => `${h}:${String(m).padStart(2, "0")}`;
+    return s.replace(/~\s*(?=\d)/g, " about ")
+      .replace(/\bhalf (?:past|after) (\d{1,2})\b(?!:)/g, (_x, h) => hm(+h, 30))
+      .replace(/\b(?:a )?quarter (?:past|after) (\d{1,2})\b(?!:)/g, (_x, h) => hm(+h, 15))
+      .replace(/\b(?:a )?quarter (?:to|till|til|of) (\d{1,2})\b(?!:)/g, (_x, h) => (+h > 1 ? hm(+h - 1, 45) : _x))
+      .replace(/\b(\d{1,2}) y media\b(?! horas?)/g, (_x, h) => hm(+h, 30))
+      .replace(/\b(\d{1,2}) y cuarto\b(?! de horas?)/g, (_x, h) => hm(+h, 15))
+      .replace(/\b(\d{1,2}) menos cuarto\b/g, (_x, h) => (+h > 1 ? hm(+h - 1, 45) : _x))
+      .replace(/\bmas o menos\b/g, "aprox").replace(/\s+/g, " ").trim();
+  }
+
+  /** The clauses of a message: split at punctuation and at a joining word, and after a position at its head. */
+  function tgSegs(s) {
+    const h = s.match(TG_POS_HEAD);
+    const head = h ? [h[0].trim()] : [];
+    const body = h ? s.slice(h[0].length) : s;
+    return [...head, ...body.split(TG_SPLIT)].map((x) => (x ?? "").trim())
+      .filter((x) => x && !/^[\s,.;:!?—–-]*$/.test(x));
+  }
+
+  /** A clause about an event in someone's day: never a pick, a correction or a shift (T1, T4). */
+  function tgEvent(seg) {
+    if (TG_COMING.test(seg) && !/\b(?:fell|se cay\w*|hit|took|fever|fiebre|vomit\w*|bleed\w*|pain|dolor)\b/.test(seg)) {
+      return false;
+    }
+    const third = TP_THIRD.test(seg) ||
+      (TP_THIRD_IN.test(seg) && !TP_FIRST_PERSON.test(seg));
+    return third || TG_EVENT.test(seg);
+  }
+
+  /** Which offered times a clock time names (local minutes on the day and day constraints). */
+  function tgHits(clock, h, mm, ap, day, dow, part) {
+    const hits = [];
+    clock.forEach((c, i) => {
+      if (day != null && c.day !== day) return;
+      if (dow != null && c.dow !== dow) return;
+      if (part === "am" && c.min >= 720) return;
+      if (part === "pm" && (c.min < 720 || c.min >= 1020)) return;
+      if (part === "eve" && c.min < 960) return;
+      if (h != null) {
+        const base = (h % 12) * 60 + mm;
+        const ok = h > 12 ? c.min === h * 60 + mm : ap ? c.min === base + (ap === "pm" ? 720 : 0) : c.min === base || c.min === base + 720;
+        if (!ok) return;
+      }
+      hits.push(i);
+    });
+    return hits;
+  }
+
+  /** What the clauses (not about an event) say about times: the offered times they name, the other times asked. */
+  function tgScan(segs, n, clock, booked) {
+    const out = {
+      refs: [],
+      neg: [],
+      others: [],
+      amb: false,
+      change: false,
+      tourish: false,
+      near: -1,
+      dayRef: false,
+      dayNear: -1,
+      dayMiss: false,
+      dayMissAny: false,
+      dayAt: false,
+    };
+    for (const seg0 of segs) {
+      const seg = ` ${seg0.replace(TOUR_COUNT_ALL, " ").replace(TG_NOT_POS, " ")} `
+        .replace(/\b(good morning|buenos dias|buenas tardes|buenas noches|good afternoon|good evening)\b/g, " ")
+        .replace(/\b(?:i'?d|we'?d|i would|we would|would|i|we) (?:really )?like\b/g, " want ")
+        .replace(/(\d)\s*([ap])\.?\s?m\b\.?/g, "$1$2m").replace(/(\d|[ap]m)\s*-?\s*ish\b/g, "$1 ish")
+        .replace(/(\d)\s*o'?\s?clock\b/g, "$1 OCLK").replace(/\b(?:de|por|en) la manana\b/g, " MORN ")
+        .replace(/#(?=\d)/g, "# ")
+        .replace(/\b(?:de|por|en) la tarde\b/g, " AFT ").replace(/\b(?:de|por|en) la noche\b/g, " EVE ")
+        .replace(/\s+/g, " ");
+      const neg = /^\s*(?:no|not|nope|nah)\b/.test(seg) && !/^\s*(?:no|nope|nah)\s*$/.test(seg);
+      let day = null;
+      let dow = null;
+      let part = null;
+      let dayOther = false;
+      for (const w of seg.split(/\s+/).filter(Boolean)) {
+        if (w === "today" || w === "hoy" || w === "tonight") day = day === 1 ? -9 : 0;
+        else if (/^(?:tomorrow|tmrw|tmr|tomorow|tommorow|tommorrow|manana)$/.test(w)) day = day === 0 ? -9 : 1;
+        else if (TG_DOW[w] != null) dow = dow != null && dow !== TG_DOW[w] ? -9 : TG_DOW[w];
+        else if (w === "morning" || w === "MORN") part = "am";
+        else if (w === "afternoon" || w === "AFT") part = "pm";
+        else if (w === "evening" || w === "EVE" || w === "tonight") part = "eve";
+      }
+      if (/\bpasado manana\b/.test(seg)) day = 2;
+      if (TG_DAY_OTHER.test(seg) || day === -9 || dow === -9) dayOther = true;
+      const refs = [];
+      let found = false;
+      // positions and clock times
+      for (const m of seg.matchAll(TG_CLOCK)) {
+        const prep = m[1] ?? null;
+        const h = +m[2];
+        const mm = m[3] ? +m[3] : 0;
+        const ap = m[4] ?? null;
+        const after = seg.slice((m.index ?? 0) + m[0].length);
+        if (new RegExp(String.raw`^\s*${TP_UNIT}\b`).test(after) || /^\s*(?:and a (?:half|quarter)|y (?:media|cuarto)|of\b|th\b|st\b|nd\b|rd\b)/.test(after)) continue;
+        if (/^\s*(?:hours?|hrs?|h|minutes?|mins?|horas?|minutos?)\b/.test(after)) continue;
+        if (h < 1 || h > 23 || mm > 59) continue;
+        // "change it to 1", "could it be 2", "what about 3": a position; "push it to 2", "at 2", "2:30", "5": a clock time
+        const lead0 = seg.slice(0, m.index ?? 0);
+        // "option 2 this afternoon": a position named as one, with a part of day after it (never "option 2 o'clock")
+        const posFirm = !prep && /(?:\b(?:option|opcion|number|numero|slot|choice)|#)\s*$/.test(lead0) &&
+          !/^\s*OCLK\b/.test(after);
+        // the clock times later in the clause, said as times ("at 9", "9am", "4:15")
+        const dayArg = day != null && day >= 0 ? day : null;
+        const dowArg = dow != null && dow >= 0 ? dow : null;
+        const laterHits = !prep && clock && h <= n
+          ? [...after.matchAll(TG_CLOCK)].filter((x) => !!(x[3] || x[4] || (x[1] && TG_PREP_CLOCK.has(x[1]))))
+            .map((x) => tgHits(clock, +x[2], x[3] ? +x[3] : 0, x[4] ?? null, dayArg, dowArg, part))
+          : [];
+        // "3 tomorrow at 9", "2 today 4pm", "2 at 4 today": a position restated with its own offered time stays a position
+        const restated = laterHits.some((hh) => hh.length === 1 && hh[0] === h - 1);
+        const dayHour = (day != null || dow != null || part != null) && !restated &&
+          !/(?:\b(?:option|opcion|number|numero|no|slot|choice|the|la|el|#)|#)\s*$/.test(lead0);
+        const clock0 = !!(m[3] || ap || (prep && TG_PREP_CLOCK.has(prep)) || h > n || /^\s*ish\b/.test(after) ||
+          (TG_HOUR_MARK.test(after) && !posFirm && !restated) || (prep === "about" && !/\b(?:how|what)\s*$/.test(lead0)) ||
+          (!prep && /^\s*(?:aprox\w*|approx\w*)\b/.test(after)) ||
+          (prep && /^(?:to|be|for|about)$/.test(prep) && /\bpush\w*\b/.test(seg)));
+        // "3 tomorrow at 9:30", "2 at 4 tomorrow": a bare number before a day and a time of its own that nothing offered is
+        // at: the later time is the one asked; the number is neither a pick nor an hour
+        if (!clock0 && dayHour && laterHits.some((hh) => !hh.length)) {
+          found = true;
+          continue;
+        }
+        const isClock = clock0 || dayHour;
+        found = true;
+        if (TG_NOT_BEFORE.test(seg.slice(0, m.index ?? 0) + (m[0].match(/^\s*/)?.[0] ?? ""))) {
+          // "1 not 2": the one turned down is set aside, by position or by its offered time
+          const hits = isClock && clock ? tgHits(clock, h, mm, ap, null, null, null) : [h - 1];
+          if (hits.length === 1) out.neg.push(hits[0]);
+          continue;
+        }
+        if (!isClock) {
+          refs.push(h - 1);
+          continue;
+        }
+        if (!clock) {
+          out.others.push({ clock: { h, m: mm, ap: h > 12 ? "pm" : (ap ?? (part === "am" ? "am" : part ? "pm" : null)) }, delta: null, dir: 0 });
+          continue;
+        }
+        const hits = tgHits(clock, h, mm, ap, day != null && day >= 0 ? day : null, dow != null && dow >= 0 ? dow : null, part);
+        if (hits.length === 1) {
+          refs.push(hits[0]);
+          const lead = seg.slice(0, m.index ?? 0);
+          const dir = prep === "after" || /\bdespues(?: de)?\s*$/.test(lead) ? 1 : prep === "before" || /\bantes(?: de)?\s*$/.test(lead) ? -1 : 0;
+          const approx = !!prep && /^(?:around|about|like|tipo|como a las|hacia las)$/.test(prep) && !/\b(?:how|what)\s*$/.test(lead);
+          // "1 at about 1": an approximate time that only restates the position already named in the clause
+          const same = refs.indexOf(hits[0]) < refs.length - 1;
+          if (dir || (approx && hits[0] !== booked && !same)) out.others.push({ clock: null, delta: null, dir });
+        }
+        else if (hits.length > 1) {
+          // "see you at 4" with the 4:00 pm booked: the one booked
+          if (booked != null && hits.includes(booked)) refs.push(booked);
+          else out.amb = true;
+        } else {
+          out.others.push({ clock: { h, m: mm, ap: h > 12 ? "pm" : (ap ?? (part === "am" ? "am" : part ? "pm" : null)) }, delta: null, dir: 0 });
+          // the offered time nearest the one asked, for the team's note
+          const want = [(h % 12) * 60 + mm + (ap === "pm" || h > 12 ? 720 : 0)];
+          if (!ap && h <= 12) want.push(((h % 12) * 60 + mm + 720) % 1440);
+          const pool = (day != null && day >= 0) || (dow != null && dow >= 0) || part != null
+            ? tgHits(clock, null, 0, null, day != null && day >= 0 ? day : null, dow != null && dow >= 0 ? dow : null, part)
+            : [];
+          let bd = Infinity;
+          clock.forEach((c, i) => {
+            if (pool.length && !pool.includes(i)) return;
+            const d = Math.min(...want.map((x) => Math.abs(x - c.min)));
+            if (d < bd) {
+              bd = d;
+              out.near = i;
+            }
+          });
+          if (pool.length) out.dayNear = out.near;
+          // only a bare hour that could have been a position ("Tuesday at 2", "3 friday"): other clock times read as before
+          const named = ((day != null && day >= 0) || (dow != null && dow >= 0)) && !m[3] && !ap && h <= n;
+          if (named && !pool.length) out.dayMiss = true;
+          // "3 tomorrow morning", "2 in the morning": an hour no tour is at (3 am); a new time asked, never echoed as 3 am
+          if (!ap && !m[3] && part === "am" && h % 12 >= 1 && h % 12 <= 6) out.dayMiss = true;
+          if (!pool.length && ((day != null && day >= 0) || (dow != null && dow >= 0))) out.dayMissAny = true;
+          if (named && prep && /^(?:at|a las|las|a la|para las)$/.test(prep)) out.dayAt = true;
+        }
+      }
+      for (const w of seg.split(/\s+/)) {
+        if (TG_POS_WORD[w] != null && !TP_OCC.test(seg)) {
+          refs.push(TG_POS_WORD[w]);
+          found = true;
+        }
+      }
+      if (!found && clock && (day != null || dow != null || part != null) && !dayOther) {
+        const hits = tgHits(clock, null, 0, null, day != null && day >= 0 ? day : null, dow != null && dow >= 0 ? dow : null, part);
+        if (hits.length === 1) {
+          refs.push(hits[0]);
+          out.dayRef = true;
+        } else if (hits.length > 1) {
+          if (booked != null && hits.includes(booked)) refs.push(booked);
+          else out.amb = true;
+        } else dayOther = true;
+        found = true;
+      } else if (found && clock && refs.length && (day != null || dow != null || part != null)) {
+        // a position named with a day it is not on ("2 tomorrow") is another day asked
+        for (const r of refs) {
+          if (r < 0 || r >= n) continue;
+          if (!tgHits([clock[r]], null, 0, null, day != null && day >= 0 ? day : null, dow != null && dow >= 0 ? dow : null, part).length) dayOther = true;
+        }
+      }
+      // another time relative to the one named ("pushed back an hour", "a bit later", "1pm-ish")
+      const rx = seg.replace(TG_NOT_REL, " ");
+      const later = TG_LATER.test(rx);
+      const earlier = TG_EARLIER.test(rx);
+      const dm = rx.match(TG_DUR);
+      if (later || earlier || TG_ISH.test(rx)) {
+        let delta = null;
+        if (dm && (later || earlier)) {
+          const v = /^\d+$/.test(dm[1]) ? +dm[1] : TP_SHIFT_NUM[dm[1].replace("-", " ")] ?? TP_SHIFT_NUM[dm[1]] ?? NaN;
+          const hour = /^h/.test(dm[2]);
+          const mins = v * (hour ? 60 : 1) + (dm[3] ? (hour ? 30 : 0) : 0);
+          if (mins > 0 && mins <= 720) delta = Math.round(mins);
+        }
+        out.others.push({ clock: null, delta, dir: later && !earlier ? 1 : earlier && !later ? -1 : 0 });
+      }
+      if (dayOther) out.others.push({ clock: null, delta: null, dir: 0 });
+      for (const r of refs) {
+        if (r < 0 || r >= n) {
+          out.amb = true;
+          continue;
+        }
+        if (neg) out.neg.push(r);
+        else if (!out.refs.includes(r)) out.refs.push(r);
+      }
+      if (TG_CHANGE.test(seg)) out.change = true;
+      if (found || later || earlier || dayOther || out.change) out.tourish = true;
+    }
+    out.refs = out.refs.filter((r) => !out.neg.includes(r));
+    return out;
+  }
+
+  /** Every word is part of a plain pick or correction (TG_FILL) or names the offered time. */
+  function tgPure(segs) {
+    for (const seg of segs) {
+      const x = seg.replace(TOUR_COUNT_ALL, " ").replace(TG_NOT_POS, " ").replace(/(\d)\s*([ap])\.?\s?m\b\.?/g, "$1$2m")
+        .replace(/\b(?:de|por|en) la (?:manana|tarde|noche)\b/g, " ")
+        .replace(/^(?:not|no|nope|nah)\s+(?:that|this|the)(?:\s+(?:one|time|slot))?$|^(?:esa|ese) no$|^no (?:esa|ese)$/, " ");
+      for (const w of x.split(/[\s#]+/).filter(Boolean)) {
+        if (TG_FILL.has(w) || /^\d{1,2}(?::\d{2})?(?:am|pm)?$/.test(w)) continue;
+        if (TP_YES.test(w) || TP_POST_ONLY.test(w)) continue;
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function tourGuard(text, ats, two, r, opts) {
+    const n = ats.length;
+    const s0 = tgNorm(text);
+    if (!n || !s0 || s0.length > 160) return r;
+    const booked = opts?.booked != null && opts.booked >= 0 && opts.booked < n ? opts.booked : null;
+    const clock = opts?.clock && opts.clock.length === n ? opts.clock : null;
+    const y0 = s0.match(TP_YES);
+    const rest = r?.rest ?? (y0 ? s0.slice(y0[0].length).trim() : s0);
+    let count = null;
+    for (const c of s0.matchAll(TOUR_COUNT_ALL)) {
+      const w = c[1] ?? c[2] ?? c[3];
+      const k = /^\d+$/.test(w) ? +w : TP_WORDS[w] ?? null;
+      if (k != null) count = (count ?? 0) + k + (c[3] != null ? 1 : 0);
+    }
+    // a cancel, a turn-down, a reschedule or a take-back is answered by its own path
+    if (
+      booked != null &&
+      (CANCEL_TOUR.test(s0) || cancelBooked(s0) || RESCHEDULE_TOUR.test(s0) || tourTakeBack(s0) || REJECT_OFFER.test(s0))
+    ) return r;
+    if (booked != null && TG_KEEP.test(s0)) return { kind: "slot", index: booked, rest, count };
+    // "si 2 she has a plan": the clinical shorthand, read whole (tourPick)
+    if (/^si+\b/.test(s0) && TP_SI_CONTEXT.test(s0)) return r;
+    // a question about a time ("what about the 4pm?") is never booked from: it is proposed, or asked about
+    const asks = TP_ASK_HEAD.test(s0) ||
+      (/\?\s*$/.test(String(text ?? "").trim()) &&
+        /^(?:is|are|does|do|did|will|what|which|when|where|who|how|es|son|hay|que|cual|cuando|donde)\b/.test(s0));
+    const segs = tgSegs(y0 ? s0.slice(y0[0].length).trim() || s0 : s0);
+    // "the 1pm, is that in person?": a question about the time named, never booked from (proposed, as alone)
+    const asksOf = /\?/.test(String(text ?? "")) &&
+      segs.some((x) => /^(?:is|are|does|do|did|will|es|son|sera)\s+(?:that|it|this|esa|eso|ese|esta)\b/.test(x));
+    // "wait, what about 3?" right after a booking: asked, never moved from (C3)
+    const asksAbout = booked != null && segs.some((x) => TP_ASK_HEAD.test(x));
+    const ev = segs.map(tgEvent);
+    // a time alone beside an event is the event's time ("she fell. at 1"); "2nd time" beside it is how often it happened
+    segs.forEach((x, i) => {
+      if (!ev[i] && TG_TIME_ONLY.test(x) && (ev[i - 1] || ev[i + 1])) ev[i] = true;
+      const occ = x.replace(TG_NOT_POS, " ").trim();
+      if (!ev[i] && occ !== x.trim() && /^(?:(?:and|again|also|for|y|otra vez)\s*)*$/.test(occ) && segs.some((_y, j) => j !== i && ev[j])) {
+        ev[i] = true;
+      }
+    });
+    const tails = segs.map((x, i) => (ev[i] ? x.match(TG_EV_TAIL) : null))
+      .filter((x) => !!x && +x[1] >= 1 && +x[1] <= 23 && (!x[2] || +x[2] <= 59));
+    const core = segs.filter((_x, i) => !ev[i]);
+    const evText = segs.filter((_x, i) => ev[i]).join(", ");
+    // only an event: triaged as if alone, never a pick (T1)
+    const evClock = booked != null && segs.some((x, i) => ev[i] && TG_EV_CLOCK.test(x.replace(TOUR_COUNT_ALL, " "))) &&
+      !TG_EV_CLIN.test(evText);
+    if (!core.length) return evClock ? { kind: "unclear", rest, count, note: evText || undefined } : null;
+    const rc = evText ? tourPickRaw(core.join(", "), ats, two, opts) : r;
+    const A = tgScan(core, n, clock, booked);
+    for (const t of tails) {
+      const ap = t[3] && /^[ap]/.test(t[3]) ? (t[3][0] === "a" ? "am" : "pm") : null;
+      A.others.push({ clock: { h: +t[1], m: t[2] ? +t[2] : 0, ap: +t[1] > 12 ? "pm" : ap }, delta: null, dir: 0 });
+      A.tourish = true;
+    }
+    // "3, no wait, 1": the last position named, when tourPick reads it so
+    if (
+      A.refs.length > 1 && rc?.kind === "slot" && A.refs[A.refs.length - 1] === rc.index && !A.amb &&
+      TG_SELF_FIX.test(core.join(" "))
+    ) A.refs = [rc.index];
+    const note = [rc && "note" in rc ? rc.note : undefined, evText || undefined].filter(Boolean).join(", ") || undefined;
+    const withNote = (p) => (note ? { ...p, note } : p);
+    // "the second", "la de más tarde" after "1 or 3": of the two just named
+    if (two && rc?.kind === "slot" && two.includes(rc.index) && A.others.every((o) => !o.clock && o.delta == null)) {
+      return withNote({ ...rc, rest, count: rc.count ?? count });
+    }
+    // with no offered clock to read against (tests only), a clock time is read as tourPick reads it
+    if (!clock && A.others.length && A.others.every((o) => o.clock) && !A.refs.length) return r;
+    // a day or part of day alone, or asked ("tomorrow", "thursday morning?"), is never a pick (T1); a move to it is (C6)
+    if (
+      A.dayRef && !A.change && !TG_SELF_FIX.test(s0) && !/\b(?:on second thought|pensandolo bien|instead|rather|en vez|en lugar)\b/.test(s0) &&
+      (/\?/.test(String(text ?? "")) || !/\b(?:one|ones|la|el|that|option|opcion|slot|time|horario)\b/.test(core.join(" ")))
+    ) {
+      return booked != null ? { kind: "unclear", rest, count, note: evText || undefined } : rc?.kind === "slot" ? null : rc;
+    }
+    // another time asked: a shift (T2), anchored to the time named, else the one booked, else the nearest one offered
+    if (A.others.length) {
+      // a day and a whole hour at it that was not offered ("Tuesday at 2", "mañana a las 2"; "tomorrow at 9:30" is a
+      // shift of the 9:00), or a day with nothing offered
+      // ("how about Friday at 3?"): a new time asked, checked against real availability and proposed first (SPEC 3.8),
+      // never moved onto another day; with a tour booked it is kept and the person asked
+      if (((A.dayAt && rc?.kind !== "shift") || A.dayMiss) && !A.refs.length) {
+        if (booked == null) return null;
+        if (A.dayMiss) return { kind: "unclear", rest, count, note: evText || undefined };
+      }
+      // with a tour booked, a time on a day with nothing offered ("what about thursday at 10?") is never moved onto the
+      // booked day: kept, and the person asked
+      if (A.dayMissAny && booked != null && !A.refs.length) return { kind: "unclear", rest, count, note: evText || undefined };
+      const anchor = (A.refs.length === 1 ? A.refs[0] : null) ??
+        (rc?.kind === "shift" ? rc.index : null) ??
+        (rc?.kind === "pair" ? rc.pair[0] : null) ??
+        (opts?.yes != null && opts.yes >= 0 && opts.yes < n ? opts.yes : null) ??
+        (A.dayNear >= 0 ? A.dayNear : null) ??
+        booked ??
+        (A.near >= 0 && (A.refs.length || core.every((x) => TG_BARE_TIME.test(x))) ? A.near : null);
+      if (anchor == null || A.refs.length > 1) return booked != null ? { kind: "unclear", rest, count, note: evText || undefined } : null;
+      const o = rc?.kind === "shift" && rc.index === anchor ? rc : { ...A.others.find((x) => x.clock) ?? A.others[0] };
+      return {
+        kind: "shift",
+        index: anchor,
+        rest,
+        count,
+        delta: o.delta ?? null,
+        dir: o.dir ?? 0,
+        clock: o.clock ?? null,
+        ...(evText ? { note: evText } : {}),
+      };
+    }
+    // two different times named: not one pick
+    if (A.refs.length > 1 && (!(rc?.kind === "pair") || booked != null)) {
+      return booked != null ? { kind: "unclear", rest, count, note: evText || undefined } : null;
+    }
+    if (rc) {
+      if (rc.kind === "slot") {
+        if (asksAbout && rc.index !== booked) return { kind: "unclear", rest, count, note: evText || undefined };
+        if (A.refs.length === 1 && A.refs[0] !== rc.index) {
+          return booked != null ? { kind: "unclear", rest, count, note: evText || undefined } : null;
+        }
+        return withNote({ ...rc, rest, count: rc.count ?? count });
+      }
+      // an offered time named exactly ("the 4pm", "tomorrow 9am works", "la de las 4"): a pick (T1, C5)
+      if (rc.kind === "time") {
+        if (asks || asksOf) return booked != null ? { kind: "unclear", rest, count, note: evText || undefined } : rc;
+        if (rc.index != null && (A.refs.length === 0 || (A.refs.length === 1 && A.refs[0] === rc.index))) {
+          return withNote({ kind: "slot", index: rc.index, rest, count: rc.count ?? count });
+        }
+        if (A.refs.length === 1 && !A.amb && tgPure(core)) return withNote({ kind: "slot", index: A.refs[0], rest, count: rc.count ?? count });
+        return rc;
+      }
+      if (rc.kind === "shift") return note ? { ...rc, note } : rc;
+      return withNote({ ...rc, rest });
+    }
+    // nothing tourPick knows, but one offered time named plainly: a pick or a correction (C3, C5, C6)
+    if (A.refs.length === 1 && !A.amb && !asks && !asksOf && !asksAbout && tgPure(core)) {
+      return withNote({ kind: "slot", index: A.refs[0], rest, count });
+    }
+    // right after a booking, a reply about the tour time that is not one plain correction: kept, and asked (C3)
+    if (booked != null && (A.tourish || evClock) && !(A.refs.length === 1 && A.refs[0] === booked && !A.change)) {
+      return { kind: "unclear", rest, count, note: evText || undefined };
+    }
+    return null;
+  }
+
+  /** What a reply to an offer of tour times picks (tourPickRaw), read fail-safe (tourGuard). Same as tourPick() in
+   *  _shared/tours.ts. */
+  function tourPick(text, ats, two, opts) {
+    const r = tourPickRaw(text, ats, two, opts);
+    return opts?.nosplit ? r : tourGuard(text, ats, two, r, opts);
+  }
+  /** The words beside a pick are a note for the team (tourPick): not another position or time, not the pick turned down or
+   *  changed, not a time preference of the person writing, not the clinical "si 2" shorthand, not a question about the
+   *  time, not another time asked. A clock time or a day said about someone else ("she has a doctor appointment today at
+   *  4") is when something happens to them (T4). */
+  function noteOk(note, s0, ask) {
+    const third = (TP_THIRD.test(note) ||
+      (TP_THIRD_IN.test(note) && !TP_FIRST_PERSON.test(note))) &&
+      !TP_COMING.test(note);
+    return !!note && !TP_HEAD_UNIT.test(note) &&
+      !TP_HEAD_MORE.test(third ? note.replace(TP_NOTE_CLOCK, " ") : note) &&
+      !TP_HEAD_NO.test(note) && !(tourPref(note) && !third) &&
+      !(/^si+\b/.test(s0) && TP_SI_CONTEXT.test(note)) &&
+      !(ask && TP_ASK_NOTE.test(note)) && !shiftOf(`1 ${note}`) &&
+      !shiftOf(`1 ${note.split(/\s*[,;.]\s*/)[0]}`);
+  }
+
+  /** A pick by position from an offered list of n ("the first one", "option 2", "the 3rd one", "the last one",
+   *  "el segundo", "la última opción") -> index, else -1. A message that also names a day or a time is matched by time. */
+  const ORD_NOUN = '(one|option|slot|choice|opening)';
+  // "the first" counts only when what follows ends the pick ("the first one", "the first, please", "the second works"), so
+  // "is this the first time...?" or "the second floor" is not a pick.
+  const ORD_TAIL = '(?=\\s*(one|option|slot|choice|opening|please|pls|works?|is (good|fine|great|perfect|best)|sounds|would|for (me|us)|thanks|thank you|[.,!?]|$))';
+  // At the start with no "the" ("first, please"), the pick must end there: "First, how much does it cost?" is not one.
+  const ORD_TAIL_BARE = '(?=\\s*(?:(?:one|option|slot|choice|opening|please|pls|works?|is (?:good|fine|great|perfect|best)|sounds|would|for (?:me|us)|thanks|thank you)\\b|[.!?]*\\s*$)|\\s*[,.!?]+\\s*(?:please|pls|thanks|thank you|works?|is (?:good|fine|great|perfect|best)|sounds|would|for (?:me|us))\\b)';
+  const ORDINALS = [
+    [new RegExp(`\\bthe\\s+(first|1st)\\b${ORD_TAIL}|\\b(first|1st)\\s+${ORD_NOUN}\\b|^\\s*first\\b${ORD_TAIL_BARE}|\\b(el|la)\\s+primer[oa]?\\b|\\bprimer[oa]?\\s+(opci[oó]n|horario|hora)\\b`), 0],
+    [new RegExp(`\\bthe\\s+(second|middle)\\b${ORD_TAIL}|\\b(second|2nd|middle)\\s+${ORD_NOUN}\\b|^\\s*second\\b${ORD_TAIL_BARE}|\\b(el|la)\\s+segund[oa]\\b|\\bsegund[oa]\\s+(opci[oó]n|horario|hora)\\b|\\b(el|la)\\s+del\\s+medio\\b`), 1],
+    [new RegExp(`\\bthe\\s+third\\b${ORD_TAIL}|\\b(third|3rd)\\s+${ORD_NOUN}\\b|^\\s*third\\b${ORD_TAIL_BARE}|\\b(el|la)\\s+tercer[oa]?\\b|\\btercer[oa]?\\s+(opci[oó]n|horario|hora)\\b`), 2],
+  ];
+  const ORD_ES = /\b(el|la)\s+(primer[oa]?|segund[oa]|tercer[oa]?|[uú]ltim[oa]|del\s+medio)\b|\b(primer[oa]?|segund[oa]|tercer[oa]?|[uú]ltim[oa])\s+(opci[oó]n|horario|hora)\b|\bopci[oó]n\s*(1|2|3|uno|dos|tres)\b/i;
+  // "#2" counts at the start of the message too (a "\b#" never matches there).
+  const ORD_NUM = /(?:\b(?:option|number|choice|opci[oó]n|n[uú]mero)|(?:^|\s)#)\s*(1|2|3|one|two|three|uno|dos|tres)\b/;
+  // A reply that is only a position ("2", "#3", "two", "2nd", "the 1.", "segundo") to an offer of up to three times picks by
+  // position; it never reads as an hour ("2" is not 2:00 pm today).
+  // A yes or a please around it is still only a position ("2 please", "2 works", "yes 2", "ok, the 3rd", "2 por favor").
+  const ORD_PRE = String.raw`(?:(?:yes|yeah|yep|ok|okay|sure|perfect|great|s[ií]|vale|claro)\b[\s,.!]*)?`;
+  const ORD_POST = String.raw`(?:[\s,]*(?:please|pls|works?(?: for (?:me|us))?|is (?:good|fine|great|perfect|best)|sounds (?:good|great)|for (?:me|us)|thanks|thank you|por favor|gracias|est[aá] bien|me funciona))*`;
+  const ORD_WORD = '(1|2|3|one|two|three|uno|dos|tres|first|second|third|1st|2nd|3rd|primer[oa]?|segund[oa]|tercer[oa]?)';
+  const ORD_BARE = new RegExp(String.raw`^\s*${ORD_PRE}(?:the\s+|el\s+|la\s+)?#?\s*${ORD_WORD}${ORD_POST}\s*[.!)]?\s*$`, 'i');
+  // "1 or 2", "the first or the second", "uno o dos": two positions, so the line asks which before booking anything.
+  const ORD_EITHER = new RegExp(String.raw`^\s*(?:the\s+|el\s+|la\s+)?#?\s*${ORD_WORD}(?:\s+(?:one|option))?\s*,?\s+(?:or|o)\s+(?:the\s+|el\s+|la\s+)?#?\s*${ORD_WORD}(?:\s+(?:one|option))?\s*[?.!]*\s*$`, 'i');
+  const ORD_INDEX = { 1: 0, one: 0, uno: 0, first: 0, '1st': 0, primer: 0, primero: 0, primera: 0, 2: 1, two: 1, dos: 1, second: 1, '2nd': 1, segundo: 1, segunda: 1, 3: 2, three: 2, tres: 2, third: 2, '3rd': 2, tercer: 2, tercero: 2, tercera: 2 };
+  const ORD_LAST = new RegExp(`\\bthe\\s+last\\s+${ORD_NOUN}\\b|\\blast\\s+${ORD_NOUN}\\b|^\\s*(the\\s+)?last\\s*[.!]?\\s*$|\\b(el|la)\\s+[uú]ltim[oa]\\b|\\b[uú]ltim[oa]\\s+(opci[oó]n|horario|hora)\\b`);
+  /** "1 or 2" to an offer of n -> the two positions, else null. */
+  function eitherPick(t, n) {
+    const m = String(t).toLowerCase().match(ORD_EITHER); if (!m || !n) return null;
+    const a = ORD_INDEX[m[1]]; const b = ORD_INDEX[m[2]];
+    return a != null && b != null && a !== b && a < n && b < n ? [Math.min(a, b), Math.max(a, b)] : null;
+  }
+  // A position or offered time turned down is never a pick: "not the first", "anything but option 2", "can't do the first
+  // one", "the first one doesn't work", "no la primera", "la primera no (me sirve)", "no puedo la primera", "not 1",
+  // "1 doesn't work", "not the 10am". "No, the second one" (a comma after the no) is a pick (tourPick).
+  const ORD_REFUSE_BEFORE = /(?:\b(?:not|never|nope|except|anything but|all but|everything but|other than|instead of|ni|menos|excepto|salvo)|n'?t(?: do| make| go with)?|\bno(?: puedo| podemos)?(?: hacer| ir a)?|\bcannot(?: do| make)?)\s+(?:(?:really|definitely|either|for|with|the|el|la|a|at|a las)\s+)*$/;
+  const ORD_REFUSE_AFTER = /^(?:\s+(?:one|option|slot|time|choice|opci[oó]n|horario|hora)\b)?[\s,]*(?:(?:doesn'?t|does not|won'?t|will not|isn'?t|is not|can'?t|cannot)\b(?!\s+matter\b)|not (?:good|ok|okay|possible|great|ideal|an option|for (?:me|us))\b|no(?:\s+(?:me|nos)\s+(?:sirve|funciona|queda|conviene)|\s+(?:puedo|podemos))?\s*(?:[.!,;]|$)|is (?:out|bad|no good|too (?:early|late))\b)/;
+  const ordRefused = (s, m) => ORD_REFUSE_BEFORE.test(s.slice(Math.max(0, m.index - 60), m.index)) || ORD_REFUSE_AFTER.test(s.slice(m.index + m[0].length, m.index + m[0].length + 60));
+  const gRe = (re) => new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g');
+  const ORD_NUM_G = gRe(ORD_NUM); const ORD_LAST_G = gRe(ORD_LAST); const ORDINALS_G = ORDINALS.map(([re, i]) => [gRe(re), i]);
+  const ORD_FIRST_TWO_G = /\b(?:the\s+)?(first|last)\s+(?:two|2)\b/g;
+  // a number on its own: 1-3 is a position, any other a time ("not 10"); "2 people", "1st" and "10:30" are not one
+  const ORD_DIGIT_G = /(?<![\d:#.$/])\b(\d{1,2})\b(?!\s*(?::\d|\/|\.\d|[ap]\.?\s?m\b|o'?clock\b))/g;
+  const ORD_TIME_G = /\b\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.|o'?clock)(?![a-z])|\b\d{1,2}:\d{2}\b/g;
+  /** The positions in list (the offered times) that the message turns down, or null when it turns nothing down (a time
+   *  turned down that was not offered gives []); with two (after "which one: A or B?"), "the first" / "the second" are
+   *  the two asked about. */
+  function refusedPick(t, list, two) {
+    const s = String(t).toLowerCase(); const n = list.length; const no = new Set(); let any = false;
+    const word = (i) => (two && i <= 1 ? two[i] : i);
+    const byTime = (x) => { const w = parseWhen(x); if (w.min == null) return; any = true; list.forEach((y, i) => { if (y.min != null && Math.abs(y.min - w.min) <= 15) no.add(i); }); };
+    for (const m of s.matchAll(ORD_NUM_G)) if (ordRefused(s, m)) no.add(ORD_INDEX[m[1]]);
+    for (const m of s.matchAll(ORD_LAST_G)) if (ordRefused(s, m)) no.add(two ? two[1] : n - 1);
+    for (const [re, i] of ORDINALS_G) for (const m of s.matchAll(re)) if (ordRefused(s, m)) no.add(word(i));
+    for (const m of s.matchAll(ORD_FIRST_TWO_G)) if (ordRefused(s, m)) { const a = m[1] === 'first' ? 0 : n - 2; no.add(a); no.add(a + 1); }
+    for (const m of s.matchAll(ORD_TIME_G)) if (ordRefused(s, m)) byTime(m[0]);
+    for (const m of s.replace(TOUR_COUNT_ALL, (x) => ' '.repeat(x.length)).matchAll(ORD_DIGIT_G)) {
+      if (!ordRefused(s, m)) continue;
+      const k = +m[1]; if (k >= 1 && k <= Math.min(3, n)) no.add(k - 1); else byTime(m[1]);
+    }
+    const out = [...no].filter((i) => i >= 0 && i < n);
+    return out.length || any ? out : null;
+  }
+  function ordinalPick(t, n) {
+    if (!n) return -1;
+    const s = t.toLowerCase();
+    const bare = s.match(ORD_BARE);
+    if (bare) { const i = ORD_INDEX[bare[1]]; return i < n ? i : -1; }
+    const num = s.match(ORD_NUM);
+    const w = parseWhen(s.replace(ORD_NUM, ' '));
+    if (w.day != null || w.min != null) return -1;
+    if (num && !ordRefused(s, num)) { const i = ORD_INDEX[num[1]]; return i < n ? i : -1; }
+    const last = s.match(ORD_LAST);
+    if (last && !ordRefused(s, last)) return n - 1;
+    for (const [re, i] of ORDINALS) { const m = s.match(re); if (m && !ordRefused(s, m)) return i < n ? i : -1; }
+    return -1;
+  }
+  function matchSlot(t, slots, posMax) {
+    const w = parseWhen(t, posMax); if (w.day == null && w.min == null && !w.part) return { kind: 'none' };
+    const c = slots.filter((s) => (w.day == null || s.day === w.day || (s.dow != null && w.day >= 0 && s.dow === w.day)) && (w.min == null || Math.abs(s.min - w.min) <= 15) && (!w.part || (w.part === 'am' ? s.min < 720 : w.part === 'pm' ? s.min >= 720 && s.min < 1020 : s.min >= 1020)));
     if (c.length === 1) return { kind: 'one', slot: c[0] };
     if (c.length > 1) return { kind: 'many', slots: c };
     return { kind: 'other', when: w };
@@ -2589,6 +4126,25 @@ const LX = {
     Commercial: 'seguros comerciales', VA: 'beneficios de VA', 'Managed care': 'planes de atención administrada', 'Medicare A': 'Medicare Parte A', 'Medicare hospice benefit': 'el beneficio de hospicio de Medicare', Hospice: 'hospicio' };
   /** Short names for the next step on a lead ("Confirm Sat 11:00 am tour"). */
   const VISIT_SHORT = { alf: 'tour', mc: 'tour', snf: 'tour', ccrc: 'discovery visit', home: 'assessment', hospice: 'intake visit', adc: 'center visit' };
+  const ES_NOUN = { 'personal tour': 'visita personal', tour: 'visita', 'discovery visit': 'visita de descubrimiento', 'free in-home assessment': 'evaluación gratuita en casa',
+    'visit from our intake nurse': 'visita de nuestra enfermera de admisión', 'visit to the center': 'visita al centro' };
+  /** "11:00 a. m." at the end of a sentence takes no second period. */
+  const esDots = (x) => x.replace(/ ([ap])\. m\.\./g, ' $1. m.');
+  /** "today 4:00 pm" -> "today at 4:00 pm", "Mon Dec 21, 3:00 pm" -> "Mon Dec 21 at 3:00 pm" (atLabel in _shared/tours.ts). */
+  const atLabel = (l) => l.replace(/,? (\d{1,2}:\d{2} [ap]m)$/, ' at $1');
+  /** "hoy 4:00 p. m." -> "hoy a las 4:00 p. m.", "mañana 1:00 p. m." -> "mañana a la 1:00 p. m." (esAtLabel in _shared/tours.ts). */
+  const esAtLabel = (l) => l.replace(/,? ((\d{1,2}):\d{2} [ap]\. m\.)$/, (_m, t, h) => (h === '1' ? ' a la ' : ' a las ') + t);
+  // A message that only asks for a day or time ("Tuesday at 2", "can we do Thursday at 11?", "the one on Wednesday",
+  // "anything Thursday morning?", "el martes a las 2"): a time asked for, proposed before anything is booked. A sentence
+  // that only mentions one ("she sleeps in the morning", "my dad fell this morning", "not tomorrow", "tiene cita con el
+  // doctor mañana a las 9") is not: it is routed like any other message, and never books (SPEC 3.8).
+  const TIME_ASK_WORD = /^(?:mon(?:day)?s?|tue(?:s(?:day)?)?s?|wed(?:nesday)?s?|thu(?:r(?:s(?:day)?)?)?s?|fri(?:day)?s?|sat(?:urday)?s?|sun(?:day)?s?|lunes|martes|miercoles|jueves|viernes|sabado|domingo|today|tomorrow|tonight|hoy|manana|mornings?|afternoons?|evenings?|noon|midday|mediodia|tardes?|noche|week|weekend|semana|next|proxim[oa]|\d{1,2}(?::\d{2})?(?:am|pm|a\.?m\.?|p\.?m\.?)?|am|pm|a\.m|p\.m|o'?clock|early|late|jan(?:uary)?|feb(?:ruary)?|march|apr(?:il)?|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|\d{1,2}(?:st|nd|rd|th))$/;
+  const TIME_ASK_FILL = /^(?:can|could|may|we|i|do|does|is|are|have|has|you|there|anything|something|any|open|available|free|time|times|slot|slots|spot|spots|how|about|what|works?|for|me|us|the|one|ones|on|at|in|a|an|around|after|before|by|please|pls|ok|okay|yes|sure|instead|maybe|perhaps|then|first|second|third|last|that|this|these|those|would|be|good|fine|great|better|get|book|go|with|let'?s|like|prefer|want|to|come|visit|tour|see|it|or|and|still|left|this|el|la|los|las|en|de|del|por|favor|puede|puedo|podemos|podria|se|hay|algo|libre|libres|disponible|tiene|tienen|que|me|nos|funciona|sirve|tal|mejor|ser|si|gracias|thanks|thank|uno|una|primer[oa]?|segund[oa]|tercer[oa]?|ultim[oa]|other|otro|otra|esta|este|como|para|o|y|lo|le|whenever)$/;
+  function timeAsk(t) {
+    const w = fold(String(t)).toLowerCase().replace(/[¿?¡!.,;:()"]+(?=\s|$)|^[¿¡(]+/g, ' ').replace(/[¿?¡!,;()"]/g, ' ').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+    return w.length > 0 && w.length <= 14 && w.some((x) => TIME_ASK_WORD.test(x)) && w.every((x) => TIME_ASK_WORD.test(x) || TIME_ASK_FILL.test(x));
+  }
+  const TERM_ES = { resident: 'residente', patient: 'paciente', client: 'cliente', participant: 'participante', member: 'miembro' };
   function whenShort(w) {
     const day = w.day === -1 ? 'today' : w.day === -2 ? 'tomorrow' : w.day != null ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][w.day] : '';
     let time = '';
@@ -2597,20 +4153,2860 @@ const LX = {
     return [day, time].filter(Boolean).join(' ');
   }
   const THANKS = /^(ok(ay)?|great|perfect|sounds good|got it|(muchas )?gracias|thanks?( you)?( so much| a lot| very much| again)?|thank you!?)[\s!.]*$/i;
+  // A yes, alone or with a polite tail ("yes please", "sí, por favor", "ok book it").
+  const AFFIRM = /^(yes|yeah|yep|yup|sure|ok(ay)?|sounds good|that works|perfect|great|fine|please do|book it|go ahead|s[ií]|claro|est[aá] bien|de acuerdo|vale|bueno|perfecto|res[eé]rv[ae]l[oa])([\s,!.]+(please|pls|thanks|thank you|go ahead|book it|that works|sounds good|perfect|great|por favor|gracias|res[eé]rv[ae]l[oa]|est[aá] bien|perfecto))*[\s!.]*$/i;
+  /** Any time will do ("whenever works", "the earliest one you have", "just pick one", "cualquier hora"): a day-and-time
+   *  answer; after an offer the line proposes the earliest fitting time and books it on a yes. */
+  const ANY_TIME = ub(/\b(whenever|any ?time|any day|any of them|either (one|is fine|works)|earliest|soonest|first (available|open|opening)|next (available|open|opening)|as soon as (you can|possible)|(just )?(pick|choose) (one|a time|for me|for us)|you (pick|choose|decide)|give me (a|the|any) (time|slot)|whatever (works|is open|you have)|(it )?doesn'?t matter|cualquier (d[ií]a|hora|momento|horario)|cualquiera|el que sea|la que sea|el (primero|m[aá]s pronto)( que| disponible)|cuando (sea|puedan|pueda|tengan?)|(usted )?(elija|escoja|decida)|d[eé]me (una|un|cualquier) (hora|horario)|no (me |nos )?importa)\b/i);
+  /** "None of those work", "ninguna me sirve": the times just offered are turned down. */
+  const REJECT_OFFER = ub(/\b(none of (those|these|them|the times)|neither (one|of (those|them|these)|(time|day|slot|option|hour|date)s?)|neither (works?|would work|will work|is (good|ok|okay|possible|great|going to work)|suits? (me|us))|none (work|works|would work|will work|are (good|ok|okay))|nothing (there |of (those|these|them) )?(works?|would work|will work)(?!\s+(in|on|at|with|right|anymore|any ?more|here|now|today|since)\b)|(those|these|they|that)( (times?|slots?|options?|days?|hours?))? (don'?t|dont|do not|won'?t|wont|will not|doesn'?t|doesnt|does not|can'?t|cannot) work|(those|these) (times |slots |options )?are(n'?t|nt| not) good|can'?t (do|make) (any|either) of (those|them|these)|ningun[oa]( (hora|fecha|opcion|dia|horario))?( de (esas|esos|esas horas|esos horarios))?( me| nos)? (sirve|funciona|queda)|no (me|nos) (sirve|sirven|funciona|funcionan|queda|quedan) (ningun[oa]|esas?|esos?))\b/i);
+  const RJ_WORDS = String.raw`(?:sorry|so sorry|actually|unfortunately|i'?m afraid|times?|slots?|options?|works?|for (?:me|us)|either|at all|really|right now|but|and|so|pero|y|lo siento|perdon|disculpe|la verdad|desafortunadamente|tampoco|para (?:mi|nosotros))`;
+  const RJ_FILL = new RegExp(String.raw`^(?:[\s,.;:!?¿¡—–-]+|${RJ_WORDS}\b)`);
+  const RJ_FILL_END = new RegExp(String.raw`(?:[\s,.;:!?¿¡—–-]+|\b${RJ_WORDS})$`);
+  /** "none of those work" (REJECT_OFFER) and what else the message says: a day or time wanted (pref) or a clause of its
+   *  own (clause, triaged as if it came alone while other times are offered; T4). null: not a turn-down. Same as
+   *  rejectSplit() in _shared/tours.ts. */
+  function rejectSplit(text) {
+    const s = fold(String(text == null ? '' : text)).toLowerCase().replace(/[‘’ʼ`]/g, "'").replace(/\s+/g, ' ').trim();
+    const m = s.match(REJECT_OFFER);
+    if (!m) return null;
+    const trim = (x) => {
+      let r = x;
+      for (let k = 0; k < 24; k++) { const f = r.match(RJ_FILL); if (!f || !f[0]) break; r = r.slice(f[0].length); }
+      for (let k = 0; k < 24; k++) { const f = r.match(RJ_FILL_END); if (!f || !f[0]) break; r = r.slice(0, r.length - f[0].length); }
+      return r.trim();
+    };
+    const at = m.index || 0;
+    const rest = [trim(s.slice(0, at)), trim(s.slice(at + m[0].length))].filter(Boolean).join(', ');
+    if (!rest) return { clause: null, pref: null };
+    const pref = tourPref(rest);
+    if (pref && !(TP_THIRD.test(rest) && !TP_COMING.test(rest))) return { clause: null, pref };
+    return { clause: rest, pref: null };
+  }
+  const NOT_SURE = /^(i )?(don'?t|do not) know|^not sure|^idk\b|^no s[eé]\b|^no estoy segur/i;
+  /** Asking to see the place: a tour, a visit, an assessment ("quiero visitar la residencia", "¿podemos ir a conocerlo?"). */
+  const WANTS_TOUR = ub(/\b(tour|visit|see the|come see|assessment|trial day|visita|visitar(la|lo|los)?|recorrido|conocer(lo|la|los)?|ir a ver|pasar a ver)\b/i);
+
+  /* ------------------------------------------------------------------ round 7: severity, 911, records, tours, ratings, reviews
+     Pure functions, no DOM. The backend has the same rules and texts (_shared/severity.ts, line-text.ts, records.ts,
+     tours.ts, ics.ts, ratings.ts, review-reply.ts); functions/tests/text_parity_test.ts checks the shared strings. */
+
+  /** Severity 1-5 (5 is most severe) over the internal P1..P5: severity = 6 - p. */
+  const SEVERITY = Object.freeze([
+    { sev: 1, p: 5, word: 'Minor', wordEs: 'Menor', slaMin: 7200, sla: '5 days', slaEs: '5 días', cls: 'sev1' },
+    { sev: 2, p: 4, word: 'Low', wordEs: 'Baja', slaMin: 4320, sla: '3 days', slaEs: '3 días', cls: 'sev2' },
+    { sev: 3, p: 3, word: 'Routine', wordEs: 'Rutina', slaMin: 1440, sla: '24 hours', slaEs: '24 horas', cls: 'sev3' },
+    { sev: 4, p: 2, word: 'Urgent', wordEs: 'Urgente', slaMin: 120, sla: '2 hours', slaEs: '2 horas', cls: 'sev4' },
+    { sev: 5, p: 1, word: 'Emergency', wordEs: 'Emergencia', slaMin: 15, sla: '15 min', slaEs: '15 min', cls: 'sev5' },
+  ].map((r) => Object.freeze(r)));
+  const settingsOf = (fac) => (fac && fac.settings) || {};
+  /** Days before a severity-1 (P5) request is due: facility setting 1-14, default 5. */
+  const minorDaysOf = (fac) => { const n = Math.round(Number(settingsOf(fac).minorDays)); return n >= 1 && n <= 14 ? n : 5; };
+  function severityOf(priority, fac) {
+    const p = typeof priority === 'string' ? Number(priority.replace(/^p/i, '')) : Number(priority);
+    const row = SEVERITY[5 - Math.min(5, Math.max(1, Math.round(p) || 3))];
+    if (row.p !== 5) return row;
+    const n = minorDaysOf(fac);
+    return n === 5 ? row : Object.freeze(Object.assign({}, row, { slaMin: n * 1440, sla: n + (n === 1 ? ' day' : ' days'), slaEs: n + (n === 1 ? ' día' : ' días') }));
+  }
+
+  /* --- the 911 notice (note 1): standing, never dismissible; voice speaks "hang up and call". */
+  const isEs = (lang) => /^(es|spanish|español)/i.test(String(lang || ''));
+  const isHospicePack = (pack, fac) => !!((pack && pack.emergencyStyle === 'hospice') || (fac && fac.care === 'hospice'));
+  const N911 = 'If this is an emergency, call 911.';
+  const N911_ES = 'Si es una emergencia, llame al 911.';
+  function notice911(lang, pack, fac) {
+    const es = isEs(lang); const phone = (fac && fac.phone) || '';
+    let s = es ? N911_ES : N911;
+    if (isHospicePack(pack, fac)) {
+      s += es ? ` Si hay un cambio de salud o un fallecimiento en casa, llame primero a la enfermera de hospicio, las 24 horas: ${phone}.`
+        : ` For a change in condition or a death at home, call the hospice nurse first, 24/7: ${phone}.`;
+    }
+    return s;
+  }
+  function greeting(fac, pack, lang, channel) {
+    const es = isEs(lang); const name = (fac && fac.name) || 'our community';
+    if (channel === 'voice') {
+      const hosp = isHospicePack(pack, fac);
+      return es
+        ? 'Si es una emergencia, cuelgue y llame al 911.' + (hosp ? ' Si hay un cambio de salud o un fallecimiento en casa, quédese en la línea y avisaré a la enfermera de hospicio.' : '')
+          + ` Gracias por llamar a ${name}. Le atiende el asistente virtual, un sistema automático con inteligencia artificial. ¿En qué le puedo ayudar?`
+        : 'If this is an emergency, hang up and call 911.' + (hosp ? " For a change in condition or a death at home, stay on the line and I'll page the hospice nurse." : '')
+          + ` Thank you for calling ${name}. This is the virtual concierge, an automated AI assistant. How can I help you today?`;
+    }
+    const plain = name.replace(/^the\s+/i, '');
+    return notice911(lang, pack, fac) + (es
+      ? ` Hola, le atiende el asistente de ${name}, un asistente automático con IA. ¿En qué le puedo ayudar? Escriba "agente" para hablar con una persona.`
+      : ` Hi, this is the ${plain} concierge, an automated AI assistant. How can I help? Reply "agent" any time for a person.`);
+  }
+
+  /* --- dates and times (hand-rolled so the demo and the backend print the same text) */
+  const DAY_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const DAY_ES = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+  const DAY_ES_FULL = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  const MON_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const MON_ES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const hm = (d, es) => { const h = d.getHours(); const m = String(d.getMinutes()).padStart(2, '0');
+    return ((h + 11) % 12 + 1) + ':' + m + ' ' + (h < 12 ? (es ? 'a. m.' : 'am') : (es ? 'p. m.' : 'pm')); };
+  /** "Mon, Dec 14, 3:00 pm" / "lun 14 dic, 3:00 p. m." in local time. */
+  function fmtWhen(ms, lang) {
+    const d = new Date(ms); const es = isEs(lang);
+    return es ? `${DAY_ES[d.getDay()]} ${d.getDate()} ${MON_ES[d.getMonth()]}, ${hm(d, true)}` : `${DAY_EN[d.getDay()]}, ${MON_EN[d.getMonth()]} ${d.getDate()}, ${hm(d, false)}`;
+  }
+  const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const dayStart = (ms) => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+  const nextDay = (ms) => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(); };
+  const dayDiff = (a, b) => Math.round((dayStart(b) - dayStart(a)) / 86400000);
+  /** Tour slot label: "today 4:00 pm", "tomorrow 10:00 am", "Tue 10:00 am", beyond 6 days "Tue Dec 22, 10:00 am". */
+  /** A tour's date and time with no "today" or "tomorrow" ("Thu, Dec 10, 10:00 am"), for notes read on later days. */
+  function tourDateLabel(ms) {
+    const d = new Date(ms);
+    return `${DAY_EN[d.getDay()]}, ${MON_EN[d.getMonth()]} ${d.getDate()}, ${hm(d, false)}`;
+  }
+  function slotLabel(ms, lang, now) {
+    const d = new Date(ms); const es = isEs(lang); const n = dayDiff(now == null ? Date.now() : now, ms);
+    if (n === 0) return (es ? 'hoy ' : 'today ') + hm(d, es);
+    if (n === 1) return (es ? 'mañana ' : 'tomorrow ') + hm(d, es);
+    if (n > 1 && n <= 6) return es ? `${DAY_ES_FULL[d.getDay()]} ${hm(d, true)}` : `${DAY_EN[d.getDay()]} ${hm(d, false)}`;
+    return es ? `${DAY_ES_FULL[d.getDay()]} ${d.getDate()} ${MON_ES[d.getMonth()]}, ${hm(d, true)}` : `${DAY_EN[d.getDay()]} ${MON_EN[d.getMonth()]} ${d.getDate()}, ${hm(d, false)}`;
+  }
+
+  /* --- records requests (note 6): regulatory clocks. Holidays are the building's list (US federal by default). */
+  const US_HOLIDAYS = Object.freeze(['2026-01-01', '2026-01-19', '2026-02-16', '2026-05-25', '2026-06-19', '2026-07-03', '2026-09-07', '2026-10-12', '2026-11-11',
+    '2026-11-26', '2026-12-25', '2027-01-01', '2027-01-18', '2027-02-15', '2027-05-31', '2027-06-18', '2027-07-05', '2027-09-06',
+    '2027-10-11', '2027-11-11', '2027-11-25', '2027-12-24', '2027-12-31']);
+  const holidaysOf = (fac) => { const h = settingsOf(fac).holidays; return Array.isArray(h) ? h : US_HOLIDAYS; };
+  const excludedDay = (ms, holidays) => { const d = new Date(ms); return d.getDay() === 0 || d.getDay() === 6 || holidays.includes(ymd(d)); };
+  /** Walk forward in local time; Saturdays, Sundays and holidays do not count. */
+  function addExcludedHours(start, hours, holidays) {
+    const hs = holidays || US_HOLIDAYS; let t = start; let left = hours * 3600000;
+    for (let guard = 0; guard < 4000; guard++) {
+      const nd = nextDay(t);
+      if (excludedDay(t, hs)) { t = nd; continue; }
+      if (left <= nd - t) return t + left;
+      left -= nd - t; t = nd;
+    }
+    return t;
+  }
+  const atTime = (dayMs, hhmm) => { const [h, m] = String(hhmm).split(':').map(Number); const d = new Date(dayMs); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m || 0).getTime(); };
+  const OFFICE = Object.freeze({ days: [1, 2, 3, 4, 5], start: '08:00', end: '17:00' });
+  /** Count only time inside office hours on office days that are not holidays (records office default Mon-Fri 8-5). */
+  function addBusinessHours(start, hours, office, holidays) {
+    const o = office || OFFICE; const hs = holidays || US_HOLIDAYS; const days = o.days || OFFICE.days;
+    let t = start; let left = hours * 3600000;
+    for (let guard = 0; guard < 4000; guard++) {
+      const d = new Date(t); const ds = dayStart(t);
+      if (!days.includes(d.getDay()) || hs.includes(ymd(d))) { t = nextDay(ds); continue; }
+      const open = atTime(ds, o.start || OFFICE.start); const close = atTime(ds, o.end || OFFICE.end);
+      if (t < open) t = open;
+      if (t >= close) { t = nextDay(ds); continue; }
+      if (left <= close - t) return t + left;
+      left -= close - t; t = nextDay(ds);
+    }
+    return t;
+  }
+  const addCalendarHours = (start, hours) => { const d = new Date(start); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours() + hours, d.getMinutes(), d.getSeconds()).getTime(); };
+  const SNF_LABEL = 'Federal nursing-home rule: access within 24 hours (excluding weekends and holidays); copies within 2 working days.';
+  const SNF_LABEL_ES = 'Norma federal para hogares de ancianos: acceso en 24 horas (sin contar fines de semana ni feriados); copias en 2 días hábiles.';
+  /** The regulatory clock for a records request received at receivedMs (spec 3.6). */
+  function recordsClock(care, receivedMs, fac) {
+    const s = settingsOf(fac); const hs = holidaysOf(fac); const office = s.officeHours || OFFICE;
+    const certified = !(s.compliance && s.compliance.certifiedSnf === false);
+    let rule, cite, label, labelEs, basis, dueAt, copiesAt;
+    if (care === 'snf' || (care === 'ccrc' && certified)) {
+      rule = 'cfr483_10g2'; cite = '42 CFR 483.10(g)(2)'; basis = 'excluded';
+      label = SNF_LABEL + (care === 'ccrc' ? ' (health center)' : ''); labelEs = SNF_LABEL_ES + (care === 'ccrc' ? ' (centro de salud)' : '');
+      dueAt = addExcludedHours(receivedMs, 24, hs); copiesAt = addExcludedHours(receivedMs, 48, hs);
+    } else if (care === 'home') {
+      rule = 'cfr484_110e'; cite = '42 CFR 484.110(e)'; basis = 'excluded';
+      label = 'Home health rule: free of charge at the next home visit or within 4 business days, whichever comes first.';
+      labelEs = 'Norma de salud en el hogar: gratis en la próxima visita o dentro de 4 días hábiles, lo que ocurra primero.';
+      dueAt = copiesAt = addExcludedHours(receivedMs, 96, hs);
+    } else if (care === 'hospice') {
+      rule = 'hipaa_164_524'; cite = '45 CFR 164.524'; basis = 'calendar';
+      label = 'HIPAA right of access: as soon as practicable, no later than 15 calendar days (the 2026 rule; until July 19, 2027 the legal limit is 30 days).';
+      labelEs = 'Derecho de acceso de HIPAA: lo antes posible, a más tardar en 15 días naturales (norma de 2026; hasta el 19 de julio de 2027 el límite legal es de 30 días).';
+      dueAt = copiesAt = addCalendarHours(receivedMs, 15 * 24);
+    } else if (s.records && Number(s.records.accessHours) > 0) {
+      const r = s.records; rule = 'state_custom'; cite = String(r.label || 'state rule'); label = labelEs = String(r.label || 'State rule');
+      basis = r.accessBasis === 'calendar' ? 'calendar' : 'excluded';
+      const add = (h, b) => (b === 'calendar' ? addCalendarHours(receivedMs, h) : addExcludedHours(receivedMs, h, hs));
+      dueAt = add(Number(r.accessHours), basis); copiesAt = add((Number(r.copiesDays) || 2) * 24, r.copiesBasis === 'calendar' ? 'calendar' : 'excluded');
+    } else {
+      rule = 'state_default'; cite = 'state rule'; basis = 'excluded';
+      label = "Your state's rule applies. Default: the nursing-home clock (24 hours excluding weekends and holidays; copies in 2 working days). Check your state's rule in Settings.";
+      labelEs = 'Se aplica la norma de su estado. Predeterminado: el plazo de hogares de ancianos (24 horas sin contar fines de semana ni feriados; copias en 2 días hábiles). Verifique la norma de su estado en Configuración.';
+      dueAt = addExcludedHours(receivedMs, 24, hs); copiesAt = addExcludedHours(receivedMs, 48, hs);
+    }
+    // The callback to find out exactly what they need never pauses the clock and lands well before it runs out.
+    const callbackAt = Math.max(receivedMs + 15 * 60000, Math.min(addBusinessHours(receivedMs, 4, office, hs), dueAt - 2 * 3600000));
+    return { rule, cite, label, labelEs, basis, dueAt, copiesAt, callbackAt, holidays: hs };
+  }
+  /** Counted time between two instants (weekends and holidays left out for an 'excluded' clock). */
+  function countedMs(from, to, holidays) {
+    let t = from; let n = 0;
+    for (let guard = 0; t < to && guard < 4000; guard++) { const nd = Math.min(nextDay(t), to); if (!excludedDay(t, holidays)) n += nd - t; t = nd; }
+    return n;
+  }
+  function countdown(clock, now, lang) {
+    const es = isEs(lang); const t = now == null ? Date.now() : now;
+    if (!clock || clock.dueAt == null) return '';
+    if (t >= clock.dueAt) { const h = Math.max(1, Math.ceil((t - clock.dueAt) / 3600000)); return es ? `Vencido hace ${h} h` : `Overdue by ${h} h`; }
+    const ex = clock.basis !== 'calendar';
+    const H = Math.ceil((ex ? countedMs(t, clock.dueAt, clock.holidays || US_HOLIDAYS) : clock.dueAt - t) / 3600000);
+    const d = Math.floor(H / 24); const h = H % 24;
+    if (ex) {
+      if (H >= 48) return es ? `Quedan ${d} días ${h} h · no cuentan fines de semana ni feriados` : `${d} days ${h} h left · weekends and holidays don't count`;
+      return es ? `Quedan ${H} h · no cuentan fines de semana ni feriados` : `${H} h left · weekends and holidays don't count`;
+    }
+    return es ? `Quedan ${d} días ${h} h` : `${d} days ${h} h left`;
+  }
+
+  /* --- minor requests (severity 1): a remote, TV settings, a lamp or bulb in the room, a clock; never a hazard.
+     Built from evenline/backend/supabase/functions/_shared/minor.ts (the same patterns and the same reading; only
+     dangerBesideFix() calls this file's own safety and clinical checks). evenline/tests/safety-parity.mjs runs both
+     copies on evenline/tests/minor-gate-corpus.json. */
+  const THING_FELL_ALL = new RegExp(THING_FELL.source, THING_FELL.flags.includes('g') ? THING_FELL.flags : THING_FELL.flags + 'g');
+  const MINOR_HAZARD = ub(
+    /\b(spark\w*|smok\w*|smold\w*|melt\w*|shock\w*|smell of (burning|gas)|hot to the touch|fell|fall\w*|trip\w*|leak\w*|flood\w*|water on the floor|broken glass|glass on the floor|call (light|button|bell)|pendant|alarm|detector|hall|hallway|corridor|stair\w*|exit|parking|outside|porch|walkway|bathroom|restroom|baño|pasillo|escalera\w*|chispa\w*|humo|derret\w*|descarga|caíd\w*|cay[oó])\b/i,
+  );
+  const MINOR_BURN = ub(/\bburn\w*/i);
+  const BURNED_OUT = ub(/\b(burn(ed|t) out|fundid[oa])\b/i);
+  const MINOR_REMOTE = ub(
+    /\b(remote|remote control|tv remote|clicker|control remoto|control de la (tele|televisi[oó]n)|(el|su|mi) control (ya |todav[ií]a |a[uú]n )?(no (funciona|sirve|responde|prende|enciende)|se descompuso|sin pilas|se (le )?muri[oó]|muri[oó]|est[aá] (muerto|descompuesto|roto)|se (le )?rompi[oó]))\b/i,
+  );
+  const MINOR_REMOTE_BAD = ub(
+    /\b(not working|won'?t work|isn'?t working|doesn'?t work|does not work|is not working|won'?t respond|isn'?t responding|not responding|stopped working|quit working|broken|broke|busted|kaput|acting up|on the fritz|messed up|died|dying|needs (new )?batter(y|ies)|(new|fresh|more) batter(y|ies)|(batteries|battery) (are |is )?(dead|low|out|bad)|low batter(y|ies)|dead|cracked|fix|fixed|repair\w*|no funciona|no sirve|no responde|no prende|no enciende|se descompuso|sin pilas|no tiene pilas|necesita pilas|pilas nuevas|rot[oa]|descompuest[oa]|muert[oa]|se (le )?muri[oó]|muri[oó]|arregl\w+)\b/i,
+  );
+  const MINOR_REMOTE_GONE = ub(
+    /\b(lost|loses|losing|misplaced|missing|gone|can'?t find|cannot find|perdi[oó]|perdieron|se (le )?perdi[oó]|no (lo |la )?encuentr\w+)\b/i,
+  );
+  const MINOR_TV = ub(/\b(tv|television|tele|telly|televisi[oó]n|televisor)\b/i);
+  const MINOR_TV_SET = ub(
+    /\b(channels?|input|source|volume|captions?|subtitles?|guide|menu|mute|muted|no (picture|signal|sound)|(black|blank) screen|hdmi|canal(es)?|volumen|subt[ií]tulos)\b/i,
+  );
+  const MINOR_LAMP = ub(
+    /\b(light ?bulbs?|bulbs?|lamp|reading (light|lamp)|(light|lamp) (over|above|by|next to) (her|his|the|my|mom'?s|dad'?s) bed|bed ?light|foco|bombillo|bombilla|l[aá]mpara)\b/i,
+  );
+  const MINOR_LAMP_OUT = ub(
+    /\b(out|burned out|burnt out|blown|blew( out)?|went out|dead|not working|isn'?t working|won'?t (work|turn on)|doesn'?t work|needs (changing|replacing|to be (changed|replaced))|needs (a )?new bulb|fix|fixed|repair\w*|chang(e|ed|ing)|replac(e|ed|ing)|fundid[oa]|(se )?fundi[oó]|se (apag[oó]|descompuso)|no (prende|enciende|funciona|sirve)|cambi\w+ el foco|foco nuevo|arregl\w+)\b/i,
+  );
+  const MINOR_CLOCK = ub(/\b(clock|reloj)\b/i);
+  const MINOR_CLOCK_BAD = ub(
+    /\b(wrong|set|time|stopped|battery|batteries|slow|fast|behind|ahead|blinking|flashing|atrasad[oa]|adelantad[oa]|parad[oa]|par[oó]|detuvo|pila|pilas|hora)\b/i,
+  );
+  const NOT_RESPONDING = /\b(isn'?t|not|won'?t|doesn'?t) (respond\w*|work\w*|turn\w* on)\b/i;
+  /** Care equipment worked by a remote (a bed, a lift or sling, a power chair, an air mattress, oxygen): never minor. */
+  const MINOR_EQUIPMENT = ub(
+    /\b(beds?|mattress(es)?|wheel ?chairs?|power ?chairs?|scooters?|lifts?|hoyer|slings?|recliners?|oxygen|o2|concentrators?|pumps?|monitors?|camas?|colch[oó]n(es)?|silla de ruedas|gr[uú]as?|sill[oó]n|reclinable|ox[ií]geno|bombas?)\b/i,
+  );
+  /** A person in trouble or a care need beside the small fix: stuck, hanging, not eating, blood, a catheter, wandering. */
+  const MINOR_PERSON_DANGER = ub(
+    /\b(stuck(?! on\b(?!\s+(the |her |his |their |my |a |an )?(floor|ground|toilet|commode|bed|chair|couch|sofa|stairs?|steps|tub|bathtub|shower|back|side|lift|elevator|wheelchair|walker|rails?|bedrails?|bed rails?|porch|roof|ledge|ladder)\b))|trapped|pinned|hanging|dangling|(can'?t|cannot|can not|unable to) get (out|up|down|off|free)|(can'?t|cannot|can not|unable to) (move|stand|sit up|breathe|talk|speak|swallow)|hasn'?t (eaten|drunk|had anything)|not (eating|drinking)|won'?t (eat|drink)|stopped (eating|drinking)|blood\w*|bleed\w*|catheter|(feeding|g|peg|ng|j|stomach) ?-?tube|trach\w*|wander\w*|atorad[oa]s?|atrapad[oa]s?|colgad[oa]s?|no (se )?puede (salir|levantar\w*|bajar\w*|mover\w*|parar\w*|respirar|hablar|tragar)|slurr\w*|no (ha )?comido|no (quiere )?comer|sangr\w*|sonda|confundid[oa]s?|desorientad[oa]s?|no habla bien|habla (raro|mal)|arrastra (las palabras|la lengua)|no (me |nos |la |lo )?reconoce|no (se )?despierta|inconsciente|desmayad[oa]s?)\b/i,
+  );
+  /** The small fix itself, to set aside the clauses that name it. */
+  const MINOR_THING = ub(
+    /\b(remotes?|clickers?|control(es)? remotos?|control de la (tele|televisi[oó]n)|tvs?|television|telly|tele|televisi[oó]n|televisor|bulbs?|lamps?|reading light|focos?|bombillos?|bombillas?|l[aá]mparas?|clocks?|reloj(es)?)\b/i,
+  );
+  const MINOR_CLAUSES =
+    /[.!?;,:]+|\s(?:and|also|plus|but|then|so|while|y|e|pero|tambi[eé]n|adem[aá]s|luego|mientras)\s/i;
+
+  /** Lower case, NFC, one kind of apostrophe and quote (the same first step as _shared/minor.ts mnNorm()). */
+  function mnNorm(text) {
+    return String(text ?? "").normalize("NFC").toLowerCase()
+      .replace(/[‘’ʼ`]/g, "'").replace(/[“”"]/g, " ").replace(/\s+/g, " ")
+      .trim();
+  }
+  const MN_WORDS = (s) => new Set(fold(s).split(/\s+/).filter(Boolean));
+
+  // ------------------------------------------------------------------ the fix as one phrase (SPEC 6.1.2)
+  // A fix's own problem words ("dead", "lost", "out", "missing", "no encuentro") are only set aside where they belong to
+  // the fix ("the tv remote is dead", "lost her remote", "se fundió el foco de la lámpara"). Anywhere else they stay, so
+  // "the tv remote is broken dad is dead" or "the remote is lost she is missing" is never only the fix.
+  const FIXS = "fixspanx"; // the fix and its problem
+  const FIXN = "fixnounx"; // the fix named with no problem said ("bring her remote", "change the channel")
+  const MN_PN =
+    "mom|mum|mommy|momma|mama|mother|dad|daddy|papa|pop|pops|father|husband|wife|grandma|grandmother|granny|nana|grandpa|grandfather|gramps|aunt|uncle|sister|brother|son|daughter|resident|patient|roommate|mam[aá]|mami|pap[aá]|papi|madre|padre|espos[oa]|abuel[oa]|abuelit[oa]|t[ií][oa]|herman[oa]|hij[oa]|suegr[oa]";
+  const MN_ART =
+    "the|a|an|her|his|my|our|their|your|this|that|these|those|its|el|la|los|las|un|una|su|sus|mi|mis|tu|nuestro|nuestra|este|esta|ese|esa";
+  const MN_POSS = String
+    .raw`(?:${MN_PN})(?:s'|s)?(?!')|(?!(?:he|she|it|that|there|what|who|let|here|where|how)'s)\p{L}+'s`;
+  const MN_DET = String.raw`(?:(?:${MN_ART}|one of|${MN_POSS})\s+)`;
+  const MN_MOD = String
+    .raw`(?:(?:tv|television|tele|telly|reading|bedside|nightstand|table|desk|floor|ceiling|overhead|wall|alarm|digital|universal|cable|smart|roku|night|room|lamp|light|clock|new|old|spare|extra|little|small|big|other|second|main)\s+)`;
+  const MN_HEAD = String
+    .raw`(?:remote controls?|remotes?|clickers?|control(?:es)? remotos?|control(?:es)? de (?:la )?(?:tele|televisi[oó]n|tv)|control(?=\s+(?:ya\s+|todav[ií]a\s+|a[uú]n\s+)?(?:no (?:funciona|sirve|prende|enciende|responde)|se descompuso|sin pilas|est[aá] (?:descompuesto|roto|muerto)|se (?:le )?muri[oó]|muri[oó]|se (?:le )?rompi[oó]))|tvs?|televisions?|telly|tele|televisi[oó]n|televisor|(?:light ?)?bulbs?|lamps?|reading lights?|lights?|focos?|bombillos?|bombillas?|l[aá]mparas?|luz|clock radios?|clocks?|relojes|reloj)`;
+  const MN_PLACE = String
+    .raw`(?:room|rm|apt|apartment|suite|unit|bed|bedside|nightstand|night stand|table|desk|dresser|wall|window|corner|side|tv|television|tele|televisi[oó]n|lamp|l[aá]mpara|cuarto|habitaci[oó]n|rec[aá]mara|cama|pared|puerta|ventana|esquina|techo|mesita de noche|mesa de noche|mesita|mesa|bur[oó]|lado|${MN_PN}|#?\d+[a-z]?)`;
+  const MN_CONN = String
+    .raw`(?:\s+(?:in|on|by|at|for|next to|beside|near|over|above|from|of|de|del|en|para|junto a|al lado de)\s+(?:(?:${MN_ART}|room|rm|apt|apartment|suite|unit|number|n[uú]mero|${MN_POSS})\s+)*${MN_PLACE}(?:\s+#?\d+[a-z]?)?)`;
+  const MN_NP = String.raw`(?:${MN_DET}*${MN_MOD}*${MN_HEAD}(?:${MN_CONN})*)`;
+  const MN_COP = String
+    .raw`(?:\s+(?:is|are|was|were|'s|'re|has|have|had|been|keeps|kept|seems|seem|appears|just|still|again|now|totally|completely|also|already|always|really|so|got|went|running|way|ya|todav[ií]a|a[uú]n|otra vez|de nuevo|tambi[eé]n|est[aá]|estaba|sigue))*`;
+  /** Problems only a thing has ("not working", "needs batteries", "no funciona"). */
+  const MN_BAD_THING = String
+    .raw`(?:(?:is|are|was|were)n't (?:working|responding|turning on|coming on|lighting up|changing)|not (?:working|workin|responding|turning on|coming on|lighting up|changing)|(?:does|do|did|will|would)(?:n't| not) (?:work|respond|turn on|come on|light up|change|stay on)|won't (?:work|respond|turn on|come on|light up|change|stay on)|has(?:n't| not) (?:been )?work(?:ing|ed)|stopped working|quit working|broken|broke|busted|kaput|acting up|messed up|messing up|on the fritz|glitchy|glitching|blinking|flashing|burned out|burnt out|blown|blew(?: out)?|went out|needs? (?:new |more |fresh |some )?batter(?:y|ies)|needs? (?:a )?new (?:one|bulb|battery|batteries)|needs (?:changing|replacing|fixing|resetting|setting|to be (?:changed|replaced|fixed|reset|set))|needs (?:a )?(?:reset|fix|replacement|new bulb)|keeps (?:turning|going|shutting) off|keeps dying|has no (?:batteries|power|picture|sound|signal)|no (?:batteries|power|picture|sound|signal)|has (?:the )?wrong time|shows (?:the )?wrong time|(?:on|stuck on) mute|muted|stuck on (?:the |a |an |one |this |that )?(?:wrong |same |one )?(?:input|channel|source|mute|menu|screen|station|guide|show|setting|hdmi|volume)|(?:batteries|battery) (?:are |is )?(?:dead|low|out|gone)|low batter(?:y|ies)|no funciona|no sirve|no responde|no prende|no enciende|no jala|no agarra|no cambia|se descompuso|se (?:le )?rompi[oó]|se fundi[oó]|se apag[oó]|descompuest[oa]|fundid[oa]|atrasad[oa]|adelantad[oa]|se (?:le )?(?:par[oó]|detuvo|atras[oó]|adelant[oó])|sin pilas?|sin bater[ií]as?|no tiene pilas?|necesita (?:pilas|bater[ií]as|un foco nuevo|uno nuevo|cambio)|anda mal|tiene la hora mal|marca (?:la )?hora mal|no tiene pilas)`;
+  /** The problems in MN_BAD_THING said with a verb ("stopped working", "doesn't work", "needs batteries", "no funciona"). */
+  const MN_BAD_VERB = String
+    .raw`(?=(?:(?:is|are|was|were|does|do|did|will|would|has|have)n't|(?:does|do|did|will|would|has|have) not|won't|not|stopped|quit|keeps|needs?|no|se)\s)${MN_BAD_THING}`;
+  /** Problems a person can have too ("dead", "lost", "out", "missing", "fell"): set aside only when the fix is their
+   *  subject ("the lamp fell over" is the lamp's; "the remote fell, mom passed away" still names how someone is). */
+  const MN_BAD_ANY = String
+    .raw`(?:${MN_BAD_THING}|stopped|quit|died|dying|dead|fried|cracked|out|burned|burnt|wrong|off|slow|fast|behind|ahead|frozen|froze|dim|lost|missing|gone|misplaced|nowhere to be found|fell(?: over| down| off| out)?|fallen(?: over| down| off| out)?|(?:an hour|\d+ minutes) (?:off|behind|ahead|fast|slow)|rot[oa]|parad[oa]|perdid[oa]|apagad[oa]|muert[oa]|se (?:le )?muri[oó]|muri[oó]|se (?:le )?perdi[oó]|se (?:le )?cay[oó]|mal)`;
+  const MN_SET_N = String
+    .raw`(?:channels?|input|source|volume|closed captions?|captions?|subtitles?|guide|menu|hdmi|canal(?:es)?|volumen|subt[ií]tulos)`;
+  const MN_SET_NP = String
+    .raw`(?:${MN_DET}*${MN_MOD}*${MN_SET_N}(?:\s+(?:button|buttons|bot[oó]n))?(?:\s+(?:on|of|in|de|del|en)\s+${MN_NP})?)`;
+  const MN_PRE = String
+    .raw`(?:lost|loses|losing|misplaced|misplaces|can't find|cannot find|can not find|couldn't find|could not find|can't locate|cannot locate|dropped|drops|dropping|broke|knocked over|knocked off|perdi[oó]|perdieron|pierde|pierden|perd[ií]|se (?:le |me |nos )?perdi[oó]|no (?:lo |la |le |los |las )?(?:encuentr\w+|hall\w+)|no (?:puede|pudo|podemos|pueden|pude) encontrar|rompi[oó]|se (?:le |me |nos )?cay[oó]|se (?:le )?descompuso|se (?:le )?fundi[oó]|se (?:le )?apag[oó]|no (?:funciona|sirve|prende|enciende|responde))`;
+  /** The words a message is wrapped in ("no rush", "when you get a chance", "buenos días"). */
+  const MN_POLITE = ub(
+    new RegExp(
+      String
+        .raw`\b(?:no rush|no hurry|no worries|no problem|not urgent|not an emergency|nothing urgent|non-?urgent|not a big deal|no big deal|no es urgente|no hay prisa|no hay apuro|sin prisa|sin apuro|let (?:me|us) know|if you (?:don't|do not) mind|when(?:ever)? you (?:get|have|can)(?: a (?:chance|minute|moment|sec|second))?|when(?:ever)? (?:someone|somebody|anyone|y'?all|you guys|staff|maintenance)(?: from maintenance)? (?:has|have|gets|get|can|is free)(?: (?:a|the))?(?: (?:free )?(?:chance|minute|moment|sec|second|time))?|could i trouble (?:someone|somebody|you|y'?all)(?: to)?|thank(?:s| you)(?: so much| very much)? (?:in advance|for everything(?: you do)?|for all (?:you do|your help))|much appreciated|(?:i )?appreciate (?:it|you)|(?:you|y'?all|you guys) (?:are|r) (?:the best|great|awesome|amazing)|(?:just )?(?:a )?heads up|good (?:morning|afternoon|evening)|have a (?:good|great|nice) (?:day|night|evening|one)|buen(?:os|as)? (?:d[ií]as|tardes|noches)|disculpe(?: la molestia)?|perd[oó]n(?: la molestia)?|gracias por todo|muchas gracias|de antemano|porfa(?:vor)?|cuando (?:puedan|pueda|tengan tiempo|tenga tiempo)|bendiciones|saludos)\b`,
+      "giu",
+    ),
+  );
+  /** The fix said again ("it", "his", "they"): these stand for whatever was said before, which may not be the fix ("the
+   *  fire alarm went off but it was burnt popcorn"), so the safety checks beside the fix keep their words (srest). */
+  const MN_SPANS_AGAIN = [
+    // "it's dead", "his is broken", "they don't work" (the fix said again)
+    String
+      .raw`\b(?:it|it's|its|this one|that one|the new one|the old one|the one)(?:'s|'re)?${MN_COP}\s+${MN_BAD_ANY}\b`,
+    // "his is dead", "hers stopped working": only with a verb, since texts write "his" for "he's" ("dad his dead", "his
+    // been gone all day") and "his dead wife" is about a person
+    String
+      .raw`\b(?:his|hers|theirs|mine)(?:\s+(?:is|are|was|were|has|have|had|keeps|kept|seems|seem|appears|got|went)\b${MN_COP}\s+${MN_BAD_ANY}|${MN_COP}\s+${MN_BAD_VERB})\b`,
+    String.raw`\b(?:they|they're)${MN_COP}\s+${MN_BAD_THING}\b`,
+  ];
+  /** The fix with its problem, in the order people say it. */
+  const MN_SPAN_SRC = [
+    // "the broken remote", "her dead clock"
+    String
+      .raw`\b(?:${MN_ART})\s+(?:broken|dead|busted|lost|missing|blown|burnt-out|burned-out|burnt out|burned out|burnt|burned|non-?working)\s+${MN_MOD}*${MN_HEAD}\b(?:${MN_CONN})*`,
+    // "the time on her clock is wrong"
+    String
+      .raw`\b(?:the |la )?(?:time|hora) (?:on|in|de|del|en) ${MN_NP}${MN_COP}\s+${MN_BAD_ANY}\b`,
+    // "the tv remote in 214 is dead", "el control remoto de mi papá no funciona"
+    String.raw`\b${MN_NP}(?:'s|'re)?${MN_COP}\s+${MN_BAD_ANY}\b`,
+    // "the volume is stuck on mute", "the channel is wrong"
+    String
+      .raw`\b${MN_SET_NP}${MN_COP}\s+(?:${MN_BAD_ANY}|stuck|too (?:low|loud|quiet|high)|low|loud|quiet|keeps changing|all wrong|black|blank|fuzzy|snowy|muy (?:bajo|alto)|bajo|alto)\b`,
+    // "lost her remote", "can't find the clicker", "se fundió el foco de su lámpara"
+    String.raw`\b${MN_PRE}\s+${MN_NP}`,
+    ...MN_SPANS_AGAIN,
+    // "the tv is on the wrong channel", "la tele está en el canal equivocado"
+    String
+      .raw`\b${MN_NP}${MN_COP}\s+(?:stuck\s+)?(?:on|en)\s+(?:the\s+|el\s+|la\s+)?(?:(?:wrong|same|other|equivocad[oa]|otr[oa])\s+)?${MN_SET_N}(?:\s+(?:equivocad[oa]|incorrect[oa]))?\b`,
+    // "the batteries are bad", "las pilas están muertas"
+    String
+      .raw`\b(?:(?:the|her|his|its|new|las|sus)\s+)?(?:batter(?:y|ies)|pilas?)\s+(?:(?:is|are|were|was|est[aá]n|est[aá])\s+)?(?:dead|bad|low|out|gone|done|old|weak|died|muertas?|bajas?|gastadas?)\b`,
+    // "stuck on mute", "no picture", "black screen", "no tiene volumen", "tiene los subtítulos puestos"
+    String
+      .raw`\b(?:stuck on mute|on mute|muted|no (?:picture|signal|sound)|(?:black|blank) screen|(?:no tiene|sin) (?:volumen|sonido|imagen|se[nñ]al)|tiene (?:los )?subt[ií]tulos (?:puestos|prendidos))\b`,
+  ];
+  const mnSpan = (s) => ub(new RegExp(s, "giu"));
+  const MN_SPANS = MN_SPAN_SRC.map(mnSpan);
+  /** The spans that name the fix itself, without "it" / "his" / "they". */
+  const MN_SPANS_NAMED = MN_SPAN_SRC.filter((s) => !MN_SPANS_AGAIN.includes(s))
+    .map(mnSpan);
+  /** The fix named with no problem said ("bring her remote", "change the channel"). */
+  const MN_NAMED = [MN_NP, MN_SET_NP].map((s) =>
+    ub(new RegExp(String.raw`\b${s}\b`, "giu"))
+  );
+  const MN_NAMED_ONE = MN_NAMED.map((re) => new RegExp(re.source, "iu"));
+  /** The words name the fix ("the remote", "el control no funciona", "the volume"). */
+  const mnNamesThing = (s) =>
+    MINOR_THING.test(s) || MN_NAMED_ONE.some((re) => re.test(s));
+  /** The problem at the start of a clause, the fix said before ("her remote, not working", "y no funciona", "been out
+   *  since monday"). Never "dead" or "lost" on their own: "mom, is dead" is about mom. */
+  const MN_LEAD = ub(
+    new RegExp(
+      String
+        .raw`^\s*(?:(?:it's|its|it is|still|again|now|totally|completely|just|ya|todav[ií]a|a[uú]n|otra vez|tambi[eé]n)\s+)*(?:(?:is|are|was|'s|has been|keeps)\s+)*(?:${MN_BAD_THING}\b|(?:has |have )?been (?:out|dead|broken|lost|missing|gone|off|wrong|stopped|not working) (?=since|for|all|again|a week|\d))`,
+      "iu",
+    ),
+  );
+
+  // ------------------------------------------------------------------ the words around the fix
+  /** Words that may stand beside the fix (accent-folded): who and where, asking for it, being polite, when. Any other
+   *  word ("not", "dead", "lost", a symptom, a feeling, a need) means the message is about more than the fix. The person
+   *  words here are also read as the subject of what follows them (minorScan). */
+  const MINOR_OK = MN_WORDS(
+    "a an the this that these those it its it's let's i i'm i've i'd me my we we're our us you your he him his she " +
+      "her hers they them their elx mom mum mommy momma mama mother dad daddy papa father husband wife grandma " +
+      "grandmother granny nana grandpa grandfather aunt uncle sister brother son daughter resident patient 's 're 'll " +
+      "'d 've is are was were be been has have had does do did can could would will should may might please pls plz " +
+      "thanks thank thx ty hi hello hey ok okay sorry again still just now today tonight yet already also too once " +
+      "more any some new another other one ones spare extra pair couple few very much someone somebody anyone anybody " +
+      "maintenance housekeeping come bring send get fix replace swap check look see help need needs needed want wants " +
+      "wanted like asking asked wondering set reset turn on find put give take show batteries battery aaa aa in at of " +
+      "for to with by from into near next beside bed bedside nightstand table desk dresser wall corner window side " +
+      "reading ceiling overhead light lights room rm apt apartment suite unit number # when soon possible asap " +
+      "convenient chance time minute moment all day night week morning afternoon evening and or but so then because " +
+      "as if whether there here which what about around how let shows says reads mute muted loud screen black blank " +
+      "picture sound cable programs control controller clicker lol fyi quick quickly question bother yesterday last " +
+      "since days hours weeks weekend earlier ago first thing whenever sec rn btw monday tuesday wednesday thursday " +
+      "friday saturday sunday mon tue tues wed thu thur thurs fri sat sun appreciate appreciated great kindly " +
+      "el la los las lo le les un una unos unas de del al en con por para su sus mi mis tu este esta ese esa mamá " +
+      "mami papá papi madre padre esposo esposa abuela abuelo abuelita abuelito tía tío hermana hermano hija hijo es " +
+      "son ha han me nos ya otra otro vez hoy ahora favor gracias hola buenos buenas días tardes noches alguien puede " +
+      "pueden podría podrían venir vengan traer traigan arreglar arreglen cambiar cambien revisar revisen ayudar " +
+      "necesita necesitan nuevo nueva nuevas nuevos pila pilas batería baterías cuarto habitación recámara cama mesa " +
+      "mesita luz lado junto pared desde lunes martes miércoles jueves viernes sábado domingo ayer semana hora horas minutos oiga oye dice dijo quiere preguntando pregunta pide " +
+      "change keeps without fixed fresh think guess maybe probably guys u y'all yall tho though said tell told text texted know " +
+      "hiya right even hour hours minutes month months daylight saving savings dst favorite favourite show game games news " +
+      "program channel channels input volume captions subtitles way slow fast behind ahead que o pero también todavía aún cuando pueda posible número y e pasar pase pasen " +
+      `${FIXS} ${FIXN}`,
+  );
+  /** A family word: someone a clause can be about. */
+  const MN_PERSON = new RegExp(`^(?:${MN_PN})$`, "u");
+  /** "moms really sweaty", "dads remote": an English family word with its apostrophe left out. */
+  const MN_PERSON_S =
+    /^(?:mom|mum|mommy|momma|mother|dad|daddy|pop|father|husband|wife|grandma|grandmother|granny|nana|grandpa|grandfather|gramps|aunt|uncle|sister|brother|resident|patient|roommate)s$/u;
+  const MN_PRON = MN_WORDS("he she they elx ella ellos ellas");
+  /** Someone not named: asking ("can someone bring batteries") or a stranger ("someone is in her room"). */
+  const MN_INDEF = MN_WORDS(
+    "someone somebody anyone anybody noone nobody everyone everybody they alguien nadie staff nurse nurses aide aides cna cnas caregiver caregivers enfermera enfermero enfermeras",
+  );
+  const MN_NOONE = MN_WORDS("noone nobody nadie");
+  /** "alguien me puede ayudar", "alguien le puede traer": the person a Spanish request is for, before the verb. */
+  const MN_CLITIC = MN_WORDS("me le les nos lo la");
+  /** A word before a person that makes them the object, not the subject ("for mom", "a mi papá", "bring her"). */
+  const MN_OBJ_PREV = MN_WORDS(
+    "for to of from with about at by on in into onto near beside de del para a al con por sobre bring brought send give tell told help call called ask asked let visit see saw check show remind get take took leave miss missed love thank thanks",
+  );
+  /** "help" before someone who is then said to be or do something ("pls help mom is very agitated"): the subject. */
+  const MN_HELP_W = MN_WORDS("help ayuda ayuden auxilio");
+  const MN_SUBJ_NEXT = MN_WORDS(
+    "is was are were 's 're has had have keeps kept can't cannot won't isn't wasn't doesn't didn't hasn't seems seemed looks looked fell got just still esta estaba tiene tenia sigue se no anda",
+  );
+  const MN_DETW = MN_WORDS(
+    "my our her his the their your mi su sus nuestra nuestro mis",
+  );
+  const MN_HAND_OFF = MN_WORDS(
+    "if for that to ask asking asked send have get need needs want wants like que a",
+  );
+  const MN_ASK_PREV = MN_WORDS(
+    "can could would will should may might please pls plz puede pueden podría podrían",
+  );
+  const MN_ASK_NEXT = MN_WORDS(
+    "can could would will please to needs need should puede pueden",
+  );
+  const MN_PLACEW = MN_WORDS(
+    "room rm apartment apt bed door table nightstand tv lamp cuarto cama habitación",
+  );
+  const MN_AUX = MN_WORDS(
+    "'s 're 'd 'll 've is are was were has have had been be being keeps kept keep just still again also really already now did does do will would could can should may might always even too very so lol often sometimes to ya todavía también otra vez ha había sigue siempre está estaba anda andaba",
+  );
+  const MN_REQV = MN_WORDS(
+    "asking asked asks ask wants wanted want wanting needs needed need like likes liked wondering wonders hoping hopes requesting requested requests request lost losing loses misplaced dropped without pide pidió pidiendo pregunta preguntó preguntando quiere quería necesita necesitaba perdió desea",
+  );
+  const MN_REQ_SOME = MN_WORDS(
+    "come stop swing pop bring send get give fix change replace swap check look take help reset set program find put install drop show teach turn go grab traiga traigan venga vengan cambie cambien arregle arreglen revise revisen ayude ayuden pase pasen traer venir cambiar arreglar revisar",
+  );
+  const MN_FILL = MN_WORDS(
+    "for if to a an the her his my their our some someone somebody anyone anybody you can could would will please pls bring send get give fix change replace swap check look at new spare extra another more other aaa aa with on in of me us by come over up maintenance housekeeping staff que alguien le les traiga traigan venga vengan cambie cambien arregle arreglen revise revisen por favor un una unas unos nuevo nueva nuevas nuevos otro otra de para el las los su sus mi puede pueden podría podrían set reset program find put install drop off take show help grab fresh right about",
+  );
+  const MN_FIXREF = MN_WORDS(
+    `${FIXS} ${FIXN} it one ones batteries battery bulb bulbs pilas pila baterías batería foco focos bombillo bombilla channel channels volume input captions caption subtitles subtítulos guide menu button buttons canal canales volumen time hora`,
+  );
+  const MN_TAIL = MN_WORDS(
+    "again today tonight now please pls plz thanks thank you asap soon when someone can get a chance have minute moment time possible lol too also fixed replaced changed looked checked since yesterday this morning afternoon evening week all day night for days hours weeks ago by tomorrow monday tuesday wednesday thursday friday saturday sunday if convenient whenever first thing hoy mañana ahora pronto gracias por favor otra vez ya cuando pueda puedan posible lo antes the at before then until desde lunes martes miércoles jueves viernes sábado domingo ayer semana last",
+  );
+  const MN_OBJW = MN_WORDS("her him them me us");
+  /** Passing the fix on: "mom asked me to text you", "dad wants me to tell you", "mi mamá dice que ...". */
+  const MN_RELAY = MN_WORDS(
+    "says said sends sent asked asks wants wanted told tells dice dijo pidió pide quiere quería manda",
+  );
+  const MN_COMM = MN_WORDS(
+    "me us you y'all yall guys to text call tell let know ask say send message email that que thank thanks hi hello love regards in advance much so lots for everything if someone can could fix le les dice decir",
+  );
+  /** Harmless words about the fix ("she's upset because ...", "he misses his shows", "dad can't hear the tv"). */
+  const MN_MOOD = MN_WORDS(
+    "idiomx fine ok okay good well alright great better wonderful amazing excellent happy thrilled delighted pleased glad relieved grateful thankful content comfortable cheerful excited bored annoyed upset frustrated irritated grumpy cranky impatient disappointed mad angry bien contenta contento aburrida aburrido enojada enojado molesta molesto frustrada frustrado feliz agradecida agradecido tranquila tranquilo",
+  );
+  /** How someone is or what they are doing ("Screaming in room 214", "naked", "sick", "hurt"): never a name, and a clause
+   *  that opens with one beside the fix, with no one named, is about the person there (mnStateClause). */
+  const MN_STATE = MN_WORDS(
+    "screaming yelling shouting hollering crying sobbing weeping wailing moaning groaning whimpering howling fighting hitting kicking biting punching scratching spitting swearing cursing banging pounding thrashing shaking trembling shivering sweating sweaty clammy pale naked nude undressed soiled wet sick ill unwell hurt hurting injured bleeding bloody bruised pain painful sore aching feverish dizzy faint weak limp unresponsive unconscious lethargic confused disoriented agitated combative aggressive violent scared afraid frightened terrified panicking panicked restless wandering trapped stuck fallen choking gasping wheezing coughing vomiting puking drooling slurring dying dead deceased " +
+      "gritando llorando quejándose gimiendo peleando golpeando sudando sudado sudada temblando desnudo desnuda sucio sucia mojado mojada enfermo enferma herido herida lastimado lastimada sangrando adolorido adolorida mareado mareada inconsciente confundido confundida agitado agitada agresivo agresiva asustado asustada atrapado atrapada atorado atorada caído caída vomitando muerto muerta",
+  );
+  /** Where someone is not ("Missing from room 214", "alone in 214 all day"): a person state only with the place. */
+  const MN_STATE_PLACED = MN_WORDS(
+    "lost missing gone alone locked perdido perdida solo sola encerrado encerrada",
+  );
+  /** Given names that end like a verb in -ing. */
+  const MN_ING_NAMES = MN_WORDS("irving sterling");
+  /** Not a name, though written with a capital ("Screaming in room 214", "Sick in 214", "Crying's"). */
+  const mnNotName = (n) =>
+    MN_STATE.has(n) || MN_STATE_PLACED.has(n) || MN_MOOD.has(n) ||
+    MINOR_NOT_A_NAME.test(n) ||
+    (n.length >= 6 && n.endsWith("ing") && !MN_ING_NAMES.has(n));
+  /** Someone not named who is there ("someone is in her room at night"): a stranger, not a request. */
+  const MN_SOMEONE = MN_WORDS("someone somebody alguien");
+  const MN_PRESENCE = MN_WORDS(
+    "in into inside en here there room bed cuarto cama habitación coming comes came going goes went walking walked sneaking snuck entering entered entra entró metió standing sitting sleeping hiding staying lurking",
+  );
+  const MN_SE_MOOD = MN_WORDS("enoja aburre molesta frustra desespera");
+  const MN_MEDIA = MN_WORDS(
+    "tv show shows news game games programs program soaps novelas telenovelas movie movies westerns baseball football basketball sports channel channels music radio crossword crosswords puzzle puzzles book books magazine paper newspaper partidos partido programas programa noticias juegos películas pelicula música musica picture sound tele",
+  );
+  const MN_T2_REST = MN_WORDS(
+    "the a an her his my their our its your this that these those some any to of for with at in on by from about because since over otherwise so really very too also again today tonight now lol all day night morning afternoon evening week yesterday tomorrow before after when whenever until while always every each same other new more much lot lots it them me us you i we someone somebody anyone can could would will if please thanks thank and or but que el la los las de del su sus mi mis con por para porque eso esto lo le les un una ver oír leer usar watch watching watches read reading listen listening do doing play playing see hear use text call tell let know ask say send without sin back off whole entire both hoy ahora todo toda todos todas noche dia día tarde mañana semana pasada last fix fixed replace replaced bring working favorite favourite bed chair recliner room cuarto cama",
+  );
+  const MN_HEAD_TALK = MN_WORDS(
+    "like likes love loves enjoy enjoys watches watch watching misses missing texting texted complaining complains talking calling calls called says said tells told gusta encanta extraña extrana dice",
+  );
+  /** Heads that need the fix or the shows in what follows ("she keeps asking for help" is not about the fix). */
+  const MN_HEAD_NEED = MN_WORDS(
+    "missing misses calling calls called complaining complains talking extraña extrana asking asked asks wants wanted quiere pide pregunta",
+  );
+  const MN_NEG = MN_WORDS(
+    "not no isn't aren't wasn't doesn't don't didn't won't can't cannot hasn't haven't never",
+  );
+  const MN_SKIP = MN_WORDS(
+    "very so really pretty kind of a bit little super just está estaba how to know trouble having has gets getting got feels feeling seems looks looking doing muy puede pudo podía lo le les",
+  );
+  const MN_CANT_V = MN_WORDS(
+    "figure work use operate change turn find see hear reach read watch program get follow usar cambiar ver oír oir leer prender encender apagar manejar",
+  );
+  const MN_CANT_REST = MN_WORDS("out how back off on picture sound volume them");
+  const MN_REST_PLACE = MN_WORDS(
+    "in on her his the room bed chair recliner sitting resting reading watching su cuarto cama tv show shows news game",
+  );
+  const MN_TOO = MN_WORDS("too also as well tambien igual 's is was");
+  const MN_TOO_KEY = MN_WORDS("too also well tambien igual");
+  const MN_LOC = MN_WORDS("room rm apt unit cuarto habitación");
+  const MN_ASKW = MN_WORDS(
+    "can could would will please pls plz you someone somebody anyone with need needs needed want asking asked thanks thank for",
+  );
+  /** Words a fix is described with ("la tele está en el canal equivocado"). */
+  const MN_FIXDESC = MN_WORDS(
+    "wrong low loud high quiet blank black fuzzy snowy equivocado equivocada mal bajo baja alto alta apagado apagada prendido prendida encendido encendida puesto puesta puestos puestas roto rota descompuesto descompuesta",
+  );
+  /** A part of the body, or something worn or fitted for care, said with whose it is ("her breathing", "his feeding
+   *  tube", "su tobillo"): what follows is how someone is. */
+  const MN_BODY = MN_WORDS(
+    "breathing breath face heart chest head arm arms leg legs foot feet hand hands skin lips eye eyes speech voice stomach belly back hip hips knee knees blood sugar sugars pressure bp temperature temp fever cough mouth tongue pulse oxygen color colour ankle ankles wound sore sores bottom butt bum rear tailbone sacrum heel heels toe toes finger fingers nose ear ears neck shoulder shoulders wrist wrists elbow ribs bruise bruises rash cut cuts incision stitches brief briefs diaper diapers depends pad pads sheets bedding clothes pajamas gown tube catheter trach dressing bandage meds medication medications medicine pills cara respiración corazón pecho cabeza brazo brazos pierna piernas pie pies mano manos piel labios ojo ojos voz estómago panza espalda cadera presión azúcar temperatura fiebre tos boca lengua tobillo tobillos rodilla rodillas dedo dedos cuello hombro hombros herida heridas llaga llagas moretón moretones pañal pañales sábanas ropa sonda medicina medicinas pastillas",
+  );
+  const MN_BODY_OWNER = MN_WORDS("her his their su sus 's");
+  /** Spanish leaves the person out: "...y está sudando mucho", "no encuentran a mi papá", "tiene un ojo morado". */
+  const MN_SP_VERB = MN_WORDS(
+    "está esta estaba estuvo tiene tenía tuvo sigue anda andaba se no lleva llevaba ha había fue parece siente dice dijo vomitó quiere necesita pide",
+  );
+  /** A Spanish state verb right after the fix ("el control remoto está muy sudado"): the person, left out, is meant. */
+  const MN_SP_STATE = MN_WORDS(
+    "está esta estaba anda andaba sigue tiene tenía parece siente se",
+  );
+  /** Verbs Spanish says of the fix itself ("no tiene pilas", "no sirve"). */
+  const MN_SP_FIX = MN_WORDS("tiene hay no funciona sirve prende enciende responde jala");
+  /** English with the person left out, after a fix: "... keeps throwing up", "... been crying all day". */
+  const MN_EN_VERB = MN_WORDS(
+    "keeps kept been seems looks feels started began hasn't isn't didn't doesn't can't cannot won't",
+  );
+  /** Words a clause may open with that say nothing ("hi", "uh", "oiga", "so"). */
+  const MN_LEADW = MN_WORDS(
+    "hi hello hey hiya hola oiga oye eh uh um umm ok okay so oh well also and y pero bueno pues mira anyway anyways btw fyi plus then lol yes yeah sí si",
+  );
+  /** Spanish words that mark a clause as Spanish ("tose toda la noche", "le desaparece el dinero"). */
+  const MN_ES_FN = MN_WORDS(
+    "el la los las de del que se le les su sus con por para muy esta es son ha y al un una lo nada todo toda mucho mucha",
+  );
+  const MN_EN_FN = MN_WORDS("the is and of to it a an in on her his he she was are");
+  /** Words that point to a person in a clause with no subject ("there's a sore on her bottom"). */
+  const MN_REF = MN_WORDS("her him his their them hers su sus le les");
+  /** Someone who should not be there ("a man in her room", "there's an older man", "un señor en su cuarto"). */
+  const MN_STRANGER = ub(
+    /\b(there(?:'s| is| was| are| were)? (a |an |some |this |that )?(strange |unknown |older |old |random |young |weird |different |creepy |male |big |tall )?(man|woman|guy|dude|fella|fellow|gentleman|gent|lady|person|people|men|women|stranger|visitor)|(a|an|some|this) (strange |unknown |older |old |random |young |weird |creepy |male |big |tall )?(man|woman|guy|dude|fella|fellow|gentleman|gent|lady|person|men|women)|(strange|unknown|random|older|old|creepy|weird) (man|woman|guy|dude|fella|fellow|gentleman|gent|lady|person|men|women|people)|strangers?|intruders?|(un|una|unos|unas|el|al|ese|esa) (hombre|señor|senor|mujer|señora|senora|extrañ[oa]s?|extran[oa]s?|desconocid[oa]s?|tipo|persona|muchacho)|hay alguien)\b/iu,
+  );
+  /** "Hi, this is Ann." / "Me llamo Rosa": the caller's name is not part of the message. */
+  const MINOR_INTRO =
+    /^\s*(?:(?:hi|hello|hey|hiya|hola|buenos d[ií]as|buenas tardes|buenas noches) )?(this is|it's|its|it is|my name is|me llamo|habla|soy) ([\p{L}'-]+(?: [\p{L}'-]+)?)\s*$/u;
+  /** "..., Eleanor's daughter" / "la hija de Rosa" said after the caller's name. */
+  const MINOR_RELATION = new RegExp(
+    String
+      .raw`^\s*(?:(?:[\p{L}-]+'s|her|his|their|the|su|la|el)\s+)?(?:daughter|son|husband|wife|sister|brother|niece|nephew|grandson|granddaughter|daughter-in-law|son-in-law|friend|caregiver|hija|hijo|esposo|esposa|hermana|hermano|sobrina|sobrino|nieta|nieto|nuera|yerno)(?:\s+(?:of|de)\s+[\p{L}'-]+(?:\s+[\p{L}'-]+)?)?\s*$`,
+    "u",
+  );
+  const MINOR_NOT_A_NAME =
+    /^(urgent|emergency|serious|bad|scary|terrible|important|worried|scared|desperate|ridiculous|unacceptable|crazy|insane|absurd|nuts|awful|horrible|frustrating|annoying|upsetting|sad|not|urgente|emergencia|grave|serio|seria|preocupad[oa]|asustad[oa]|rid[ií]culo|inaceptable)$/;
+  const MN_ADJ_SUFFIX = /(?:ous|ble|ful|ing|ive|ic|ent|ant|ish|less|ed)$/;
+  const MN_SPLIT =
+    /[.!?;,:|/]+|\s[-–—]+\s|(?<!(?:'s|'re|\bis|\bare|\bwas|\bwere|\bbeen|\bam|\bbe|\bfeels?|\blooks?|\bseems?|\bgets?|\bgot|\bfeeling|\bgetting))\sso(?! (?:is|was|does|did|has|are|were)\b)\s|\s(?:and|also|plus|but|then|while|y|e|pero|tambi[eé]n|adem[aá]s|luego|mientras)\s/iu;
+  const MN_SPLIT_KEEP = new RegExp(`(${MINOR_CLAUSES.source})`, "iu");
+  const MN_NAME_RE =
+    /(?<![\p{L}'])(\p{Lu}\p{Ll}+)(?='s(?![\p{L}])|\s+in\s+(?:room\s+|rm\.?\s+|apt\.?\s+|#\s?)?\d)/gu;
+  /** A first name (MN_FIRST_NAMES) with what is said of them ("Eleanor seems sad", "Rosa está llorando", "Joe fell"). */
+  const MN_NAME_SAID_RE =
+    /(?<![\p{L}'])(\p{Lu}\p{Ll}+)(?=\s+(?:is|was|has|had|seems|looks|feels|keeps|kept|can't|cannot|won't|isn't|wasn't|doesn't|didn't|hasn't|fell|got|just|says|said|told|wants|needs|went|está|estaba|esta|tiene|sigue|se|no|anda|parece)(?![\p{L}']))/gu;
+  /** Sounds with no meaning, left out ("uh", "um"). */
+  const MN_NOISE = MN_WORDS("um umm uh uhh eh er hmm");
+
+  /** A request made of the fix ("bring her remote", "can you fix the lamp", "cambien el foco"). */
+  const MN_FIX_ASK = ub(
+    /\b(bring|fix|find|change|check|replace|swap|reset|set|look at|look for|grab|get|program|traer|traigan|traiga|arregl\w+|cambi\w+|revis\w+|busc\w+)\s+(?:\S+\s+){0,2}fixnounx/iu,
+  );
+  /** The fix said to be fine ("the remote is fine but she is not", "the remote works but mom doesn't look right"): what
+   *  is said of the person beside it is read the same as beside a broken one. */
+  const MN_FIX_FINE = ub(
+    /\bfixnounx(?:\s+(?:'s|'re|is|are|was|were|has|have|been|seems|seem|now|just|finally|all|again|ya|est[aá]))*\s+(?:fine|ok|okay|good|alright|all right|working|works|work|fixed|sorted|repaired|replaced|back on|funciona|sirve|bien|arreglad[oa])\b/iu,
+  );
+  /** Sayings that say nothing of how someone is ("dying to watch the game", "dead tired", "for crying out loud", "it's
+   *  killing me", "shaking my head", "screaming into the void"): read as a feeling ("idiomx" is in MN_MOOD), never as a
+   *  person's state or a danger (SPEC 6.1.2). */
+  const MN_IDIOM = ub(
+    /\b(?:(?:for )?crying out loud|shak(?:ing|e) my head|smh|scream(?:ing|ed)? into the void|dying (?:to|for)|dead (?:tired|set|serious|wrong)|(?:it|this|that)(?:'s| is| was) killing me|bored to (?:death|tears))\b/giu,
+  );
+  /** "in good spirits", "in a good mood": how someone is, said as "fine". */
+  const MN_SPIRITS = ub(
+    /\bin (?:(?:very |really |such )?(?:good|great|high|fine|better|decent|wonderful) (?:spirits|humou?r)|an? (?:very |really )?(?:good|great|fine|better|happy|cheerful) mood)\b/giu,
+  );
+  /** Someone who comes to do the fix ("is someone coming to fix the lamp", "someone came in and fixed the remote",
+   *  "somebody was in earlier to fix the tv", "alguien vino a arreglar"): staff doing the job, read as "maintenance",
+   *  never a stranger (SPEC 6.1.2), with the words between them ("in mom's room", "last night", "said they'd"). So is "a
+   *  man from maintenance came in to fix the lamp", "a lady came by and changed the
+   *  bulb", "someone came in and reset the remote" and "un hombre vino a cambiar el foco". */
+  const MN_SERVICE = ub(
+    /\b(?:someone|somebody|anyone|anybody|alguien|(?:a|an|the|one|some|un|una|el|la)\s+(?:man|lady|guy|woman|gentleman|worker|person|tech|technician|repairman|handyman|maintenance (?:man|guy|lady|worker|person)|hombre|se[nñ]ora|se[nñ]or|muchach[oa]|joven|t[eé]cnico)(?:\s+(?:from|in|with|de|del)\s+(?:the\s+)?(?:maintenance|mantenimiento|housekeeping|facilities)(?:\s+(?:team|department|crew|staff))?)?)(?:\s+(?:already|just|finally|still|ever|was|is|has|had|have|been|came|come|comes|coming|going|gonna|will|would|supposed|in|here|by|over|out|earlier|today|tonight|yesterday|last|night|this|morning|afternoon|evening|tomorrow|from|maintenance|team|staff|your|our|the|her|his|their|my|\p{L}+'s|room|rm|apt|apartment|#?\d+(?::\d{2})?[a-z]{0,2}|at|around|about|after|before|o'?clock|noon|midnight|breakfast|lunch|dinner|supper|a\.m\.|p\.m\.|and|to|said|says|told|me|us|they|they'd|they'll|he'd|she'd|ya|vino|viene|vinieron|va|a|al|venir|pas[oó]|ayer|hoy|ma[nñ]ana|anoche|las|los|una|tarde|noche|madrugada|temprano|desayuno|almuerzo|comida|cena|despu[eé]s|antes|estuvo|estaba|est[aá]|en|el|la|cuarto|habitaci[oó]n|de|del|mi|su|mam[aá]|pap[aá]|abuelit[oa]|abuel[oa]|y|e|que|dijo))*(?=\s+(?:fix\w*|look(?:ed|ing|s)? at (?:it|the|that|this|those|a)\b|replac\w*|chang\w*|repair\w*|swap\w*|reset\w*|reprogram\w*|program\w*|set(?:ting)? (?:it |them |the (?:new )?(?:remote|clicker|tv|television|lamp|bulb|light|clock|batter(?:y|ies)) )?up|set(?:s|ting)? (?:the |her |his |their |my |mom'?s |dad'?s )?(?:new )?(?:remote|clicker|tv|television|lamp|bulb|light|clock|alarm|time|batter(?:y|ies))\b|install\w*|check(?:ed|ing|s)? (?:on |out )?(?:it|the (?:new )?(?:remote|clicker|tv|television|lamp|bulb|light|clock|batter(?:y|ies)))\b|plug(?:ged|ging|s)? (?:it |the (?:remote|clicker|tv|television|lamp|bulb|light|clock|batter(?:y|ies)) )?in|unplug\w*|took (?:it|the (?:remote|clicker|tv|television|lamp|bulb|light|clock|batter(?:y|ies))) (?:to (?:fix|repair|be fixed|get it fixed)|away to (?:fix|repair)|for repair)|bring\w*|brought|drop(?:ped)? off|arregl\w*|revis\w*|cambi\w*|instal\w*|program\w*|conect\w*|reinici\w*))|(?<=\b(?:is|are|will|can|could|when|when's|has)\s+)(?:someone|somebody|anyone|anybody)(?=\s+(?:coming|come|stop(?:ping)? by|be (?:coming|by|here)|going to come|gonna come)\b)/giu,
+  );
+  /** Titles a name follows ("Mrs. Garcia", "Mr Patel", "Sra. López"). */
+  const MN_TITLES = MN_WORDS(
+    "mr mrs ms miss mister missus dr doctor sr sra srta señor señora señorita don doña",
+  );
+  /** "Mr. Patel" is read as "mr patel", so the dot does not end the clause. */
+  const MN_TITLE_DOT = /\b(mr|mrs|ms|dr|sr|sra|srta)\.(?=\s)/giu;
+  /** Common given names (SPEC 6.1.2). A word written with a capital before "in (room) N" or "'s" is someone's name only
+   *  when it is one of these, follows a title or a family word, or comes with a second name written with a capital
+   *  ("Rosa Diaz in 214"); otherwise it is an ordinary word ("Down in 214", "Blue in room 214", "Water in 214"). Names
+   *  people also use as ordinary words (May, June, Joy, Hope, Will, Mark, Grace) are left out. The same list as
+   *  _shared/minor.ts. */
+  const MN_FIRST_NAMES = MN_WORDS(
+    "mary patricia linda barbara elizabeth jennifer maria susan margaret dorothy lisa nancy karen betty helen " +
+      "sandra donna carol ruth sharon michelle laura sarah kimberly deborah jessica shirley cynthia angela " +
+      "melissa brenda amy anna rebecca virginia kathleen pamela martha debra amanda stephanie carolyn christine " +
+      "marie janet catherine frances ann anne annie joyce diane alice julie heather teresa doris gloria evelyn " +
+      "jean cheryl mildred katherine joan judith rose rosa janice kelly nicole judy christina kathy theresa " +
+      "beverly denise irene jane lori rachel marilyn andrea kathryn louise sara jacqueline wanda bonnie julia " +
+      "ruby lois tina phyllis norma paula diana lillian emily peggy gladys rita connie florence edna carmen " +
+      "wendy victoria edith sylvia josephine thelma sheila ethel ellen elaine marjorie charlotte monica esther " +
+      "pauline emma juanita anita rhonda hazel eva leslie clara lucille joanne eleanor valerie gail bertha " +
+      "darlene veronica geraldine lorraine sally regina beatrice dolores bernice audrey yvonne annette marion " +
+      "vivian roberta loretta yolanda jeanette alma elsie beth jeanne rosemary eileen gertrude lucy ella wilma " +
+      "agnes vera bessie maureen colleen georgia constance lillie claudia marcia nellie minnie marlene lydia " +
+      "viola marian stella caroline dora maxine irma mabel myrtle hilda gwendolyn nora margie naomi priscilla " +
+      "olga leona miriam velma winifred marguerite hattie harriet molly cecilia blanche eunice inez amelia " +
+      "genevieve fannie flora mamie lula verna beulah antoinette della blanca myra leticia rosalie bernadette " +
+      "sadie ernestine muriel marcella elena nadine estelle paulette mona doreen rosemarie antonia mercedes " +
+      "eloise henrietta laverne delia lorena elsa josefina lucia marta lela johanna camille ofelia magdalena " +
+      "luisa matilda cornelia imogene ursula adeline gracie rosalind beatriz marisol clarice frieda millie " +
+      "claudette luella manuela selma dolly sybil winnie concepcion guadalupe consuelo rosario graciela petra " +
+      "lupe josefa amparo dulce alicia adela eugenia carlota isabel isabela leonor aurora remedios pilar rocio " +
+      "james john robert michael william david richard joseph thomas charles christopher daniel matthew anthony " +
+      "donald steven paul andrew kenneth kevin brian george edward ronald timothy jeffrey gary eric stephen " +
+      "larry scott gregory raymond patrick dennis jerry henry douglas peter walter harold carl keith roger " +
+      "gerald arthur lawrence albert bruce willie alan wayne ralph roy eugene vincent russell louis philip " +
+      "howard fred ernest martin leonard stanley clarence francis harry herbert lloyd leroy alfred bernard " +
+      "melvin norman marvin glenn chester eddie lewis lester milton floyd cecil herman allen jimmy elmer " +
+      "clifford wallace warren leon oscar vernon virgil wilbur willard homer otis luther hubert jerome sidney " +
+      "sheldon morris maurice irvin julius rudolph edgar everett gilbert lyle myron orville roland rufus " +
+      "seymour sherman sylvester wendell wilfred winston bob joe jim tom ted ben sam stan walt hank jose juan " +
+      "manuel luis carlos jesus antonio miguel pedro jorge ricardo roberto francisco javier rafael alejandro " +
+      "fernando sergio eduardo raul enrique arturo armando alberto ramon mario hector ruben guillermo salvador " +
+      "ignacio julio cesar emilio ernesto gustavo andres pablo diego ramiro rodrigo marcos felipe esteban " +
+      "gerardo hugo agustin ismael lorenzo octavio orlando pascual reynaldo rogelio santiago teodoro tomas " +
+      "vicente",
+  );
+  /** The fix and what it has, as said ("the remote is dead", "remote dead", "the remote died", "the lamp fell over", "el
+   *  control remoto está muerto"): the predicate an echo borrows ("and so is dad" is "dad is dead"). */
+  const MN_FIX_PRED = ub(
+    new RegExp(
+      String
+        .raw`\b${MN_NP}((?:'s|'re)?${MN_COP})\s+(went missing|passed away|fell(?: over| down| off| out)?|fallen|${MN_BAD_ANY})(?![\p{L}'])`,
+      "iu",
+    ),
+  );
+  const MN_PRED_AUX = ub(
+    /'s|'re|\b(?:is|are|was|were|has|have|had|been|got|went|est[aá]|estaba|sigue)\b/giu,
+  );
+  const MN_BROKE = ub(
+    /\b(?:broke|broken|busted|cracked|fell|fallen|se (?:le )?rompi[oó]|rot[oa])\b/iu,
+  );
+  /** A word of a person said again; and where what is said again ends ("so did dad and he can't get up", "so is mom in
+   *  214"). */
+  /** Words that close what is said again without naming anyone ("😢", ":(", "pls", "help", "I think", "in room 214",
+   *  "what do I do", "creo", "por favor"): the echo ends before them, and they are never what is said again. */
+  const MN_ECHO_TAILW = String
+    .raw`(?:i think|i guess|i believe|i'm afraid|idk|i don't know|pls|plz|please|help|asap|omg|right now|today|tonight|this (?:morning|afternoon|evening)|last night|yesterday|what (?:do|should|can) (?:i|we) do|what now|in (?:room|rm|apt|his|her|their|the|bed|#?\d)|creo|pienso|por favor|porfa|ayuda|auxilio|urgente|hoy|ahora|anoche|ayer|esta (?:ma[nñ]ana|tarde|noche)|qu[eé] (?:hago|hacemos)|no s[eé]|en (?:su|el|la|cuarto|cama|#?\d))(?![\p{L}'])`;
+  const MN_ECHO_W = String
+    .raw`(?!(?:and|but|so|y|e|pero|plus|then|now|is|are|was|were|has|have|had|did|does|too|also|pls|plz|please|help|asap|omg|idk|creo|porfa|ayuda|auxilio|urgente|se|le|les|lo|me|te|nos|ya|no|est[aá]|estaba|fue|muri[oó]|falleci[oó]|acaba)(?![\p{L}']))\p{L}[\p{L}'.]*`;
+  const MN_ECHO_NP = String.raw`(?:${MN_ECHO_W}\s+){0,3}?${MN_ECHO_W}`;
+  const MN_ECHO_END = String
+    .raw`(?=\s*(?:$|[^\p{L}\p{N}\s'\-]|\b(?:and|but|so|lol|now|y|pero)\b|${MN_ECHO_TAILW}))`;
+  const MN_ECHO_CUT = ub(
+    new RegExp(
+      String
+        .raw`\s*[^\p{L}\p{N}\s'.\-].*$|\s+(?:and|but|so|then|plus|lol|now|today|tonight|y|pero|too|also|again|please|thanks|right|because|since|when|while)\b.*$|\s+${MN_ECHO_TAILW}.*$|\s+(?:in|from|en)\s+(?:room\s+|rm\s+|apt\s+|#)?\d+[a-z]?$`,
+      "iu",
+    ),
+  );
+  /** What is said again that names no one: a closing word or a question ("...también creo", "...también por favor",
+   *  "...so is what"). */
+  const MN_ECHO_TAIL0 = ub(
+    new RegExp(
+      String
+        .raw`^(?:${MN_ECHO_TAILW}|what|why|how|where|when|qu[eé]|c[oó]mo|d[oó]nde|por qu[eé])(?![\p{L}'])`,
+      "iu",
+    ),
+  );
+  /** "and so is mom's", "mom's too", "so did dad's", "y el de mi papá también": someone's own one (their remote) said
+   *  again, never the person ("he's too" is still "he is"). */
+  const MN_ECHO_OWN =
+    /^(?:(?!(?:he|she|it|that|there|what|who|here|where|how|let)'s$)(?:\S+\s+){0,3}\S+(?:'s|s')|(?:el|la|los|las) de\s.*)$/iu;
+  /** "the remote is dead and so is Mrs Garcia", "...so's dad", "...so did dad's hip". */
+  const MN_ECHO_SO = ub(
+    /\b(?:so|as)(?:'s|\s+(?:is|was|did|does|do|has|have|had|are|were))\s+([^,.;!?|]+)/giu,
+  );
+  /** "...and dad is too", "...dad did too", "...y mi papá también". */
+  const MN_ECHO_TOO = ub(
+    new RegExp(
+      String
+        .raw`(^|[,.;!?|]\s*|\b(?:and|but|plus|then|now|y|e|pero)\s+)(${MN_ECHO_NP})\s+(?:(?:is|was|did|does|has|have|had|are|were|'s|est[aá]|estaba)\s+)?(?:too|also|as well|tambi[eé]n|igual)${MN_ECHO_END}`,
+      "giu",
+    ),
+  );
+  /** "...y también mi papá". */
+  const MN_ECHO_ES = ub(
+    new RegExp(String.raw`(\btambi[eé]n\s+)(${MN_ECHO_NP})${MN_ECHO_END}`, "giu"),
+  );
+  /** "the remote is dead also my dad", "..., also dad": only a person or a part of someone is said again ("also" may as
+   *  well start something new: "also the lamp is out"). */
+  const MN_ECHO_ALSO = ub(
+    new RegExp(String.raw`(\b(?:and\s+)?also\s+)(${MN_ECHO_NP})${MN_ECHO_END}`, "giu"),
+  );
+  /** "remote dead, dad dead", "the remote is broken and dads dead": the person with the state and no verb. */
+  const MN_ECHO_BARE = ub(
+    new RegExp(
+      String
+        .raw`(^|[,.;!?|]\s*|\b(?:and|but|y|pero)\s+)(${MN_ECHO_NP})\s+(dead|dying|gone|missing|muert[oa])${MN_ECHO_END}`,
+      "giu",
+    ),
+  );
+  /** "...y mi papá tampoco", "...y mi mamá tampoco responde", "...and dad isn't either": what the fix does not do,
+   *  said of the person ("mi papá no responde"); the words after "tampoco" are what the person does not do, when said. */
+  const MN_ECHO_TAMPOCO = ub(
+    new RegExp(
+      String
+        .raw`(^|[,.;!?|]\s*|\b(?:and|but|plus|then|now|y|e|pero|ni)\s+)(${MN_ECHO_NP})\s+tampoco(?:\s+([^,.;!?|]+))?`,
+      "giu",
+    ),
+  );
+  /** "...y tampoco mi papá", "...ni mi papá". */
+  const MN_ECHO_TAMPOCO2 = ub(
+    new RegExp(String.raw`(\b(?:tampoco|ni)\s+)(${MN_ECHO_NP})${MN_ECHO_END}`, "giu"),
+  );
+  /** "...and dad isn't either", "...dad doesn't either", "...dad won't either". */
+  const MN_ECHO_EITHER = ub(
+    new RegExp(
+      String
+        .raw`(^|[,.;!?|]\s*|\b(?:and|but|plus|then|now)\s+)(${MN_ECHO_NP})\s+(?:(?:is|was|does|did|do|will|would|can|could|has|have|had|are|were)(?:n't| not)|won'?t|can'?t|not)\s+either${MN_ECHO_END}`,
+      "giu",
+    ),
+  );
+  /** "...and neither is dad", "...nor does mom". */
+  const MN_ECHO_NEITHER = ub(
+    /\b(?:neither|nor)(?:\s+(?:is|was|does|did|do|will|would|can|could|has|have|had|are|were))?\s+([^,.;!?|]+)/giu,
+  );
+  /** What the fix was said not to do ("no responde", "won't turn on", "isn't working"): an echo with "tampoco",
+   *  "neither" or "either" says it of the person. */
+  const MN_NEG_PRED = /(?:^|\s)(?:no|not|never)\s|n't\s/u;
+  /** Words before a clause with no subject that make it an echo ("so did mom"), never that clause carried on. */
+  const MN_ECHO_LEAD = MN_WORDS("so as neither nor tampoco");
+  /** Words a subject may open with before the person ("the night aide", "a man", "my dad"). */
+  const MN_SUBJ_PRE = MN_WORDS(
+    "a an the el la los las un una some this that one night day evening morning overnight weekend new old young older male female maintenance other same tall big my our her his their your mi su sus nuestra nuestro mis",
+  );
+  /** Subject words an echo can name ("so did she", "y él también"). */
+  const MN_SUBJ_PRON = MN_WORDS("he she they i we elx ella ellos ellas yo nosotros");
+  /** "her hip" is what "she" has. */
+  const MN_POSS_PRON = {
+    her: "she",
+    his: "he",
+    their: "they",
+    my: "i",
+    our: "we",
+    su: "ella o él",
+    sus: "ella o él",
+    mi: "yo",
+    mis: "yo",
+  };
+  const MN_FEMALE = MN_WORDS(
+    "mom mum mommy momma mama mother wife grandma grandmother granny nana aunt sister daughter mamá mami madre esposa abuela abuelita tía hermana hija suegra mrs ms miss missus sra srta señora señorita doña she ella",
+  );
+  const MN_MALE = MN_WORDS(
+    "dad daddy papa pop pops father husband grandpa grandfather gramps uncle brother son papá papi padre esposo abuelo abuelito tío hermano hijo suegro mr mister sr señor don he elx",
+  );
+  /** Parts of the body a fall can break ("so did dad's hip": "dad broke his hip"). */
+  const MN_ANATOMY = MN_WORDS(
+    "hip hips wrist wrists arm arms leg legs ankle ankles knee knees shoulder shoulders elbow elbows neck back head skull rib ribs pelvis collarbone foot feet hand hands finger fingers toe toes nose jaw face spine tailbone thigh femur cadera brazo pierna tobillo rodilla hombro muñeca cuello espalda cabeza costilla pie mano dedo nariz",
+  );
+  /** Someone's medicines ("so did her pills"): a care need for the nurse, never echoed as a person. */
+  const MN_CARE_ITEM = MN_WORDS(
+    "pills pill meds med medication medications medicine medicines insulin inhaler prescription prescriptions pastillas medicinas medicamentos",
+  );
+  /** What a care item echoed beside the fix can have that matters on its own ("so did her pills" after "went missing"). */
+  const MN_CARE_GONE = /\b(?:missing|gone|lost|stolen|taken|desapareci\w*|perdi\w*|robad\w*)\b/iu;
+  /** Someone's things ("so are her glasses"): a lost item, not a missing resident. */
+  const MN_ITEM = MN_WORDS(
+    "glasses eyeglasses spectacles hearing aid aids walker cane purse wallet handbag bag ring rings necklace bracelet earrings earring watch jewelry dentures partial keys key phone cellphone slippers shoes sweater cardigan robe blanket clothes lentes anteojos gafas audífono audífonos andadera bastón bolsa cartera anillo dentadura llaves teléfono celular ropa",
+  );
+  /** Lost and not found ("lost", "missing", "can't find", "se le perdieron", "no encuentra"). */
+  const MN_LOSTW = MN_WORDS(
+    "lost losing loses misplaced missing gone dropped find locate perdio perdieron pierde perdido perdida perdidos perdidas extraviado extraviada extraviados extraviadas encuentra encuentro encontramos encuentran",
+  );
+  const MN_LOST_OK = MN_WORDS(
+    "but and or se le les me nos lo la los las el un una a an i we you can could again today now still somewhere anywhere ya otra vez",
+  );
+  /**
+   * Someone's things lost ("mom lost her glasses", "her hearing aid is missing", "she can't find her purse", "perdió sus
+   * lentes"): a lost item, not how someone is (SPEC 6.1.2). Only the person, their things, the lost word and small words.
+   */
+  function mnLostItem(tk, names) {
+    let item = false;
+    let lost = false;
+    for (const t of tk) {
+      if (MN_ITEM.has(t)) item = true;
+      else if (MN_LOSTW.has(t)) lost = true;
+      else if (
+        !(MN_DETW.has(t) || MN_AUX.has(t) || MN_NEG.has(t) || MN_LEADW.has(t) ||
+          MN_PRON.has(t) || MN_REF.has(t) || MN_PERSON.test(t) || names.has(t) ||
+          MN_LOST_OK.has(t) || t === "'s")
+      ) return false;
+    }
+    return item && lost;
+  }
+  /** Articles that are never a pronoun before a verb ("el lavabo", "un foco", "the room"); "la", "las", "los" only when a
+   *  verb of being follows the word after them ("la cama está mojada", not "la llevaron al hospital"). */
+  const MN_THING_DET = MN_WORDS("el un una este esta ese esa the a an this that");
+  const MN_THING_DET2 = MN_WORDS("la las los");
+  const MN_THING_BE = MN_WORDS("esta estan estaba estaban es son no sigue siguen anda tiene tienen se gotea");
+  /**
+   * A clause with a thing as its own subject ("el lavabo gotea", "el cuarto está frío", "el internet está lento"): not a
+   * Spanish clause that leaves the person out, so not how someone is (SPEC 6.1.2). A body part, a person or someone
+   * unnamed is never a thing ("la pierna está hinchada", "una enfermera le pegó").
+   */
+  function mnThingFirst(tk, k0, names) {
+    const d = tk[k0] ?? "";
+    const w = tk[k0 + 1] ?? "";
+    if (!w || !/^\p{L}+$/u.test(w)) return false;
+    if (!MN_THING_DET.has(d) && !(MN_THING_DET2.has(d) && MN_THING_BE.has(tk[k0 + 2] ?? ""))) return false;
+    if (d === "el" && MN_SP_VERB.has(w)) return false; // "el está sangrando": él
+    return !MN_BODY.has(w) && !MN_PERSON.test(w) && !MN_PERSON_S.test(w) && !names.has(w) &&
+      !MN_INDEF.has(w) && !MN_TITLES.has(w) && !tk.some((t) => MN_REF.has(t));
+  }
+  /** English after "no" ("no need to send anyone", "no rush"): not a Spanish clause with its subject left out. */
+  const MN_NO_EN = MN_WORDS(
+    "need needs one rush hurry worries worry problem problems longer more way change luck idea sound picture signal power batteries battery issue issues matter thanks thank reason clue big biggie",
+  );
+  /** Words a person is said with as the subject of a clause beside the fix. */
+  const MN_WHO = MN_WORDS(
+    "he she they i i'm we him them me us elx ella ellos ellas yo someone somebody alguien everyone everybody man woman guy lady gentleman stranger intruder person people hombre mujer señor señora",
+  );
+  /** Words a clause may open with before its subject ("now dad is ...", "then she ..."). */
+  const MN_WHO_SKIP = MN_WORDS(
+    "now then still just also again today tonight finally suddenly apparently later earlier lol",
+  );
+  /** "it", "this": the fix (or a thing) said again, so the clause is about what the clause before it was about. */
+  const MN_WHO_AGAIN = MN_WORDS("it it's its this that these those");
+  /** Words an English clause opens with when it has no subject of its own ("fell and broke", "stopped working"). */
+  const MN_VERB_FIRST = MN_WORDS(
+    "is are was were be been am has have had does do did can could will would should may might must keeps kept keep got gets get went goes go came comes come fell falls fall broke breaks break died dies stopped stops quit quits started starts began begins hit hits shattered snapped tipped toppled slipped dropped rolled landed flew spilled leaks leaked sparked smoked smells smelled needs need seems seem looks look feels feel turned turns shut won't can't isn't wasn't doesn't didn't hasn't haven't aren't weren't wouldn't couldn't shouldn't never always",
+  );
+
+  /** Names the caller wrote with a capital ("Eleanor in 214", "Eleanor's daughter", "Mrs. Lane in 214", "Rosa Diaz in
+   *  214", "my dad Ezra's remote"). A phone writes the first word of a message with a capital, so a word with a capital
+   *  is a name only when it is a common given name, follows a title or a family word, or comes with a second name;
+   *  "Screaming in room 214", "Down in 214" and "Blue in room 214" are not names (SPEC 6.1.2). */
+  function mnNames(text) {
+    const s = String(text ?? "").normalize("NFC").replace(/[‘’ʼ`]/g, "'");
+    const out = new Set ();
+    for (const m of s.matchAll(MN_NAME_RE)) {
+      const n = fold(m[1].toLowerCase());
+      if (
+        MINOR_OK.has(n) || MN_PERSON.test(n) || MN_INDEF.has(n) ||
+        MN_EN_VERB.has(n) || mnNotName(n)
+      ) continue;
+      const b = s.slice(0, m.index).match(/(\p{L}+)\.?\s+$/u);
+      const prev = b ? fold(b[1].toLowerCase()) : "";
+      const prevName = !!b && /^\p{Lu}/u.test(b[1]) && !MINOR_OK.has(prev) &&
+        !mnNotName(prev) && (MN_FIRST_NAMES.has(prev) || (m.index ?? 0) > b[0].length);
+      if (MN_TITLES.has(prev)) out.add(prev).add(n);
+      else if (prevName) out.add(prev).add(n);
+      else if (MN_FIRST_NAMES.has(n) || MN_PERSON.test(prev)) out.add(n);
+    }
+    for (const m of s.matchAll(MN_NAME_SAID_RE)) {
+      const n = fold(m[1].toLowerCase());
+      if (MN_FIRST_NAMES.has(n) && !MINOR_OK.has(n) && !mnNotName(n)) out.add(n);
+    }
+    return out;
+  }
+
+  /** What an echo names (SPEC 6.1.2): a person ("dad", "my mom", "she", "Mrs Garcia", "Mr. Patel", "Eleanor", "Rosa
+   *  Diaz", "mi papá"), a part of someone's body ("dad's hip", "her wrist"), their medicines ("her pills": a care need,
+   *  never echoed), their things ("her glasses": a lost item), the fix itself ("the tv", "the batteries"), or anything
+   *  else ("my patience", "dad's favorite show"). */
+  function mnEchoWho(ph, names, caps) {
+    const res = (kind, who = "", poss = "their", part = "") => ({ kind, who, poss, part });
+    const raw = ph.trim().split(/\s+/).filter(Boolean).map((w) => w === "él" ? "elx" : w.replace(/\.$/, ""));
+    const tk = raw.map((w) => fold(w));
+    if (!tk.length || tk.length > 4) return res("other");
+    if (
+      MINOR_THING.test(raw.join(" ")) ||
+      tk.every((t) => MN_FIXREF.has(t) || MN_DETW.has(t) || t === "the")
+    ) return res("fix");
+    const name = (t) => names.has(t) || MN_FIRST_NAMES.has(t);
+    const gender = (w) =>
+      w.some((t) => MN_FEMALE.has(t)) ? "her" : w.some((t) => MN_MALE.has(t)) ? "his" : "their";
+    // a person: "dad", "my mom", "dads", "she", "Mrs Garcia", "Eleanor", "Rosa Diaz", "mi papá", "dad's" (dad is)
+    const t2 = [...tk.slice(0, -1), tk[tk.length - 1].replace(/'s$|s'$/, "")];
+    const r2 = [...raw.slice(0, -1), raw[raw.length - 1].replace(/'s$|s'$/, "")];
+    const d = MN_DETW.has(t2[0]) || ["the", "el", "la", "tu", "your"].includes(t2[0]) ? 1 : 0;
+    const r = t2.slice(d);
+    const word = (t) => /^\p{L}+$/u.test(t) && !MINOR_OK.has(t);
+    if (
+      (r.length && r.length <= 3 && (MN_PERSON.test(r[0]) || MN_PERSON_S.test(r[0])) &&
+        r.slice(1).every((t) => name(t) || caps.has(t))) ||
+      (!d && r.length === 1 && (MN_SUBJ_PRON.has(r[0]) || name(r[0]))) ||
+      // "Mrs Garcia", "la señora García", "el doctor Ruiz": a Spanish title takes its article
+      ((!d || t2[0] === "la" || t2[0] === "el") && r.length >= 2 && r.length <= 3 && MN_TITLES.has(r[0]) &&
+        r.slice(1).every(word)) ||
+      (!d && r.length === 2 && r.every((t) => name(t) || caps.has(t)) && r.some(name))
+    ) {
+      const who = r2.join(" ").replace(/^((?:\S+ )?)(\p{L}+)s$/u, (m, a, b) =>
+        MN_PERSON_S.test(fold(b) + "s") ? a + b : m
+      );
+      return res("person", who, gender(t2));
+    }
+    // whose: "dad's hip", "her glasses", "Eleanor's walker", "my patience"
+    const p = tk.findIndex((t) => /'s$|s'$/.test(t));
+    let owner = null;
+    let rest = [];
+    if (p >= 0 && p < tk.length - 1) {
+      owner = mnEchoWho(raw.slice(0, p + 1).join(" "), names, caps);
+      rest = tk.slice(p + 1);
+    } else if (MN_POSS_PRON[tk[0]] && tk.length > 1) {
+      owner = res("person", MN_POSS_PRON[tk[0]], tk[0]);
+      rest = tk.slice(1);
+    }
+    if (!owner || owner.kind !== "person") {
+      // "dad dead", "mom ok": a person with more words is left as it was said
+      return tk.some((t) => MN_PERSON.test(t) || MN_PERSON_S.test(t) || MN_SUBJ_PRON.has(t) || name(t))
+        ? res("mixed")
+        : res("other");
+    }
+    if (rest.length <= 2 && MN_ANATOMY.has(rest[rest.length - 1])) {
+      return res("body", owner.who, owner.poss, raw.slice(raw.length - rest.length).join(" "));
+    }
+    if (rest.some((t) => MN_CARE_ITEM.has(t))) return res("care");
+    if (rest.some((t) => MN_ITEM.has(t))) return res("item");
+    return res("other");
+  }
+
+  /** "is dead", "died", "fell over", "está muerto": what the fix was said to have, for an echo. */
+  function mnPred(cop, p) {
+    const swap = { "'s": "is", "'re": "is", are: "is", were: "was", have: "has" };
+    const v = (cop.match(MN_PRED_AUX) ?? []).map((w) => swap[w] ?? w);
+    if (
+      !v.length &&
+      /^(?:dead|dying|broken|busted|kaput|gone|missing|lost|cracked|fried|frozen|muert[oa]|rot[oa]|perdid[oa]|descompuest[oa])$/u
+        .test(p)
+    ) v.push(/^(?:muert|rot|perdid|descompuest)/u.test(p) ? "está" : "is");
+    return [...v, p].join(" ");
+  }
+
+  /**
+   * The echoes in x (SPEC 6.1.2): what "and so is Mrs Garcia", "dad did too", "y mi papá también", "remote dead, dad dead"
+   * or "so did dad's hip" says of the person, built as its own sentence with the fix's predicate ("mrs garcia is dead",
+   * "dad broke his hip") for the safety checks, so it is never filed below what the sentence alone is. An echo of a thing
+   * is no one: "so did my patience" and "so did dad's favorite show" are set aside ("echoobjx"), and "so are her glasses"
+   * is a lost item ("lostitemx"), not a missing resident. A care item is a care need and is said whole ("and so did her
+   * pills": "her pills went missing").
+   */
+  function mnEchoes(x, names, caps) {
+    const f = x.match(MN_FIX_PRED);
+    const pred = f ? mnPred(f[1] ?? "", f[2] ?? "") : "";
+    const echo = [];
+    const take = (ph, mark = true, pr = pred) => {
+      const p = ph.trim();
+      // "...también creo", "...también por favor": a closing word, not who
+      if (!p || MN_ECHO_TAIL0.test(p)) return null;
+      const w = MN_ECHO_OWN.test(p)
+        ? { kind: "other", who: "", poss: "their", part: "" }
+        : mnEchoWho(ph, names, caps);
+      if ((w.kind === "person" || w.kind === "body") && pr) {
+        echo.push(
+          w.kind === "person"
+            ? `${w.who} ${pr}`
+            : /^(?:su|sus|mi|mis)$/u.test(w.poss) // "y su cadera también": "su cadera se rompió"
+            ? `${ph.trim().replace(/[.,]$/, "")} ${pr}`
+            : MN_BROKE.test(pr)
+            ? `${w.who} broke ${w.poss} ${w.part}`
+            : `${w.who}'s ${w.part} ${pr}`,
+        );
+      }
+      // a care item gone is a care need, said whole ("so did her pills": "her pills went missing" is read as it is
+      // alone); "so are her pills" after "the remote is dead" is no one's death
+      if (w.kind === "care" && MN_CARE_GONE.test(pr)) echo.push(`${ph.trim().replace(/[.,]$/, "")} ${pr}`);
+      if (!mark) return null;
+      return w.kind === "item" ? " lostitemx " : w.kind === "other" ? " echoobjx " : null;
+    };
+    let y = x.replace(MN_ECHO_SO, (m, ph) => {
+      const head = ph.replace(MN_ECHO_CUT, "").trim();
+      const r = head ? take(head) : null;
+      if (r === null) return m;
+      const at = m.length - ph.length + ph.indexOf(head);
+      return m.slice(0, at) + r + m.slice(at + head.length);
+    });
+    for (const re of [MN_ECHO_TOO, MN_ECHO_ES]) {
+      y = y.replace(re, (m, lead, ph) => {
+        const r = take(ph);
+        return r === null ? m : lead + r + m.slice(lead.length + ph.length);
+      });
+    }
+    for (const m of y.matchAll(MN_ECHO_ALSO)) take(m[2], false);
+    // "...y mi papá tampoco", "...y mi mamá tampoco responde", "...y tampoco mi papá", "...and neither is dad", "...dad
+    // isn't either": what the fix does not do, said of the person ("mi papá no responde")
+    const neg = MN_NEG_PRED.test(pred) ? pred : "";
+    for (const m of y.matchAll(MN_ECHO_TAMPOCO)) {
+      const v = (m[3] ?? "").replace(MN_ECHO_CUT, "").trim();
+      const own = v && !MN_ECHO_TAIL0.test(v) ? `no ${v.replace(/^no\s+/u, "")}` : neg;
+      if (own) take(m[2], false, own);
+    }
+    for (const m of y.matchAll(MN_ECHO_TAMPOCO2)) if (neg) take(m[2], false, neg);
+    for (const m of y.matchAll(MN_ECHO_EITHER)) if (neg) take(m[2], false, neg);
+    for (const m of y.matchAll(MN_ECHO_NEITHER)) {
+      const head = m[1].replace(MN_ECHO_CUT, "").trim();
+      if (head && neg) take(head, false, neg);
+    }
+    for (const m of y.matchAll(MN_ECHO_BARE)) {
+      const w = mnEchoWho(m[2], names, caps);
+      if (w.kind === "person") {
+        echo.push(`${w.who} ${/^muert/u.test(m[3]) ? "está" : "is"} ${m[3]}`);
+      }
+    }
+    return { x: y, echo };
+  }
+
+  /** Who a clause beside the fix is about (SPEC 6.1.2): "person" (dad, she, Mrs Garcia, someone, her hip), "fix" (the
+   *  remote, dad's remote), "thing" (the fire alarm), "es" (a Spanish clause that leaves its subject out: "se rompió",
+   *  "está sangrando"), or null when an English clause names no one ("fell and broke", "stopped working", "it broke"): it
+   *  is then about what the clause before it was about. */
+  function mnWho(c, names) {
+    const tk = mnTokens(c);
+    let k0 = 0;
+    while (k0 < tk.length && (MN_LEADW.has(tk[k0]) || MN_WHO_SKIP.has(tk[k0]))) k0++;
+    const w = tk[k0];
+    if (w === undefined) return null;
+    if (w === FIXS || w === FIXN) return "fix";
+    const isWho = (t) =>
+      MN_PERSON.test(t) || MN_WHO.has(t) || names.has(t) || MN_TITLES.has(t);
+    if (MN_STRANGER.test(c)) return "person";
+    let j = k0;
+    while (j < tk.length && (MN_DETW.has(tk[j]) || ["a", "an", "the", "el", "la", "un", "una"].includes(tk[j]))) j++;
+    const s = tk[j] ?? "";
+    if (isWho(s)) {
+      // "dad's remote is broken", "dad's phone battery died": the fix or someone's thing; "dad's dead", "dad's hip": the
+      // person
+      return tk[j + 1] === "'s" &&
+          (MN_FIXREF.has(tk[j + 2] ?? "") || MN_ITEM.has(tk[j + 2] ?? "") ||
+            MINOR_THING.test(tk.slice(j + 2, j + 5).join(" ")))
+        ? "fix"
+        : "person";
+    }
+    if (
+      MN_BODY.has(s) &&
+      (tk.slice(k0, j).some((t) => MN_BODY_OWNER.has(t)) || tk[j - 1] === "'s")
+    ) return "person";
+    const es = tk.filter((t) => MN_ES_FN.has(t)).length > tk.filter((t) => MN_EN_FN.has(t)).length ||
+      (MN_SP_VERB.has(w) && w !== "no");
+    if (mnNamesThing(tk.slice(k0, k0 + 5).join(" "))) return "fix";
+    if (es && !tk.some((t) => MN_PERSON.test(t) || isWho(t)) && mnThingFirst(tk, k0, names)) return "thing";
+    if (es) return tk.some((t) => MN_PERSON.test(t) || isWho(t)) ? "person" : "es";
+    if (j > k0 || w === "there" || w === "here") return "thing";
+    if (MN_WHO_AGAIN.has(w)) return null;
+    if (MN_VERB_FIRST.has(w) || /(?:ed|ing|n't)$/u.test(w)) return null;
+    return "thing";
+  }
+
+  /** An English clause with no subject right after the fix that says only what a thing does ("won't wake up", "isn't
+   *  responding", "unresponsive", "can't find it anywhere", "won't turn on"): still the fix's, never a person (R0: no P2
+   *  for no person; "the remote froze and won't wake up"). */
+  const MN_DEVICE_PRED_EN = ub(
+    /^(?:(?:and|but|still|now|just|also|again|totally|completely|is|it's|its|it is)\s+)*(?:(?:won'?t|will not|doesn'?t|does not|isn'?t|is not|can'?t|cannot|couldn'?t|didn'?t|wont|cant|isnt|doesnt)\s+(?:wake(?:\s+up)?|respond\w*|turn(?:ing)?\s+on|work\w*|charge|power\s+(?:on|up)|come\s+on|light\s+up|find\s+(?:it|them)|connect|reset|start|boot(?:\s+up)?)|frozen|unresponsive|not\s+respond\w*|not\s+working|dead|stuck|broken)(?:\s+(?:anywhere|at all|again|anymore|either|now|today|either|whatsoever))*$/iu,
+  );
+  const MN_OWN_SPLIT = new RegExp(`(${MINOR_CLAUSES.source}|\\s*\\|\\s*)`, "iu");
+  /** A Spanish clause with its subject left out that says only what a thing does ("no responde", "no despierta", "se
+   *  apagó", "está en el piso"): right after the fix it is still the fix ("la tele se apagó y no responde"), never a
+   *  person (SPEC 6.1.2). */
+  const MN_DEVICE_PRED = ub(
+    /^(?:(?:y|e|pero|ahora|ya|tampoco|todav[ií]a|otra vez|y ahora|y ya)\s+)*(?:no (?:responde|reacciona|despierta|prende|enciende|funciona|sirve|jala|agarra|se mueve|se prende|se enciende|aparece|hace nada|da se[nñ]al|lo encuentro|la encuentro|lo encontramos|la encontramos)|sigue sin (?:responder|prender|funcionar|servir)|se (?:le )?(?:apag[oó]|muri[oó]|perdi[oó]|cay[oó]|rompi[oó]|trab[oó]|descompuso|fundi[oó]|desconect[oó]|reinici[oó]|congel[oó])|muri[oó]|est[aá] (?:muert[oa]|perdid[oa]|apagad[oa]|tirad[oa]|en el (?:piso|suelo)|rot[oa]|descompuest[oa]|trabad[oa]|congelad[oa])|qued[oó] (?:muert[oa]|apagad[oa]|en el (?:piso|suelo)))(?:\s+(?:otra vez|de nuevo|ya|todav[ií]a|nada|para nada|en el (?:piso|suelo)|hace rato))*$/iu,
+  );
+  /**
+   * The clauses of y that say something of a person and, with own, also those with a subject of their own or a Spanish
+   * one left out (SPEC 6.1.2). A clause with no subject ("fell and broke", "stopped working", "it broke") is about what
+   * the clause before it was about, the fix to start with: "the remote fell and broke" gives nothing, "...dad fell and
+   * can't get up" gives "dad fell and can't get up", "...but it was burnt toast" keeps its "but". y may hold the fix's
+   * place (fixspanx / fixnounx), which is left out; a clause that names the fix is kept only when a person is its subject.
+   */
+  function mnOwn(y, names, own) {
+    const parts = y.split(MN_OWN_SPLIT);
+    let who = "fix";
+    let fixSaid = false;
+    let out = "";
+    for (let i = 0; i < parts.length; i += 2) {
+      const c = parts[i] ?? "";
+      if (!/\p{L}{2}/u.test(c)) continue;
+      // "y no responde" right after the fix is still the fix's
+      const w = fixSaid && MN_DEVICE_PRED.test(c.trim()) ? "fix" : mnWho(c, names);
+      if (w === "person" || w === "fix" || w === "thing") {
+        who = w;
+        fixSaid = w === "fix";
+      }
+      // someone's things lost ("her glasses are missing", "mom lost her glasses"): the lost-item path, not the checks
+      if (!/fixspanx|fixnounx/.test(c) && mnLostItem(mnTokens(c), names)) continue;
+      const keep = who === "person"
+        ? !mnNamesThing(c)
+        : own && !/fixspanx|fixnounx/.test(c) && !mnNamesThing(c) &&
+          (who === "thing" || w === "es");
+      // the fix's place reads "it" ("mom passed it to dad"), so what is left never runs into the next word
+      const cc = c.replace(/fixspanx|fixnounx/g, " it ").replace(/\s+/g, " ").trim();
+      if (!keep || !/\p{L}{2}/u.test(cc)) continue;
+      const sep = (parts[i - 1] ?? "").trim();
+      out += out ? (!sep || sep === "|" ? " " : /\p{L}/u.test(sep) ? ` ${sep} ` : `${sep} `) + cc : cc;
+    }
+    return out.replace(/\s+/g, " ").trim();
+  }
+
+  /**
+   * "Someone came in at 2am to fix the tv and was rough with mom": a clause beside the fix with no subject of its own,
+   * after one whose subject is a person, is that person's, said whole for the safety checks ("someone was rough with
+   * mom", SPEC 6.1.2). A clause after the fix's own or a thing's ("the remote fell and broke") is never carried, and
+   * neither is one that names the fix ("dad came in and broke the lamp") or says an echo ("so did mom").
+   */
+  function mnCarry(y, names) {
+    const parts = y.split(MN_OWN_SPLIT);
+    const out = [];
+    let subj = "";
+    for (let i = 0; i < parts.length; i += 2) {
+      const c = parts[i] ?? "";
+      if (!/\p{L}{2}/u.test(c)) continue;
+      const tk = mnTokens(c);
+      let k0 = 0;
+      while (k0 < tk.length && (MN_LEADW.has(tk[k0]) || MN_WHO_SKIP.has(tk[k0]))) k0++;
+      const w = tk[k0] ?? "";
+      if (MN_VERB_FIRST.has(w) || /(?:ed|n't)$/u.test(w)) {
+        // no subject of its own: whoever the clause before it was about
+        if (
+          subj && !tk.slice(0, k0).some((t) => MN_ECHO_LEAD.has(t)) && !MINOR_THING.test(c) &&
+          !mnNamesThing(tk.join(" ")) && !/fixspanx|fixnounx/.test(c)
+        ) {
+          out.push(`${subj} ${tk.slice(k0).join(" ").replace(/ ('s|'re|'ll|'d|'ve)(?!\p{L})/gu, "$1")}`);
+        }
+        continue;
+      }
+      subj = mnSubject(tk, k0, names);
+    }
+    return out;
+  }
+  /** The person a clause opens with ("someone", "the night aide", "my dad", "Mrs Garcia"), or "" ("dad's remote ...",
+   *  "the tv ...", "for mom ..."). */
+  function mnSubject(tk, k0, names) {
+    for (let j = k0; j < tk.length && j < k0 + 4; j++) {
+      const t = tk[j];
+      if (
+        MN_PERSON.test(t) || names.has(t) || MN_INDEF.has(t) || MN_WHO.has(t) ||
+        (MN_TITLES.has(t) && /^\p{L}+$/u.test(tk[j + 1] ?? ""))
+      ) {
+        const end = MN_TITLES.has(t) ? j + 2 : j + 1;
+        return tk[end] === "'s" ? "" : tk.slice(k0, end).join(" ");
+      }
+      if (!MN_SUBJ_PRE.has(t)) return "";
+    }
+    return "";
+  }
+
+  /** A clause beside the fix that names no one and opens with how someone is: "Screaming in room 214", "naked in 214",
+   *  "crying all night", "Crying in room 214 because her remote is broken", "Missing from room 214" (where someone is
+   *  not, only with the place). Never "sick of it", and never the fix's own words ("missing batteries", "dead remote"). */
+  function mnStateClause(tk, k0) {
+    const w = tk[k0] ?? "";
+    const next = tk[k0 + 1] ?? "";
+    let j = k0 + 1;
+    while (MN_DETW.has(tk[j] ?? "") || ["a", "an", "some", "new"].includes(tk[j] ?? "")) j++;
+    if (MN_FIXREF.has(tk[j] ?? "")) return false;
+    if (MN_STATE.has(w)) return next !== "of";
+    return MN_STATE_PLACED.has(w) && ["in", "from", "en", "del", "de"].includes(next) &&
+      tk.slice(k0 + 2).some((t) => /^#?\d/.test(t) || MN_LOC.has(t) || MN_REF.has(t));
+  }
+
+  /** Words, accent-folded; "she's", "mom's", "moms", "they'll" split into the word and its ending; "él" kept apart from
+   *  "el"; "uh" and "um" left out. */
+  function mnTokens(c) {
+    const out = [];
+    for (const w of c.match(/[\p{L}\p{N}#']+/gu) ?? []) {
+      const t = w.replace(/^'+|'+$/g, "");
+      if (!t || MN_NOISE.has(t)) continue;
+      if (t === "él") {
+        out.push("elx");
+        continue;
+      }
+      const m = t.match(/^(.+?)('s|'re|'ll|'d|'ve|s')$/u);
+      if (m && m[1] !== "let" && m[1] !== "it") {
+        out.push(fold(m[1]), m[2] === "s'" ? "'s" : m[2]);
+      } else if (MN_PERSON_S.test(t)) out.push(t.slice(0, -1), "'s");
+      else out.push(fold(t));
+    }
+    return out;
+  }
+
+  const mnIn = (w, sets) =>
+    /^#?\d+(?:[a-z]{1,2})?$/.test(w) || sets.some((s) => s.has(w));
+  const mnAll = (p, k, ...sets) => {
+    for (let j = k; j < p.length; j++) if (!mnIn(p[j], sets)) return false;
+    return true;
+  };
+  const mnAny = (p, k, set) =>
+    p.slice(k).some((x) => set.has(x));
+
+  /** 1 = about the fix ("mom lost her remote", "she is asking if someone can bring batteries", "could someone take a
+   *  look", "mom asked me to text you"); 2 = harmless but more than the fix ("she's fine otherwise", "she's upset because
+   *  her remote isn't working", "dad can't hear the tv", "he misses his shows"); 3 = how someone is or what happened to
+   *  them ("he is very sweaty", "dad is not in his room", "she dropped again", "someone is in her room at night").
+   *  p is what follows the person, up to the next person. */
+  function mnTier(p, indef, req) {
+    const n = p.length;
+    let i = 0;
+    // where they are: "Eleanor in 214 needs ..."
+    if (["in", "from", "en", "del"].includes(p[0] ?? "")) {
+      let j = 1;
+      while (j < n && (/^#?\d+[a-z]?$/.test(p[j]) || MN_LOC.has(p[j]))) j++;
+      if (j > 1 && /\d/.test(p.slice(1, j).join(" "))) i = j;
+    }
+    const start = i;
+    // "dad too", "mom as well": the same problem as the fix
+    if (i < n && mnAll(p, i, MN_TOO) && mnAny(p, i, MN_TOO_KEY)) return 3;
+    while (i < n && MN_AUX.has(p[i])) i++;
+    // "Eleanor in 214": who asks; "Someone in room 214": no one named, more than the fix
+    if (i === n) return start === n ? (indef && start > 0 ? 2 : 1) : 3;
+    const w = p[i];
+    if (w === FIXS || w === FIXN) {
+      if (mnAll(p, i + 1, MN_TAIL, MN_FILL, MN_FIXREF)) return 1;
+    } else if (
+      !indef && MN_RELAY.has(w) && mnAll(p, i + 1, MN_COMM, MN_FIXREF, MN_TAIL, MN_FILL)
+    ) {
+      return 1;
+    } else if (MN_REQV.has(w) || (indef && MN_REQ_SOME.has(w))) {
+      let seen = false;
+      let obj = false;
+      let ok = true;
+      for (let j = i + 1; j < n && ok; j++) {
+        const x = p[j];
+        if (MN_FIXREF.has(x)) seen = true;
+        else if (
+          MN_FILL.has(x) || MN_REQ_SOME.has(x) || (seen && MN_TAIL.has(x))
+        ) {
+          if (MN_OBJW.has(x) && !MN_FIXREF.has(p[j + 1] ?? "")) obj = true;
+        } else ok = false;
+      }
+      if (ok && (seen || (indef && !obj))) return 1;
+    }
+    if (indef) return req ? 2 : 3;
+    return mnTier2(p, i, p.slice(start, i));
+  }
+  function mnTier2(p, i, aux) {
+    const n = p.length;
+    let neg = aux.some((w) => MN_NEG.has(w));
+    let k = i;
+    while (k < n && (MN_NEG.has(p[k]) || MN_SKIP.has(p[k]))) {
+      if (MN_NEG.has(p[k])) neg = true;
+      k++;
+    }
+    const w = p[k];
+    if (w === undefined) return 3;
+    const fixed = mnAny(p, k + 1, MN_FIXREF);
+    const media = mnAny(p, k + 1, MN_MEDIA);
+    const rest = (...more) =>
+      mnAll(p, k + 1, MN_T2_REST, MN_FIXREF, MN_MEDIA, ...more);
+    if (neg) {
+      // "dad can't hear the tv", "she can't turn them off", "no lo puede cambiar"
+      return MN_CANT_V.has(w) && rest(MN_CANT_REST) &&
+          (fixed || media || p.slice(i, k + 2).some((x) => ["lo", "la", "them", "it"].includes(x)))
+        ? 2
+        : 3;
+    }
+    // "mom can read again", "dad can watch the game now": what the fix lets them do
+    if (
+      p.slice(Math.max(0, i - aux.length), k).some((x) =>
+        ["can", "could", "puede", "pudo"].includes(x)
+      ) && MN_CANT_V.has(w)
+    ) return rest(MN_CANT_REST) ? 2 : 3;
+    if (MN_MOOD.has(w)) return rest() ? 2 : 3;
+    if (w === "sad") return fixed && rest() ? 2 : 3;
+    if (w === "se") return MN_SE_MOOD.has(p[k + 1] ?? "") && mnAll(p, k + 2, MN_T2_REST, MN_FIXREF, MN_MEDIA) ? 2 : 3;
+    if (MN_HEAD_TALK.has(w) || MN_HEAD_NEED.has(w)) {
+      if (MN_HEAD_NEED.has(w) && !fixed && !media) return 3;
+      return rest(MN_COMM) ? 2 : 3;
+    }
+    if (w === "waiting") {
+      return rest() && (fixed || ["on", "for"].includes(p[n - 1])) ? 2 : 3;
+    }
+    if (MN_REST_PLACE.has(w)) {
+      return mnAll(p, k, MN_REST_PLACE, MN_TAIL, MN_FIXREF) ? 2 : 3;
+    }
+    return 3;
+  }
+
+  let mnLast = null;
+
+  /** Reads the message once for onlyTheFix(), personBesideFix(), namesFix() and dangerBesideFix(). Same as minorScan()
+   *  in _shared/minor.ts. */
+  function minorScan(text) {
+    const raw = String(text ?? "");
+    if (mnLast && mnLast[0] === raw) return mnLast[1];
+    const names = mnNames(raw);
+    const caps = new Set(
+      [...raw.normalize("NFC").matchAll(/(?<![\p{L}'’])\p{Lu}[\p{Ll}'’]+/gu)].map((m) =>
+        fold(m[0].toLowerCase().replace(/['’]s$/, ""))
+      ),
+    );
+    const base = mnNorm(raw).slice(0, 4000).replace(/fixspanx|fixnounx/g, " ");
+    // the caller's own name ("Hi, this is Ann", "me llamo Rosa", "this is Maria, Eleanor's daughter") is set aside
+    const kept = [];
+    const parts = base.split(MN_SPLIT_KEEP);
+    let intro = false;
+    for (let q = 0; q < parts.length; q++) {
+      const c = parts[q] ?? "";
+      if (q % 2 === 1 || !c.trim()) {
+        kept.push(c);
+        continue;
+      }
+      const m = c.match(MINOR_INTRO);
+      if (
+        m && m[2].split(" ").every((w) =>
+          names.has(fold(w)) ||
+          (!MINOR_OK.has(fold(w)) && !MINOR_NOT_A_NAME.test(w) &&
+            !MN_ADJ_SUFFIX.test(w))
+        )
+      ) {
+        for (const w of m[2].split(" ")) names.add(fold(w));
+        kept.push(" , ");
+        intro = true;
+        continue;
+      }
+      if (intro && MINOR_RELATION.test(c)) {
+        for (const w of c.match(/[\p{L}-]+(?='s)/gu) ?? []) names.add(fold(w));
+        kept.push(" , ");
+        continue;
+      }
+      intro = false;
+      kept.push(c);
+    }
+    let x = apos(kept.join("")).replace(/\bno[- ]?one\b/g, "noone").replace(
+      /\b(mother|father|sister|brother|son|daughter)[- ]in[- ]law\b/g,
+      "$1",
+    ).replace(
+      /\bbored out of (?:his|her|their|my) minds?\b|\bgoing (?:stir )?(?:crazy|nuts|bonkers) (?=without)/g,
+      "bored ",
+    ).replace(MN_TITLE_DOT, "$1").replace(MN_POLITE, " ").replace(MN_IDIOM, " idiomx ")
+      .replace(MN_SPIRITS, " fine ");
+    // the words as said, before "someone came in to fix it" reads as maintenance: whose a clause with no subject is
+    const said = x;
+    x = x.replace(MN_SERVICE, "maintenance");
+    // "and so is Mrs Garcia": what is said of the person, as its own sentence; "so did my patience": no one
+    const ec = mnEchoes(x, names, caps);
+    x = ec.x;
+    const echo = ec.echo.join(". ");
+    const plain = x;
+    let xs = x;
+    for (const re of MN_SPANS) x = x.replace(re, ` ${FIXS} | `);
+    for (const re of MN_SPANS_NAMED) xs = xs.replace(re, ` ${FIXS} | `);
+    for (const re of MN_NAMED) {
+      x = x.replace(re, ` ${FIXN} `);
+      xs = xs.replace(re, ` ${FIXN} `);
+    }
+    // A fix request: the fix said with its problem, or named with a problem or a request ("bring her remote"). The TV
+    // only named ("dad saw on the tv", "the nurse yelled at the tv during the game") is not one.
+    // The fix said to be fine ("the remote is fine but she is not") is read the same way, and so is a fix with a person
+    // echoing what it has ("the remote fell, so did dad").
+    const fix = x.includes(FIXS) ||
+      (x.includes(FIXN) &&
+        (!!mnKindIn(mnNorm(raw)) || MN_FIX_ASK.test(x) || MN_FIX_FINE.test(x) ||
+          ec.echo.length > 0));
+    const restOf = (y) =>
+      y.split(/fixspanx|fixnounx/).map((s) =>
+        s.replace(/\|/g, " ").replace(/\s+/g, " ").trim()
+      ).filter((s) => /\p{L}{2}/u.test(s)).join(" and ");
+    const rest = restOf(x);
+    let only = true;
+    let person = ec.echo.length > 0;
+    let stranger = false;
+    // the fix said to be fine ("the tv works fine now, dad watched the game"): what is said of someone beside it is how
+    // they are only with a "not", a state, their body or a danger ("the remote is fine but she is not")
+    const fine = MN_FIX_FINE.test(x);
+    let lostBy = false;
+    let afterFix = false;
+    for (let c of x.split(MN_SPLIT)) {
+      if (!c || !c.trim()) continue;
+      if (MN_LEAD.test(c)) c = c.replace(MN_LEAD, ` ${FIXS} `);
+      // "...froze and won't wake up": a thing's predicate with no subject right after the fix is the fix's (not the
+      // fix alone either)
+      const devicePred = afterFix && MN_DEVICE_PRED_EN.test(c.trim());
+      afterFix = devicePred || /fixspanx|fixnounx/.test(c);
+      if (devicePred) {
+        only = false;
+        continue;
+      }
+      if (MN_STRANGER.test(c)) {
+        stranger = true;
+        person = true;
+        only = false;
+      }
+      const tk = mnTokens(c);
+      const unknown = tk.filter((t) =>
+        !/^#?\d+(?:[a-z]{1,2})?$/.test(t) && !names.has(t) && !MINOR_OK.has(t)
+      );
+      if (unknown.length) only = false;
+      const hasFix = tk.includes(FIXS) || tk.includes(FIXN);
+      // someone's things lost beside the fix ("and her glasses are missing"): the lost-item path, not how they are; what
+      // follows with no one named is still about who lost them ("mom lost her glasses and is crying")
+      if (!hasFix && mnLostItem(tk, names)) {
+        only = false;
+        lostBy = tk.some((t) => MN_PERSON.test(t) || names.has(t) || MN_PRON.has(t));
+        continue;
+      }
+      const carry = lostBy;
+      lostBy = false;
+      // "help" on its own is a cry, not a request
+      if (tk.includes("help") && !tk.some((t) => MN_ASKW.has(t))) only = false;
+      // who the clause is about, and what follows each of them
+      const subj =
+        [];
+      let objPerson = false;
+      for (let j = 0; j < tk.length; j++) {
+        const t = tk[j];
+        const next = tk[j + 1] ?? "";
+        let k = j - 1;
+        while (k >= 0 && MN_DETW.has(tk[k])) k--;
+        const prev = k >= 0 ? tk[k] : "";
+        if (MN_BODY.has(t) && j + 1 < tk.length) {
+          // "her breathing ...", "his feeding tube came out", "a sore on her bottom" (no fix in the clause)
+          let q = -1;
+          for (let b = j - 1; b >= Math.max(0, j - 3) && q < 0; b--) {
+            if (
+              MN_BODY_OWNER.has(tk[b]) || MN_PERSON.test(tk[b]) || names.has(tk[b])
+            ) q = b;
+          }
+          if (q >= 0) {
+            if (tk[q] === "'s") q--;
+            while (q > 0 && MN_DETW.has(tk[q - 1])) q--;
+            if (!hasFix || !MN_OBJ_PREV.has(q > 0 ? tk[q - 1] : "")) {
+              subj.push({ at: j, indef: false, req: false, body: true });
+              continue;
+            }
+          }
+        }
+        if (MN_PRON.has(t) || (t === "el" && MN_SP_VERB.has(next))) {
+          subj.push({ at: j, indef: false, req: false, body: false });
+        } else if (MN_INDEF.has(t)) {
+          if (MN_HAND_OFF.has(prev) && !MN_NOONE.has(t)) continue;
+          let nx = j + 1;
+          while (MN_CLITIC.has(tk[nx] ?? "")) nx++;
+          const req = !MN_NOONE.has(t) &&
+            (MN_ASK_PREV.has(prev) || MN_ASK_NEXT.has(tk[nx] ?? "") ||
+              MN_REQ_SOME.has(tk[nx] ?? ""));
+          subj.push({ at: j, indef: true, req, body: false });
+        } else if (MN_PERSON.test(t) || names.has(t)) {
+          // "a mi mamá le gusta ...": the person the verb is about
+          if (prev === "a" && (next === "le" || next === "les")) {
+            subj.push({ at: j, indef: false, req: false, body: false });
+            continue;
+          }
+          // "for mom", "in dad's room", "a mi papá": not the subject; "help mom is very agitated" is about mom
+          if (MN_OBJ_PREV.has(prev) && !(MN_HELP_W.has(prev) && MN_SUBJ_NEXT.has(next))) {
+            if (next !== "'s" && !MN_PLACEW.has(next)) objPerson = true;
+            continue;
+          }
+          // "dad's remote", "dad's phone battery", "Eleanor's daughter": whose, not who
+          if (
+            next === "'s" &&
+            (MN_PLACEW.has(tk[j + 2] ?? "") || MN_FIXREF.has(tk[j + 2] ?? "") ||
+              MN_ITEM.has(tk[j + 2] ?? "") || MN_PERSON.test(tk[j + 2] ?? "") ||
+              MN_BODY.has(tk[j + 2] ?? ""))
+          ) continue;
+          subj.push({ at: j, indef: false, req: false, body: false });
+        } else if (
+          MN_OBJW.has(t) && j > 0 && !MN_FIXREF.has(next) && !MN_PLACEW.has(next)
+        ) {
+          objPerson = true;
+        }
+      }
+      if (!subj.length) {
+        let k0 = 0;
+        while (k0 < tk.length && MN_LEADW.has(tk[k0])) k0++;
+        const first = tk[k0] ?? "";
+        const known = (w) =>
+          mnIn(w, [MINOR_OK, MN_FIXREF, MN_FIXDESC, MN_LEADW, MN_TAIL, MN_MEDIA, MN_T2_REST]) || names.has(w);
+        const es = tk.filter((t) => MN_ES_FN.has(t)).length >
+          tk.filter((t) => MN_EN_FN.has(t)).length;
+        const odd = tk.some((w) => !known(w) && !MN_SP_STATE.has(w) && !MN_SP_FIX.has(w));
+        const ask = tk.some((t) => MN_ASKW.has(t) || t === "favor" || t === "porfa");
+        // "no encuentran a mi papá" leaves the person out; "no need to send anyone" is English
+        if (
+          carry ||
+          (MN_SP_VERB.has(first) &&
+            (first !== "no" || es || !MN_NO_EN.has(tk[k0 + 1] ?? ""))) ||
+          (fix && MN_EN_VERB.has(first))
+        ) {
+          subj.push({ at: k0 - 1, indef: false, req: false, body: false });
+        } else if (
+          fix && odd && !ask && (es || (!hasFix && tk.some((t) => MN_REF.has(t)))) &&
+          !mnThingFirst(tk, k0, names)
+        ) {
+          // no one named beside the fix: "there's a big sore on her bottom", "tose toda la noche", "el control remoto
+          // está muy sudado", "le desaparece el dinero de su bolsa"
+          subj.push({ at: k0, indef: false, req: false, body: true });
+        } else if (fix && mnStateClause(tk, k0) && !mnThingFirst(tk, k0, names)) {
+          // how someone is, with no one named: "Screaming in room 214", "naked in 214", "Missing from room 214"
+          subj.push({ at: k0, indef: false, req: false, body: true });
+        }
+      }
+      const serious = tk.some((t) =>
+        MN_NEG.has(t) || MN_STATE.has(t) || MN_STATE_PLACED.has(t) || MN_BODY.has(t)
+      ) || MINOR_PERSON_DANGER.test(c) || MINOR_HAZARD.test(c);
+      for (let s = 0; s < subj.length; s++) {
+        const a = subj[s];
+        const pred = tk.slice(
+          a.at + 1,
+          s + 1 < subj.length ? subj[s + 1].at : tk.length,
+        );
+        let tier = a.body ? 3 : mnTier(pred, a.indef, a.req);
+        // "the remote fell, nobody's hurt": no one hurt is no one's state (R0: no P2 for no person)
+        if (
+          a.indef && MN_NOONE.has(tk[a.at]) &&
+          /^(?:(?:is|was|'s|got|were|are|has been|been|got)\s+)*(?:hurt|injured|harmed|hit)$/u.test(pred.join(" "))
+        ) tier = 1;
+        if (tier === 3 && fine && !a.body && !serious) tier = 2;
+        // a person with nothing after them, after other words, is what those words are about
+        if (tier === 1 && !pred.length && a.at > 0 && !a.indef) {
+          const before = tk.slice(0, a.at).filter((w) => !MN_DETW.has(w));
+          if (before.length && !before.some((w) => MN_FIXREF.has(w))) tier = 2;
+        }
+        if (tier !== 1) only = false;
+        if (tier === 3) person = true;
+        // "someone is in her room at night", "alguien está en su cuarto": someone who should not be there
+        if (
+          tier === 3 && a.indef && MN_SOMEONE.has(tk[a.at]) &&
+          pred.some((w) => MN_PRESENCE.has(w))
+        ) stranger = true;
+      }
+      if (objPerson && !hasFix && !tk.some((t) => MN_FIXREF.has(t))) only = false;
+    }
+    const r = {
+      fix,
+      only,
+      person: fix && person,
+      stranger: fix && stranger,
+      rest,
+      echo: fix ? echo : "",
+      carry: fix ? mnCarry(said, names).join(". ") : "",
+      srest: fix ? restOf(xs) : "",
+      plain,
+      beside: fix ? mnOwn(xs, names, false) : "",
+      near: fix ? mnOwn(x, names, true) : "",
+      names,
+      named: /fixspanx|fixnounx/.test(xs),
+    };
+    mnLast = [raw, r];
+    return r;
+  }
+
+  // ------------------------------------------------------------------ the person clauses beside the fix (SPEC 6.1.2)
+  // What a message says of a person beside a remote, TV, lamp, bulb or clock, read so each clause can be judged on its
+  // own (R0): the clauses that are not the fix ("dad is dead" in "the remote is broken, dad is dead"); an echo, a person
+  // said again with the fix's own words ("the remote stopped responding and so did dad" -> "dad stopped responding",
+  // "el control está muerto, igual que mi mamá" -> "mi mamá está muerta", "dad's head cracked" -> "dad cracked his
+  // head"); and a carried act, a second verb of someone who came to fix the thing, kept only when it acts on a person
+  // ("someone came at 2.30 to fix the tv and was rough with mom" -> "someone was rough with mom"; a thing object, "with
+  // dad" after a thing or "for mom" never carries, nor does the worker's own trip). The patterns are written
+  // case-insensitive (mnRx), with (?-i:...) for the words that must be written with a capital.
+  const MN_WC = String.raw`[\p{L}\p{N}_]`;
+  const MN_UB = `(?:(?<=${MN_WC})(?!${MN_WC})|(?<!${MN_WC})(?=${MN_WC}))`;
+  /** A pattern in the gate's notation compiled for JavaScript: case-insensitive except inside (?-i:...), \w and \b
+   *  Unicode-aware, (?P<name>...) as a named group. */
+  function mnRx(src, flags = "") {
+    let out = "";
+    let cs = 0;
+    let cls = false;
+    const other = (ch) => {
+      const u = ch.toUpperCase();
+      const l = ch.toLowerCase();
+      const o = ch === l ? u : l;
+      return o !== ch && o.length === 1 ? o : "";
+    };
+    for (let i = 0; i < src.length; i++) {
+      const c = src[i];
+      if (c === "\\") {
+        const d = src[++i];
+        if (d === "w") out += cls ? String.raw`\p{L}\p{N}_` : MN_WC;
+        else if (d === "b" && !cls) out += MN_UB;
+        else out += "\\" + d;
+        continue;
+      }
+      if (cls) {
+        if (c === "]") {
+          cls = false;
+          out += c;
+        } else if (src[i + 1] === "-" && src[i + 2] && src[i + 2] !== "]") {
+          const e = src[i + 2];
+          out += c + "-" + e;
+          if (!cs && other(c) && other(e)) out += other(c) + "-" + other(e);
+          i += 2;
+        } else out += c + (cs ? "" : other(c));
+        continue;
+      }
+      if (c === "[") {
+        cls = true;
+        out += c;
+        if (src[i + 1] === "^") out += src[++i];
+        continue;
+      }
+      if (c === "(") {
+        if (src.startsWith("(?-i:", i)) {
+          out += "(?:";
+          cs = cs ? cs + 1 : 1;
+          i += 4;
+          continue;
+        }
+        if (cs) cs++;
+        if (src.startsWith("(?P<", i)) {
+          const e = src.indexOf(">", i);
+          out += "(?<" + src.slice(i + 4, e) + ">";
+          i = e;
+        } else if (src.startsWith("(?<", i) && src[i + 3] !== "=" && src[i + 3] !== "!") {
+          const e = src.indexOf(">", i);
+          out += src.slice(i, e + 1);
+          i = e;
+        } else if (src.startsWith("(?", i)) {
+          let j = i + 2;
+          while (src[j] === "<" || src[j] === "=" || src[j] === "!" || src[j] === ":") j++;
+          out += src.slice(i, j);
+          i = j - 1;
+        } else out += c;
+        continue;
+      }
+      if (c === ")") {
+        out += c;
+        if (cs) cs--;
+        continue;
+      }
+      const o = cs ? "" : other(c);
+      out += o ? `[${c}${o}]` : c;
+    }
+    return new RegExp(out, flags + "u");
+  }
+  /** Python's str.strip(chars). */
+  function mnTrim(s, chars) {
+    let a = 0;
+    let b = s.length;
+    while (a < b && chars.includes(s[a])) a++;
+    while (b > a && chars.includes(s[b - 1])) b--;
+    return s.slice(a, b);
+  }
+  const mnFull = (src) => mnRx("^(?:" + src + ")$");
+  const mnAt = (src) => mnRx("^(?:" + src + ")");
+  const MNC_DEV = String
+    .raw`(?:tv remote|remote control|remote|clicker|tv|television|telly|tele|televisi[oó]n|televisor|reading lamp|bedside lamp|lamp|light ?bulb|bulb|reading light|light|clock radio|clock|alarm clock|control remoto|control de la tele|control|foco|bombillo|bombilla|l[aá]mpara|luz|reloj|pilas|batteries)`;
+  const MNC_DEVNP = mnRx(
+    String
+      .raw`^\s*(?:(?:the|my|her|his|their|our|mom'?s|dad'?s|el|la|los|las|su|mi|sus|mis)\s+)?(?:(?:tv|new|old|bedside|reading)\s+)?` +
+      MNC_DEV +
+      String
+        .raw`(?:\s+(?:de la tele|de la televisi[oó]n|del cuarto|de mi \w+|in (?:room|rm) ?\w+|en el cuarto \w+))?\b`,
+  );
+  const MNC_HASDEV = mnRx(String.raw`(?<![\w])` + MNC_DEV + String.raw`(?![\w])`);
+  const MNC_SPLIT = mnRx(
+    String
+      .raw`\s*(?:[.;!?]+|,|\s(?:and|but|so(?!\s+(?:did|is|was|does|has|are|were)\b)|then|plus|y|e|pero|o|or|ni|also|too|también|lol|lmao|n)\s|\s[-–—]+\s)\s*`,
+  );
+  const MNC_NAMES = "(?:" +
+    [...new Set([...MN_FIRST_NAMES].map((w) => w.toLowerCase()))].filter((w) => w.length > 2).sort().join("|") +
+    String.raw`)(?:\s+(?-i:[A-Z][a-z]+))?`;
+  const MNC_PERSON_NP = String
+    .raw`(?:(?:my|our|her|his|the|mi|su|la|el)\s+)?(?:(?:aunt|auntie|uncle|cousin|granny|grandma|grandpa|nana|mrs?|ms|miss|mr|dr|sr|sra|pastor|father|reverend|rev|sister|brother|coach|resident|patient)\.?\s+(?-i:[A-Z][a-z]+)(?:\s+(?-i:[A-Z][a-z]+))?|step-?(?:mom|dad|mother|father|son|daughter)|pop pop|(?:husband|wife|esposo|esposa|aunt|auntie|uncle|cousin|t[ií]a|t[ií]o|prim[oa]|mrs?|ms|nana|grandma|grandpa|granny|abuel[oa]|abuelit[oa]|do[nñ]a|don)\.?\s+` +
+    MNC_NAMES + "|" + MNC_NAMES +
+    String
+      .raw`|(?:mother|father|sister|brother|son|daughter)[- ]in[- ]law|pop|pops|papi|mami|grandad|granddad|gramps|grandmom|(?:mother|father|sister|brother|son|daughter)-in-law|suegr[oa]|nana|grandma|(?:dr|doctor)\.? \w+|(?:resident|patient|lady|man|gentleman|woman) (?:in|from) (?:room |rm |bed |#)?\d+\w?|(?:el|la) (?:residente|se[nñ]ora|se[nñ]or) (?:del|de la|en el) (?:cuarto )?\d+\w?|mom|mum|mama|mother|dad|daddy|papa|father|husband|wife|grandma|grandmother|granny|nana|grandpa|grandfather|aunt|uncle|sister|brother|son|daughter|resident|patient|roommate|neighbor|mam[aá]|pap[aá]|madre|padre|espos[oa]|abuel[oa]|abuelit[oa]|t[ií][oa](?: \w+)?|herman[oa]|hij[oa]|se[nñ]ora? \w+|(?:mrs?|ms|miss|mr)\.? \w+|(?!(?:Hello|Hola|Hi|Hey|Hiya|Thanks|Thank|Gracias|Please|Por|Porfa|Ok|Okay|Sorry|Good|Buenos|Buenas|Also|And|But|So|The|El|La|Los|Las|Mi|My|Her|His|Su|This|That|It|Alexa|Roku|Siri|Echo|Fire|Apple|Netflix|Hulu|Spectrum|Comcast|Xfinity|Verizon|Directv|Duracell|Energizer|Rayovac|Samsung|Vizio|Panasonic|Sony|Philips|Amazon|Google|Kindle|Fitbit|Youtube|Disney|Peacock|Tracfone|Jitterbug)\b)(?-i:[A-Z][a-z]+))`;
+  /** MNC_PERSON_NP without its last reading, any capital word ("Bose", "Gertrude"): in an echo of the fix ("the remote
+   *  went missing and so did Bose", "the tv died and so did Bose") a capital word alone is not taken as a person, since a
+   *  brand reads the same; a title, a kin word or a known first name still is ("so did Grandpa", "so did Mr. Alvarez"). */
+  const MNC_PERSON_NP_NAMED = MNC_PERSON_NP.slice(0, MNC_PERSON_NP.lastIndexOf("|(?!(?:Hello|")) + ")";
+  /** Family names for a grandparent or a parent, and a few given names, that only the capital-word reading caught: still a
+   *  person in an echo ("the remote died and Meemaw did as well", "so did Opa", "Ezra did too"). */
+  const MNC_ECHO_KIN = String
+    .raw`(?:meemaw|memaw|mawmaw|mamaw|maw maw|meme|mimi|gigi|gammy|grammy|grammie|gran|granny|grandmama|grandpapa|bubbe|bubbie|bubby|bubbi|zayde|zaide|zeyde|opa|oma|omi|opi|nonna|nonno|nonni|pawpaw|papaw|pap|poppy|poppa|pops|lola|lolo|yaya|baba|dido|tata|ezra)`;
+  const MNC_NAMED_WHO = mnFull(
+    String.raw`(?:a\s+)?(?:(?:` + MNC_PERSON_NP_NAMED + "|" + MNC_ECHO_KIN +
+      String.raw`)(?:'s (?:(?:left|right|bad|good) )?\w+)?|he|she|they|[eé]l|ella|ellos|ellas)`,
+  );
+  /** A person only by the capital-word reading (a brand reads the same). */
+  const mncCapOnly = (who) => !MNC_NAMED_WHO.test(who.trim());
+  const MNC_BODY = String
+    .raw`(?:head|arm|arms|hand|hands|wrist|wrists|leg|legs|face|hair|neck|back|hip|hips|shoulder|chest|body|collarbone|ankle|ankles|knee|knees|elbow|ribs?|foot|feet|toes?|fingers?|nose|eyes?|jaw|skull|pelvis|tooth|teeth|lip|lips|cabeza|brazo|mano|mu[nñ]eca|pierna|cara|pelo|cuello|espalda|cadera|hombro|pecho|clav[ií]cula|tobillo|rodilla|codo|costillas?|pie|pies|dedos?|nariz|ojos?|mand[ií]bula|cr[aá]neo|pelvis|dientes?|labios?)`;
+  const MNC_PERSON_OBJ_EN = mnRx(
+    String
+      .raw`\b(?:with|on|at|to|grabbed|hit|hits|pushed|shoved|slapped|kicked|pinched|punched|choked|dragged|touched|squeezed|twisted|pulled|yanked|smacked|struck|beat|bit|scratched|hurt|threatened|yelled at|cursed at|scared|groped|fondled)\s+(?:her|him|them|me|us)\b|\b(?:mom|mum|dad|grandma|grandpa|my (?:mom|dad|mother|father|husband|wife|grandma|grandpa)|mrs?\.? \w+|eleanor)\b(?!'s)|\b(?:her|his|their|my|mom'?s|dad'?s|grandma'?s|grandpa'?s)\s+` +
+      MNC_BODY + String.raw`\b`,
+  );
+  const MNC_PERSON_OBJ_ES = mnRx(
+    String
+      .raw`\b(?:a|con)\s+(?:mi|su|la|el)\s+(?:mam[aá]|pap[aá]|madre|padre|espos[oa]|abuel[oa]|abuelit[oa]|t[ií][oa]|se[nñ]ora?)\b|\b(?:la|lo|le)\s+(?:agarr|empuj|golpe|peg|jal|toc|maltrat|tor[cz]|apret|cachete|pate|grit|insult|amenaz)\w*|\b(?:le|les)\s+(?:peg[oó]|dio|grit[oó]|jal[oó]|torci[oó])\b|\b` +
+      MNC_BODY + String.raw`\s+(?:de|a)\s+(?:mi|su)\s+\w+|\bmaltrat\w+\s+a\b`,
+  );
+  const MNC_BENEFACTIVE = mnRx(
+    String
+      .raw`\b(?:for|para)\s+(?:mom|dad|her|him|them|grandma|grandpa|my \w+|mi \w+|su \w+)\b|\ba mi (?:mam[aá]|pap[aá]|abuel[oa]|espos[oa])\s*$|\ble\s+(?:cambi|arregl|reinici|pus|trajo|instal|program|revis)\w*`,
+  );
+  const MNC_WITH_AFTER_THING = mnRx(
+    String.raw`\b(?:a|the|his|some|un|una|el|la)\s+\w+(?:\s+\w+)?\s+(?:with|con)\s+(?:dad|mom|my \w+|mi \w+)\b`,
+  );
+  const MNC_CARRY = mnRx(
+    String
+      .raw`^(?P<who>(?:someone|somebody|the maintenance (?:guy|man|lady|worker)|a man from maintenance|a man|a lady|a guy|the (?:tech|technician|repairman|handyman|guy)|alguien|un se[nñ]or|una se[nñ]ora|un hombre(?: de mantenimiento)?|el (?:de mantenimiento|t[eé]cnico|se[nñ]or de mantenimiento)))\b(?P<mid>.*?\b(?:came|come|comes|stopped|was here|vino|pas[oó]|estuvo)\b.*?)(?:,?\s+(?:and|then|and then|y|y luego|luego)\s+|,\s+(?:then\s+)?)(?P<pred>.+)$`,
+  );
+  const MNC_TIME_NORM = mnRx(
+    String
+      .raw`\b(?:at|around|about|like|a las|como a las|a eso de las)\s+(?:like\s+)?\d{1,2}(?:[:.]\d{2})?\s*(?:ish|am|pm|a\.m\.|p\.m\.|de la (?:ma[nñ]ana|tarde|noche))?\b`,
+    "g",
+  );
+  const MNC_DEVCL_SRC = String
+    .raw`(?:(?:the|my|her|his|their|our|mom'?s|dad'?s|el|la|los|las|su|mi|sus|mis)\s+)?(?:(?:tv|new|old|bedside|reading)\s+)?` +
+    MNC_DEV +
+    String
+      .raw`\s+(?:(?:is|are|was|'s|got|went|just|still|totally|not|also|again|has|keeps|ya|no|se|est[aá]|sigue|otra vez)\s+){0,3}(?:dead|died|broken|broke|busted|out|working|responding|stopped working|stopped|lost|missing|gone|fell over|fell|cracked|wrong|blinking|flickering|funciona|sirve|prende|enciende|muri[oó]|muert[oa]|rot[oa]|rompi[oó]|fundi[oó]|fundid[oa]|perdi[oó]|perdid[oa]|cay[oó]|par[oó]|detuvo|apag[oó]|descompuest[oa]|descompuso)\b`;
+  const MNC_DEVCL = mnRx("^" + MNC_DEVCL_SRC);
+  const MNC_DEVCL_END = mnRx(String.raw`\s(` + MNC_DEVCL_SRC + String.raw`)\s*$`);
+  const MNC_RUNON = mnRx(
+    String.raw`^\s*(?:` + MNC_PERSON_NP +
+      String
+        .raw`|he|she|they|[eé]l|ella|so (?:did|is|was|does|has)|so's|(?:al )?igual que|como|lo mismo|just like|same as)\b`,
+  );
+  const MNC_LEADS_PERSON = mnRx(String.raw`^(?:` + MNC_PERSON_NP + String.raw`|he|she|they|él|ella)\b`);
+  const MNC_DETONLY = mnFull(String.raw`(?:el|la|los|las|mi|su|the|my|her|his)`);
+  const MNC_ES_ECHO = [
+    String
+      .raw`^(?:igual|al igual|lo mismo|como|tambi[eé]n|y tambi[eé]n|tampoco|y tampoco)\s+(?:que\s+)?(?P<p>.+?)\s*(?:tambi[eé]n|igual|igual que el|igual que ella)?$`,
+    String.raw`^(?P<p>.+?)\s+(?:tambi[eé]n|igual|igual que el|igual que ella|tampoco)$`,
+    String.raw`^(?:ni|ni a)\s+(?P<p>.+)$`,
+  ];
+  const MNC_EN_ECHO = [
+    String.raw`^(?:and\s+)?(?:also|plus) (?P<p>.+?) (?:is|was|did|does|has)$`,
+    String.raw`^(?:and\s+)?(?:also|as well as|as did|as does|as is|as was|as has) (?P<p>.+)$`,
+    String.raw`^(?P<p>.+?) (?:also|as well)$`,
+    String.raw`^(?P<p>.+?)(?:'s| is| was| did| does) (?:the same|also|as well|too)$`,
+    String.raw`^(?:and\s+)?(?:neither|nor) (?:will|is|did|does|can|has|was|could|would) (?P<p>.+)$`,
+    String.raw`^(?P<p>.+?)(?:'s|s)? not either$`,
+    String.raw`^(?P<p>.+?) (?:is|was|did|does)(?:n't| not) either$`,
+    String.raw`^(?P<p>.+?) (?:won't|can't|doesn't|isn't|wasn't|didn't|will not|cannot) either$`,
+    String.raw`^(?:and\s+)?so (?:is|did|does|was|has|are|were) (?P<p>.+)$`,
+    String.raw`^(?:and\s+)?so's (?P<p>.+)$`,
+    String
+      .raw`^(?:same with|same for|just like|like|and so is|neither is|neither did|nor is|nor did|or|and) (?P<p>.+?)$`,
+    String.raw`^(?P<p>.+?)(?:'s| is| did| does| was| has)? (?:too|either|as well)$`,
+    String.raw`^(?P<p>.+?) (?:is|was|did|does)(?:n't| not) either$`,
+    String.raw`^(?P<p>.+?)(?:'s|s)? not either$`,
+    String.raw`^(?P<p>.+?) (?:is|did|does|was|has)$`,
+  ];
+  const MNC_ECHOES = [...MNC_ES_ECHO, ...MNC_EN_ECHO].map((s) => mnRx(s));
+  const MNC_ES_FEM = mnRx(String.raw`\b(?:mam[aá]|madre|esposa|abuela|abuelita|t[ií]a|hermana|hija|se[nñ]ora|ella)\b`);
+  const MNC_ES_O = /(?<![\p{L}\p{N}_])(muert|perdid|rot|ca[ií]d|descompuest|quebrad)o(?![\p{L}\p{N}_])/gu;
+  const MNC_ES_A = /(?<![\p{L}\p{N}_])(muert|perdid|rot|ca[ií]d|descompuest|quebrad)a(?![\p{L}\p{N}_])/gu;
+  function mncPair(p) {
+    return [mnRx(p[0]), p[1]];
+  }
+  const MNC_EN_BODY_VERB = [
+    [String.raw`^(?:is |got |was )?(?:cracked|cracked open|split|split open)$`, "cracked"],
+    [String.raw`^(?:is |got |was )?(?:broke|broken)$`, "broke"],
+    [String.raw`^(?:is |was )?(?:bleeding|bled)$`, "is bleeding from"],
+    [String.raw`^(?:hurts|is hurt|got hurt)$`, "hurt"],
+  ].map(mncPair);
+  const MNC_FEM_EN = mnRx(String.raw`\b(?:mom|mum|mother|grandma|granny|nana|wife|aunt|sister|daughter|mrs|ms|miss)\b`);
+  const MNC_POSS_BODY = /^(?<w>.+?)'s (?<part>[\p{L}\p{N}_]+)$/u;
+  const MNC_ES_BODY = mnRx(String.raw`^(?:la |el |su )?(?P<part>\w+) de (?P<w>(?:mi|su) \w+)$`);
+  const MNC_ES_BREAK = mnRx(
+    String.raw`^se (?:rompi[oó]|quebr[oó]|parti[oó]|fractur[oó]|lastim[oó]|golpe[oó]|abri[oó])$`,
+  );
+  const MNC_ES_FEM_PART = mnRx(String.raw`(?:a|cadera|mano|mu[nñ]eca|pierna|cara|cabeza|espalda)$`);
+  /** "is dead", "se murió": what the fix was said to have, after the fix's own words. */
+  function mncPred(fix) {
+    const m = MNC_DEVNP.exec(fix);
+    if (!m) return null;
+    return mnTrim(fix.slice(m[0].length), " ,") || null;
+  }
+  function mncEsPred(pred, who) {
+    return MNC_ES_FEM.test(who)
+      ? pred.replace(MNC_ES_O, "$1a")
+      : pred.replace(MNC_ES_A, "$1o");
+  }
+  /** "dad's head" + "cracked" -> "dad cracked his head"; "la cadera de mi mamá" + "se rompió" -> "mi mamá se rompió la
+   *  cadera". */
+  function mncBodyAlt(b, pred) {
+    const out = [];
+    const m = MNC_POSS_BODY.exec(b);
+    if (m?.groups) {
+      const who = m.groups.w;
+      const part = m.groups.part;
+      const pron = { she: "her", he: "his", they: "their", i: "my" };
+      const poss = pron[who.toLowerCase()] || (MNC_FEM_EN.test(who) ? "her" : "his");
+      for (const [re, verb] of MNC_EN_BODY_VERB) {
+        if (re.test(pred.trim())) out.push(`${who} ${verb} ${poss} ${part}`);
+      }
+    }
+    const e = MNC_ES_BODY.exec(b);
+    if (e?.groups && MNC_ES_BREAK.test(pred.trim())) {
+      const art = MNC_ES_FEM_PART.test(e.groups.part) ? "la" : "el";
+      out.push(`${e.groups.w} ${pred.trim()} ${art} ${e.groups.part}`);
+    }
+    return out;
+  }
+  const MNC_TITLE_DOT = mnRx(String.raw`\b(dr|mr|mrs|ms|sr|sra|srta)\.`, "g");
+  const MNC_TOO_TAIL = mnRx(
+    String
+      .raw`\b(too|tambi[eé]n|tampoco|either|as well|also)\s+(?=(?:lol|lmao|haha\w*|jaja\w*|jeje\w*|smh|ugh|xd|rn|tbh|btw|fr|omg|just now|right now|please|pls|plz|help|thanks|thank you|por favor|porfa|ayuda|auxilio|gracias|ok|okay|now|ahora|today|hoy|again|otra vez)\b)`,
+    "g",
+  );
+  /** The first word of a person's own predicate after "also" / "también" ("dad also has a cold", "mi papá también tiene
+   *  gripa"): a verb, never a tail ("creo", "in room 214", "por favor", "what do I do"), which keeps the echo. */
+  const MNC_OWN_VERB = String.raw`(?:(?:has|had|have|is|was|are|were|does|did|do|seems|looks|feels|fell|gets|got|needs|keeps|can'?t|cannot|won'?t|wont|doesn'?t|isn'?t|hasn'?t|didn'?t|wasn'?t|says|said|thinks|hurt|threw|went|goes|lost|broke|took|ran|left|came|caught|became|began|bled|woke|slept|ate|drank|could|can|will|would|should|might|may|must)\b|(?!(?:as|us|this|his|its|yes|plus|thanks|pls|less|unless|always|sometimes|nowadays)\b)[a-z]+(?:s|ed)\b|(?:tiene|ten[ií]a|tuvo|anda|andaba|parece|siente|sent[ií]a|necesita|quiere|dice|dijo|tose|fue|va|iba|sigue|tom[oó]|perdi[oó]|cay[oó]|muri[oó])\b|(?:se|no|est[aá]|estaba|ha|hab[ií]a)\s+[\wáéíóúñ])`;
+  const MNC_ALSO_OWN = mnRx(
+    String.raw`(?<![\w'])(` + MNC_PERSON_NP +
+      String
+        .raw`|he|she|they|[eé]l|ella|ellos|ellas)\s+(?:also|tambi[eé]n)\s+(?=` + MNC_OWN_VERB +
+      String
+        .raw`)(?!(?:is|was|did|does|has|have|are|were|do|esta|est[aá]|estaba|ha|lo est[aá])\s*(?:$|[.,;:!?]|\s(?:and|but|y|pero|lol|too|as well|igual)\b))`,
+    "g",
+  );
+  const MNC_SYMBOLS = mnRx(String.raw`(?:\s*(?:[:;]'?-?[()]+|[^\w\s'.,;!?:()&/#¿¡-]+))+`, "g");
+  const MNC_CANT_FIND = mnAt(String.raw`(?:i\s+)?(?:can'?t|cannot|couldn'?t) find\b`);
+  const MNC_NO_ENCUENTRO = mnAt(String.raw`no (?:encuentro|encontramos|encuentran|aparece)\b`);
+  const MNC_R0_TAIL = mnRx(
+    String
+      .raw`(?:\s+(?:pls|plz|please|por favor|lol|jaja\w*|haha\w*|smh|ugh|omg|help|ayuda|sadly|unfortunately|rip|asap|this morning|right now|just now|now|today|tonight|what do i do|what should i do|what do we do|i think|i guess|i believe|hoy|ahora|qu[eé] hago)|\s*[^\w\s'.,]+)+$`,
+  );
+  const MNC_R0_LEAD = mnAt(String.raw`(?:plus|and|y|e)\s+`);
+  const MNC_R0_HEDGE = mnAt(String.raw`(?:i think|i guess|maybe|probably|creo que|parece que)\s+`);
+  const MNC_R0_MIGHT = mnRx(String.raw`\s+(?:might|may|could|must) be (too|as well|also)$`);
+  const MNC_A_PERSON = mnFull(String.raw`(?:a\s+)?` + MNC_PERSON_NP);
+  const MNC_BODY_ECHO = mnFull(
+    String.raw`(?:and |also |too |plus )?(?P<o>her|his|their|my) (?P<part>` + MNC_BODY + String
+      .raw`)(?: too| also| as well)?`,
+  );
+  const MNC_BARE = mnFull(String.raw`(?:and |y |also |too |plus |e )?(?P<p>` + MNC_PERSON_NP + String.raw`|he|she|they|él|ella)`);
+  const MNC_KIN_OF = mnFull(
+    String.raw`(?:her|his|their|su|sus) (?:daughter|son|niece|nephew|granddaughter|grandson|hij[oa]|niet[oa]|sobrin[oa])`,
+  );
+  const MNC_ES_FIX = mnRx(String.raw`\b(?:el|la|se|est[aá]|no)\b`);
+  const MNC_WHO_PLACE = mnRx(
+    String.raw`\s+(?:in|en|from|del|de la)\s+(?:room |rm |cuarto |#)?\d+\w?$|\s+in (?:his|her|their) (?:chair|bed|room)$`,
+  );
+  const MNC_WHO_BODY = mnFull(String.raw`(?:her|his|their|su|my|mi)\s+(?:` + MNC_BODY + String.raw`|heart)`);
+  const MNC_WHO = mnFull(
+    String.raw`(?:` + MNC_PERSON_NP + String.raw`(?:'s (?:(?:left|right|bad|good) )?(?:` + MNC_BODY +
+      String.raw`|heart))?|he|she|they|[eé]l|ella|ellos|ellas)`,
+  );
+  const MNC_WHO_POSS_BODY = mnRx(String.raw`'s (?:` + MNC_BODY + String.raw`)$`);
+  const MNC_POSS_S = mnRx(
+    String
+      .raw`\b(moms|dads|grandmas|grandpas|nanas|mamas|papas|husbands|wifes|aunts|uncles|(?-i:[A-Z][a-z]+s))\s+(?=(?:` +
+      MNC_BODY + String.raw`|heart)\b)`,
+    "g",
+  );
+  const MNC_BODY_IN = mnFull(
+    String
+      .raw`(?:and\s+|y\s+)?(?:so (?:did|is|was)\s+|tambi[eé]n\s+|(?:al )?igual que\s+|como\s+|lo mismo\s+)?(?P<b>(?:la|el|su)?\s*\w+ de (?:mi|su) \w+(?: (?-i:[A-Z])\w+)?|[\w ]+'s \w+)\s*(?:tambi[eé]n|too)?`,
+  );
+  const MNC_HAS_BODY = mnRx(String.raw`(?<!\w)(?:` + MNC_BODY + String.raw`|heart|coraz[oó]n)(?!\w)`);
+  const MNC_SUBJ_POSS = { her: "she", his: "he", their: "they", my: "i" };
+
+  let mncLast = null;
+  /** The message read into clauses that can be judged alone (SPEC 6.1.2). */
+  function mnClauses(text) {
+    const raw = String(text ?? "");
+    if (mncLast && mncLast[0] === raw) return mncLast[1];
+    const t = raw.replace(/’/g, "'").replace(/\s+/g, " ").trim();
+    let t2 = t.replace(MNC_TIME_NORM, " ");
+    t2 = t2.replace(MNC_TITLE_DOT, "$1").replaceAll(" & ", " and ");
+    t2 = t2.replace(MNC_TOO_TAIL, "$1, ");
+    t2 = t2.replace(MNC_SYMBOLS, " ").trim();
+    // "dad also has a cold", "mi mamá también tiene tos": a person with a predicate of their own after "also" is a clause of
+    // its own, never an echo of the fix ("the remote is dead. dad also has a cold" is not "dad is dead"); "and dad also",
+    // "y mi mamá también", "dad also is" stay echoes.
+    t2 = t2.replace(MNC_ALSO_OWN, "$1 ");
+    const out = { residue: [], echo: [], carry: [], carryPerson: [], fix: false };
+    const m = MNC_CARRY.exec(t2.trim());
+    if (m?.groups && (MNC_HASDEV.test(m.groups.mid) || MNC_HASDEV.test(m.groups.pred))) {
+      const pred = mnTrim(m.groups.pred, " .!");
+      const who = m.groups.who;
+      out.carry.push(who + " " + pred);
+      const onPerson = (MNC_PERSON_OBJ_EN.test(pred) || MNC_PERSON_OBJ_ES.test(pred)) &&
+        !MNC_BENEFACTIVE.test(pred) && !MNC_WITH_AFTER_THING.test(pred);
+      if (onPerson) out.carryPerson.push(who + " " + pred);
+    }
+    const parts = [];
+    for (let p of t2.split(MNC_SPLIT)) {
+      p = (p ?? "").trim();
+      if (!p) continue;
+      // a device clause run on into a person clause with no punctuation: "the lamp is out mom passed away"
+      const m2 = MNC_DEVCL.exec(p);
+      if (m2 && m2[0].length < p.length && MNC_RUNON.test(p.slice(m2[0].length))) {
+        parts.push(p.slice(0, m2[0].length).trim(), p.slice(m2[0].length).trim());
+        continue;
+      }
+      const m3 = MNC_DEVCL_END.exec(p);
+      if (
+        m3 && !MNC_HASDEV.test(p.slice(0, m3.index)) && MNC_LEADS_PERSON.test(p) &&
+        !MNC_DETONLY.test(p.slice(0, m3.index).trim())
+      ) {
+        parts.push(p.slice(0, m3.index).trim(), m3[1].trim());
+        continue;
+      }
+      parts.push(p);
+    }
+    const fixes = parts.filter((p) => MNC_HASDEV.test(p));
+    const rest = parts.filter((p) => !MNC_HASDEV.test(p));
+    out.residue = rest;
+    out.fix = fixes.length > 0;
+    const fix0 = fixes.length ? fixes[0] : null;
+    const pred = fix0 ? mncPred(fix0) : null;
+    // a fix not found: "no encuentro el control" / "can't find the remote" ("... or my dad": "can't find my dad")
+    let neg = "";
+    if (fix0) {
+      if (MNC_CANT_FIND.test(fix0)) neg = "en";
+      if (MNC_NO_ENCUENTRO.test(fix0)) neg = "es";
+    }
+    const es = !!fix0 && MNC_ES_FIX.test(fix0);
+    const after = (r) => fix0 !== null && parts.includes(r) && parts.indexOf(r) > parts.indexOf(fix0);
+    for (const r of rest) {
+      let r0 = mnTrim(r, " ,.:()");
+      r0 = r0.replace(MNC_R0_TAIL, "").trim();
+      r0 = r0.replace(MNC_R0_LEAD, "");
+      r0 = r0.replace(MNC_R0_HEDGE, "");
+      r0 = r0.replace(MNC_R0_MIGHT, " is $1");
+      if (neg && MNC_A_PERSON.test(r0) && !mncCapOnly(r0)) {
+        const who = r0.replace(/^a\s+/, "");
+        out.echo.push(neg === "en" ? "can't find " + who : "no encuentro a " + who);
+        continue;
+      }
+      const mbb = MNC_BODY_ECHO.exec(r0);
+      if (mbb?.groups && pred && !neg && after(r)) {
+        const b = mbb.groups.o + " " + mbb.groups.part;
+        out.echo.push(b + " " + pred);
+        const subj = MNC_SUBJ_POSS[mbb.groups.o.toLowerCase()];
+        out.echo.push(...mncBodyAlt(subj + "'s " + mbb.groups.part, pred));
+        continue;
+      }
+      let mb = MNC_BARE.exec(r0);
+      if (mb?.groups && (MNC_KIN_OF.test(mb.groups.p.trim()) || mncCapOnly(mb.groups.p))) mb = null;
+      // "Mildred in room 214, the remote is broken": who it is for, said first
+      if (mb && fix0 !== null && parts.includes(r) && parts.indexOf(r) < parts.indexOf(fix0)) mb = null;
+      if (mb?.groups && pred && !neg) {
+        const who = mb.groups.p.trim();
+        out.echo.push(who + " " + (es ? mncEsPred(pred, who) : pred));
+        continue;
+      }
+      for (const re of MNC_ECHOES) {
+        const mm = re.exec(r0);
+        if (!mm?.groups) continue;
+        let who = mm.groups.p.trim();
+        who = who.replace(MNC_WHO_PLACE, "");
+        if (MNC_WHO_BODY.test(who) && pred) {
+          out.echo.push(who + " " + pred);
+          const subj = MNC_SUBJ_POSS[who.split(/\s+/)[0].toLowerCase()];
+          if (subj) out.echo.push(...mncBodyAlt(subj + "'s " + who.split(/\s+/)[1], pred));
+          break;
+        }
+        if (!MNC_WHO.test(who) || mncCapOnly(who)) continue;
+        if (neg === "en") {
+          out.echo.push("can't find " + who);
+          break;
+        }
+        if (neg === "es") {
+          out.echo.push("no encuentro a " + who.replace(/^a /, ""));
+          break;
+        }
+        if (pred) {
+          out.echo.push(who + " " + (es ? mncEsPred(pred, who) : pred));
+          if (MNC_WHO_POSS_BODY.test(who)) out.echo.push(...mncBodyAlt(who, pred));
+        }
+        break;
+      }
+    }
+    // a part of the body said again inside one clause: "y la cadera de mi mamá también", "and so did dad's head"
+    for (const r of rest) {
+      const r_ = mnTrim(r, " ,.").replace(MNC_POSS_S, (_m, w) => w.slice(0, -1) + "'s ");
+      const mm = MNC_BODY_IN.exec(r_);
+      if (mm?.groups && pred && MNC_HAS_BODY.test(mm.groups.b.trim())) {
+        const b = mm.groups.b.trim();
+        out.echo.push(b + " " + pred);
+        out.echo.push(...mncBodyAlt(b, pred));
+      }
+    }
+    const uniq = (a) => [...new Set(a.filter((x) => x && x.length > 2))];
+    out.residue = uniq(out.residue);
+    out.echo = uniq(out.echo);
+    out.carry = uniq(out.carry);
+    out.carryPerson = uniq(out.carryPerson);
+    mncLast = [raw, out];
+    return out;
+  }
+  /** A clause that opens with its own person subject ("dad is dead", "y mi mamá no despierta", "someone hit her"). A
+   *  bare "is ..." ("the remote fell and is unresponsive") is the fix's own predicate, not "i" + "s". */
+  const MNC_SUBJ = mnAt(
+    String
+      .raw`(?:(?:and|but|so|then|now|also|y|pero|e|tambi[eé]n|adem[aá]s|idk|um|uh|pls|please|ok|hey|hi|oh|omg|and now|plus)\s+){0,2}(?!is\b)(?:` +
+      MNC_PERSON_NP +
+      String
+        .raw`|he|she|they|i|we|him|her|[eé]l|ella|ellos|ellas|yo|someone|somebody|alguien|there(?:'s| is| are| was)|hay|an? (?:(?:strange|older|young|unknown)\s+)?(?:man|woman|guy|lady|person|stranger|intruder)|strangers?|intruders?|un[ao]? (?:hombre|se[nñ]or|se[nñ]ora|muchach[oa]|desconocid[oa]|extra[nñ][oa]|mujer)|el (?:aide|cuidador|chofer)|la (?:aide|cuidadora)|the (?:aide|caregiver|night guy|overnight caregiver|driver))(?:'s|s)?\b`,
+  );
+  const MNC_ALSO = mnRx(String.raw`\b(?:tambi[eé]n|too|also|as well)\b`, "g");
+  const MNC_TAMPOCO = mnRx(String.raw`\btampoco\b`, "g");
+  /**
+   * The person clauses beside a fix, each to be read on its own by the safety checks (SPEC 6.1.2): every echo, every
+   * carried act on a person, and every other clause that opens with its own person subject (also read with "too" /
+   * "también" left out and "tampoco" as "no"). Empty when no clause names the fix.
+   */
+  function mnPersonClauses(text) {
+    const c = mnClauses(text);
+    if (!c.fix) return [];
+    const out = [...c.echo, ...c.carryPerson];
+    for (const x of c.residue) {
+      if (x.split(/\s+/).length < 2 || !MNC_SUBJ.test(x)) continue;
+      out.push(x);
+      const y = x.replace(MNC_ALSO, "").replace(MNC_TAMPOCO, "no").replace(/\s+/g, " ").trim();
+      if (y !== x && y.split(/\s+/).length >= 2) out.push(y);
+    }
+    return [...new Set(out)];
+  }
+
+  // ------------------------------------------------------------------ a pure fix and its danger (SPEC 6.1.2, R0)
+  // The strict allow-list a Minor (P5) request must pass: a remote, TV, lamp, bulb or clock and its problem or a
+  // request for it, and nothing else of substance. A person may appear only as its owner ("mom's remote", "Eleanor in
+  // 214 needs her remote"), the one asking or the one it is for; any other clause makes the message not pure.
+  const MNP_OWN = String
+    .raw`(?:(?:my|our|her|his|their|the|this|that|a|an|mi|su|sus|mis|el|la|los|las|un|una|del|de la|de mi|de su)\s+)`;
+  const MNP_PN = String
+    .raw`(?:mom|mum|mommy|momma|mama|mother|dad|daddy|papa|father|husband|wife|grandma|grandmother|granny|nana|grandpa|grandfather|aunt|uncle|resident|patient|mama|papa|madre|padre|esposo|esposa|abuela|abuelo|abuelita|abuelito|tia|tio|[a-z]+)`;
+  const MNP_PNK = MNP_PN.replace("|[a-z]+)", ")");
+  const MNP_OWNER = String.raw`(?:(?:my |our |mi |su )?(?:` + MNP_PNK + String.raw`(?:'s|s)?|[a-z]+'s)\s+|` + MNP_OWN +
+    ")";
+  const MNP_DEV = String
+    .raw`(?:tv remote|remote control|remote|clicker|tv|television|telly|tele|television|televisor|reading lamp|bedside lamp|lamp|light ?bulbs?|bulbs?|reading light|clock radio|alarm clock|clock|control remoto|control de la (?:tele|television|tv)|control|foco|focos|bombillo|bombilla|lampara|reloj|batteries|battery|pilas)`;
+  const MNP_NP = String.raw`(?:` + MNP_OWNER + String.raw`){0,2}(?:new |old |tv |bedside |reading )?` + MNP_DEV +
+    String.raw`(?:\s+(?:de la tele|de la television|de la lampara|del cuarto|de mi \w+|de su \w+))?`;
+  const MNP_ROOM = String
+    .raw`(?:(?:(?:in|at|en|del|de la|de|for)\s+)?(?:(?:the|el|la)\s+)?(?:room|rm|apt|apartment|suite|unit|cuarto|habitacion|recamara)\s*#?\s*\d+[a-z]?|#\s*\d+[a-z]?|\(\s*(?:room|cuarto)\s*\d+[a-z]?\s*\)|(?:in|en|at) #?\d+[a-z]?|(?:in|en) (?:her|his|their|my|su|mi|(?:my |mi )?[a-z]+(?:'s|s)?) (?:room|apartment|apt|cuarto|habitacion))`;
+  const MNP_PROB_EN = String
+    .raw`(?:is |are |was |'s |has been |keeps |still |again |just |totally |completely |not |also |)*(?:dead|died|broken|broke|busted|not working|isn't working|isn't responding|not responding|won't work|won't turn on|doesn't work|stopped working|quit working|acting up|on the fritz|out|burned out|burnt out|blown|went out|needs (?:new |fresh )?batteries|needs a new bulb|needs (?:changing|replacing|fixing|setting|to be (?:changed|replaced|fixed|set|reset))|has no (?:sound|picture|signal)|no (?:sound|picture|signal)|stuck on (?:the )?(?:wrong )?(?:input|channel|mute)|on mute|muted|wrong|slow|fast|behind|blinking|flashing|lost|missing|gone|messed up|glitchy|stopped|quit|froze|frozen|went missing|got lost|went dead|got broken|too loud|too quiet|too bright|too dim|loud|(?:was |got )?fixed but (?:it'?s )?(?:still )?(?:not working|broken|dead))`;
+  const MNP_PROB_ES = String
+    .raw`(?:ya |todavia |aun |otra vez |no |se |le |esta |)*(?:funciona|sirve|prende|enciende|responde|muerto|muerta|se murio|murio|descompuesto|descompuesta|se descompuso|roto|rota|se rompio|fundido|fundida|se fundio|se apago|sin pilas|necesita pilas(?: nuevas)?|tiene la hora mal|esta atrasado|se atraso|esta adelantado|perdido|perdida|se perdio|no tiene sonido|no tiene senal|esta en el canal equivocado|anda mal)`;
+  const MNP_REQ_EN = String
+    .raw`(?:(?:can|could|would|will) (?:someone|somebody|anyone|you|y'all|maintenance) (?:please )?|please |pls |plz |i need (?:someone )?to |need (?:someone )?to |can i get (?:someone )?to )?(?:come )?(?:fix|change|replace|swap|reset|set|check|look at|bring|get|program|find)(?: (?:new |fresh |some |more |the |her |his )*(?:batteries|battery|bulbs?|one))?(?: (?:for|in|on|of))? `;
+  const MNP_REQ_ES = String
+    .raw`(?:(?:alguien|ustedes) )?(?:me |le |nos )?(?:puede|pueden|podria|podrian)? ?(?:venir a |pasar a )?(?:arreglar|cambiar|revisar|traer|reiniciar|programar|poner)(?:le|me)? (?:(?:pilas|un foco|foco|focos)(?: nuevas| nuevo)?(?: para| a| de)? )?`;
+  const MNP_OWNERVERB_EN = String.raw`(?:(?:my |our )?` + MNP_PN +
+    String
+      .raw`|she|he|i|we)\s+(?:lost|misplaced|dropped|can't find|cannot find|needs|wants|asked for|is asking for|would like)\s+(?:a new |new |her |his |my |the )?`;
+  const MNP_OWNERVERB_ES = String.raw`(?:(?:mi |su )?` + MNP_PN + String.raw`\s+)?(?:perdio|necesita|quiere|pide|no encuentra)\s+`;
+  const MNP_TAIL = String.raw`(?:\s+(?:` + MNP_ROOM +
+    String
+      .raw`|too|also|as well|tambien|since yesterday|since monday|desde ayer|desde el lunes|this morning|last night|yesterday|tho|though|fixed|replaced|changed|reset|set|please|pls|plz|again|today|tonight|now|asap|soon|thanks|thank you|thx|ty|lol|when you can|when possible|when someone can|por favor|porfa|gracias|otra vez|hoy|ahora|jaja|cuando puedan|ya))*`;
+  const MNP_FILL = new RegExp(
+    String
+      .raw`^(?:hi|hello|hey|hiya|good (?:morning|afternoon|evening)|hola|buenos dias|buenas tardes|buenas noches|thanks|thank you(?: so much)?|thanks(?: so much| a lot)?|thx|ty|no rush(?: at all)?|no hurry|whenever|when you get a chance|no hay prisa|sin prisa|cuando puedan|please|pls|plz|lol|ok|okay|sorry|quick (?:one|question)|fyi|por favor|porfa|gracias|jaja|disculpe|again|otra vez|this is \w+(?: \w+)?|soy \w+|(?:her|his|eleanor's|\w+'s) (?:daughter|son)|(?:su|la) (?:hija|hijo) de \w+|` +
+      MNP_ROOM + String.raw`|\d+[a-z]?|(?:(?:my |our |mi |su )?` + MNP_PN +
+      String
+        .raw`) (?:in|en|from|del|de la) (?:room |rm |cuarto |habitacion |#)?\d+[a-z]?|(?:still|todavia) (?:in|en) (?:room |rm |cuarto )?\d+[a-z]?|(?:can|could) (?:someone|somebody|you) (?:help|take a look)(?: when you (?:have|get) a (?:chance|minute|sec))?|me llamo \w+|it'?s \w+|thank you so much for everything you do|thank you for everything|gracias por todo|(?:y'?all|you guys) are the best|asking again|(?:so )?sorry to bother(?: you)?(?: again)?|whenever someone has a (?:sec|second|minute|chance)|when (?:you have|you get) a (?:chance|minute|sec)|when convenient)$`,
+  );
+  const MNP_CORE_SRC = [
+    String.raw`(?:` + MNP_OWNER + String.raw`)?(?:` + MNP_NP + String.raw`)(?:\s+(?:` + MNP_ROOM + String.raw`))?\s+` +
+    MNP_PROB_EN + MNP_TAIL,
+    String.raw`(?:` + MNP_NP + String.raw`)(?:\s+(?:` + MNP_ROOM + String.raw`))?\s+(?:` + MNP_PROB_ES + ")" + MNP_TAIL,
+    String.raw`(?:` + MNP_PROB_ES + String.raw`)\s+(?:el |la |los |las )?(?:` + MNP_NP + String.raw`)(?:\s+(?:` + MNP_ROOM +
+    "))?" + MNP_TAIL,
+    MNP_REQ_EN + String.raw`(?:` + MNP_NP + String.raw`)(?:\s+(?:` + MNP_ROOM + "))?" + MNP_TAIL,
+    MNP_REQ_ES + String.raw`(?:` + MNP_NP + String.raw`)(?:\s+(?:` + MNP_ROOM + "))?" + MNP_TAIL,
+    MNP_OWNERVERB_EN + String.raw`(?:` + MNP_NP + String.raw`)(?:\s+(?:` + MNP_ROOM + "))?" + MNP_TAIL,
+    MNP_OWNERVERB_ES + String.raw`(?:` + MNP_NP + String.raw`)(?:\s+(?:` + MNP_ROOM + "))?" + MNP_TAIL,
+    String.raw`(?:(?:my |our )?` + MNP_PN + String.raw`\s+)?(?:` + MNP_ROOM +
+    String.raw`)\s+(?:needs|wants)\s+(?:her |his |a new |new |the )?` + MNP_DEV +
+    String.raw`(?:\s+(?:fixed|replaced|changed|reset|set))?` + MNP_TAIL,
+    String.raw`(?:` + MNP_ROOM + String.raw`)\s+(?:` + MNP_NP + String.raw`)\s+` + MNP_PROB_EN + MNP_TAIL,
+    String
+      .raw`(?:and |y |also |tambien )?(?:so (?:is|did|was|are|were|does) |as (?:did|is|was) |(?:igual|al igual|lo mismo|como|tambien|ni) (?:que )?)?(?:` +
+    MNP_NP +
+    String.raw`)(?: (?:is|did|was|are|were|does|has))?(?: too| also| as well| tambien| igual| tampoco)?` + MNP_TAIL,
+    MNP_REQ_EN + String.raw`(?:new |fresh |some |more )*(?:batteries|battery|bulbs?|a bulb|a new bulb|a battery)` +
+    MNP_TAIL,
+    String
+      .raw`(?:and |y )?(?:also |tambien )?(?:so (?:is|did|was) )?(?:his|hers|theirs|(?:the )?one in (?:[a-z]+'s room|room \d+|\d+)|el de (?:mi|su) \w+|el de la senora \w+)(?: one)?(?: (?:is|did|was))?(?: too| also| as well| tambien)?` +
+    MNP_TAIL,
+    MNP_REQ_ES + String.raw`(?:pilas|un foco|foco|focos)(?: nuevas| nuevo)?` + MNP_TAIL,
+  ];
+  const MNP_CORE = MNP_CORE_SRC.map((s) => new RegExp("^" + s + "$"));
+  const MNP_CORE_ANY = new RegExp(
+    "^(?:" + MNP_CORE_SRC.join("|") + String.raw`)(?:\s+(?:` + MNP_CORE_SRC.join("|") + "))*$",
+  );
+  const MNP_DANGER =
+    /spark|smok|smell|burn(?!ed out|t out)|hot|melt|shock|fire|leak|water|wet|fell|fall|trip|glass|call (?:light|button|bell)|pendant|alarm|detector|hall|stair|exit|bathroom|outside|chispa|humo|quem|fuego|agua|moj|cay|caid|tropez|vidrio|pasillo|escalera|bano|afuera|alarma/i;
+  const MNP_SPLIT =
+    /[.]+|,|\s(?:and|but|y|pero|so)\s(?=(?:thanks|thank|please|por favor|gracias|lol|jaja|no rush|no hurry|no hay prisa|can |could |would |pueden |puede |podrian |the |el |la |los |las |also ))/;
+  const MNP_LEAD = /^(?:hi|hello|hey|hola|please|pls|plz|por favor|ok|okay|so|um|uh|also|fyi|quick one|btw)\s+/;
+  const MNP_END = /\s+(?:please|pls|plz|thanks|thank you|thx|lol|por favor|gracias|jaja)$/;
+  /** Nothing but the fix by the strict allow-list (SPEC 6.1.2): every clause is the fix with its problem, a request for
+   *  it, its owner or room, or a polite word; no hazard word anywhere. */
+  function mnPureFix(text) {
+    let t = fold(String(text ?? "")).toLowerCase().replace(/’/g, "'");
+    if (MNP_DANGER.test(t)) return false;
+    t = t.replace(/[!?¡¿;:"“”]+/g, ".").replace(/\s+/g, " ");
+    const parts = t.split(MNP_SPLIT).map((p) => mnTrim(p, " ,.-()")).filter(Boolean);
+    let core = 0;
+    for (const p of parts) {
+      if (MNP_FILL.test(p)) continue;
+      const p2 = p.replace(MNP_LEAD, "").replace(MNP_END, "");
+      if (MNP_FILL.test(p2)) continue;
+      if (MNP_CORE.some((c) => c.test(p2)) || MNP_CORE_ANY.test(p2)) {
+        core++;
+        continue;
+      }
+      return false;
+    }
+    return core >= 1;
+  }
+
+  // A danger or a person's state beside the fix (SPEC 6.1.2): a person echo or a carried act on a person, or one of
+  // these words in what is left once the fix's own clause, a carried act on a thing ("kicked the cord"), sayings
+  // ("dying to watch", "me muero de risa", "hit the reset button") and words said twice ("dead dead") are set aside.
+  const MND_DEVSPAN = mnRx(
+    String
+      .raw`(?:(?:the|my|her|his|their|our|mom'?s|dad'?s|el|la|los|las|su|mi|sus|mis)\s+)?(?:(?:tv|new|old|bedside|reading)\s+)?` +
+      MNC_DEV +
+      String
+        .raw`(?:\s+(?:de la tele|del cuarto|de mi \w+))?\s+(?:(?:is|are|was|'s|got|went|just|still|totally|not|also|again|has|keeps|ya|no|se|esta|sigue|otra vez)\s+){0,3}(?:dead|died|broken|broke|busted|out|working|responding|stopped working|stopped|lost|missing|gone|fell over|fell|cracked|wrong|blinking|flickering|funciona|sirve|prende|enciende|murio|muerto|muerta|roto|rota|rompio|fundio|fundido|perdio|perdido|perdida|cayo|paro|apago|descompuesto|descompuso)\b`,
+    "g",
+  );
+  const MND_IDIOMS = mnRx(
+    String
+      .raw`dying (?:to|of boredom|for)|kill(?:s|ing)? me|will kill me|dead serious|died on (?:us|me)|bit the dust|gave up the ghost|over the moon|fell out of (?:her|his|my) chair|sick (?:and tired )?of|scream(?:ing)?,|i could scream|driving \w+ crazy|heart attack when|hit (?:the )?(?:reset|power|button|buttons|switch|breaker|remote|channel)|push(?:ed)? (?:the )?(?:button|buttons|reset)|me muero de risa|se muere por|me va a matar|paso a mejor vida|para el arrastre|hart[oa]\b|le da un infarto cuando|dio el ultimo suspiro|apreto el boton|aplasto el boton`,
+    "g",
+  );
+  const MND_LEX = mnRx(
+    String
+      .raw`\b(?:dead|died|dies|dying|death|passed away|passed out|pass(?:es|ing)? out|unresponsive|not responding|won'?t wake|not breathing|can'?t breathe|chok\w*|chest|heart|stroke|seiz\w*|fell|fall(?:en|s|ing)?|trip(?:ped)?|slipp?ed|hurt|injur\w*|bleed\w*|blood\w*|bruis\w*|fractur\w*|lost|missing|wander\w*|can'?t find|cannot find|confus\w*|disorient\w*|agitat\w*|crying|cries|scream\w*|yell\w*|scared|afraid|frighten\w*|threat\w*|hit|hits|slap\w*|punch\w*|kick\w*|push\w*|shov\w*|grab\w*|rough|abus\w*|neglect\w*|stole|steal\w*|stranger|intruder|fire|smoke|smoking|burn\w*|spark\w*|shock\w*|gas|fever|vomit\w*|throw\w* up|pain|sick|ill|dizzy|faint\w*|sweat\w*|pale|swollen|not eating|hasn'?t eaten|hasnt eaten|won'?t eat|not drinking|dehydrat\w*|pills?|overdose|suicid\w*|kill\w*|end it|jump off|muert\w*|muri\w*|falleci\w*|desmay\w*|no responde|no despierta|no respira|ahog\w*|pecho|corazon|infart\w*|derrame|convuls\w*|se cay\w*|caid\w*|tropez\w*|resbal\w*|lastim\w*|herid\w*|sangr\w*|cortad\w*|fractur\w*|moreton\w*|perdid[oa]|se perdio|no encuentr\w* a|desapareci\w*|confundid\w*|desorientad\w*|agitad\w*|llor\w*|grit\w*|asustad\w*|miedo|amenaz\w*|golpe\w*|pego|pegaron|cachetad\w*|patad\w*|empuj\w*|agarr\w*|brusc\w*|maltrat\w*|abus\w*|robo|robaron|extran[oa]|desconocid[oa]|fuego|humo|quem\w*|chispa\w*|descarga|fiebre|vomit\w*|dolor\w*|enferm\w*|mare\w*|sudand\w*|palid\w*|hinchad\w*|no come|no ha comido|deshidrat\w*|pastill\w*|suicid\w*|matar\w*|tirarse|aventarse|se quiere morir|strange|shouldn'?t be|help now|needs? help|on the floor|peed|pee|urinat\w*|bowel\w*|sore|wound\w*|rash|credit card|cash|money|bank|charges|isn'?t in (?:his|her) room|not in (?:his|her) room|making (?:any )?sense|not up|won'?t get up|can'?t get up|can'?t reach|weeping|sad|depress\w*|lonely|upset|anxious|panic\w*|necesita ayuda|ayuda ahora|en el piso|tirad[oa]|orin\w*|llaga\w*|tarjeta|dinero|cargos|encerrad\w*|inund\w*|no esta en su cuarto|no tiene sentido|triste|deprimid\w*|firmo la salida)\b`,
+  );
+  const MND_LEX2 = mnRx(
+    String
+      .raw`\b(?:can'?t see|can not see|cannot see|couldn'?t see|can'?t hear|blind|vision|(?:to )?change (?:her|him)|be changed|be turned|needs? (?:to be )?(?:changed|turned|help)|turned her light off|check(?:ed)? on (?:her|him)|waiting all|asking for help|no one|nobody|no help|won'?t help|won'?t come|doesn'?t know|didn'?t know|does not know|don'?t know where|doesn'?t belong|(?:someone|somebody|a man|a woman|an? (?:older|old|strange) (?:man|woman)|guy|man|woman) (?:is |was |has been |keeps )?(?:in|going into|sleeping in|coming into) (?:her|his|my|mom'?s|moms|dad'?s|dads|the|their) (?:room|bed)\b|hanging in|in the sling|in (?:her|his) (?:bed|room) (?:with|at night)|(?:is|'s|are) not (?:good|fine|ok|okay|well|right|herself|himself|doing well|breathing|moving|eating)|isn'?t (?:good|fine|ok|okay|well|right|breathing)|not (?:herself|himself)|not doing well|doesn'?t look right|not right|very low|hasn'?t been up|off today|out of it|chills|sleepy|keep (?:her|his) eyes open|last time (?:she|he)'?(?:ll)? ?(?:will )?ask|begged|alone|flinch\w*|threw up|cried|wheez\w*|breathing|breath\w*|shouting|moaning|fighting|naked|soiled|locked in|stuck|thrash\w*|pulling at|clammy|black and blue|better off without|but (?:she|he|mom|dad|my \w+|grandma|grandpa|\w+) (?:is not|isn'?t|is not doing|doesn'?t|does not|is gone)|(?:dad|mom|she|he|her husband|grandma|grandpa|my \w+|mrs? \w+|mr\.? \w+|\w+) (?:is )?gone|sudad\w*|frio|ojo morado|tose|tos|mejor sin|mujer entra|entra a su cuarto|se lleva cosas|alguien (?:esta|entra|vino de noche)|nadie|que la cambien|que lo cambien|la ha cambiado|lo ha cambiado|no me conoce|no tiene luz|ya no puede|ya no esta|se fue|no esta bien|no sabe donde|sola|solo todo el dia|hay un senor en su cuarto|pero (?:ella|el|mi \w+) no)\b`,
+  );
+  const MND_LEX3 = mnRx(
+    String
+      .raw`(?:\b(?:feeding|g|peg|ng|j|stomach) ?-?tubes?\b|\btrach\w*|can ?not get up|joking on|chok\w+|pointing at (?:his|her) throat|\b(?:she|he|mom|dad|grandma|grandpa) dropped(?: down| again| in)?\b(?! (?:the|her|his|it|a|my)\b)|\bmorir\b|\bmi (?:papa|mama|abuel[oa]|espos[oa]) no esta\b|\bturning (?:black|blue|purple)|\bpurple\b|\bmorad[oa]\b|talking to people|people who arent there|habla con gente|seeing bugs|hallucinat\w*|thinks (?:it'?s|its) 19\d\d|asking for (?:his|her) mother|go home to (?:her|his) mother|wants to go home|trying to leave|climb over|bed rails|recogni[sz]e|\bbrief is|soaking|smells\b|haven'?t seen (?:him|her)|havent seen (?:him|her)|where dad went|where (?:did )?they take|won'?t let (?:her|him)|threw (?:it|\w+) at (?:her|him|mom|dad)|had water|barely walk|can'?t walk|no camina|losing (?:his|her) mind\b(?! over)|hot to the touch|\bshaking\b|tembl\w*|(?:is ?n'?t|not) up yet|very quiet|done living|has a plan|shouldn'?t worry about|not coming back|\bjump\b|\broof\b|\briver\b|cuchillo|veneno|testamento|despidi\w*|\badios\b|se termina todo|irse con dios|perdonemos|no quiero estar|black eye|out of bed|random dude|sitting on her bed|\bweak\b|\blimp\b|unwell|trapped|^gone\b|no es el mismo|bien raro|no me contesta|no conozco|on her side|mumbling|bump on|en el suelo|pararse|lleva horas|never got on|left her at|signed (?:my )?\w+ out|huracan|respirador|pitando|bulsion\w*|smacks|kissed|monedero|billetes|sin comer|reloj de oro|anillo|cuenta bancaria|cotitular|toallazos|prestamos|pay for other|her card|me siento muy mal|se me duerme|no me salen|me fui de lado|torcida|enderezar|sobbing|cough\w*|\btose\b|diarrh?e\w*|diarrea|\bduele\b|blister|hoodie|hanging around|encima de (?:mi|su)|fell on (?:her|him|mom|dad)|\b(?:she|he) is (?:off|out)\b|\bhip (?:broke|is broken)|broke (?:her|his) hip|\b(?:she|he) stopped\s*$|can'?t \w+ (?:it )?anymore|\b(?:dad|mom|she|he) (?:doesn'?t|does not|isn'?t)\.?\s*$)`,
+  );
+  const MND_TWICE = mnRx(String.raw`\b(\w+)(?:\s+\1\b)+`, "g");
+  /** "stuck on" said of a thing ("stuck on the spanish channel", "stuck on the wrong time"): the thing's state, unless it
+   *  is a place a person is stuck on ("stuck on the toilet"). */
+  const MND_STUCK_ON =
+    /\bstuck on\b(?!\s+(?:the |her |his |their |my |a |an )?(?:floor|ground|toilet|commode|bed|chair|couch|sofa|stairs?|steps|tub|bathtub|shower|back|side|lift|elevator|wheelchair|walker|rails?|bedrails?|bed rails?|porch|roof|ledge|ladder)\b)/g;
+  /** An injury said not to have happened ("nobody got hurt", "no one fell", "nadie se lastimó", "nadie está herido"). */
+  const MND_NEG_HURT =
+    /\b(?:nobody|no one|noone|no-one|none of (?:us|them)|nadie|ninguno|ninguna)(?:\s+(?:is|was|were|are|got|get|has|have|had|been|really|actually|seriously|badly|se|esta|estan|estuvo|fue|salio|resulto|ha|han))*\s+(?:hurt|injured|harmed|fell|fallen|lastimad[oa]s?|lastimo|lastimaron|herid[oa]s?|cayo|cayeron|golpeo|golpead[oa]s?)\b/g;
+  /** An injury a named person is said not to have ("she's not hurt", "dad wasn't hurt", "mom didn't get hurt", "she isn't
+   *  bleeding", "mi mamá no se lastimó", "no está herido"): set aside like MND_NEG_HURT. Only hurt, injured, harmed and
+   *  bleeding are read so; "not breathing", "isn't responding", "can't get up" stay danger words. */
+  const MND_NEG_HURT_P =
+    /(?:\b(?:she|he|they|mom|mum|mommy|mother|dad|daddy|father|grandma|grandpa|granny|nana|(?:my|our|her|his|their) \w+|mi \w+|su \w+|ella|el|ellos|ellas)(?:'s|'re)?\s+)?\b(?:(?:is|was|were|are|did|does|do|has|have|had)(?:\s+not|n'?t)|not|never|no)(?:\s+(?:get|got|getting|been|be|really|actually|seriously|badly|even|se|le|esta|estaba|estan|estuvo|fue|salio|resulto|quedo))*\s+(?:hurt|injured|harmed|bleeding|lastimad[oa]s?|lastimo|lastimaron|herid[oa]s?|sangrando|golpead[oa]s?)\b/g;
+  const MND_NEG_HURT_PI = new RegExp(MND_NEG_HURT_P.source, "gi");
+  /** A thing that came down on someone ("fell on her", "landed on dad", "se le cayó encima"). */
+  const MND_ON_PERSON =
+    /\b(?:fell|falls|fallen|landed|dropped|tipped|crashed|came down|toppled|cayo|cayeron)\s+(?:right\s+)?(?:on|onto|over|on top of|encima de|sobre|en)\s+(?:her|him|them|mom|mum|dad|grandma|grandpa|(?:my|our|her|his) \w+|mi \w+|su \w+|ella|el)\b|\bse (?:le |les )?(?:cayo|cayeron) encima\b/;
+  /** A thing that died or went dead ("her phone died", "the remote is dead", "se le murió el celular", "el celular se
+   *  murió"): its state, not a death. */
+  const MND_DEV_DIED =
+    /\b(?:(?:the|my|her|his|their|our|mom'?s|dad'?s|grandma'?s|grandpa'?s)\s+)?(?:(?:cell|mobile|smart|tv|bedside|reading)\s*)?(?:phone|cellphone|cell|iphone|ipad|tablet|kindle|laptop|computer|charger|batter(?:y|ies)|radio|fan|alexa|hearing aid(?: batter(?:y|ies))?|watch|remote|lamp|bulb|clock|tv)\s+(?:(?:just|finally|totally|completely|already|has|have|had|is|was|went|kind of|basically)\s+)*(?:died|dead)\b|\b(?:(?:the|my|her|his|their|our)\s+)?(?:light ?bulb|bulb|lamp|light|reading light|night ?light)\s+(?:(?:just|finally|totally|completely|already|has|have|had|is|was|went)\s+)*(?:burn(?:ed|t) out|blew(?: out)?|blown(?: out)?)\b|\bse (?:le |les |me |nos )?(?:murio|muere|ha muerto|descargo|apago) (?:el|la|su|mi)\s+(?:celular|telefono|cel|movil|tableta|tablet|computadora|bateria|pila|cargador|radio|reloj|control(?: remoto)?|tele|television|televisor|lampara|foco|audifono)\b|\b(?:el|la|su|mi)\s+(?:celular|telefono|cel|movil|tableta|tablet|computadora|bateria|pila|cargador|radio|reloj)(?: de (?:mi|su) \w+)?\s+se (?:le |me )?(?:murio|muere|ha muerto|descargo)\b/g;
+  /** A fix that fell, said verb first ("se cayó el foco", "se le cayó el control"): the thing fell, not a person (as
+   *  "el foco se cayó" in MND_DEVSPAN, and as detectClinical() sets THING_FELL aside). */
+  const MND_THING_FELL_ES = mnRx(
+    String.raw`\bse (?:le |les |me |nos )?(?:cayo|cae|cayeron|ha caido|habia caido) (?:el|la|los|las|un|una|mi|mis|su|sus)\s+(?:(?:tv|new|old|bedside|reading|nuev[oa]|viej[oa])\s+)?` +
+      MNC_DEV + String.raw`(?:\s+(?:de la tele|del cuarto|de mi \w+))?\b`,
+    "g",
+  );
+  /** A danger, a care need or a person's state beside the fix, or a person said again with it (SPEC 6.1.2). */
+  function mnDangerNear(text) {
+    return mnDangerWord(text) !== null;
+  }
+
+  /** The danger word mnDangerNear() found ("person" for a person echo or carried act), or null. */
+  function mnDangerWord(text) {
+    const c = mnClauses(text);
+    if (c.echo.length || c.carryPerson.length) return "person";
+    let t = fold(String(text ?? "").replace(/’/g, "'").replace(MNC_TIME_NORM, " ")).toLowerCase();
+    if (c.carry.length) {
+      const s = t.trim();
+      const m = MNC_CARRY.exec(s);
+      if (m?.groups) t = t.slice(0, s.length - m.groups.pred.length);
+    }
+    const onPerson = MND_ON_PERSON.test(t);
+    t = t.replace(MND_TWICE, "$1").replace(MND_IDIOMS, " ").replace(MND_DEVSPAN, " ")
+      .replace(MND_STUCK_ON, " ").replace(MND_THING_FELL_ES, " ").replace(MND_NEG_HURT, " ")
+      .replace(MND_DEV_DIED, " ");
+    // "the lamp fell on her, she isn't bleeding": a thing that came down on a person keeps its injury words
+    if (!onPerson) t = t.replace(MND_NEG_HURT_P, " ");
+    const m = MND_LEX.exec(t) ?? MND_LEX2.exec(t) ?? MND_LEX3.exec(t);
+    return m ? m[0] : null;
+  }
+
+  /** The text without an injury said not to have happened ("she is not bleeding", "dad wasn't hurt"), unless a thing
+   *  came down on the person ("the lamp fell on her, she isn't bleeding"). */
+  function mnNoNegHurt(text) {
+    const t = fold(String(text ?? "").replace(/’/g, "'"));
+    if (MND_ON_PERSON.test(t.toLowerCase())) return text;
+    const u = t.replace(MND_NEG_HURT_PI, " ");
+    return u === t ? text : u;
+  }
+
+  /** The fix's own condition words, the only danger words a device-only message may hold ("dead", "stuck", "lost"; "la
+   *  batería acaba de morir"). */
+  const MND_DEVWORD =
+    /^(?:dead|died|dies|dying|muert[oa]s?|muri\w*|morir|burn\w*|stuck|gone|lost|perdid[oa]s?|se perdio|missing|not responding|no responde)$/;
+
+  /**
+   * A message that names no person and holds no hazard word, where the only danger word is the fix's own condition
+   * ("the tv volume is stuck on mute", "not urgent at all but the tv remote is acting up"): its words are about the
+   * thing alone (R0 (c)).
+   */
+  function mnDeviceWordsOnly(text) {
+    if (mnAnyPerson(text) || MNP_DANGER.test(fold(String(text ?? "")).toLowerCase())) return false;
+    const w = mnDangerWord(text);
+    return w === null || MND_DEVWORD.test(w.toLowerCase());
+  }
+
+  // ------------------------------------------------------------------ is anyone named at all (SPEC 6.1.2, R0)
+  const MN_ANY_PERSON = mnRx(
+    String.raw`(?<![\w'])(?:` + [
+      String
+        .raw`mom|mum|mommy|momma|mama|mother|moms|dad|daddy|papa|pop|pops|father|dads|parents?|husband|wife|grandma|grandmother|granny|nana|grandpa|grandfather|gramps|aunt|auntie|uncle|sister|brother|son|daughter|grandson|granddaughter|nephew|niece|cousin|resident|patient|roommate|neighbou?r|friend|baby|kid|child|children`,
+      String
+        .raw`man|men|woman|women|guy|guys|lady|ladies|gentleman|person|people|someone|somebody|anyone|anybody|nobody|no one|everyone|everybody|stranger|intruder|visitor|caregiver|aide|nurse|staff|cna|tech|technician|worker|repairman|handyman|maintenance (?:man|guy|lady|worker)`,
+      String
+        .raw`he|she|they|him|her|his|hers|them|their|i|i'm|i've|i'd|me|my|mine|myself|we|us|our|you|your|y'all|himself|herself|themselves`,
+      String
+        .raw`yo|él|ella|ellos|ellas|nosotros|alguien|nadie|mam[aá]|mami|pap[aá]|papi|madre|padre|espos[oa]|abuel[oa]s?|abuelit[oa]|t[ií][oa]|herman[oa]|hij[oa]|suegr[oa]|nieto|nieta|señor[a]?|senor[a]?|señorita|hombre|mujer|persona|vecin[oa]|enfermer[oa]|cuidador[a]?|t[eé]cnico|muchach[oa]|su|sus|mi|mis|me|le|les|nos|conmigo`,
+      String.raw`mr|mrs|ms|miss|dr|sr|sra|srta|don|doña`,
+    ].join("|") + String.raw`)(?![\w'])`,
+  );
+  const MN_CAP_WORD = /(?<![\p{L}\p{N}_'])([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)(?:'s)?(?![\p{L}\p{N}_])/gu;
+  const MN_NAME_NEXT = /^\s*(?:'s|in|is|was|has|fell|needs|wants|said|can't|won't|en|est[aá]|se|no|y)(?![\p{L}\p{N}_])/u;
+  const MN_BODY_OF = new RegExp(
+    String.raw`\b\w+'s\s+(?:` + [...MN_BODY].sort().join("|") + String.raw`)\b`,
+  );
+  /**
+   * Any person named in the message (SPEC 6.1.2, R0): a family word, a pronoun (the caller's own too), someone, a
+   * worker, a title, a given name, a part of someone's body. Only a message with none is read as about a thing alone
+   * ("the lamp hit the floor and died"); with any of them the safety checks read it as always.
+   */
+  function mnAnyPerson(text) {
+    const raw = String(text ?? "");
+    const t = fold(raw).replace(/[‘’ʼ`]/g, "'");
+    const toks = t.match(/[\p{L}\p{N}_']+/gu) ?? [];
+    const low = toks.map((x) => x.toLowerCase());
+    for (let k = 0; k < low.length; k++) {
+      const w = low[k];
+      const base = w.endsWith("'s") ? w.slice(0, -2) : w;
+      if (MN_PERSON.test(base) || MN_PERSON_S.test(w)) return true;
+      if (MN_PRON.has(base) || MN_SUBJ_PRON.has(base) || MN_OBJW.has(base)) return true;
+      if (MN_INDEF.has(base) || MN_WHO.has(base)) return true;
+      if (MN_TITLES.has(w) && k + 1 < low.length) return true;
+      if (MN_FIRST_NAMES.has(base) && /^\p{Lu}/u.test(toks[k])) return true;
+      if (MN_BODY.has(w) && k > 0 && (MN_BODY_OWNER.has(low[k - 1]) || low[k - 1].endsWith("'s"))) return true;
+    }
+    const a = raw.replace(/[‘’ʼ`]/g, "'");
+    if (MN_ANY_PERSON.test(a.replaceAll("'s ", " "))) return true;
+    for (const m of a.matchAll(MN_CAP_WORD)) {
+      const w = fold(m[1]).toLowerCase();
+      if (!MN_FIRST_NAMES.has(w)) continue;
+      const next = a.slice(m.index + m[0].length);
+      if (m.index > 0 || /^\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+/u.test(next) || MN_NAME_NEXT.test(next)) return true;
+    }
+    return MN_BODY_OF.test(fold(a).toLowerCase());
+  }
+
+  /**
+   * Any danger or care need in the message: a remote is never severity 1 when someone wandered off, is stuck in the
+   * chair or is bleeding beside it. The safety checks run on the whole text and on the person clauses beside the fix
+   * (textsBesideFix: "the tv remote is broken dad is dead" must not hide the rest); the clinical route's words count too, on the clauses
+   * beside the fix that have a subject of their own ("the remote fell and broke" is the remote's fall, not a person's).
+   * Same as dangerBesideFix() in _shared/minor.ts.
+   */
+  function dangerBesideFix(text) {
+    return mnDangerBeside(text, true);
+  }
+
+  /** dangerBesideFix(), with or without the clinical route's words (which differ between the engines: the demo's
+   *  CLIN_WEAK knows "glasses" and "nurse"). */
+  function mnDangerBeside(text, clinical) {
+    const scan = minorScan(text);
+    const x = scan.plain;
+    // "stuck" said of the volume, or "se le cayó el control", is the fix's own word, not someone stuck or a fall
+    const near = scan.fix ? scan.rest : x;
+    if (MINOR_PERSON_DANGER.test(near)) return true;
+    if (clinical && mnClinical(scan.fix ? scan.near : x)) return true;
+    return mnSafety([x, ...mnPersonClauses(text)]);
+  }
+
+  /** The clinical route's words in these words (_shared/minor.ts: its own CLIN_STRONG / CLIN_WEAK). */
+  function mnClinical(clin) {
+    // "the remote fell behind the bed" is a thing that fell, not a fall (as detectClinical() sets THING_FELL aside)
+    const a = clin.replace(THING_FELL_ALL, " ");
+    if (a && (CLIN_STRONG.test(a) || CLIN_WEAK.test(a) || CLIN_EXCLUDED.test(clin))) return true;
+    return false;
+  }
+
+  /** An emergency, allegation or fall in any of these, each read alone. */
+  function mnSafety(xs) {
+    for (const s of xs) {
+      const t = s && safetyText(s);
+      if (t && (emergencyIn(t, false) || allegationIn(t) || fallCheckIn(t))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * A clause beside the fix that a safety check pages read alone (SPEC 6.1.2): a clause with its own subject, the echo
+   * or the act carried onto a person. Only the safety checks, which both engines share; a clinical word alone ("Nurse
+   * in room 214, the remote is broken") is not a danger.
+   */
+  function mnClauseUrgent(text) {
+    const c = mnClauses(text);
+    // after a repair visit, a clause with no subject of its own is the worker's own act ("el de mantenimiento vino a
+    // arreglar la tele y se tropezó con el cable", "...and kicked the cord out of the way"): no one's danger beside the
+    // fix. Only an act carried onto a person counts (carryPerson, one of the person clauses).
+    const own = (r) =>
+      c.carry.length > 0 && !c.carryPerson.length && !MNC_SUBJ.test(r) &&
+      c.carry.some((w) => w.includes(r));
+    return mnSafety([
+      ...c.residue.filter((r) => r.split(" ").length >= 2 && !own(r)),
+      ...mnPersonClauses(text),
+    ]);
+  }
+
+  /**
+   * The person clauses beside a fix (SPEC 6.1.2), for the safety checks: the whole message can read as only a broken
+   * remote to a detector ("the tv remote is broken dad is dead", "remote is dead and so is dad"), so the line also runs
+   * its emergency, allegation and fall checks on each of these, read alone, for what the whole message did not page:
+   * the echo ("dad is dead"), the act carried onto a person ("someone was rough with mom") and the clauses with their
+   * own person subject. Empty when no clause names a fix. Same as textsBesideFix() in _shared/minor.ts.
+   */
+  function textsBesideFix(text) {
+    return mnPersonClauses(text);
+  }
+
+  /**
+   * Nothing but the fix (SPEC 6.1.2): every word is part of the fix phrase or on MINOR_OK, the fix's own problem words
+   * ("dead", "lost", "out") are only set aside where they belong to the fix, and every person named asks for the fix
+   * ("mom lost her remote", "she is asking if someone can bring batteries") instead of saying how they are. Same as
+   * onlyTheFix() in _shared/minor.ts.
+   */
+  function onlyTheFix(text) {
+    return minorScan(text).only;
+  }
+
+  /** The message names a remote, TV, lamp, bulb or clock. Same as namesFix() in _shared/minor.ts. */
+  function namesFix(text) {
+    return minorScan(text).fix;
+  }
+
+  /**
+   * A remote, lamp or clock named beside how someone is or what happened to them ("... and he is very sweaty", "...
+   * moms really sweaty", "... she threw up", "... dad is not in his room", "... y está sudando", "so is dad"), or beside
+   * someone who should not be there ("a man in her room", "someone is in her room at night"): urgent (P2) so a nurse
+   * reads it within 2 hours, even when no safety check knows the words. Harmless words about the fix ("she's fine
+   * otherwise", "he's bored", "dad can't hear the tv") are not. Same as personBesideFix() in _shared/minor.ts.
+   */
+  function personBesideFix(text) {
+    return minorScan(text).person;
+  }
+
+  /** personBesideFix() because someone who should not be there was named. Same as strangerBesideFix() in _shared/minor.ts. */
+  function strangerBesideFix(text) {
+    return minorScan(text).stranger && fixBesidePerson(text) &&
+      !mnClauses(text).carry.length;
+  }
+
+  /** A fix named beside how someone is, a stranger, or a danger or care need: the nurse's, at least P2. Same as
+   *  fixBesidePerson() in _shared/minor.ts. */
+  function fixBesidePerson(text) {
+    if (!namesFix(text)) return false;
+    // the clinical route's words are left out here: they differ between the engines, and P2 must not
+    // an injury said not to have happened ("she is not bleeding") opens nothing by itself: the gate reads the words
+    // without it, as mnDangerWord() does, unless a thing came down on the person (case kept for the names)
+    const nh = mnNoNegHurt(text);
+    if (!personBesideFix(nh) && !mnDangerBeside(nh, false)) return false;
+    // and only for what is a danger or a person's state, not the fix's own words ("mom lost her remote", "the volume
+    // is stuck"), a thing echoed ("dad's is too"), good news, an idiom or a repair visit (R0: never P2 for no danger)
+    return mnDangerNear(text) || mnClauseUrgent(text);
+  }
+
+  /**
+   * A message that names no person at all and is only about a thing: a pure fix ("the lamp died", "el control remoto
+   * está muerto") or one whose only danger word is the thing's own condition ("el control remoto está muerto (cuarto
+   * 7)", "the clock stopped and died", "la planta se murió"; mnDeviceWordsOnly, R0 (c)). The safety checks read a thing
+   * said to be dead as the thing (detectEmergency's thing, SPEC 6.1.2). Any person in the message, even only as the
+   * owner ("mi mamá: el control está muerto"), or a hazard word ("the lamp fell and died", "got wet") and the words are
+   * read as always. Same as thingOnly() in _shared/minor.ts.
+   */
+  function thingOnly(text) {
+    return !mnAnyPerson(text) && (mnPureFix(text) || mnDeviceWordsOnly(text));
+  }
+
+
+  /** The minor-request kind for this message, or null (any hazard, location word, danger or care need rules it out). */
+  function minorIn(text) {
+    const x = mnNorm(text);
+    if (MINOR_HAZARD.test(x)) return null;
+    if (MINOR_BURN.test(x.replace(BURNED_OUT, " "))) return null;
+    if (dangerBesideFix(text)) return null;
+    const scan = minorScan(text);
+    if (!scan.only || scan.person) return null;
+    // and the strict allow-list: the fix and its problem or a request for it, nothing else of substance (R0)
+    if (!mnPureFix(text) && !mnDeviceWordsOnly(text)) return null;
+    if (MINOR_REMOTE.test(x) && MINOR_EQUIPMENT.test(x)) return null;
+    return mnKindIn(x);
+  }
+
+  /** Which fix the words name with its problem (x already mnNorm()ed). */
+  function mnKindIn(x) {
+    if (MINOR_REMOTE.test(x)) {
+      if (MINOR_REMOTE_BAD.test(x)) return "remote";
+      if (MINOR_REMOTE_GONE.test(x)) return "remote_lost";
+      if (MINOR_TV.test(x.replace(MINOR_REMOTE, " ")) && NOT_RESPONDING.test(x)) {
+        return "remote";
+      }
+    }
+    if (MINOR_TV.test(x) && MINOR_TV_SET.test(x)) return "tv";
+    if (MINOR_LAMP.test(x) && MINOR_LAMP_OUT.test(x)) return "lamp";
+    if (MINOR_CLOCK.test(x) && MINOR_CLOCK_BAD.test(x)) return "clock";
+    return null;
+  }
+
+  /* --- tours (notes 2-3): open slots from the admissions team's own availability, bookings and calendar busy blocks */
+  const overlap = (a0, a1, b0, b1) => a0 < b1 && b0 < a1;
+  const LIVE_TOUR = (s) => s === 'scheduled' || s === 'requested' || s == null;
+  function openSlots(input) {
+    const i = input || {}; const now = i.now == null ? Date.now() : i.now; const av = i.availability || {};
+    const holidays = Array.isArray(av.holidays) ? av.holidays : US_HOLIDAYS;
+    const horizon = Math.min(60, Math.max(1, Math.round(Number(av.horizonDays)) || 14));
+    const lead = av.leadMinutes == null ? 120 : Math.max(0, Number(av.leadMinutes) || 0);
+    const tours = (i.tours || []).filter((x) => LIVE_TOUR(x.status));
+    const busy = i.busy || [];
+    const hosts = (av.hosts || []).filter((h) => h && h.active !== false && (!i.hostId || h.id === i.hostId));
+    const byStart = new Map();
+    hosts.forEach((h, order) => {
+      const minutes = Number(i.minutes) || Number(h.tourMinutes) || 45; const buffer = h.bufferMinutes == null ? 15 : Number(h.bufferMinutes);
+      const per = Math.max(1, Number(h.perSlot) || 1); const exc = h.exceptions || [];
+      const mine = tours.filter((x) => x.hostId === h.id); const myBusy = busy.filter((b) => b.hostId === h.id);
+      for (let off = 0; off < horizon; off++) {
+        const nd = new Date(now); const day = new Date(nd.getFullYear(), nd.getMonth(), nd.getDate() + off).getTime(); const ds = ymd(new Date(day));
+        if (holidays.includes(ds)) continue;
+        const todays = exc.filter((e) => e.date === ds);
+        if (todays.some((e) => e.kind === 'time_off' && !e.start && !e.end)) continue;
+        const off2 = todays.filter((e) => e.kind === 'time_off' && e.start && e.end).map((e) => [atTime(day, e.start), atTime(day, e.end)]);
+        const wins = (h.windows || []).filter((w) => Number(w.dow) === new Date(day).getDay()).concat(todays.filter((e) => e.kind === 'extra' && e.start && e.end));
+        for (const w of wins) {
+          const we = atTime(day, w.end); let t = atTime(day, w.start);
+          for (let g = 0; t + minutes * 60000 <= we && g < 200; g++, t += (minutes + buffer) * 60000) {
+            const end = t + minutes * 60000; const b0 = t - buffer * 60000; const b1 = end + buffer * 60000;
+            if (t < now + lead * 60000) continue;
+            if (off2.some(([a, b]) => overlap(t, end, a, b))) continue;
+            if (myBusy.some((b) => overlap(b0, b1, Number(b.start), Number(b.end)))) continue;
+            if (mine.filter((x) => overlap(b0, b1, Number(x.at), Number(x.at) + (Number(x.minutes) || minutes) * 60000)).length >= per) continue;
+            const load = mine.filter((x) => dayStart(Number(x.at)) === day).length;
+            const prev = byStart.get(t);
+            if (!prev || load < prev.load || (load === prev.load && order < prev.order)) byStart.set(t, { t, end, minutes, h, load, order });
+          }
+        }
+      }
+    });
+    return [...byStart.values()].sort((a, b) => a.t - b.t).map(({ t, end, minutes, h }) => {
+      const d = new Date(t); const dd = dayDiff(now, t); const rel = dd === 0 ? 'today' : dd === 1 ? 'tomorrow' : null;
+      return { at: t, end, minutes, hostId: h.id, hostName: h.name || '', hostFirst: h.first || String(h.name || '').split(' ')[0], dow: d.getDay(), rel,
+        day: rel === 'today' ? -1 : rel === 'tomorrow' ? -2 : d.getDay(), min: d.getHours() * 60 + d.getMinutes(), label: slotLabel(t, 'en', now), labelEs: slotLabel(t, 'es', now) };
+    });
+  }
+  /** Up to n slots spread out: one per day, or 3+ hours after the last one taken that day; then the earliest left. */
+  function pickOffer(slots, n) {
+    const k = n == null ? 3 : n; const taken = [];
+    for (const s of slots || []) {
+      if (taken.length >= k) break;
+      const same = taken.filter((x) => dayStart(x.at) === dayStart(s.at));
+      if (!same.length || s.at >= same[same.length - 1].at + 180 * 60000) taken.push(s);
+    }
+    for (const s of slots || []) { if (taken.length >= k) break; if (!taken.includes(s)) taken.push(s); }
+    return taken.sort((a, b) => a.at - b.at);
+  }
+  /** The open slots that fit a tour preference (tourPref): weeks run Monday to Sunday; morning is before 12:00,
+   *  afternoon 12:00-5:00 pm, evening from 4:00 pm; a stated time keeps slots within 90 minutes of it. */
+  function slotsFor(slots, p, now) {
+    if (!p) return slots || [];
+    const d0 = new Date(dayStart(now)); const back = (d0.getDay() + 6) % 7;
+    const mon1 = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() - back + 7).getTime();
+    const mon2 = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() - back + 14).getTime();
+    return (slots || []).filter((x) => {
+      const d = new Date(x.at); const m = d.getHours() * 60 + d.getMinutes();
+      if (p.rel === 'today' && dayDiff(now, x.at) !== 0) return false;
+      if (p.rel === 'tomorrow' && dayDiff(now, x.at) !== 1) return false;
+      if (p.dows.length && !p.dows.includes(d.getDay())) return false;
+      if (p.week === 'this' && x.at >= mon1) return false;
+      if (p.week === 'next' && (x.at < mon1 || x.at >= mon2)) return false;
+      if (p.part === 'am' && m >= 720) return false;
+      if (p.part === 'pm' && (m < 720 || m >= 1020)) return false;
+      if (p.part === 'eve' && m < 960) return false;
+      return !(p.min != null && Math.abs(m - p.min) > 90);
+    });
+  }
+  /** Up to n offers that fit the preference, the stated time itself first when it is open. */
+  function offerFor(slots, p, now, n) {
+    const fit = slotsFor(slots, p, now);
+    const ex = p && p.min != null ? fit.find((x) => { const d = new Date(x.at); return d.getHours() * 60 + d.getMinutes() === p.min; }) : null;
+    return pickOffer(ex ? [ex].concat(fit.filter((x) => x !== ex)) : fit, n == null ? 3 : n);
+  }
+  // The prospect's own tour only: "cancel her podiatrist appointment" or "she can't make her doctor's visit" is not it.
+  const CANCEL_TOUR = ub(/\b(cancel|call off)\b[^.!?]{0,20}\b(?<!\b(doctor'?s?|dentist'?s?|podiatrist'?s?|physician'?s?|eye|hair|nail|lab|clinic|therapy|medical|dental|hospital|specialist|her|his|their)\s)(tour|visit|assessment)\b|\b(cancel|call off)\s+((my|our|the|this|that)\s+)?appointment\b|\b(i|we|i'm|we're|i am|we are)\s+(really\s+|just\s+)?(can'?t|cannot|won'?t be able to|unable to|not able to)\s+(make|come|attend)\b(?![^.!?]{0,40}\b(doctor|dentist|podiatrist|physician|clinic|hospital|appointment with|class|meeting|church|work)\b)|\bcancelar\b[^.!?]{0,20}\b(visita|recorrido)\b|\bcancelar\s+((mi|la|nuestra|esta)\s+)?cita\b(?!\s+(con|del?|de la|en)\s+(el |la |su )?(doctor|dr|m[eé]dic|dentista|pod[oó]log|cl[ií]nica|hospital|terapi|laboratorio|especialista|oculista|cardi[oó]log))|\bno (podr[eé]|puedo|podemos|podremos) (ir|venir|llegar)\b/i);
+  /** With a tour booked, the tour itself turned down in words of its own ("cancel please", "actually we need to cancel"):
+   *  cancelled (T3); what follows is a clause answered as if alone. A bare CANCEL is the carrier keyword. Same as
+   *  cancelBooked() in _shared/tours.ts. null: not a cancel. */
+  const CANCEL_BOOKED = /^(?!cancel(?:ar)?$)(?:(?:actually|sorry|so sorry|oh|ok|okay|um+|uh+|well|hmm+|so|hi|hey|unfortunately|wait|oops|i'?m sorry|we'?re sorry|perdon|disculpe|lo siento|bueno|oiga)[\s,.;!]+)*(?:(?:i|we) (?:need|have|want|got) to |(?:i|we)'?d (?:like|have) to |(?:i|we) (?:will|'ll|must|should) (?:have to )?|(?:i|we) gotta |(?:please|pls|plz) |let'?s |can (?:we|i|you) (?:please )?|could (?:we|you) (?:please )?|(?:tengo|tenemos|necesito|necesitamos|quiero|queremos) que |(?:quiero|queremos|necesito|necesitamos) |(?:por favor|favor de) )?(?:cancel(?:led)?(?: (?:it|that|this|the (?:tour|visit|booking|appointment|one)|(?:my|our) (?:tour|visit|booking|appointment)))?|cancel(?:ar|ela|elo|enla|enlo|e)(?: (?:la|mi|nuestra) (?:cita|visita))?)(?:[\s,.;!]+(?:please|pls|plz|sorry|thanks|thank you|for now|altogether|por favor|gracias|lo siento))*(?=$|\s*[,.;!—–-]+\s*\S|\s+(?:because|since|as|mom|dad|she|he|my|our|porque|mi|mama|papa|ella|el)\b)/;
+  function cancelBooked(text) {
+    const s = fold(String(text == null ? '' : text)).toLowerCase().replace(/[‘’ʼ`]/g, "'").replace(/\s+/g, " ").trim()
+      .replace(/[\s.!?]+$/, "");
+    const m = s.match(CANCEL_BOOKED);
+    if (!m) return null;
+    const clause = s.slice(m[0].length).replace(/^[\s,.;!—–-]+/, "").trim();
+    return { clause: clause || null };
+  }
+  const RESCHEDULE_TOUR = ub(/\breschedul\w*|\bchange (the|my|our) (time|tour|visit|day)\b|\b(different|another) (time|day)\b|\bmove (it|the tour|the visit|my tour)\b|^\s*change\s*[.!]?\s*$|\bcambiar (la |el )?(hora|d[ií]a|visita|cita)\b|^\s*cambiar\s*[.!]?\s*$|\breprogramar\b/i);
+  /** A request to move a booked tour (RESCHEDULE_TOUR) and what else the message says ("can we move it? mom has a
+   *  fever"): the other clauses, or null when the message is only the request. Same as rescheduleSplit() in
+   *  _shared/tours.ts. */
+  const RS_SPLIT = /\s*[?.!;,]+\s*|\s+(?:because|since|cause|cuz|porque|ya que)\s+/;
+  const RS_FILL =
+    /^(?:please|pls|plz|thanks|thank you|thx|ty|sorry|so sorry|hi|hello|hey|ok|okay|por favor|gracias|perdon|disculpe|hola|lo siento|if possible|if (?:that'?s|that is) (?:ok|okay|possible)|si se puede|si es posible)$/;
+  function rescheduleSplit(text) {
+    const s = fold(text).toLowerCase().replace(/[‘’ʼ`]/g, "'").replace(/\s+/g, " ").trim();
+    const parts = s.split(RS_SPLIT).map((x) => x.trim()).filter(Boolean);
+    const rest = parts.filter((x) => !RESCHEDULE_TOUR.test(x) && !RS_FILL.test(x));
+    return rest.length && rest.length < parts.length ? rest.join(", ") : null;
+  }
+
+  /* --- iCalendar (RFC 5545): CRLF, 75-octet folding that never splits a UTF-8 character, TEXT escaping. Same output as
+     _shared/ics.ts buildIcs(). */
+  const icsText = (s) => String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r\n|\r|\n/g, '\\n');
+  const icsUtc = (ms) => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const utf8Len = (ch) => { const c = ch.codePointAt(0); return c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4; };
+  function icsFold(line) {
+    const out = []; let cur = ''; let n = 0; let limit = 75;
+    for (const ch of line) { const b = utf8Len(ch); if (n + b > limit) { out.push(cur); cur = ' '; n = 1; limit = 75; } cur += ch; n += b; }
+    out.push(cur); return out.join('\r\n');
+  }
+  function ics(events, opts) {
+    const o = opts || {};
+    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Moses Agentic//Family Concierge//EN', 'CALSCALE:GREGORIAN'];
+    if (o.method) L.push('METHOD:' + o.method);
+    if (o.calname) L.push('X-WR-CALNAME:' + icsText(o.calname));
+    if (o.feed) L.push('REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H');
+    for (const e of events || []) {
+      L.push('BEGIN:VEVENT', 'UID:' + e.uid, 'SEQUENCE:' + (Number(e.sequence) || 0), 'DTSTAMP:' + icsUtc(e.dtstamp == null ? Date.now() : e.dtstamp),
+        'DTSTART:' + icsUtc(e.start), 'DTEND:' + icsUtc(e.end), 'SUMMARY:' + icsText(e.summary));
+      if (e.location) L.push('LOCATION:' + icsText(e.location));
+      if (e.description) L.push('DESCRIPTION:' + icsText(e.description));
+      L.push('STATUS:' + (e.status === 'CANCELLED' || e.status === 'cancelled' ? 'CANCELLED' : 'CONFIRMED'), 'END:VEVENT');
+    }
+    L.push('END:VCALENDAR');
+    return L.map(icsFold).join('\r\n') + '\r\n';
+  }
+
+  /* --- ratings 1-10 (note 4) and the Google review invitation (note 7: the same for everyone, whatever the score) */
+  const LOW_RATING_MAX = 6;
+  const NUM_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10 };
+  const YES_RX = "(?:yes(?: it was| it is| they did)?|yeah|yep|yup|y|it was|sure was|s[ií](?: se resolvi[oó]| lo resolvieron)?|claro(?: que s[ií])?)";
+  const NO_RX = "(?:no(?:,? it (?:wasn'?t|was not|isn'?t))?|nope|not yet|not really|nah|n|todav[ií]a no|a[uú]n no|no se resolvi[oó])";
+  const YN_RX = new RegExp(`^(?:(${YES_RX})|(${NO_RX}))$`, 'i');
+  const NUM_RX = '(\\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)';
+  const SCORE_SRC = `(?:(?:i'?d (?:say|give (?:it|you|them)(?: an?)?)|le (?:doy|dar[ií]a)(?: un)?)\\s+)?${NUM_RX}\\s*(?:(?:/|out of|of|de)\\s*(?:10|ten|diez))?\\s*(?:points?|puntos?|stars?|estrellas?)?`;
+  const YN_SRC = `(${YES_RX}|${NO_RX})`;
+  const SCORE_ONLY = new RegExp(`^${SCORE_SRC}$`, 'i');
+  const SCORE_YN = new RegExp(`^${SCORE_SRC}[\\s,;/-]+${YN_SRC}$`, 'i');
+  const YN_SCORE = new RegExp(`^${YN_SRC}[\\s,;/-]+${SCORE_SRC}$`, 'i');
+  const cleanAnswer = (t) => fold(String(t || '')).toLowerCase().replace(/[\u2018\u2019`]/g, "'").replace(/[!.\u00a1\u00bf?]+/g, ' ').replace(/\s+/g, ' ').trim();
+  /** true / false / null when the whole message is a yes or a no. */
+  function parseYesNo(text) {
+    // "no no no", "yes yes": the same answer said more than once.
+    const x = cleanAnswer(text).replace(/,/g, '').trim().replace(/^(no|nope|nah|yes|yeah|yep|si)(?:\s+\1)+$/, '$1');
+    const m = x.match(YN_RX); if (!m) return null; return !!m[1];
+  }
+  const scoreOf = (w) => (/^\d+$/.test(w) ? Number(w) : NUM_WORDS[w]);
+  /** { score, taken, outOfRange } when the whole message answers the rating questions ("8", "yes", "9 yes",
+      "8, no", "10/10 sí", "no, 3"), else null. A number outside 1-10 is { outOfRange: true }. */
+  function parseRating(text) {
+    const x = cleanAnswer(text); if (!x) return null;
+    const yn = parseYesNo(x); if (yn != null) return { score: null, taken: yn, outOfRange: false };
+    let n = null; let taken = null; let m;
+    if ((m = x.match(SCORE_ONLY))) n = scoreOf(m[1]);
+    else if ((m = x.match(SCORE_YN))) { n = scoreOf(m[1]); taken = parseYesNo(m[2]); }
+    else if ((m = x.match(YN_SCORE))) { taken = parseYesNo(m[1]); n = scoreOf(m[2]); }
+    else return null;
+    if (!(n >= 1 && n <= 10)) return { score: null, taken, outOfRange: true };
+    return { score: n, taken, outOfRange: false };
+  }
+  const shortName = (fac) => (fac && (fac.short || fac.name)) || 'Family Concierge';
+  /** The rating questions (3.3). step: 'score' | 'taken' | 'score_after' | 'range'. */
+  function ratingAsk(o) {
+    const x = o || {}; const es = isEs(x.lang);
+    if (x.step === 'taken') return es ? 'Gracias. ¿Se resolvió? Responda SÍ o NO.' : 'Thank you. Was it taken care of? Reply YES or NO.';
+    if (x.step === 'score_after') return es ? 'Gracias. ¿Y cómo lo calificaría, del 1 al 10?' : 'Thank you. And how would you rate this, 1 to 10?';
+    if (x.step === 'range') return es ? 'Por favor responda con un número del 1 al 10.' : 'Please reply with a number from 1 to 10.';
+    if (x.kind === 'case') {
+      return es ? `${shortName(x.fac)}: su solicitud n.º ${x.number} está marcada como terminada. ¿Cómo calificaría esto, del 1 al 10? Responda con un número (10 es lo mejor).`
+        : `${shortName(x.fac)}: your request #${x.number} is marked done. How would you rate this, 1 to 10? Reply with a number (10 is best).`;
+    }
+    return es ? 'Antes de irse: ¿cómo calificaría esto, del 1 al 10? Responda con un número (10 es lo mejor).'
+      : 'Before you go: how would you rate this, 1 to 10? Reply with a number (10 is best).';
+  }
+  /** Case asks follow every resolved, non-sensitive request; session asks honour the cool-down (default 24 h). */
+  function ratingAskAllowed(o) {
+    const x = o || {};
+    if (x.persona === 'staff' || x.sensitive) return false;
+    if (x.optedOut && (x.channel === 'sms' || !x.channel)) return false;
+    if (x.kind === 'case') return true;
+    const hours = x.cooldownHours == null ? 24 : Number(x.cooldownHours);
+    if (!(hours > 0) || x.lastAskAt == null) return true;
+    return (x.now == null ? Date.now() : x.now) - x.lastAskAt >= hours * 3600000;
+  }
+  const PLACE_ID = /^[A-Za-z0-9_-]{10,}$/;
+  /** The building's Google review link: its own review URL, else the Place ID form, else none (no one is invited). */
+  function reviewUrl(fac) {
+    const r = settingsOf(fac).reputation || {};
+    const u = r.reviewUrl || r.review_url; if (typeof u === 'string' && /^https:\/\/\S+$/i.test(u.trim())) return u.trim();
+    const p = r.placeId || r.place_id; if (typeof p === 'string' && PLACE_ID.test(p)) return 'https://search.google.com/local/writereview?placeid=' + encodeURIComponent(p);
+    return null;
+  }
+  function reviewInvite(fac, lang, channel) {
+    const url = reviewUrl(fac); if (!url) return null; const es = isEs(lang); const name = (fac && fac.name) || '';
+    const text = (es ? `Si desea compartir su experiencia, puede dejar una reseña en Google de ${name}: ${url} (opcional).` : `If you'd like to share your experience, you can leave a Google review for ${name}: ${url} (optional).`)
+      + (channel === 'sms' ? (es ? ' Responda STOP para no recibir más mensajes.' : ' Reply STOP to opt out.') : '');
+    return { text, url, button: es ? 'Dejar una reseña en Google' : 'Leave a Google review', dismiss: es ? 'No, gracias' : 'No thanks' };
+  }
+
+  /* --- public replies to reviews: HIPAA-safe drafts and the checks every reply must pass before approval */
+  function reviewReplyDraft(review, fac, pack) {
+    const r = review || {}; const es = r.lang === 'es' || isEs(r.lang); const name = (fac && fac.name) || ''; const phone = (fac && fac.phone) || '';
+    const admin = roleText((pack && pack.admin) || 'administrator');
+    if (Number(r.stars || r.rating) <= 3) {
+      return es ? `Gracias por compartir esto. Tomamos en serio cada inquietud y nos gustaría hablar con usted directamente. Por favor llame a nuestra dirección al ${phone}. — ${name}`
+        : `Thank you for sharing this. We take every concern seriously and would like to talk with you directly. Please call our ${admin} at ${phone}. — ${name}`;
+    }
+    return es ? `Gracias por tomarse el tiempo de escribir esto. Compartiremos sus amables palabras con nuestro equipo. — ${name}`
+      : `Thank you for taking the time to write this. We'll share your kind words with our team. — ${name}`;
+  }
+  const RS_REL = /\b(your|tu|su) (mother|mom|mum|father|dad|husband|wife|spouse|parent|parents|grandmother|grandma|grandfather|grandpa|loved one|family member|aunt|uncle|sister|brother|madre|mam[aá]|padre|pap[aá]|esposo|esposa|abuela|abuelo|ser querido|familiar|t[ií]a|t[ií]o|hermana|hermano)(?![\w\u00C0-\u024F])/i;
+  const RS_CARE = /\b(admitted|discharged|discharge|moved in|moved out|passed away|died|death|diagnos\w*|medications?|meds|wound\w*|care plan|treatment|internad[oa]|dad[oa] de alta|alta m[eé]dica|falleci\w*|muri[oó]|diagn[oó]stic\w*|medicamentos?|medicinas?|se cay[oó]|ca[ií]da|herida|plan de cuidado|tratamiento|dialysis|insulin|cancer|chemo\w*|radiation|pacemaker|blood (sugar|thinners?)|amputat\w*|parkinson\w*|copd|heart (failure|attack|condition)|di[aá]lisis|insulina|derrame cerebral|(su|sus|un|el) derrames?(?! de (agua|aceite|l[ií]quido|caf[eé]|jugo|leche|comida|pintura))|cáncer|quimio\w*|marcapasos|az[uú]car en la sangre|(?<!(sin|bajos? en|bajas? en|poca|poco|reducid[oa]s? en|libres? de|menos) )az[uú]car(?! (morena|glass|refinada|de ca[nñ]a))|amputa\w*|(started|put|moved|transferred|placed|switched|admitted) (him|her|them) (on|to|in|into|onto) (hospice|palliative|comfort care|memory care|skilled nursing|rehab)|(she|he|they|mom|dad|mother|father|the resident|the patient|(her|his|their|your) \w+)( \w+){0,2} (fell|has fallen|had fallen|keeps falling|kept falling)(?! (short|behind|asleep|through|apart|in love))|((?<!(in|this|next|last|during|by|until|since|early|late|through|for) )the|had|has had|took|taking|takes|another|a recent|recent|her|his|their|your|a) (bad |hard |serious |small |minor )?falls?(?! (of|festival|fair|colou?rs?|leaves|foliage|season|harvest|semester|term|menu|open house|concert|picnic|carnival|party|social|dance|bazaar|celebration|events?|fun|decor|crafts?|activities|program|lineup|schedule|sale|clean-?up|afternoon|morning|evening|day|weekend|tradition|favorite|treat|feast|theme|wreath|walk|outing|drive|trip|prevention))|falls? risk)(?![\wÀ-ɏ])/i;
+  // Words that are a care detail about someone, unless they name a service ("dementia care", "diabetic-friendly",
+  // "blood pressure checks", "proceso de ingreso") or a sentence about people in general with no one in it.
+  const RS_CARE_SOFT = /\b(dementia|alzheimer\w*|demencia|alzh?[eé]imer|diabet\w*|diab[eé]t\w*|blood pressure|presi[oó]n arterial|stroke|surgery|cirug[ií]a|admission|ingres[oó])(?![\wÀ-ɏ])/gi;
+  const RS_SOFT_OWNER = /(?:^|[^\wÀ-ɏ])(her|his|their|your|su|sus|tu|she|he|ella|él)\s+(\S+\s+){0,2}$/i;
+  const RS_SERVICE_NEXT = /^(['’]s)?[\s-]+(care|support|association|education|educational|friendly|options?|menus?|meals?|diets?|programs?|programming|class(es)?|screenings?|checks?|clinics?|process|director|team|office|coordinator|counselors?|units?|neighborhoods?|services?|specialists?|training|awareness|walk|research|resources|community|communities|wing|suites?|cottages?|households?|living)(?![\wÀ-ɏ])/i;
+  const RS_SERVICE_PREV = /(proceso de|personas con|para personas con|cuidados? de( la)?|educaci[oó]n sobre( la)?|apoyo (para|de)( la)?|unidad de|programa de|especialistas en|expertos en|(chequeos?|controles?|toma|medici[oó]n|revisiones?) de( la)?|speciali[sz]\w* in|specialists in|experts? in|expertise in|certified in|trained in|education (on|about))\s+$/i;
+  const RS_GENERIC = /(?<![\wÀ-ɏ])(people|patients|residents|adults|seniors|older adults|families|anyone|those|guests|neighbors|individuals|personas|pacientes|residentes|adultos|mayores|familias|quienes)(?![\wÀ-ɏ])/i;
+  const RS_PERSONAL = /(?<![\wÀ-ɏ])(she|he|her|his|him|they|them|their|you|your|ella|él|su|sus|tu|usted|mr|mrs|ms)(?![\wÀ-ɏ])/i;
+  const RS_ROOM = /\b(room|rm\.?|apt\.?|apartment|unit|suite|bed|habitaci[oó]n|cuarto|cama)\s*#?\s*\d+[a-z]?\b|\bresident (in|from|of) #?\d+[a-z]?\b/i;
+  const RS_DATE = /\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b|\b(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|nov(ember)?|dec(ember)?)\.? \d{1,2}(st|nd|rd|th)?\b|\b\d{1,2} de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\b/i;
+  // "since April", "in the spring": a time someone came, said of her or him (RS_THIRD_PERSON in the same sentence).
+  const RS_DATE_SEASON = /(?<![\wÀ-ɏ])(since|in|starting in|started in|joined us in|arrived in|came to us in|moved here in|desde|en) (the |el |la )?(january|february|march|april|may|june|july|august|september|october|november|december|spring|summer|fall|autumn|winter|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|primavera|verano|oto[nñ]o|invierno)(?![\wÀ-ɏ])/i;
+  const RS_THIRD_PERSON = /(?<![\wÀ-ɏ])(she|he|her|him|his|ella|él)(?![\wÀ-ɏ])/i;
+  // Clinical words a public reply must never confirm (a bedsore, an infection, "we are treating it").
+  const RS_CLIN = /\b(bed ?sores?|pressure (sores?|ulcers?|injur(y|ies))|ulcers?|infections?|uti|pneumonia|sepsis|injur(y|ies|ed)|bruis\w*|fractur\w*|broken (hip|arm|leg|wrist|bone)|treating (it|her|him|them|the \w+)|treated (it|her|him|them)\b|treated for|catheter|feeding tube|oxygen|weight loss|dehydrat\w*|emergency room|escaras?|llagas?|[uú]lceras?|infecci[oó]n|lesi[oó]n|moret[oó]n(es)?|fractura|tratando|tratamos|ox[ií]geno|sonda|deshidrat\w*|skin (breakdown|tears?|issues?|problems?|conditions?|integrity)|decubitus|pressure wounds?|rash(es)?|hospitali[sz]\w*|hospital stay|(her|his) (\w+ )?(wound|skin|weight|blood pressure|blood sugar|sugars?|labs?|vitals|swallowing|appetite|hospice|palliative|hip|knee|kidneys?|flu|eye doctor|a1c|seizures?|shots?|vaccines?|surgery|stroke|dementia|alzheimer\w*|diabetes|insulin|dialysis|pain|fall|falls)|piel (lastimada|rota|da[nñ]ada)|hospitaliz\w*|seizures?|kidney failure|renal failure|convulsi[oó]n(es)?|(she|he|they)( \w+){0,2} wander\w*|wander(s|ed|ing) (off|away|at night|the halls|into))(?![\wÀ-ɏ])/i;
+  // Condolences confirm a death.
+  const RS_LOSS = /\b(condolences?|sympath(y|ies)|sorry for (your|the|their) loss|your loss|(his|her|their) (passing|loss)|rest in peace|in loving memory|p[eé]same|condolencias|(su|tu) p[eé]rdida|(en|que) paz descanse|descanse en paz|thoughts (and prayers )?(are|remain) with (you|your family|the family|all of you)|thoughts and prayers|keeping (you|your family) in our (thoughts|prayers)|(during|in|through) (this|such a|so) (very )?(difficult|hard|sad|painful|trying|tender) (time|season)|(we|i|everyone)( all| truly| really| will)? (miss|missed) (her|him|them)|miss (her|him|them) (dearly|so much|terribly|already)|the time we had with (her|him|them)|grateful for the time we had|(by|at) (her|his|their) side|with (her|him|them) at the end|at the end of (her|his|their) life|(her|his|their) (final|last) (days?|hours?|moments?|weeks?|months?)|honou?red to (have )?(care for|cared for|serve|served|be with|been with|know|known) (her|him|them)|(she|he|they) (has |have |had )?passed( away| on)?|la (extra[nñ]amos|extra[nñ]aremos)|lo (extra[nñ]amos|extra[nñ]aremos)|(nuestros )?pensamientos (est[aá]n )?con (usted|ustedes|su familia)|(en|durante) este momento (tan )?(dif[ií]cil|doloroso|triste)|(sus|los) [uú]ltimos d[ií]as|al final de su vida)(?![\wÀ-ɏ])/i;
+  // Someone cared for here: "the nurse caring for her", "her stay", "your care", "su enfermera".
+  const RS_CARED = /\b((caring|cared|cares?) for (her|him|them|your \w+)|(her|his) (care|stay|nurses?|aides?|caregivers?|doctor|physician|therapist|care team|condition|health|recovery|roommate)|your (stay|care|treatment|recovery|condition|nurse|aide|caregiver|doctor|therapist|care team|roommate)|(spoke|spoken|talked|met|meeting|followed up|following up) (with|to) (the|her|his|your|their) (charge nurse|nurse|aide|caregiver|doctor|physician|therapist|care team|social worker)|(cuidando|cuid[oó]|atendiendo|atendi[oó]) a (su|tu)|(su|tu) (estancia|estad[ií]a|enfermer[ao]|cuidador[ae]?|m[eé]dic[oa]|doctor[ae]?|terapeuta|recuperaci[oó]n|condici[oó]n|compa[nñ]er[oa] de cuarto)|(hablamos|hemos hablado|habl[eé]) con (la|el|su) (enfermer[ao]|cuidador[ae]?|m[eé]dic[oa]|doctor[ae]?|terapeuta)|(her|his) (\w+ )?(floor|unit|wing|hall|hallway|room|apartment|suite|neighborhood|meals?|food|diet|tray|call (light|button|bell)|therapy|therapies|schedule|medications?|meds|appointments?|admission|discharge|move[- ]in|laundry|baths?|bathing|showers?|activities|belongings|wheelchair|walker|bed|hospital stay|stay)|(cares?|looks? after|looked after|looking after|treats|attends to|works with|worked with|checks on|checked on) (her|him|them)\b|(she|he|they)('s| is| was| were| has been| have been)( \w+)? (settling in|settled in|living here|living with us|staying here|staying with us|here with us|with us|a resident|a patient|our resident|in (our )?(memory care|assisted living|skilled nursing|rehab|hospice|the health center|long[- ]term care|our care|good hands))|settl(e|es|ed|ing) in (well|nicely|here|with us)|(she|he) (was|is) (such )?a (joy|pleasure|delight|blessing|treasure|light|favorite)|(a joy|a pleasure|a delight|a blessing|an honou?r|a privilege) to (have|care for|serve|know) (her|him|them)|(have|had|having) (her|him|them) (here|with us|in our (care|community|home))|(que|quien|quienes) (la|lo|le|los|las) (atiende|atienden|atendi[oó]|atendieron|cuida|cuidan|cuid[oó]|cuidaron|trata|trat[oó])|(su|sus) (piso|unidad|ala|comidas?|terapias?|habitaci[oó]n|cuarto|medicamentos|citas? m[eé]dicas?|horario de terapia|ba[nñ]o|cama|silla de ruedas|andadera)|(se )?(est[aá]|sigue) (adaptando|acostumbrando|instalando)|(ella|[eé]l) (est[aá]|estaba|vive|viv[ií]a|sigue) (aqu[ií]|con nosotros|en (nuestra )?(unidad de memoria|vida asistida|residencia))|fue un (placer|gusto|honor|privilegio) (tenerla|tenerlo|cuidarla|cuidarlo|atenderla|atenderlo|conocerla|conocerlo))(?![\wÀ-ɏ])/i;
+  // First names that are also words ("Hope", "Grace", "Will", "Rosa", "Luz"): only a capitalized one inside a sentence counts.
+  const NAME_WORDS = new Set(('hope grace joy faith charity june may april august rose will bill art mark pat sue dawn ray rob frank grant glen dale gene earl guy chase sandy rusty sunny holly ivy lily daisy violet olive ginger angel christian sky river summer autumn iris ruby pearl jewel honor constance prudence patience mercy dean don drew jack jean max miles nick norm penny rich rocky ted wade wes woody buck bud carol crystal amber candy cherry destiny ebony hazel heather misty robin star sterling ' +
+    'luz paz sol rosa pilar dolores mercedes consuelo amparo esperanza socorro gloria soledad victoria cruz angeles ángeles concepción asunción trinidad rocío rocio blanca alba aurora estrella flor lucero milagros nieves reyes ramos santos salvador ángel caridad fe remedios').split(' '));
+  const NAME_VERB = /^\s+(is|was|has|had|feels|felt|seems|seemed|looks|looked|loves|loved|enjoys|enjoyed|says|said|told|está|estaba|estuvo|se siente|ha|había|tiene|dijo)(?![\w\u00C0-\u024F])/i;
+  /** A capitalized first name that is also a word: inside a sentence, or first in one when a verb follows ("Grace is
+      doing well"); never "Grace and dignity guide us" or a signature. */
+  const nameInSentence = (t, c) => {
+    const g = new RegExp('(?<![A-Za-zÀ-ÿ])' + escRe(c.charAt(0).toUpperCase() + c.slice(1)) + '(?![A-Za-zÀ-ÿ])', 'g'); let m;
+    while ((m = g.exec(t))) {
+      const before = t.slice(0, m.index).replace(/\s+$/, '');
+      if ((before && !/[.!?¡¿:;"“«(—–-]$/.test(before)) || NAME_VERB.test(t.slice(m.index + m[0].length))) return m;
+    }
+    return null;
+  };
+  const RS_PHONE = /(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/g;
+  const RS_INTL = /\+\d{1,3}[\s.-]?\(?\d{1,4}\)?(?:[\s.-]?\d{2,4}){2,4}\b/g;
+  const RS_EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
+  const digits = (s) => String(s || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+  const escRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // The sentence around position i (for "people in general" and "since April, said of her").
+  const sentenceAt = (t, i) => {
+    const a = Math.max(t.lastIndexOf('.', i - 1), t.lastIndexOf('!', i - 1), t.lastIndexOf('?', i - 1), t.lastIndexOf('\n', i - 1)) + 1;
+    const rest = t.slice(i).search(/[.!?\n]/);
+    return t.slice(a, rest < 0 ? t.length : i + rest);
+  };
+  /** A care detail: a word that always is one ("medication", "se cayó", "her fall"), a clinical word, or a condition or
+      admission word said about someone. "Our dementia care", "diabetic-friendly options", "blood pressure checks for the
+      community", "nuestro proceso de ingreso" and "we help people home after surgery" name a service, not a person. */
+  const careDetail = (t) => {
+    const hard = t.match(RS_CARE) || t.match(RS_CLIN);
+    if (hard) return hard[0];
+    for (const m of t.matchAll(RS_CARE_SOFT)) {
+      const i = m.index || 0;
+      const before = t.slice(Math.max(0, i - 40), i);
+      if (RS_SOFT_OWNER.test(before)) return m[0];
+      const s = sentenceAt(t, i);
+      const service = RS_SERVICE_NEXT.test(t.slice(i + m[0].length)) || RS_SERVICE_PREV.test(before);
+      if (service && !RS_THIRD_PERSON.test(s)) continue;
+      if (RS_GENERIC.test(s) && !RS_PERSONAL.test(s)) continue;
+      return m[0];
+    }
+    return null;
+  };
+  /** "Since April", "in the spring" in a sentence about her or him: when someone came. */
+  const seasonOfSomeone = (t) => {
+    const g = new RegExp(RS_DATE_SEASON.source, 'gi'); let m;
+    while ((m = g.exec(t))) if (RS_THIRD_PERSON.test(sentenceAt(t, m.index))) return m[0];
+    return null;
+  };
+  /** Problems that block approval of a public reply: names (full, last, or first), relationships, care details, condolences,
+      someone cared for here, rooms, dates, other contacts. */
+  function replySafety(text, o) {
+    const x = o || {}; const t = String(text || ''); const problems = [];
+    const seen = new Set();
+    // Names are looked for outside the building's own email address and name ("Dana Example" vs info@example.com).
+    let forNames = t;
+    for (const own of [x.email, x.facility]) if (own && String(own).trim()) forNames = forNames.replace(new RegExp(escRe(String(own).trim()), 'gi'), ' ');
+    for (const raw of x.names || []) {
+      const full = String(raw || '').trim(); if (!full) continue;
+      const parts = full.split(/\s+/); const last = parts[parts.length - 1]; const first = parts[0];
+      const cands = [full].concat(parts.length > 1 && last.replace(/[^A-Za-zÀ-ÿ'-]/g, '').length >= 4 ? [last] : [])
+        .concat(parts.length > 1 && first.replace(/[^A-Za-zÀ-ÿ'-]/g, '').length >= 2 ? [first] : []);
+      for (const c of cands) {
+        const wordy = c === first && parts.length > 1 && (c.length <= 3 || NAME_WORDS.has(c.toLowerCase()));
+        const m = wordy ? nameInSentence(forNames, c) : forNames.match(new RegExp('(?<![A-Za-zÀ-ÿ])' + escRe(c) + '(?![A-Za-zÀ-ÿ])', 'i'));
+        if (m && !seen.has(full.toLowerCase())) { seen.add(full.toLowerCase()); problems.push(`Mentions a name ("${m[0]}").`); }
+      }
+    }
+    let m;
+    if ((m = t.match(RS_REL))) problems.push(`Confirms a relationship ("${m[0]}").`);
+    const care = careDetail(t);
+    if (care) problems.push(`Mentions a care detail ("${care}").`);
+    if ((m = t.match(RS_LOSS))) problems.push(`Implies a death or a loss ("${m[0]}").`);
+    if ((m = t.match(RS_CARED))) problems.push(`Confirms someone was cared for here ("${m[0]}").`);
+    if ((m = t.match(RS_ROOM))) problems.push(`Mentions a room or unit number ("${m[0]}").`);
+    const when = (t.match(RS_DATE) || [])[0] || seasonOfSomeone(t);
+    if (when) problems.push(`Mentions a date ("${when}").`);
+    const own = digits(x.phone);
+    for (const p of (t.match(RS_PHONE) || []).concat(t.match(RS_INTL) || [])) if (digits(p) !== own) { problems.push(`Includes a phone number that isn't the building's ("${p.trim()}").`); break; }
+    const ownMail = String(x.email || '').toLowerCase();
+    for (const e of t.match(RS_EMAIL) || []) if (e.toLowerCase() !== ownMail) { problems.push(`Includes an email address that isn't the building's ("${e}").`); break; }
+    return { ok: problems.length === 0, problems };
+  }
+  /** Whole message is a goodbye or a thank-you: the end of a session. */
+  /** The language of a goodbye: 'es' for Spanish words only ("eso es todo", "ok gracias", "adiós"), 'en' for English
+   *  words only, else null ("ok", "bye"). Same as closingLang() in _shared/ratings.ts. */
+  const CLOSING_ES = /\b(gracias|eso es todo|nada m[aá]s|adi[oó]s|hasta luego|vale|bueno|perfecto)(?![\p{L}])/iu;
+  const CLOSING_EN = /\b(great|perfect|alright|all right|got it|thanks?|thank you|thx|ty|that'?s all|that is all|that'?s it|nothing else|goodbye|good bye|have a)\b/i;
+  function closingLang(text) { const e = CLOSING_ES.test(text); const n = CLOSING_EN.test(text); return e && !n ? 'es' : n && !e ? 'en' : null; }
+  const CLOSING = /^\s*(?:(?:ok(?:ay)?|great|perfect|alright|all right|cool|got it|vale|bueno|perfecto)[\s,.!]*)?(?:(?:thanks?(?: you)?(?: so much| very much| a lot| again)?|thx|ty|that'?s all|that is all|that'?s it|nothing else|no(?:,)? (?:that'?s all|nothing else)|bye(?: bye)?|goodbye|good bye|have a (?:good|great|nice) (?:day|night|evening|one|weekend)|(?:muchas )?gracias|eso es todo|nada m[aá]s|adi[oó]s|hasta luego)[\s,.!]*)+$/i;
 
   /* ------------------------------------------------------------------ the router */
   /**
    * @param {string} text  caller message
-   * @param {object} ctx   { persona, verified, pack, fac, knowledge, settings, state, residentFirst, callerName, openBeds, partner, channel }
+   * @param {object} ctx   { persona, verified, pack, fac, knowledge, settings, state, residentFirst, callerName, openBeds, partner, channel,
+   *                         optedOut, now, availability, tours, busy, pendingRating, session } (spec r7 §4.2; all new fields optional)
+   * The reply never contains the standing 911 notice: the first reply of a text conversation carries it in out.notice.
    */
   function respond(text, ctx) {
+    const c = ctx || {}; const meta = {};
+    const lo0 = c.state ? c.state.lastOffer : null;
+    const out = route(text, c, meta);
+    if (!(out.priority >= 1 && out.priority <= 5)) out.priority = 4;
+    out.severity = 6 - out.priority;
+    const st = c.state;
+    // An emergency or an allegation reply ends an open tour offer and the correction window (the backend keeps no
+    // meta.tour_offer on it, and lastTourOffer stops there): a number after it is read whole, never as a pick from before
+    // (SPEC 3.8). A fall (P2) leaves the offer open. A tour booked by this same message ("2 please, mom isn't breathing")
+    // keeps its correction window, as meta.tour_booked does in the backend (C4): "no, 3" next still moves it.
+    if (st && out.priority === 1) {
+      if (!st.booked) { st.offered = false; st.offeredSlots = null; st.whichTwo = null; st.proposed = null; }
+      if (st.lastOffer === lo0) st.lastOffer = null;
+    }
+    const textChannel = c.channel === 'sms' || c.channel === 'chat' || c.channel === 'app';
+    // The first reply of a text conversation carries the 911 notice, except a severity-5 safety reply (it gives its own
+    // emergency instruction) and the keyword replies (STOP says nothing more; START and HELP already include it).
+    if (st && !st.noticeShown && textChannel && meta.keyword !== 'stop') {
+      if (out.priority !== 1 && !meta.keyword) out.notice = notice911(out.lang, c.pack, c.fac);
+      st.noticeShown = true;
+    }
+    return out;
+  }
+  function route(text, ctx, meta) {
     const P = ctx.pack; const st = ctx.state || (ctx.state = {}); const term = P.term.toLowerCase();
     const settings = ctx.settings || {};
     // A pathological message (a key held down, one phrase pasted hundreds of times) is read as its short copy, as the
     // safety engine already does, so the routing patterns below scan a few hundred characters, not 40,000.
     const t = norm(squeeze(String(text == null ? '' : text))); const tx = t.replace(EXCLUSIONS_RAW, ' ').replace(/\s+/g, ' ');
+    // A reply that only picks from the times just offered ("2", "sí 2", "la 2", "1 or 2", "the earlier one") is a pick
+    // (tourPick, as in _shared/tours.ts): the safety checks read it without the yes in front, so "sí 2" is a yes and
+    // slot 2, never the clinical "SI 2"; anything more than a pick is read whole (SPEC 3.8).
+    const offerNow = st.offeredSlots && st.offeredSlots.length && ((st.offered && !st.booked) || st.rescheduling) ? st.offeredSlots
+      : st.offered && !st.booked && !st.offeredSlots && P.tour && P.tour.slots && P.tour.slots.length ? P.tour.slots : null;
+    const whichTwo = st.whichTwo || null; st.whichTwo = null;
+    // A yes alone books the one time offered or the one time just proposed ("Shall I book it?"): tourPick's `yes`.
+    const pr = st.proposed; st.proposed = null;
+    const yesIdx = !offerNow ? -1 : pr ? offerNow.findIndex((x) => (x.at != null ? x.at === pr.at : x.label === pr.label)) : offerNow.length === 1 ? 0 : -1;
+    // Right after a booking from an offer, the next two messages (30 minutes at most) can still pick from it: a correction
+    // ("actually 3", "the later one") moves the tour, and another time asked for ("2 but an hour later") goes to the team
+    // (SPEC 3.8). Anything else is routed as usual. Same as lastTourOffer() / meta.tour_booked in _shared/concierge.ts.
+    let corr = null;
+    if (st.lastOffer) {
+      const lo = st.lastOffer; lo.left -= 1; const bt0 = st.bookedTour; const now0 = ctx.now == null ? Date.now() : ctx.now;
+      if (!offerNow && lo.left >= 0 && now0 - lo.at <= 30 * 60000 && bt0 && lo.slots[lo.index] && bt0.at === lo.slots[lo.index].at) corr = lo;
+      if (lo.left <= 0 || !corr) st.lastOffer = null;
+    }
+    const now0c = ctx.now == null ? Date.now() : ctx.now;
+    const corrPick0 = corr ? tourPick(t, corr.slots.map((x) => x.at), corr.two || null, { booked: corr.index,
+      clock: corr.slots.map((x) => { const d = new Date(x.at); return { min: d.getHours() * 60 + d.getMinutes(), day: dayDiff(now0c, x.at), dow: d.getDay() }; }) }) : null;
+    // A reply about the tour time that is not one plain correction ("unclear", tourGuard) keeps the booking and asks (C3).
+    const corrPick = corrPick0 && (corrPick0.kind === 'slot' || corrPick0.kind === 'shift' || corrPick0.kind === 'unclear') ? corrPick0 : null;
+    // Each offered time's clock (real availability only): another time asked beside one offered ("the 4pm but can we do
+    // 4:15", "tomorrow at 9:30 instead") is a time for the team (T2), as in the backend.
+    const openClock = offerNow && offerNow.every((x) => x.at != null) ? offerNow.map((x) => { const d = new Date(x.at); return { min: d.getHours() * 60 + d.getMinutes(), day: dayDiff(now0c, x.at), dow: d.getDay() }; }) : null;
+    const pick = offerNow ? tourPick(t, offerNow.map((x, i) => (x.at != null ? x.at : i)), whichTwo, { yes: yesIdx >= 0 ? yesIdx : null, clock: openClock }) : corrPick;
+    // A tour offered, booked or just booked from an offer: what is said beside it is triaged as in the backend (tourClinical).
+    const tourState = !!offerNow || !!corr || st.flow === 'booked' || (!!st.offered && !st.booked);
     // Safety runs on normalised text (folded, lower case, typos fixed) with the non-emergency phrases ("fire drill") removed.
-    const sx = safetyText(t);
+    const sx = safetyText(pick ? pick.rest : t);
     const persona = ctx.persona || 'family';
     const nurse = roleText(P.nurse), admin = roleText(P.admin), sales = roleText(P.sales), sched = roleText(P.scheduler);
     const esN = ES_ROLE[P.nurse] || 'la enfermera de turno'; const aN = aES(esN);
@@ -2619,65 +7015,114 @@ const LX = {
     const c911 = voice ? 'hang up and dial 911' : 'call 911'; const c911es = voice ? 'cuelgue y marque 911' : 'llame al 911';
     // Safety checks run once, up front: their language also decides the reply language ("hay olor a gas").
     const hosp = P.emergencyStyle === 'hospice', home = P.emergencyStyle === 'home';
-    const hit = emergencyIn(sx, hosp); const ab = allegationIn(sx); const fallHit = fallCheckIn(sx);
+    // The whole message first, in this order: emergency, allegation, fall. A remote, lamp or clock can hide the rest
+    // from the checks ("the tv remote is broken dad is dead", "remote is dead and so is dad"), so when the whole message
+    // pages nothing each check also reads the person clauses beside the fix, each alone (textsBesideFix; concierge.ts
+    // handleTurn does the same), and a hit there takes the normal safety path below. A thing said to be dead ("el
+    // control remoto está muerto") is the thing's only in a pure fix that names no person at all (thingOnly).
+    const beside = textsBesideFix(t).map(safetyText).filter(Boolean);
+    const firstHit = (f) => beside.reduce((h, s) => h || f(s), null);
+    const hit0 = emergencyIn(sx, hosp, thingOnly(t)); const ab0 = hit0 ? null : allegationIn(sx);
+    const hit = hit0 || (ab0 ? null : firstHit((s) => emergencyIn(s, hosp)));
+    const ab = ab0 || (hit ? null : firstHit(allegationIn)); const fall0 = fallCheckIn(sx); const fallHit = fall0 || firstHit(fallCheckIn);
     const safetyEs = [hit, ab && !ab.elsewhere ? ab : null, fallHit].some((x) => x && x.lang === 'es');
-    const es = isSpanish(t) || safetyEs || (st.lang === 'Spanish' && t.split(' ').length < 3 && !/^(ok|okay|yes|no|thanks|thank you)[.!]?$/i.test(t));
+    // Once the conversation is in Spanish it stays in Spanish until a message reads as English ("dentro de un mes").
+    const es = isSpanish(t) || safetyEs || (st.lang === 'Spanish' && t.split(' ').length < 3 && !/^(yes|thanks|thank you)[.!]?$/i.test(t))
+      || (st.lang === 'Spanish' && st.offeredSlots && ORD_ES.test(t)) || (st.lang === 'Spanish' && t.split(' ').length >= 3 && !englishWords(t));
     if (es) st.lang = 'Spanish'; else if (t.split(' ').length >= 3) st.lang = 'English';
     const out = { reply: '', actions: [], intent: 'general', priority: 4, sentiment: 'neutral', lang: es ? 'Spanish' : 'English' };
     const dept = (cat) => {
       let id = (ROUTE_ALIAS[cat] || [cat]).map((k) => P.route[k]).find(Boolean);
-      // Allegations always go to Administration, never to the business office.
+      // Allegations always go to Administration, never to the business office; so do records requests in a building
+      // with no Medical Records department.
       if (cat === 'allegation' && !id) id = (P.departments.find((x) => /^administration$/i.test(x.name)) || {}).id || P.route.grievance;
+      if (cat === 'records' && !id) id = (P.departments.find((x) => /^administration$/i.test(x.name)) || {}).id || P.route.allegation;
       id = id || P.departments[0].id;
       const d = P.departments.find((x) => x.id === id); return { id, name: d ? d.name : id };
     };
     // PHI: an unverified caller never hears the resident's name.
     const who = ctx.verified && ctx.residentFirst ? ctx.residentFirst : es ? 'su ser querido' : 'your loved one';
-    const callback = (p) => ({ 1: es ? 'en 15 minutos' : 'within 15 minutes', 2: es ? 'en menos de 2 horas' : 'within 2 hours', 3: es ? 'en 24 horas' : 'within 24 hours', 4: es ? 'en 3 días' : 'within 3 days' }[p]);
+    const callback = (p) => ({ 1: es ? 'en 15 minutos' : 'within 15 minutes', 2: es ? 'en menos de 2 horas' : 'within 2 hours', 3: es ? 'en 24 horas' : 'within 24 hours', 4: es ? 'en 3 días' : 'within 3 days',
+      5: es ? `lo antes posible, a más tardar en ${minorDaysOf(ctx.fac)} días` : `as soon as they can, within ${minorDaysOf(ctx.fac)} days at the latest` }[p]);
     const leaveFlow = () => { if (st.flow === 'calloff' || st.flow === 'calloff-confirm') { st.flow = null; st.pending = null; } };
-    const caseAct = (o) => out.actions.push(Object.assign({ type: 'case' }, o));
+    const caseAct = (o) => {
+      const a = Object.assign({ type: 'case' }, o); a.severity = 6 - (a.priority || 4); out.actions.push(a);
+      if (a.grievance) st.grievance = true;
+      if (!a.autoResolve) st.caseOpened = true;
+      return a;
+    };
     const kb = (key) => (ctx.knowledge || []).find((k) => k[3] === key && k[2] === 'public');
+    const nowMs = ctx.now == null ? Date.now() : ctx.now;
+    // Tours from the admissions team's own availability (ctx.availability); without it, the pack's sample slots as before.
+    const hasAvail = () => !!(ctx.availability && (ctx.availability.hosts || []).some((h) => h && h.active !== false));
+    const allSlots = () => openSlots({ now: nowMs, availability: ctx.availability, tours: ctx.tours || [], busy: ctx.busy || [] });
+    const slotList = (offer) => { const l = offer.map((x) => (es ? x.labelEs : x.label)); const or = es ? ' o ' : ' or ';
+      return l.length > 2 ? l.slice(0, -1).join(', ') + or + l[l.length - 1] : l.join(or); };
+    const nounEs = () => ES_NOUN[P.tour.noun] || 'visita';
     if (!t) { out.reply = es ? '¿En qué le puedo ayudar?' : 'How can I help?'; return out; }
 
     /* 1. carrier keywords (TCPA), checked against safety: "stop he can't breathe" is distress, not an opt-out, and a
           revocation inside an emergency ("stop texting me, there's a fire") is honoured after staff are paged (stopAfter). */
     const optedOut = ctx.optedOut != null ? !!ctx.optedOut : !!st.optedOut;
     /** Life-safety content (hasSafetySignal in the backend): "stop he can't breathe" is distress, not an opt-out. */
-    const urgent = () => !!hit || !!(ab && !ab.elsewhere) || !!fallHit;
+    const urgent = () => !!hit0 || !!(ab0 && !ab0.elsewhere) || !!fall0;
     const kw = smsKeyword(t, optedOut, urgent, ctx.channel);
     const kwEs = es || ES_KEYWORD.test(fold(t));
     const stopAfter = kw === 'stop' && urgent();
+    /** A tour still booked when they opt out stays booked: STOP ends the texts, not the visit, so say so and give the team
+     *  a note (any opt-out, in a safety reply too; alertOptOutWithTour in the backend). The label is worked out now
+     *  ("today", "tomorrow" as of this message), and a tour that is over or no longer booked is not mentioned; the lead
+     *  note carries the date itself, so it reads the same on any later day. An exact STOP keyword is answered by the
+     *  carrier's own text on the line, which has no tour sentence; the team still gets the note. */
+    const stopTour = () => {
+      const bt = st.bookedTour;
+      const btRow = bt && (ctx.tours || []).find((x) => x.at === bt.at && (!bt.hostId || x.hostId === bt.hostId));
+      const btLive = bt ? bt.at > nowMs && (!btRow || LIVE_TOUR(btRow.status)) : true;
+      const tourWhen = !(st.booked && st.booked !== 'soon') || !btLive ? null
+        : bt ? slotLabel(bt.at, kwEs ? 'es' : 'en', nowMs) : (kwEs && st.bookedEs ? st.bookedEs : st.booked);
+      if (!tourWhen) return;
+      if (!carrierAnswersStop(t)) out.reply += kwEs ? ` Su visita (${tourWhen}) sigue reservada; llámenos si quiere cancelarla.` : ` Your tour (${tourWhen}) is still booked; call us if you'd like to cancel it.`;
+      out.actions.push({ type: 'leadNote', value: optedOutNote(t, bt ? tourDateLabel(bt.at) : st.booked) });
+    };
     /** The opt-out, added to a safety reply: the contact is opted out and told staff will call instead. */
     const withStop = () => {
       if (!stopAfter) return out;
       st.optedOut = true; out.actions.push({ type: 'optout' });
       out.reply += kwEs ? ` También canceló los mensajes de texto de ${ctx.fac.name}, así que nuestro equipo le llamará. Responda START para volver a suscribirse.`
         : ` You're also unsubscribed from ${ctx.fac.name} texts, so our team will call you instead. Reply START to resubscribe.`;
+      stopTour();
       return out;
     };
     const optOut = () => {
       st.optedOut = true; leaveFlow(); out.intent = 'optout'; out.kind = 'optout'; out.actions.push({ type: 'optout' });
       if (kwEs) { out.lang = 'Spanish'; st.lang = 'Spanish'; }
-      out.reply = kwEs ? `Ya no recibirá mensajes de texto de ${ctx.fac.name}. Responda START para volver a suscribirse. En una emergencia llame al 911.`
-        : `You're unsubscribed from ${ctx.fac.name} texts and won't get more messages. Reply START to resubscribe. For emergencies call 911.`;
+      out.reply = kwEs ? `Ya no recibirá mensajes de texto de ${ctx.fac.name}. Responda START para volver a suscribirse. Si es una emergencia, llame al 911.`
+        : `You're unsubscribed from ${ctx.fac.name} texts and won't get more messages. Reply START to resubscribe. If this is an emergency, call 911.`;
+      stopTour();
+      meta.keyword = 'stop';
       return out;
     };
     if (kw === 'stop' && !stopAfter) return optOut();
     if (kw === 'start') {
       st.optedOut = false; out.intent = 'optin'; out.kind = 'optin'; out.actions.push({ type: 'optin' });
-      out.reply = kwEs ? `Volvió a suscribirse a los mensajes de ${ctx.fac.name}. Responda STOP para no recibir más mensajes o AYUDA para ayuda.` : `You're resubscribed to ${ctx.fac.name} texts. Reply STOP to opt out or HELP for help.`;
+      out.reply = kwEs ? `Volvió a suscribirse a los mensajes de ${ctx.fac.name}. Si es una emergencia, llame al 911. Responda STOP para no recibir más mensajes o AYUDA para ayuda.`
+        : `You're resubscribed to ${ctx.fac.name} texts. If this is an emergency, call 911. Reply STOP to opt out or HELP for help.`;
+      meta.keyword = 'start';
       return out;
     }
-    if (kw === 'help') { out.intent = 'faq'; out.reply = `${ctx.fac.name} · ${ctx.fac.phone}. Evenline answers 24/7. For emergencies call 911. Msg & data rates may apply. Reply STOP to opt out.`; return out; }
-    if (kw === 'ayuda') { out.intent = 'faq'; out.lang = 'Spanish'; st.lang = 'Spanish'; out.reply = `${ctx.fac.name} · ${ctx.fac.phone}. Evenline contesta 24/7. En una emergencia llame al 911. Pueden aplicarse tarifas de mensajes y datos. Responda STOP para no recibir más mensajes.`; return out; }
+    if (kw === 'help') { meta.keyword = 'help'; out.intent = 'faq'; out.reply = `${ctx.fac.name} · ${ctx.fac.phone}. Family Concierge answers 24/7. If this is an emergency, call 911. Msg & data rates may apply. Reply STOP to opt out.`; return out; }
+    if (kw === 'ayuda') { meta.keyword = 'help'; out.intent = 'faq'; out.lang = 'Spanish'; st.lang = 'Spanish'; out.reply = `${ctx.fac.name} · ${ctx.fac.phone}. Family Concierge contesta 24/7. Si es una emergencia, llame al 911. Pueden aplicarse tarifas de mensajes y datos. Responda STOP para no recibir más mensajes.`; return out; }
 
     /* 2. safety — always first, whatever the persona or flow */
     const safety = (title, pages, reply, extra) => {
       const x = extra || {};
-      leaveFlow(); out.intent = x.intent || 'emergency'; out.kind = x.kind || 'emergency'; out.priority = 1; out.sentiment = 'urgent';
+      leaveFlow(); out.intent = x.intent || 'emergency'; out.kind = x.kind || 'emergency'; out.priority = 1; out.sentiment = 'urgent'; st.safety = true;
       pages.forEach((w) => out.actions.push({ type: 'page', who: w }));
       caseAct(Object.assign({ category: x.category || 'emergency', dept: dept(x.route || 'emergency').id, title: titleFrom(t, title), priority: 1 }, x.caseExtra || {}));
-      out.reply = reply; return withStop();
+      // A pick beside it ("2 please, my dad has chest pain right now") is booked as picked, and a turn-down or cancel beside
+      // it answered, after the safety reply (T4, SPEC 3.8; besideTour in the backend).
+      out.reply = reply; const booked = besideTour(true); if (booked) out.reply += ' ' + booked;
+      return withStop();
     };
     const kind = hit ? hit.kind : '';
     /* A team member reporting from the floor hears what to do in the next minute, not what a family would do
@@ -2781,7 +7226,7 @@ const LX = {
     }
     if (ab) {
       leaveFlow();
-      if (ab.elsewhere || (persona === 'prospect' && PAST_EVENT.test(sx))) {
+      if (ab.elsewhere) {
         // History at another provider: not an allegation about this building, and never stored as lead data.
         out.intent = persona === 'prospect' ? 'admissions' : 'general'; out.priority = 3; out.sentiment = 'concerned';
         if (st.lead) out.actions.push({ type: 'leadNote', value: 'Sensitive history shared by the family; ' + sales + ' to follow up personally.' });
@@ -2805,19 +7250,27 @@ const LX = {
     // A fall with no injury stated ("Dad fell", "se cayó mi mamá"): not a 911 emergency and never a 2-hour callback. The
     // nurse on duty is paged now (P2) and the caller is told when to call 911. Families looking for care are not paged.
     if (fallHit && persona !== 'prospect' && persona !== 'referral') {
-      leaveFlow(); out.intent = 'clinical'; out.kind = 'fall_check'; out.priority = 2; out.sentiment = 'concerned';
+      leaveFlow(); out.intent = 'clinical'; out.kind = 'fall_check'; out.priority = 2; out.sentiment = 'concerned'; st.safety = true;
       out.actions.push({ type: 'page', who: P.nurse });
       caseAct({ category: 'clinical', dept: dept('clinical').id, title: titleFrom(t, 'Fall · nurse check now'), priority: 2 });
       const [obj, subj, poss] = { she: ['her', "she's", 'her'], he: ['him', "he's", 'his'], you: ['you', "you're", 'your'], they: ['them', "they're", 'their'] }[fallPronoun(sx)];
       // A team member reporting someone else's fall: stay with them and don't help them up before the nurse checks.
       const stay = staffer && obj !== 'you';
-      out.reply = es
+      const fallReply = es
         ? `Ya avisé ${aN} para que vaya a verle ahora mismo.${stay ? ' Quédese con la persona y no la levante hasta que la enfermera la revise.' : ''} Si se lastimó, se golpeó la cabeza o no se puede levantar, ${hosp ? 'también puede llamar al 911' : c911es}.`
         : `I've paged the ${nurse} to check on ${obj} right now.${stay ? ` Stay with ${obj} and don't help ${obj} up until they've checked ${obj}.` : ''} If ${subj} hurt, hit ${poss} head or can't get up, ${hosp ? 'you can also call 911' : c911}.`;
+      // A slot picked beside the fall ("2 please, my dad fell this morning"): the fall is handled exactly as alone and the
+      // tour is booked as picked (T4, SPEC 3.8); the booking text follows the fall reply (as handleTurn in the backend).
+      const booked = besideTour(false);
+      out.reply = fallReply + (booked ? ' ' + booked : '');
       return withStop();
     }
 
     if (stopAfter) return optOut(); // never lose a revocation, even if no safety branch above answered
+
+    /* 2b. an answer to the rating questions (1-10, taken care of?), only right after the line asked them; anything else
+           is routed normally and the app drops the pending rating */
+    if (ctx.pendingRating) { const ans = parseRating(t); if (ans) return ratingReply(ctx.pendingRating, ans); }
 
     /* 3. an explicit request for a person — keeps any case the topic needs */
     if (humanAsk(t)) {
@@ -2833,7 +7286,7 @@ const LX = {
       const topic = routeTopic(t, tx);
       if (topic) {
         const d = dept(topic.cat); out.priority = topic.pri;
-        caseAct({ category: topic.cat, dept: d.id, title: titleFrom(t), priority: topic.pri, grievance: ANGRY.test(t) || GRIEV.test(t) });
+        caseAct(Object.assign({ category: topic.cat, dept: d.id, title: titleFrom(t), priority: topic.pri, grievance: ANGRY.test(t) || GRIEV.test(t) }, topicExtra(topic)));
         out.actions.push({ type: 'handoff' });
         out.reply = es ? `Claro. Abrí un caso con ${esTeam(d.name)} y le comunico con una persona ahora.` : `Of course. I've opened this with ${enTeam(d.name)} so nothing gets lost, and I'm connecting you with a person now.`;
         return out;
@@ -2887,7 +7340,29 @@ const LX = {
       if (CALLOFF.test(t) || /\b(sick|kid|child|car|today|hoy|shift|turno)\b/i.test(t)) { out.intent = 'staffing'; out.priority = 2; out.reply = shiftQuestion(true); return out; }
       st.flow = null; // not an answer: route the message normally
     }
-    if (st.flow === 'inquiry' || st.flow === 'booked' || st.flow === 'referral') return continueLeadFlow();
+    if (st.flow === 'inquiry' || st.flow === 'booked' || st.flow === 'referral') {
+      // While a tour is offered or booked, a health matter said beside it ("my mom fell yesterday", "2, also she's been
+      // vomiting since this morning") is triaged by the nets both engines share, and a pick beside it is booked as
+      // picked (tourClinical; T1, T4, SPEC 3.8). Anything else, and everything before an offer, is the lead flow.
+      const tc = tourClinical();
+      if (tc) return tc;
+      return continueLeadFlow();
+    }
+
+    /* 5b. a thank-you or goodbye on its own ends the session: "You're welcome!", plus the session rating question when
+           the app allows one (cool-down) and the session had no safety event, no grievance and no new case */
+    if (CLOSING.test(t)) {
+      out.intent = 'general';
+      // "eso es todo", "adiós": a goodbye in Spanish words is answered in Spanish, even as the first message.
+      const cl = closingLang(t); const cEs = cl ? cl === 'es' : es;
+      if (cl) { st.lang = cEs ? 'Spanish' : 'English'; out.lang = st.lang; }
+      out.reply = cEs ? '¡Con gusto!' : "You're welcome!";
+      if (ctx.session && ctx.session.askAllowed && !ctx.pendingRating && persona !== 'staff' && !st.safety && !st.grievance && !st.caseOpened) {
+        out.reply += ' ' + ratingAsk({ kind: 'session', step: 'score', lang: cEs ? 'es' : 'en' });
+        out.ask_rating = { kind: 'session', step: 'score' };
+      }
+      return out;
+    }
 
     /* 6. persona routing */
     if (persona === 'staff') {
@@ -2945,6 +7420,12 @@ const LX = {
         return out;
       }
       const verb = topic.pri === 1 ? (es ? 'avisé de inmediato' : 'paged') : (es ? 'envié esto' : 'sent this to');
+      // someone in her room beside a fix ("the tv remote is broken and someone is in her room at night") is no health
+      // question: the nurse's P2 without the privacy sentence (and, as live, no 911 script)
+      if (topic.pri === 2 && strangerBesideFix(t)) {
+        out.reply = es ? `Gracias por avisarnos. Ya ${verb} ${aN}; le llamará ${callback(2)}.` : `Thank you for telling us. I've ${verb} the ${nurse} and they'll call you ${callback(2)}.`;
+        return out;
+      }
       out.reply = ctx.verified
         ? (es ? `No puedo dar consejos médicos, pero ya ${verb} ${aN}; le llamará ${callback(topic.pri)}. Usted está verificado en la lista de contactos, así que podrá darle detalles.`
           : `I can't give medical advice, but I've ${verb} the ${nurse} and they'll call you ${callback(topic.pri)}. You're verified on ${who}'s contact list, so they can share details with you.`)
@@ -2984,7 +7465,8 @@ const LX = {
     /* 10. departmental requests */
     if (topic) {
       const cat = topic.cat; const d = dept(cat); out.intent = cat; out.priority = topic.pri;
-      caseAct({ category: cat, dept: d.id, title: titleFrom(t), priority: topic.pri });
+      caseAct(Object.assign({ category: cat, dept: d.id, title: titleFrom(t), priority: topic.pri }, topicExtra(topic)));
+      if (topic.minor) return minorReply(d, topic.minor);
       if (cat === 'caregiver' && P.id === 'home') {
         out.actions.push({ type: 'notify', who: P.scheduler });
         out.reply = es ? `Lo siento mucho. Avisé a ${esS} y estoy enviando mensajes a cuidadores de reemplazo ahora. Le confirmaremos ${callback(2)}. Si su ser querido está solo y necesita ayuda ahora, llame al 911.`
@@ -2998,11 +7480,7 @@ const LX = {
           : `I'm sorry — I've asked ${enTeam(d.name)} to ${visits ? 'check with the staff who visited' : center ? 'search the center, including the lost-and-found' : 'search for it, including the laundry and lost-and-found'}, and they'll follow up ${callback(topic.pri)}.`;
         return out;
       }
-      if (cat === 'records') {
-        out.reply = es ? `Envié su solicitud ${esTo(d.name)}. Por privacidad, los expedientes solo se entregan al ${term} o a un representante autorizado después de verificar su identidad; le pedirán su clave o una autorización firmada y le darán seguimiento ${callback(topic.pri)}.`
-          : `I've sent your request to ${enTeam(d.name)}. For privacy, records are released only to the ${term} or an authorized representative after we verify identity — they'll confirm your passcode or ask for a signed authorization, then follow up ${callback(topic.pri)}.`;
-        return out;
-      }
+      if (cat === 'records') return recordsReply(d);
       if (topic.pri <= 2) out.actions.push({ type: 'notify', who: d.name });
       out.reply = es ? `Gracias. Envié esto ${esTo(d.name)}; le darán seguimiento ${callback(topic.pri)} y le enviaré un mensaje cuando esté resuelto.`
         : `Thanks — I've sent this to ${enTeam(d.name)} and they'll take care of it ${callback(topic.pri)}. I'll text you as soon as it's resolved.`;
@@ -3046,12 +7524,25 @@ const LX = {
       if (P.id === 'ccrc') return `We offer entrance-fee contracts (Type A and Type C), monthly rental, and Medicare Part A in the health center; our ${sales} will go through what applies to you.`;
       return `We work with ${listEN(P.payers.map((x) => PAYER_EN[x] || x))}; our ${sales} will go through what applies to you.`;
     }
+    /** A remote, TV, lamp or clock named beside how someone is or a danger ("the remote is broken and he is very sweaty")
+     *  is urgent (P2) and the nurse's, whatever department the message would otherwise go to: the same raise as the
+     *  backend's gateMinor() over the model's case, so both engines agree. It never lowers a reading. */
     function routeTopic(raw, clean) {
+      const r = routeTopic0(raw, clean);
+      return (!r || r.pri > 2) && fixBesidePerson(raw) ? { cat: 'clinical', pri: 2 } : r;
+    }
+    function routeTopic0(raw, clean) {
       const thingFell = THING_FELL.test(sx);
       if (CALL_LIGHT.test(raw) && /\b(broken|not working|doesn't work|isn't working|won't work)\b/i.test(raw)) return { cat: 'maintenance', pri: 2 };
+      // A records request that names a clinical record ("I need her medication administration records", "her nursing
+      // notes") is a records request: a clinical word inside the request itself does not make it a clinical question.
+      // Any clinical word elsewhere in the message still does ("...she got the wrong pills").
+      const recSpans = []; { const g = ub(new RegExp(RECORDS_ASK, 'gi')); let m; while ((m = g.exec(clean))) { recSpans.push([m.index, m.index + m[0].length]); if (!m[0].length) g.lastIndex++; } }
+      const inRecords = (m) => recSpans.some(([a, b]) => m.index >= a && m.index + m[0].length <= b);
       const clinLive = (() => { const g = new RegExp(CLIN_STRONG.source, CLIN_STRONG.flags + 'g'); let m;
         while ((m = g.exec(clean))) {
           if (thingFell && FALL_WORD.test(m[0])) continue; // "se cayó el internet"
+          if (inRecords(m)) continue;
           if (!/\b(no|without|denies|sin)\s+(\w+\s+)?$/i.test(clean.slice(Math.max(0, m.index - 24), m.index))) return true;
         }
         return CLIN_EXCLUDED.test(raw); })();
@@ -3069,6 +7560,13 @@ const LX = {
         if (/\b(medications?|meds|medicine|pills?|dose|prescription|refill|pharmacy|comfort kit|medicamentos?|medicina|pastillas)\b/i.test(clean)) return { cat: 'medication', pri: 2 };
         return { cat: 'clinical', pri: 2 };
       }
+      // A remote, the TV's settings, a lamp or bulb in the room or a clock is severity 1 (P5), never a hazard. Read before
+      // any department, so a clock, "la tele" or a later "therapy" cannot skip it (the backend's gateMinor() reads every
+      // case).
+      if (namesFix(raw)) {
+        const mk = minorIn(raw);
+        if (mk) return { cat: mk === 'remote_lost' ? 'lostitem' : 'maintenance', pri: 5, minor: mk };
+      }
       for (const [cat, re] of DEPTS) {
         if (!re.test(raw)) continue;
         if (cat === 'bereavement' && !P.route.bereavement) continue;
@@ -3077,6 +7575,9 @@ const LX = {
         return { cat: cat === 'caregiver' && P.id !== 'home' ? 'scheduling' : cat, pri };
       }
       if (CLIN_WEAK.test(clean) && !PRAISE.test(raw)) return { cat: 'clinical', pri: /\b(hearing aids?|glasses|eyeglasses|dentures|walker|cane)\b/i.test(clean) ? 3 : 2 };
+      // A remote, TV, lamp or clock no department's words name, or a repair visit to one ("alguien vino a arreglar el
+      // control"): Maintenance's, routine.
+      if (namesFix(raw) || REPAIR_VISIT.test(clean) || MAINT_MORE.test(raw)) return { cat: 'maintenance', pri: 3 };
       return null;
     }
     /** Anything else a team member sends (a drill question, dull knives, a lost remote, supplies, a repair): the
@@ -3106,7 +7607,9 @@ const LX = {
       }
       if (topic) {
         const d = dept(topic.cat); out.intent = topic.cat === 'supplies' ? 'general' : topic.cat; out.priority = Math.max(3, topic.pri);
-        caseAct({ category: topic.cat, dept: d.id, title: titleFrom(t), priority: out.priority });
+        caseAct(Object.assign({ category: topic.cat, dept: d.id, title: titleFrom(t), priority: out.priority }, topicExtra(topic)));
+        if (topic.minor) return minorReply(d, topic.minor);
+        if (topic.cat === 'records') return recordsReply(d);
         out.reply = es ? `Gracias. Envié esto ${esTo(d.name)}; se encargarán ${callback(out.priority)}.`
           : `Thanks — I've sent this to ${enTeam(d.name)} and they'll take care of it ${callback(out.priority)}.`;
         return out;
@@ -3148,31 +7651,72 @@ const LX = {
       const need = NEED.test(t) && !FAIR.test(t) ? titleFrom(t) : '';
       if (need) st.need = need;
       const timing = timingFrom(t); if (timing) st.timing = timing;
-      out.actions.push({ type: 'lead', source: isReferral ? 'Hospital referral' : persona === 'prospect' ? (ctx.channel === 'chat' ? 'Website chat' : 'Phone (Evenline)') : 'Family referral', partner: isReferral ? (ctx.partner || null) : null,
-        name: ctx.callerName || (isReferral ? 'Referral' : 'New inquiry'), forWhom: isReferral ? (nm || 'Patient') : (w ? w.value : ''), need: need || (isReferral ? titleFrom(t) : ''), timing,
+      const said = isReferral ? '' : selfNameOf(text); if (said) st.callerName = said;
+      out.actions.push({ type: 'lead', source: isReferral ? 'Hospital referral' : persona === 'prospect' ? (ctx.channel === 'chat' ? 'Website chat' : 'Phone (Family Concierge)') : 'Family referral', partner: isReferral ? (ctx.partner || null) : null,
+        name: said || ctx.callerName || (isReferral ? 'Referral' : 'New inquiry'), forWhom: isReferral ? (nm || 'Patient') : (w ? w.value : ''), need: need || (isReferral ? titleFrom(t) : ''), timing,
         hot: isReferral || /\b(discharg\w*|this week|asap|urgent\w*|tomorrow|friday|today)\b/i.test(t) });
     }
+    /** The next intake question. Each one is asked once: an answer the line does not recognise moves the conversation on
+     *  (the team asks the rest at the visit), so a family never hears the same question twice. After an offer the line
+     *  stays on the times. */
     function nextInquiryQuestion() {
-      if (!st.forWhom) return es ? '¿Para quién está buscando cuidado?' : 'Who are you looking for care for?';
-      if (!st.need) {
-        if (es) return `¿Qué tipo de ayuda necesita ${st.forWhom.es} en el día a día?`;
-        const verb = ['Parents', 'Self', 'Couple'].includes(st.forWhom.value) ? 'do' : 'does';
-        return `What kind of help ${verb} ${st.forWhom.en} need day to day — ${P.needs}?`;
+      const asked = st.asked || (st.asked = {});
+      if (st.offered && !st.booked && st.offeredSlots && st.offeredSlots.length) {
+        out.tour = { status: 'offered', slots: st.offeredSlots };
+        return es ? esDots(`¿Cuál horario le funciona: ${slotList(st.offeredSlots)}? También puede decirme otro día u hora.`) : `Which time works for you: ${slotList(st.offeredSlots)}? You can also tell me another day or time.`;
       }
-      if (!st.timing && P.id !== 'hospice' && P.id !== 'snf') return es ? '¿Para cuándo lo necesitan: en 30 días, de 1 a 3 meses, o están planeando con tiempo?' : 'How soon are you hoping to start — within 30 days, 1–3 months, or just planning ahead?';
+      if (!st.forWhom && !asked.who) { asked.who = true; st.lastAsk = 'who'; return es ? '¿Para quién está buscando cuidado?' : 'Who are you looking for care for?'; }
+      if (!st.need && !asked.need) {
+        asked.need = true; st.lastAsk = 'need';
+        const fw = st.forWhom || { en: 'your loved one', es: 'su ser querido', value: '' };
+        if (es) return `¿Qué tipo de ayuda necesita ${fw.es} en el día a día?`;
+        const verb = ['Parents', 'Self', 'Couple'].includes(fw.value) ? 'do' : 'does';
+        return `What kind of help ${verb} ${fw.en} need day to day — ${P.needs}?`;
+      }
+      if (!st.timing && !asked.timing && P.id !== 'hospice' && P.id !== 'snf') { asked.timing = true; st.lastAsk = 'timing'; return es ? '¿Para cuándo lo necesitan: en 30 días, de 1 a 3 meses, o están planeando con tiempo?' : 'How soon are you hoping to start — within 30 days, 1–3 months, or just planning ahead?'; }
+      st.lastAsk = 'offer';
       return slotOffer();
     }
     function slotOffer() {
-      st.offered = true; const s = P.tour.slots;
+      st.offered = true;
+      if (hasAvail()) {
+        // The prospect's stated days and times ("any morning next week", "afternoons") pick the offer; if nothing open
+        // fits, the line says so and offers the nearest open times.
+        const all = allSlots(); const pref = st.tourPref || null;
+        let offer = offerFor(all, pref, nowMs); let miss = false;
+        if (!offer.length && pref) { offer = pickOffer(all, 3); miss = offer.length > 0; }
+        if (!offer.length) return noneOpen();
+        // The same times again (the prospect added a detail): ask which one, without the whole offer.
+        const same = !miss && st.offeredSlots && st.offeredSlots.length === offer.length && offer.every((x, i) => x.at === st.offeredSlots[i].at);
+        st.offeredSlots = offer; out.tour = { status: 'offered', slots: offer };
+        if (same) return es ? esDots(`¿Cuál horario le funciona: ${slotList(offer)}? También puede decirme otro día u hora.`) : `Which time works for you: ${slotList(offer)}? You can also tell me another day or time.`;
+        return es ? esDots(`El mejor siguiente paso es una ${nounEs()}. ${miss ? 'No tengo un horario disponible que coincida con lo que me dijo. ' : ''}Tengo ${slotList(offer)}. ¿Cuál le funciona?`)
+          : `The best next step is a ${P.tour.noun} so you can ${P.tour.see}. ${miss ? "I don't have an open time that matches what you said. " : ''}I have ${slotList(offer)}. Which works?`;
+      }
+      const s = P.tour.slots;
       const list = s.length > 2 ? s.slice(0, -1).map((x) => x.label).join(', ') + ' or ' + s[s.length - 1].label : s.map((x) => x.label).join(' or ');
       return es ? `El mejor siguiente paso es una ${P.tour.noun}. Tengo ${list}. ¿Cuál le funciona?` : `The best next step is a ${P.tour.noun} so you can ${P.tour.see}. I have ${list}. Which works?`;
     }
     /** A prospect describing an acute health problem (a fall today, fever, confusion) gets safety advice before any intake question. */
-    function acuteSafety() {
-      if (!(acuteNow(t) || (FALL_WORD.test(t) && RECENT_FALL.test(t)))) return '';
+    function acuteSafety(nurseAsk) {
+      const acute = acuteNow(t) || (FALL_WORD.test(t) && RECENT_FALL.test(t));
+      // A family looking for care who says someone fell, or is acutely unwell, also gets the nurse (P2, "Clinical question
+      // for the nurse"), as the backend's clinical net does for a prospect (handleTurn); not eating alone is left as it
+      // was (the backend does not read it as clinical). Never a page. While a tour is offered or booked, tourClinical
+      // decides (nurse: true), with the backend's own clinical net.
+      // A hospice prospect stays with intake (P3), as in the backend, where a hospice pack files it as intake (HEAD).
+      const nurseToo = !!nurseAsk || (persona === 'prospect' && !tourState && !isHospicePack(P, ctx.fac) && (personFell(tx) || acuteNow(t.replace(NOT_EATING, ' '))));
+      if (!acute && !nurseToo) return '';
       out.actions.push({ type: 'leadNote', value: 'Health concern mentioned: ' + t.slice(0, 220) }, { type: 'notify', who: P.sales }); out.sentiment = 'concerned';
-      return es ? 'Si alguien está lastimado o se siente mal ahora mismo, llame a su médico, o al 911 si es una emergencia. Avisé a nuestro equipo para que le llame.'
-        : `If someone is hurt or unwell right now, please call their doctor first, or 911 in an emergency. I've let our ${sales} know so they can call you.`;
+      if (nurseToo) {
+        caseAct({ category: 'clinical', dept: dept('clinical').id, title: 'Clinical question for the nurse', priority: 2 });
+        out.actions.push({ type: 'notify', who: P.nurse }); out.priority = 2; out.intent = 'clinical';
+      }
+      if (!acute) {
+        return es ? `Le pedí ${aN} que le llame sobre esto y avisé a nuestro equipo.` : `I've asked the ${nurse} to call you about this, and I've let our ${sales} know.`;
+      }
+      return es ? `Si alguien está lastimado o se siente mal ahora mismo, llame a su médico, o al 911 si es una emergencia. Avisé a nuestro equipo${nurseToo ? ` y ${aN}` : ''} para que le llame.`
+        : `If someone is hurt or unwell right now, please call their doctor first, or 911 in an emergency. I've let our ${sales}${nurseToo ? ` and the ${nurse}` : ''} know so they can call you.`;
     }
     function startInquiry() {
       out.intent = 'admissions'; out.priority = 3; st.flow = 'inquiry';
@@ -3186,7 +7730,8 @@ const LX = {
         parts.push(ctx.openBeds > 0 ? (es ? `Hoy tenemos ${plural(ctx.openBeds, 'lugar disponible', 'lugares disponibles')}.` : `We have ${plural(ctx.openBeds, P.id === 'snf' ? 'bed' : P.unitWord)} open today.`)
           : (es ? 'Ahora estamos llenos, pero puedo ponerle en la lista de espera.' : "We're full right now, but I can add you to the waitlist and the team will call the moment something opens."));
       }
-      const wantsTour = /\b(tour|visit|see the|come see|assessment|trial day)\b/i.test(t);
+      const wantsTour = WANTS_TOUR.test(t);
+      st.tourPref = mergePref(st.tourPref, tourPref(t));
       out.reply = [es ? 'Con gusto le ayudo.' : "I'd be glad to help."].concat(parts).join(' ') + ' ' + (wantsTour && st.forWhom ? slotOffer() : nextInquiryQuestion());
       return out;
     }
@@ -3207,12 +7752,80 @@ const LX = {
         out.reply = answered.concat(ack ? [ack] : []).join(' ');
         return out;
       }
+      // "none of those work" right after a booking from the offer: the booking is taken back (cancelled, never kept or
+      // confirmed again) and other times are offered (T3; releaseTour() in _shared/concierge.ts).
+      const rj = rejectSplit(t);
+      if (rj && st.flow === 'booked' && st.bookedTour && hasAvail() && corr && !offerNow && !st.rescheduling && !corrPick) {
+        if (rj.clause) out.actions.push({ type: 'leadNote', value: t.slice(0, 240) });
+        return releaseTour(rj.pref);
+      }
+      // A correction right after a booking from the offer ("actually 3", "the later one", "2 but an hour later").
+      if (st.flow === 'booked' && st.bookedTour && hasAvail() && corrPick && !st.rescheduling) return correctTour(corrPick);
+      if (st.flow === 'booked' && st.bookedTour && hasAvail()) {
+        if (CANCEL_TOUR.test(t) || cancelBooked(t)) {
+          // "cancel please, she found another place": the rest is kept for the team (T3).
+          const cb = cancelBooked(t); if (cb && cb.clause) out.actions.push({ type: 'leadNote', value: t.slice(0, 240) });
+          return cancelTour();
+        }
+        if (st.rescheduling && pick && pick.kind === 'shift' && st.offeredSlots && st.offeredSlots.length) return shiftReply(pick, st.offeredSlots);
+        // "wait no", "actually tomorrow is better" right after the booking: still booked, other times offered.
+        if (corr && !offerNow && !st.rescheduling && tourTakeBack(text)) {
+          const r = rescheduleTour();
+          if (r && st.rescheduling && st.offeredSlots && st.offeredSlots.length) {
+            const lbl = slotLabel(st.bookedTour.at, es ? 'es' : 'en', nowMs);
+            out.reply = es ? esDots(`Su cita sigue reservada para ${esAtLabel(lbl)}. Si prefiere otro horario, tengo ${slotList(st.offeredSlots)}. ¿Cuál le funciona?`)
+              : `Your ${P.tour.noun} is still booked for ${atLabel(lbl)}. If you'd like another time, I have ${slotList(st.offeredSlots)}. Which works?`;
+          }
+          if (r) return r;
+        }
+        // "can we reschedule, something came up": the rest is kept for the team, as for a cancel (T4).
+        if (RESCHEDULE_TOUR.test(t) && !st.rescheduling && rescheduleSplit(t)) out.actions.push({ type: 'leadNote', value: t.slice(0, 240) });
+        if (RESCHEDULE_TOUR.test(t) || st.rescheduling) { const r = rescheduleTour(); if (r) return r; }
+      }
       if (st.flow === 'booked') {
         const thanks = THANKS.test(t);
         if (!thanks) out.actions.push({ type: 'leadNote', value: t.slice(0, 240) });
-        const when = st.booked === 'soon' ? (es ? 'pronto' : 'soon') : st.booked;
-        out.reply = (answered.length ? answered.join(' ') + ' ' : '') + (es ? `Gracias, lo anoté para el equipo. Le esperamos ${when}.`
+        const when = st.booked === 'soon' ? (es ? 'pronto' : 'soon') : es && st.bookedEs ? elLabel(st.bookedEs) : st.booked;
+        // A time or a change asked once the correction window is over ("actually 1"): never answered with "See you" at the
+        // booked time as if agreed (C3); the booking stays and the reply says how to change it.
+        const f0 = tgNorm(t); const f1 = f0.replace(TOUR_COUNT_ALL, ' ');
+        if (/\d|\b(?:one|two|three|first|second|third|uno|dos|tres|primera|segunda|tercera)\b/.test(f1) && (TG_CHANGE.test(f1) || tgPure([f0]))) {
+          out.reply = (answered.length ? answered.join(' ') + ' ' : '') + (es ? esDots(`Su cita sigue reservada para ${when}. Si quiere cambiarla, escriba "cambiar".`)
+            : `Your ${P.tour.noun} is still booked for ${when}. If you'd like to change it, just reply "reschedule".`);
+          return out;
+        }
+        out.reply = (answered.length ? answered.join(' ') + ' ' : '') + (es ? esDots(`Gracias, lo anoté para el equipo. Le esperamos ${when}.`)
           : (thanks ? "You're welcome! " : "Thank you — I've added that to your file so the team is ready. ") + `See you ${when}. If anything changes, just text this number.`);
+        return out;
+      }
+      // After an offer only a time asked for in words ("Tuesday at 2") is a preference; a sentence that mentions a time
+      // ("she sleeps in the morning") is not (timeAsk).
+      const asks = !st.offered || timeAsk(t);
+      if (asks) st.tourPref = mergePref(st.tourPref, tourPref(t));
+      // A time the line proposed last turn ("Shall I book it?") is booked on a yes (tourPick's `yes`, read at the top of
+      // route(), where the proposal ends: it lasts one turn).
+      if (pick && st.offered && !st.booked) {
+        // "Sí 2:00 pm, mi mamá usa andadera": the time is read below like any other time; the rest is kept for the team
+        if (pick.note && pick.kind === 'time') out.actions.push({ type: 'leadNote', value: 'With the tour time: ' + t.slice(0, 220) });
+        // "4 works, she hasn't eaten in 3 days": the offered time it names is proposed as alone ("Shall I book it?") and
+        // the rest answered as if alone (T1, T4; pickTurn's "time" in _shared/concierge.ts); "the 4pm for 3 of us" too.
+        const xs = pick.kind === 'time' && pick.index != null && !asks && hasAvail() && st.offeredSlots ? st.offeredSlots[pick.index] : null;
+        if (xs && stillOpen(xs)) {
+          firstTime(null, [xs], 'open');
+          out.reply = [acuteSafety(), ...answered, out.reply].filter(Boolean).join(' ');
+          return out;
+        }
+        // "2 but an hour later": not a pick; the team checks the time asked.
+        if (pick.kind === 'shift') return shiftReply(pick, hasAvail() && st.offeredSlots && st.offeredSlots.length ? st.offeredSlots : P.tour.slots);
+        const r = takePick(pick, whichTwo); if (r) return pick.note ? withNote(answered) : r;
+      }
+      // "ok", "yes" or "thanks" after an offer is not a pick: ask which time (a yes to one offered or proposed time is a
+      // pick, above).
+      if (st.offered && !st.booked && hasAvail() && st.offeredSlots && st.offeredSlots.length && !answered.length && (THANKS.test(t) || AFFIRM.test(t))) {
+        const ty = /thank|gracias/i.test(t);
+        out.tour = { status: 'offered', slots: st.offeredSlots };
+        out.reply = es ? esDots(`${ty ? 'De nada. ' : ''}¿Cuál horario le funciona: ${slotList(st.offeredSlots)}? También puede decirme otro día u hora.`)
+          : `${ty ? "You're welcome! " : ''}Which time works for you: ${slotList(st.offeredSlots)}? You can also tell me another day or time.`;
         return out;
       }
       // A plain "thanks" or "ok" is not new information: no note, and no repeated question.
@@ -3222,14 +7835,58 @@ const LX = {
       }
       // inquiry: take whatever the message answers, then ask the next open question
       let got = false;
+      const saidName = selfNameOf(text); if (saidName && st.callerName !== saidName) { st.callerName = saidName; out.actions.push({ type: 'leadUpdate', field: 'name', value: saidName }); }
+      const nameOnly = !!saidName && !String(text).replace(SELF_NAME, '').replace(/[\s.,!¡]+|\b(?:hi|hello|hey|hola)\b/gi, ''); // "My name is Sam" answers no question
       if (!st.forWhom) { const w = inferWho(t); if (w) { st.forWhom = w; got = true; out.actions.push({ type: 'leadUpdate', field: 'forWhom', value: w.value }); } }
       if (!st.need && NEED.test(t)) { st.need = titleFrom(t); got = true; out.actions.push({ type: 'leadUpdate', field: 'need', value: st.need }); }
-      if (!st.timing && TIMING.test(t) && !(st.offered && parseWhen(t).day != null)) { st.timing = timingFrom(t); got = true; out.actions.push({ type: 'leadUpdate', field: 'timing', value: st.timing }); }
+      const statedTime = (!!tourPref(t) && asks) || ANY_TIME.test(t);
+      if (!st.timing && TIMING.test(t) && !(st.offered && parseWhen(t).day != null) && !(st.lastAsk === 'need' && statedTime)) { st.timing = timingFrom(t); got = true; out.actions.push({ type: 'leadUpdate', field: 'timing', value: st.timing }); }
+      // The answer to "what kind of help" in the family's own words ("she uses a walker") is kept as the need.
+      if (!st.need && !got && !nameOnly && st.lastAsk === 'need' && !statedTime && !answered.length && !/\?\s*$/.test(t) && t.split(/\s+/).length >= 2 && !NOT_SURE.test(t)) {
+        st.need = titleFrom(t); got = true; out.actions.push({ type: 'leadUpdate', field: 'need', value: st.need });
+      }
+      if (st.offered && !st.booked && hasAvail() && st.offeredSlots && st.offeredSlots.length && rj) {
+        if (rj.clause) out.actions.push({ type: 'leadNote', value: t.slice(0, 240) });
+        return otherTimes(rj.pref);
+      }
+      // "not the first", "1 doesn't work", "la primera no": never booked; the line asks about the others.
       if (st.offered && !st.booked) {
-        const m = matchSlot(t, P.tour.slots);
+        const list = hasAvail() && st.offeredSlots && st.offeredSlots.length ? st.offeredSlots : P.tour.slots;
+        const no = list && list.length ? refusedPick(t, list, whichTwo) : null;
+        if (no && ordinalPick(t, list.length) < 0) { const r = refusedReply(no, whichTwo); if (r) return r; }
+      }
+      // "1 or 2": two of the offered times, so ask which (the offer stays as it was, so "1" or "2" next picks from it).
+      if (st.offered && !st.booked) {
+        const list = hasAvail() && st.offeredSlots && st.offeredSlots.length ? st.offeredSlots : P.tour.slots;
+        const two = eitherPick(t, list.length);
+        if (two) {
+          st.whichTwo = two;
+          const lab = (i) => `${es ? list[i].labelEs || list[i].label : list[i].label} (${i + 1})`;
+          if (hasAvail() && st.offeredSlots && st.offeredSlots.length) out.tour = { status: 'offered', slots: st.offeredSlots };
+          out.reply = es ? esDots(`¿Cuál prefiere: ${lab(two[0])} o ${lab(two[1])}?`) : `Which one would you like: ${lab(two[0])} or ${lab(two[1])}?`;
+          return out;
+        }
+      }
+      // "Whenever works", "the earliest", "just pick one": propose the earliest time that fits; a yes books it.
+      if (st.offered && !st.booked && hasAvail() && st.offeredSlots && st.offeredSlots.length && ANY_TIME.test(t) && ordinalPick(t, st.offeredSlots.length) < 0 && parseWhen(t).min == null) return firstTime();
+      // A time asked for in words ("Tuesday at 2", "the one on Wednesday") is proposed ("Shall I book it?") and booked only
+      // on a yes: after an offer, only tourPick's picks book (SPEC 3.8). A sentence that mentions a time is not asked here.
+      if (st.offered && !st.booked && hasAvail() && st.offeredSlots && asks) {
+        const pk = pickSlot(st.offeredSlots, null);
+        if (pk.slot) return firstTime(null, [pk.slot], 'open');
+        // The same times again ("tomorrow" when every offered time is tomorrow): propose the earliest, never the same list.
+        if (pk.many && sameSlots(pk.many, st.offeredSlots)) return firstTime(null, pk.many);
+        // One time near what they asked ("tomorrow at 10" when 11:00 is the closest): ask before booking it.
+        if (pk.many && pk.many.length === 1) return firstTime(null, pk.many, 'closest');
+        if (pk.many) { st.offeredSlots = pk.many; out.tour = { status: 'offered', slots: pk.many }; out.reply = es ? esDots(`Tengo ${slotList(pk.many)}. ¿Cuál prefiere?`) : `I have ${slotList(pk.many)} — which would you prefer?`; return out; }
+        if (pk.full) return notOpenReply(pk.full, null);
+      } else if (st.offered && !st.booked && !hasAvail() && asks) {
+        const oi = ordinalPick(t, P.tour.slots.length);
+        const m = oi >= 0 ? { kind: 'one', slot: P.tour.slots[oi] } : matchSlot(t, P.tour.slots, P.tour.slots.length);
         if (m.kind === 'one') {
-          st.booked = m.slot.label; st.flow = 'booked'; out.actions.push({ type: 'tour', when: m.slot.label, slot: m.slot });
-          out.reply = es ? `Listo, quedó reservado para ${m.slot.label}. Le enviaré un recordatorio el día anterior.` : `You're booked for ${m.slot.label}. I'll text a reminder the day before. Is there anything you'd like the team to know before then?`;
+          // proposed, never booked from time words; a yes or its number books it
+          st.proposed = m.slot;
+          out.reply = es ? `Tengo libre ${m.slot.label}. ¿Se lo reservo? También puede decirme otro día u hora.` : `${m.slot.label.charAt(0).toUpperCase() + m.slot.label.slice(1)} is open. Shall I book it? You can also tell me another day or time.`;
           return out;
         }
         if (m.kind === 'many') { out.reply = es ? `Tengo ${m.slots.map((s) => s.label).join(' o ')}. ¿Cuál prefiere?` : `I have ${m.slots.map((s) => s.label).join(' or ')} — which would you prefer?`; return out; }
@@ -3242,14 +7899,500 @@ const LX = {
         }
       }
       const safety = acuteSafety(); if (safety) answered.unshift(safety);
-      else if (!got && !answered.length && !/\b(tour|visit)\b/i.test(t)) out.actions.push({ type: 'leadNote', value: t.slice(0, 240) });
-      const ack = got ? (es ? 'Gracias.' : "Thank you, that's helpful.") : answered.length ? '' : (es ? 'Gracias, lo anoté.' : "Thanks — I've noted that for the team.");
-      const wantsTour = /\b(tour|visit|see the|come see)\b/i.test(t) && st.forWhom;
+      else if (!got && !answered.length && !statedTime && !/\b(tour|visit)\b/i.test(t)) out.actions.push({ type: 'leadNote', value: t.slice(0, 240) });
+      const ack = got ? (es ? 'Gracias.' : "Thank you, that's helpful.") : answered.length ? '' : statedTime ? (es ? 'Con gusto.' : 'Sure.') : (es ? 'Gracias, lo anoté.' : "Thanks — I've noted that for the team.");
+      // A day or time ("tomorrow afternoon", "el jueves", "whenever works") means they want to come: offer the times now.
+      const wantsTour = (WANTS_TOUR.test(t) || (statedTime && !st.offered)) && (st.forWhom || (st.asked && st.asked.who));
       out.reply = [answered.join(' '), ack, wantsTour ? slotOffer() : nextInquiryQuestion()].filter(Boolean).join(' ');
+      return out;
+    }
+    /** A tour time from the pack's sample slots (no admissions availability set up). */
+    function bookSample(x) {
+      st.booked = x.label; st.flow = 'booked'; out.actions.push({ type: 'tour', when: x.label, slot: x });
+      out.reply = es ? `Listo, quedó reservado para ${x.label}. Le enviaré un recordatorio el día anterior.` : `You're booked for ${x.label}. I'll text a reminder the day before. Is there anything you'd like the team to know before then?`;
+      return out;
+    }
+    /** A reply that only picks from the offer (tourPick): book the slot; "1 or 2" asks which of the two (the next reply
+     *  can say "the first", "the earlier one", "either"); "either 1 or 2 is fine", "whichever" take the first one named
+     *  and say so; a head-count ("2 people", "somos 2") is not a time, so the offer is asked again. A time ("Sí 2:00 pm")
+     *  is read like any other time (null). Same as pickTurn() in _shared/concierge.ts. */
+    function takePick(p, which) {
+      const avail = hasAvail() && st.offeredSlots && st.offeredSlots.length;
+      const list = avail ? st.offeredSlots : P.tour.slots;
+      // A booking from the offer keeps the offer for the next two messages (30 minutes at most): "actually 3" moves it.
+      const book = (x, two) => {
+        const r = avail ? bookSlot(x) : bookSample(x);
+        if (avail && st.flow === 'booked' && st.bookedTour && st.bookedTour.at === x.at) st.lastOffer = { slots: list, index: list.indexOf(x), two: two || null, at: nowMs, left: 2 };
+        return r;
+      };
+      const lab = (x) => (es ? x.labelEs || x.label : x.label);
+      if (p.kind === 'slot') return book(list[p.index]);
+      if (p.kind === 'pair' && !p.any) {
+        st.whichTwo = p.pair;
+        if (avail) out.tour = { status: 'offered', slots: st.offeredSlots };
+        const a = `${lab(list[p.pair[0]])} (${p.pair[0] + 1})`; const b = `${lab(list[p.pair[1]])} (${p.pair[1] + 1})`;
+        out.reply = es ? esDots(`¿Cuál prefiere: ${a} o ${b}?`) : `Which one would you like: ${a} or ${b}?`;
+        return out;
+      }
+      if (p.kind === 'pair' || p.kind === 'any') {
+        book(list[p.kind === 'pair' ? p.pair[0] : which ? which[0] : 0], p.kind === 'pair' ? p.pair : which);
+        if (st.flow === 'booked') out.reply = (es ? 'Como cualquiera le funciona, tomé el primero. ' : 'Since either works, I took the first one. ') + out.reply;
+        return out;
+      }
+      if (p.kind === 'count') {
+        if (avail) out.tour = { status: 'offered', slots: st.offeredSlots };
+        const l = list.map(lab); const or = es ? ' o ' : ' or ';
+        const all = l.length > 2 ? l.slice(0, -1).join(', ') + or + l[l.length - 1] : l.join(or);
+        out.reply = es ? esDots(`${p.count === 1 ? 'Entendido, 1 persona.' : `Entendido, ${p.count} personas.`} ¿Cuál horario le funciona: ${all}? También puede decirme otro día u hora.`)
+          : `${p.count === 1 ? 'Got it, just you.' : `Got it, ${p.count} of you.`} Which time works for you: ${all}? You can also tell me another day or time.`;
+        return out;
+      }
+      return null;
+    }
+    /** A pick with more after it ("sí 2, mi mamá se cayó ayer", "1 please, my mom hasn't eaten in 3 days", "3. also can you
+     *  fix the remote in moms room"; tourPick's note): the time is booked as picked and the rest goes to the team as a
+     *  note, with the safety advice first for a health concern (acuteSafety) and the answer to a question it asks. The
+     *  safety checks already read the whole message (pick.rest) before this. Same as pickTurn() in _shared/concierge.ts. */
+    function withNote(answered) {
+      const safety = acuteSafety();
+      if (!safety) out.actions.push({ type: 'leadNote', value: 'With the tour pick: ' + t.slice(0, 220) });
+      if (st.flow !== 'booked') { out.reply = [safety, out.reply].filter(Boolean).join(' '); return out; }
+      const done = out.reply.replace(/ Is there anything you'd like the team to know before then\?$/, '');
+      out.reply = [safety, done, ...answered, es ? 'Anoté su comentario para el equipo.' : "I've added your note for the team."].filter(Boolean).join(' ');
+      return out;
+    }
+    /** A position or offered time turned down ("not the first", "1 doesn't work"): never booked. The others are asked
+     *  about by number (two left: "which one", so "the first" / "the earlier one" picks from them next); one left is
+     *  proposed with "Shall I book it?"; none left: other open times. */
+    function refusedReply(no, which) {
+      const avail = hasAvail() && st.offeredSlots && st.offeredSlots.length;
+      const list = avail ? st.offeredSlots : P.tour.slots;
+      const pool = which && which.every((i) => i < list.length) ? which : list.map((_, i) => i);
+      const left = pool.filter((i) => !no.includes(i));
+      if (!left.length) return avail ? otherTimes(tourPref(t)) : null;
+      if (left.length === 1 && avail) return firstTime(null, [list[left[0]]], 'open');
+      if (left.length === 2) st.whichTwo = left;
+      if (avail) out.tour = { status: 'offered', slots: st.offeredSlots };
+      const lab = (i) => `${es ? list[i].labelEs || list[i].label : list[i].label} (${i + 1})`;
+      const ls = left.map(lab); const or = es ? ' o ' : ' or ';
+      const all = ls.length > 2 ? ls.slice(0, -1).join(', ') + or + ls[ls.length - 1] : ls.join(or);
+      out.reply = es ? esDots(`Con gusto. ¿Cuál prefiere: ${all}?`) : `No problem. Which one would you like: ${all}?`;
+      return out;
+    }
+    /* ---- tours from real availability (spec r7 §3.8) */
+    function noneOpen() {
+      const n = Math.min(60, Math.max(1, Math.round(Number((ctx.availability || {}).horizonDays)) || 14));
+      st.offeredSlots = []; out.tour = { status: 'none_open' };
+      out.actions.push({ type: 'leadUpdate', field: 'next', value: 'Find a tour time' }, { type: 'notify', who: P.sales });
+      return es ? `No veo horarios disponibles en los próximos ${n} días, así que le pedí a nuestro equipo que le llame para encontrar uno.`
+        : `I don't see an open time in the next ${n} days, so I've asked our ${sales} to call you to find one.`;
+    }
+    /** The slot the message picks: from the offer, else any open time (the earliest when a day and time match twice). */
+    function pickSlot(offered, excludeAt) {
+      const oi = ordinalPick(t, offered.length);
+      if (oi >= 0) return { slot: offered[oi] };
+      // "any morning next week?" narrows the times first, so "morning" never books tomorrow's 10:00.
+      const pref = tourPref(t);
+      const m = matchSlot(t, slotsFor(offered, pref, nowMs), offered.length);
+      if (m.kind === 'one') return { slot: m.slot };
+      if (m.kind === 'many') return { many: m.slots.slice(0, 3) };
+      if (m.kind === 'none' && !pref) return {};
+      const full = allSlots().filter((x) => x.at !== excludeAt);
+      const fit = slotsFor(full, pref, nowMs);
+      const m2 = matchSlot(t, fit, offered.length);
+      if (m2.kind === 'one') return { slot: m2.slot };
+      if (m2.kind === 'many') {
+        const w = parseWhen(t, offered.length);
+        if (w.min == null) return { many: offerFor(m2.slots, pref, nowMs) };
+        // A bare hour ("10", "11") reads against the days just offered first, not today or the first day it is open.
+        const days = new Set(offered.map((x) => new Date(x.at).toDateString()));
+        const onDay = w.day == null && !(pref && (pref.rel || pref.dows.length)) ? m2.slots.find((x) => days.has(new Date(x.at).toDateString())) : null;
+        return { slot: onDay || m2.slots[0] };
+      }
+      if (pref && fit.length) return { many: offerFor(fit, pref, nowMs) };
+      return { full };
+    }
+    /** The earliest offered time that fits what the message says (else the earliest open time that fits), proposed with
+     *  "Shall I book it?"; asked again for the same time, "any time" is a yes. */
+    function sameSlots(a, b) { return !!a && !!b && a.length === b.length && a.every((x, i) => x.at === b[i].at); }
+    function firstTime(_proposed, pool, mode) {
+      const pref = tourPref(t);
+      const inOffer = pool || slotsFor(st.offeredSlots, pref, nowMs);
+      const fit = inOffer.length ? inOffer : pref ? slotsFor(allSlots(), pref, nowMs) : st.offeredSlots;
+      if (!fit.length) return notOpenReply(null, null);
+      // proposed, never booked here: a yes (tourPick's `yes`) or its number books it next turn
+      const x = fit[0];
+      st.proposed = x;
+      if (!st.offeredSlots.some((y) => y.at === x.at)) st.offeredSlots = [x];
+      out.tour = { status: 'offered', slots: st.offeredSlots };
+      const lead = es ? (mode === 'open' ? `Tengo libre ${elLabel(x.labelEs)} con ${x.hostFirst}.` : `${mode === 'closest' ? 'El horario más cercano que tengo' : 'El primer horario que tengo'} es ${elLabel(x.labelEs)} con ${x.hostFirst}.`)
+        : mode === 'open' ? `${x.label.charAt(0).toUpperCase() + x.label.slice(1)} with ${x.hostFirst} is open.` : `${mode === 'closest' ? 'The closest time I have' : 'The earliest I have'} is ${x.label} with ${x.hostFirst}.`;
+      out.reply = es ? esDots(`${lead} ¿Se lo reservo? También puede decirme otro día u hora.`) : `${lead} Shall I book it? You can also tell me another day or time.`;
+      return out;
+    }
+    function stillOpen(x) { return openSlots({ now: nowMs, availability: ctx.availability, tours: ctx.tours || [], busy: ctx.busy || [], hostId: x.hostId }).some((y) => y.at === x.at); }
+    function elLabel(l) { return /^(hoy|mañana)\b/.test(l) ? l : 'el ' + l; }
+    function delLabel(l) { return /^(hoy|mañana)\b/.test(l) ? 'de ' + l : 'del ' + l; }
+    /** "None of those work (do you have anything Thursday morning?)": other open times, never one of the times just
+     *  turned down; when the only fit is one of them, ask before booking it. */
+    /** "none of those work": other open times that fit what was said (pref, from rejectSplit), else the one offered time
+     *  that does (never `never`, a time taken back), else the team is asked to call. Same as rejectTimes() in
+     *  _shared/concierge.ts. */
+    function otherTimes(pref, never) {
+      const turned = new Set(st.offeredSlots.map((x) => x.at));
+      const rest = allSlots().filter((x) => !turned.has(x.at));
+      const fit = pref ? slotsFor(rest, pref, nowMs) : rest;
+      if (fit.length) {
+        const offer = pref ? offerFor(fit, pref, nowMs) : pickOffer(fit, 3);
+        st.offeredSlots = offer; out.tour = { status: 'offered', slots: offer };
+        out.reply = es ? esDots(`Con gusto. También tengo ${slotList(offer)}. ¿Alguno le funciona?`) : `No problem. I also have ${slotList(offer)}. Do any of those work?`;
+        return out;
+      }
+      const again = pref ? slotsFor(st.offeredSlots.filter((x) => x.at !== never), pref, nowMs) : [];
+      if (again.length) {
+        // One offered time again: "yes" books it, "no" hands it to the team.
+        st.offeredSlots = again.slice(0, 1); out.tour = { status: 'offered', slots: st.offeredSlots };
+        const l = es ? again[0].labelEs : again[0].label;
+        out.reply = es ? esDots(`El único horario que tengo así es ${elLabel(l)}. ¿Le funciona?`) : `The only time I have like that is ${l}. Would that work?`;
+        return out;
+      }
+      st.offeredSlots = []; out.tour = { status: 'none_open' };
+      out.actions.push({ type: 'leadUpdate', field: 'next', value: 'Find a tour time' }, { type: 'notify', who: P.sales });
+      out.reply = es ? 'No tengo otro horario disponible así, así que le pedí a nuestro equipo que le llame para encontrar uno que le funcione.'
+        : `I don't have another open time like that, so I've asked our ${sales} to call you to find one that works.`;
+      return out;
+    }
+    /** "none of those work" right after a booking from the offer (corr): the tour just booked is cancelled and other
+     *  times are offered, never the ones just turned down (T3). Same as releaseTour() in _shared/concierge.ts. */
+    function releaseTour(pref, p1) {
+      out.intent = 'admissions'; out.priority = 3;
+      const bt = st.bookedTour; const lbl = slotLabel(bt.at, es ? 'es' : 'en', nowMs);
+      out.actions.push({ type: 'tourCancel' }, { type: 'leadUpdate', field: 'next', value: 'Tour cancelled; offer a new time' });
+      out.kind = 'tour_cancelled';
+      st.bookedTour = null; st.booked = null; st.bookedEs = null; st.flow = 'inquiry'; st.rescheduling = false; st.offered = true; st.lastOffer = null;
+      st.offeredSlots = corr.slots.concat(corr.slots.some((x) => x.at === bt.at) ? [] : [bt]);
+      const head = esDots(es ? `Cancelé su cita ${delLabel(lbl)}.` : `I've cancelled your ${P.tour.noun} for ${atLabel(lbl)}.`);
+      // Beside a 911 or allegation reply, which keeps no offer: no times now, the team follows up (laterTime).
+      if (p1) { st.offeredSlots = null; out.reply = head + ' ' + laterText(); return out; }
+      otherTimes(pref, bt.at);
+      out.reply = head + ' ' + out.reply;
+      return out;
+    }
+    /** "none of those work" beside a fall or a health matter (T4): the turn-down is answered as if alone (other times, or
+     *  right after a booking the booking released) and its text returned to follow the safety reply. */
+    /** A pick, another time asked, a turn-down or a cancel beside a safety reply (a fall, a P1, a clinical matter): the tour
+     *  part answered as if alone (pickBeside, rejectBeside), the text returned to follow the safety reply (T4, SPEC 3.8;
+     *  besideTour() in _shared/concierge.ts). "1 or 2" beside a P1 asks nothing (that reply keeps no offer). */
+    function besideTour(p1) {
+      if (pick && (pick.kind === 'slot' || pick.kind === 'shift' || pick.kind === 'pair' || pick.kind === 'any' || pick.kind === 'unclear')) return pickBeside(p1);
+      if (pick && pick.kind === 'time') return timeBeside(p1);
+      return rejectBeside(p1);
+    }
+    /** Beside a 911 or allegation reply, which keeps no offer: no times now; the lead's next step says what the team does
+     *  (laterTime() in _shared/concierge.ts). */
+    function laterText() { return es ? 'Nuestro equipo le contactará para buscar otro horario para su cita.' : `Our team will reach out about another time for your ${P.tour.noun}.`; }
+    function laterTime(next) { out.actions.push({ type: 'leadUpdate', field: 'next', value: next }); return laterText(); }
+    /** "the 9am. dad fell in the night": an offered time named in words is proposed as alone ("Shall I book it?"), never
+     *  booked from it (T1); not beside a P1, whose reply keeps no offer (besideTour() in _shared/concierge.ts). */
+    function timeBeside(p1) {
+      if (p1 || pick.index == null || !hasAvail() || corr && !offerNow) return '';
+      const x = st.offered && !st.booked && st.offeredSlots && st.offeredSlots[pick.index];
+      if (!x || !stillOpen(x)) return '';
+      const keep = { reply: out.reply, kind: out.kind, intent: out.intent, priority: out.priority, sentiment: out.sentiment };
+      firstTime(null, [x], 'open');
+      const said = String(out.reply || '');
+      Object.assign(out, keep);
+      return said;
+    }
+    function rejectBeside(p1) {
+      if (pick || !hasAvail()) return '';
+      const rj = rejectSplit(t);
+      if (!rj) {
+        if (st.flow !== 'booked' || !st.bookedTour) return '';
+        const keep0 = { reply: out.reply, kind: out.kind, intent: out.intent, priority: out.priority, sentiment: out.sentiment };
+        // "actually we need to cancel, mom fell": the booked tour is cancelled as alone (T3).
+        if (cancelBooked(t)) cancelTour(p1);
+        // "can we move it? mom fell": new times offered as alone; beside a P1 the team is asked (the tour stays booked).
+        else if (RESCHEDULE_TOUR.test(t)) {
+          if (p1) return laterTime('Move the tour: ' + String(text == null ? '' : text).replace(/\s+/g, ' ').trim().slice(0, 160));
+          if (!rescheduleTour(null)) return '';
+        } else return '';
+        const said0 = String(out.reply || '');
+        Object.assign(out, keep0);
+        return said0;
+      }
+      const inCorr = !!corr && !offerNow && st.flow === 'booked' && !!st.bookedTour;
+      const open = st.offered && !st.booked && st.offeredSlots && st.offeredSlots.length;
+      if (!inCorr && !open) return '';
+      if (!inCorr && p1) return laterTime('Find a tour time');
+      const keep = { reply: out.reply, kind: out.kind, intent: out.intent, priority: out.priority, sentiment: out.sentiment };
+      if (inCorr) releaseTour(rj.pref, p1); else otherTimes(rj.pref);
+      const said = String(out.reply || '');
+      Object.assign(out, keep);
+      return said;
+    }
+    function notOpenReply(full, excludeAt) {
+      const offer = pickOffer((full || allSlots()).filter((x) => x.at !== excludeAt), 3);
+      if (!offer.length) { out.reply = noneOpen(); return out; }
+      st.offeredSlots = offer; out.tour = { status: 'offered', slots: offer };
+      out.reply = es ? esDots(`Ese horario no está disponible. Tengo ${slotList(offer)}. ¿Cuál le funciona?`) : `That time isn't open. I have ${slotList(offer)}. Which works?`;
+      return out;
+    }
+    function bookSlot(x) {
+      if (!stillOpen(x)) return notOpenReply(null, null); // taken since it was offered
+      st.booked = x.label; st.flow = 'booked'; st.offeredSlots = null; st.rescheduling = false;
+      st.bookedTour = { at: x.at, minutes: x.minutes, hostId: x.hostId, label: x.label }; st.bookedEs = x.labelEs;
+      out.actions.push({ type: 'tour', when: x.label, slot: x, at: x.at, minutes: x.minutes, hostId: x.hostId, hostName: x.hostName });
+      out.kind = 'tour_booked'; out.tour = { status: 'booked', at: x.at, minutes: x.minutes, hostId: x.hostId, hostName: x.hostName, label: es ? x.labelEs : x.label };
+      out.reply = es ? `Listo, quedó reservado para ${elLabel(x.labelEs)} con ${x.hostFirst}. Le enviaré un recordatorio el día anterior.`
+        : `You're booked for ${x.label} with ${x.hostFirst}. I'll text a reminder the day before. Is there anything you'd like the team to know before then?`;
+      return out;
+    }
+    function cancelTour(p1) {
+      const bt = st.bookedTour; const lbl = slotLabel(bt.at, es ? 'es' : 'en', nowMs);
+      out.actions.push({ type: 'tourCancel' }); out.kind = 'tour_cancelled';
+      out.tour = { status: 'cancelled', at: bt.at, minutes: bt.minutes, hostId: bt.hostId, label: lbl };
+      st.bookedTour = null; st.booked = null; st.flow = 'inquiry'; st.rescheduling = false; st.offered = true;
+      // none beside a P1, whose reply keeps no offer
+      const offer = p1 ? [] : pickOffer(allSlots().filter((x) => x.at !== bt.at), 3); st.offeredSlots = offer;
+      const more = offer.length ? (es ? ` Si desea otro horario, tengo ${slotList(offer)}.` : ` If you'd like a new time, I have ${slotList(offer)}.`) : '';
+      out.reply = esDots((es ? `Cancelé su cita ${delLabel(lbl)}.` : `I've cancelled your ${P.tour.noun} for ${atLabel(lbl)}.`) + more);
+      return out;
+    }
+    /** Offer new times (never the booked one), then move the tour to the one picked. null: not an answer. */
+    function rescheduleTour(p0) {
+      const bt = st.bookedTour; const pp = p0 || pick;
+      if (st.rescheduling && st.offeredSlots && st.offeredSlots.length) {
+        // A pick from the new times moves the tour; a time asked for in words is proposed first and moved on a yes, as
+        // after any offer (SPEC 3.8; the backend's book_tour proposes it too).
+        const picked = pp && pp.kind === 'slot';
+        const pk = picked ? { slot: st.offeredSlots[pp.index] } : timeAsk(t) ? pickSlot(st.offeredSlots, bt.at) : {};
+        if (pk.slot) {
+          const x = pk.slot;
+          if (x.at === bt.at || !stillOpen(x)) return notOpenReply(null, bt.at);
+          if (!picked) return firstTime(null, [x], 'open');
+          out.actions.push({ type: 'tourReschedule', when: x.label, slot: x, at: x.at, minutes: x.minutes, hostId: x.hostId, hostName: x.hostName });
+          st.bookedTour = { at: x.at, minutes: x.minutes, hostId: x.hostId, label: x.label }; st.booked = x.label; st.bookedEs = x.labelEs; st.rescheduling = false; st.offeredSlots = null;
+          out.kind = 'tour_rescheduled'; out.tour = { status: 'rescheduled', at: x.at, minutes: x.minutes, hostId: x.hostId, hostName: x.hostName, label: es ? x.labelEs : x.label };
+          out.reply = es ? esDots(`Listo, su cita quedó para ${elLabel(x.labelEs)}. Le enviaré un recordatorio el día anterior.`) : `Done — your ${P.tour.noun} is moved to ${x.label}. I'll text a reminder the day before.`;
+          return out;
+        }
+        if (pk.many) { st.offeredSlots = pk.many; out.tour = { status: 'offered', slots: pk.many }; out.reply = es ? esDots(`Tengo ${slotList(pk.many)}. ¿Cuál prefiere?`) : `I have ${slotList(pk.many)} — which would you prefer?`; return out; }
+        if (pk.full && !RESCHEDULE_TOUR.test(t)) return notOpenReply(pk.full, bt.at);
+        if (!RESCHEDULE_TOUR.test(t)) { st.rescheduling = false; return null; }
+      }
+      const offer = pickOffer(allSlots().filter((x) => x.at !== bt.at), 3);
+      if (!offer.length) { st.rescheduling = false; out.reply = noneOpen(); return out; }
+      st.rescheduling = true; st.offeredSlots = offer; out.tour = { status: 'offered', slots: offer };
+      out.reply = es ? esDots(`Con gusto. Tengo ${slotList(offer)}. ¿Cuál le funciona?`) : `No problem. I have ${slotList(offer)}. Which works?`;
+      return out;
+    }
+    /** A correction right after a booking from the offer (corr; tourPick with `booked`, SPEC 3.8): "actually 3", "wait no,
+     *  1", "the later one" move the tour to that time from the same offer; the time already booked is kept; a time taken
+     *  since then cancels the booking (a time taken back is never kept) and the times still open are offered; another
+     *  time asked for ("2 but an hour later") goes to the team (shiftReply). Same as pickBook() in _shared/concierge.ts. */
+    function correctTour(p) {
+      out.intent = 'admissions'; out.priority = 3;
+      if (p.kind === 'shift') return shiftReply(p, corr.slots);
+      if (p.kind === 'unclear') return changeAsk(p);
+      const bt = st.bookedTour; const x = corr.slots[p.index];
+      const lab = (at) => slotLabel(at, es ? 'es' : 'en', nowMs);
+      const again = () => { st.lastOffer = { slots: corr.slots, index: p.index, two: corr.two || null, at: nowMs, left: 2 }; };
+      if (x.at === bt.at) {
+        again();
+        out.tour = { status: 'booked', at: bt.at, minutes: bt.minutes, hostId: bt.hostId, hostName: x.hostName, label: lab(bt.at) };
+        out.reply = es ? esDots(`Su cita sigue reservada para ${elLabel(lab(x.at))} con ${x.hostFirst}.`) : `You're still booked for ${lab(x.at)} with ${x.hostFirst}.`;
+        return p.note ? withNote([]) : out;
+      }
+      if (!stillOpen(x)) {
+        out.actions.push({ type: 'tourCancel' }, { type: 'leadUpdate', field: 'next', value: 'Tour cancelled; offer a new time' });
+        out.kind = 'tour_cancelled'; out.tour = { status: 'cancelled', at: bt.at, minutes: bt.minutes, hostId: bt.hostId, label: lab(bt.at) };
+        st.bookedTour = null; st.booked = null; st.bookedEs = null; st.flow = 'inquiry'; st.rescheduling = false; st.offered = true; st.lastOffer = null;
+        const offer = pickOffer(allSlots().filter((y) => y.at !== bt.at && y.at !== x.at), 3); st.offeredSlots = offer;
+        const list = offer.length ? slotList(offer) : '';
+        out.reply = es ? esDots(`Lo siento, ${esAtLabel(lab(x.at))} ya no está disponible, así que cancelé su cita ${delLabel(lab(bt.at))}.${list ? ` Tengo ${list}. ¿Cuál le funciona?` : ''}`)
+          : `Sorry, ${atLabel(lab(x.at))} is no longer open, so I've cancelled your ${P.tour.noun} for ${atLabel(lab(bt.at))}.${list ? ` I have ${list}. Which works?` : ''}`;
+        return out;
+      }
+      out.actions.push({ type: 'tourReschedule', when: x.label, slot: x, at: x.at, minutes: x.minutes, hostId: x.hostId, hostName: x.hostName });
+      st.bookedTour = { at: x.at, minutes: x.minutes, hostId: x.hostId, label: x.label }; st.booked = x.label; st.bookedEs = x.labelEs; again();
+      out.kind = 'tour_rescheduled'; out.tour = { status: 'rescheduled', at: x.at, minutes: x.minutes, hostId: x.hostId, hostName: x.hostName, label: lab(x.at) };
+      out.reply = es ? esDots(`Listo, su cita quedó para ${elLabel(lab(x.at))}. Le enviaré un recordatorio el día anterior.`) : `Done — your ${P.tour.noun} is moved to ${lab(x.at)}. I'll text a reminder the day before.`;
+      return p.note ? withNote([]) : out;
+    }
+    /** Right after a booking from an offer, a reply about the tour time that is not one plain correction (tourGuard's
+     *  "unclear": "see you tomorrow", "what about 3?", "no la de la 1"): the booking stays, the time is never confirmed
+     *  again, the team gets what was said (a lead note and the lead's next step) and the line asks whether to change it;
+     *  the correction window stays open for the answer (C3). Same as changeAsk() in _shared/concierge.ts. */
+    function changeAsk(p) {
+      out.intent = 'admissions'; out.priority = 3;
+      const bt = st.bookedTour; const lab = (at) => slotLabel(at, es ? 'es' : 'en', nowMs);
+      const raw = String(text == null ? '' : text).replace(/\s+/g, ' ').trim().slice(0, 160);
+      const nt = `Asked about the tour time right after booking (still booked for ${tourDateLabel(bt.at)}): "${raw}"`;
+      out.actions.push({ type: 'leadNote', value: nt }, { type: 'leadUpdate', field: 'next', value: nt });
+      st.lastOffer = { slots: corr.slots, index: corr.index, two: corr.two || null, at: nowMs, left: 2 };
+      const nums = corr.slots.map((_x, i) => String(i + 1)); const numsL = nums.length <= 1 ? nums.join('') : nums.slice(0, -1).join(', ') + (es ? ' o ' : ' or ') + nums[nums.length - 1];
+      const list = corr.slots.map((y) => lab(y.at)).join(', ');
+      out.reply = es ? esDots(`¿Quiere cambiar su cita? Responda ${numsL} (${list}), o "mantener" para quedarse con ${esAtLabel(lab(bt.at))}.`)
+        : `Want to change your ${P.tour.noun}? Reply ${numsL} (${list}), or "keep" for ${atLabel(lab(bt.at))}.`;
+      return p.note ? withNote([]) : out;
+    }
+    /** A pick with another time asked for ("2 but an hour later", "can we do 2 at 4:30", "la 2 pero una hora más tarde";
+     *  tourPick's shift): not a pick (SPEC 3.8, T2). Nothing is booked and a booked tour stays booked; the team gets the
+     *  time asked (a lead note, the lead's next step and an alert) and the reply says it will check. The same time as the
+     *  slot ("2 at 4" when 2 is 4:00 pm) is just the pick. Same as shiftTurn() in _shared/concierge.ts. */
+    function shiftReply(p, list) {
+      out.intent = 'admissions'; out.priority = 3;
+      const x = list[p.index]; const raw = String(text == null ? '' : text).replace(/\s+/g, ' ').trim().slice(0, 160);
+      const bt = st.flow === 'booked' && st.bookedTour ? st.bookedTour : null;
+      const tail = (kept) => (es ? (kept ? `Mientras tanto, su cita sigue reservada para ${esAtLabel(kept)}.` : 'Todavía no hay nada reservado; si le funciona uno de los horarios que le ofrecí, responda con su número.')
+        : kept ? `Your ${P.tour.noun} stays booked for ${atLabel(kept)} until then.` : 'Nothing is booked yet; if one of the times I offered works instead, just reply with its number.');
+      if (x.at == null) {
+        // the pack's sample times (no availability set up): no clock to work the time out from
+        const nt = `Asked for another time than the offered ${x.label}: "${raw}"`;
+        out.actions.push({ type: 'leadNote', value: nt }, { type: 'leadUpdate', field: 'next', value: nt }, { type: 'notify', who: P.sales });
+        out.reply = (es ? 'Le preguntaré al equipo por ese horario y le escribo. ' : "I'll ask the team about that time and text you back. ") + tail(null);
+        return out;
+      }
+      const d0 = new Date(x.at); const asked = shiftTarget(p, x.at, d0.getHours() * 60 + d0.getMinutes());
+      if (asked === x.at) {
+        const q = Object.assign({}, p, { kind: 'slot' });
+        if (corr && !offerNow) return correctTour(q);
+        if (st.rescheduling) { const r = rescheduleTour(q); if (r) return r; }
+        return takePick(q, whichTwo) || out;
+      }
+      const lab = (at) => slotLabel(at, es ? 'es' : 'en', nowMs);
+      const note = `${asked != null ? `Asked for a tour at ${tourDateLabel(asked)} instead of the offered ${tourDateLabel(x.at)}` : p.dir === 0 ? `Asked for another tour time than the offered ${tourDateLabel(x.at)}` : `Asked for a tour a little ${p.dir > 0 ? 'later' : 'earlier'} than the offered ${tourDateLabel(x.at)}`}: "${raw}"`;
+      out.actions.push({ type: 'leadNote', value: note }, { type: 'leadUpdate', field: 'next', value: note }, { type: 'notify', who: P.sales });
+      if (corr && bt && !offerNow) st.lastOffer = { slots: corr.slots, index: corr.index, two: corr.two || null, at: nowMs, left: 2 };
+      else { if (whichTwo) st.whichTwo = whichTwo; if (hasAvail() && st.offeredSlots && st.offeredSlots.length) out.tour = { status: 'offered', slots: st.offeredSlots }; }
+      const askedL = asked != null ? lab(asked) : null; const kept = bt ? lab(bt.at) : null;
+      out.reply = es ? esDots(`${askedL ? `Le preguntaré al equipo si puede ser ${esAtLabel(askedL)}` : p.dir === 0 ? `Le preguntaré al equipo por el horario que pidió en lugar de ${esAtLabel(lab(x.at))}` : `Le preguntaré al equipo por un horario un poco más ${p.dir > 0 ? 'tarde' : 'temprano'} que ${esAtLabel(lab(x.at))}`} y le escribo. ${tail(kept)}`)
+        : `${askedL ? `I'll ask the team whether ${atLabel(askedL)} works` : p.dir === 0 ? `I'll ask the team about the time you asked for instead of ${atLabel(lab(x.at))}` : `I'll ask the team about a time a little ${p.dir > 0 ? 'later' : 'earlier'} than ${atLabel(lab(x.at))}`} and text you back. ${tail(kept)}`;
+      return out;
+    }
+    /** What is said while a tour is offered or booked (or in the correction window): the whole message, or the rest
+     *  after a pick. The safety checks above already read it (P1, the fall check); a clinical topic is then a P2 case for
+     *  the nurse when the backend's clinical net (clinicalNet, detectClinical() in _shared/safety.ts) calls it one, as
+     *  the backend's post-check does ("she has a doctor appointment today at 4" too), with any pick beside it booked as
+     *  picked (pickBeside) and a turn-down beside it answered (rejectBeside): the same class in both engines, beside a
+     *  pick or alone (T4, SPEC 3.8). null: the lead flow answers. */
+    function tourClinical() {
+      if (!tourState || (persona !== 'family' && persona !== 'resident' && persona !== 'prospect')) return null;
+      if (meta && meta.alone) return null;
+      const said = pick ? (pick.note ? String(pick.rest || '') : '') : String(text == null ? '' : text);
+      if (!said.trim() || !clinicalNet(text)) return null;
+      out.intent = 'clinical'; out.priority = 2;
+      const safety = acuteSafety(true);
+      const booked = besideTour(false);
+      if (booked && out.actions.some((x) => x.type === 'tour' || x.type === 'tourReschedule')) out.kind = 'tour_booked';
+      if (pick && pick.note) out.actions.push({ type: 'leadNote', value: 'With the tour pick: ' + t.slice(0, 220) });
+      out.reply = [safety, booked].filter(Boolean).join(' ');
+      return out;
+    }
+    /** A slot picked beside a fall ("2 please, my dad fell this morning"): booked as picked (or, in the correction
+     *  window, the tour moved to it); the fall reply and triage stay as they are and the booking text is returned to
+     *  follow the fall reply (T4, SPEC 3.8; the fall branch of handleTurn). Anything but a plain slot pick books nothing. */
+    function pickBeside(p1) {
+      // "either works" or "1 or 2 works" books the first one named, beside a P1 too; "1 or 2" asks which (not beside a P1).
+      if (!pick || !hasAvail() || !(pick.kind === 'slot' || pick.kind === 'shift' || pick.kind === 'any' || pick.kind === 'unclear' || (pick.kind === 'pair' && (pick.any || !p1)))) return '';
+      const inCorr = !!corr && !offerNow;
+      if (!inCorr && !(st.offered && !st.booked && st.offeredSlots && st.offeredSlots.length)) return '';
+      if (inCorr && (pick.kind === 'pair' || pick.kind === 'any')) return '';
+      const keep = { reply: out.reply, kind: out.kind, intent: out.intent, priority: out.priority, sentiment: out.sentiment };
+      const q = Object.assign({}, pick); delete q.note; // the fall reply answers the rest
+      if (inCorr) correctTour(q); else if (q.kind === 'shift') shiftReply(q, st.offeredSlots); else takePick(q, whichTwo);
+      const said = String(out.reply || '').replace(/ Is there anything you'd like the team to know before then\?$/, '');
+      Object.assign(out, keep);
+      return said;
+    }
+    /* ---- severity 1 (minor) and records requests */
+    function topicExtra(topic) {
+      if (topic.minor) return { kind: 'minor' };
+      if (topic.cat === 'records') return recordsExtra();
+      return {};
+    }
+    function minorReply(d, mk) {
+      const n = minorDaysOf(ctx.fac); out.kind = 'minor';
+      const HELP = {
+        remote: ['In the meantime, new batteries often fix a remote, and pointing it straight at the TV helps.', 'Mientras tanto, cambiar las pilas suele arreglar el control remoto, y apuntarlo directo a la tele ayuda.'],
+        tv: ['In the meantime, pressing the Input or Source button on the remote usually brings the picture back.', 'Mientras tanto, presionar el botón Input o Source del control remoto suele recuperar la imagen.'],
+        lamp: [`In the meantime, please don't climb or stand on anything to change a bulb; ${enTeam(d.name)} will do it.`, `Mientras tanto, por favor no se suba a nada para cambiar un foco; ${esTeam(d.name)} lo hará.`],
+      }[mk];
+      out.reply = es ? `Lo registré para ${esTeam(d.name)} como una solicitud menor. Lo atenderán lo antes posible, a más tardar en ${n} días.` + (HELP ? ' ' + HELP[1] : '')
+        : `I've logged this for ${enTeam(d.name)} as a minor request. They'll take care of it as soon as they can, within ${n} days at the latest.` + (HELP ? ' ' + HELP[0] : '');
+      return out;
+    }
+    function recordsExtra() {
+      const clk = recordsClock((ctx.fac && ctx.fac.care) || P.id, nowMs, ctx.fac);
+      out.kind = 'records_request'; out.due_at = clk.dueAt; out.copies_due_at = clk.copiesAt; out.callback_due_at = clk.callbackAt;
+      out.due_rule = clk.rule; out.due_cite = clk.cite; out.due_label = es ? clk.labelEs : clk.label;
+      return { kind: 'records_request', due: { at: clk.dueAt, receivedAt: nowMs, copiesAt: clk.copiesAt, callbackAt: clk.callbackAt, rule: clk.rule, cite: clk.cite, label: clk.label, labelEs: clk.labelEs, basis: clk.basis },
+        tasks: [{ kind: 'records_callback', title: "Call back: find out exactly what they're looking for", due: clk.callbackAt }] };
+    }
+    /** The line never discloses records: staff verify the caller, the regulatory clock runs, and a callback is booked. */
+    function recordsReply(d) {
+      out.intent = 'records';
+      const lg = es ? 'es' : 'en'; const due = fmtWhen(out.due_at, lg); const cb = fmtWhen(out.callback_due_at, lg); const rule = out.due_rule;
+      const termEs = TERM_ES[term] || 'residente';
+      const dueEn = rule === 'cfr483_10g2' ? `Under federal rules you'll have access by ${due}, and copies within 2 working days.`
+        : rule === 'cfr484_110e' ? `Under federal rules you'll have access, free of charge, at your next home visit or by ${due}, whichever comes first.`
+        : rule === 'hipaa_164_524' ? `We'll give you access as soon as we can, and no later than ${due}.` : `We aim to give you access by ${due}.`;
+      const dueEs = rule === 'cfr483_10g2' ? `Según las normas federales, tendrá acceso a más tardar el ${due} y copias en 2 días hábiles.`
+        : rule === 'cfr484_110e' ? `Según las normas federales, tendrá acceso gratis en su próxima visita o a más tardar el ${due}, lo que ocurra primero.`
+        : rule === 'hipaa_164_524' ? `Le daremos acceso lo antes posible, a más tardar el ${due}.` : `Nuestro objetivo es darle acceso a más tardar el ${due}.`;
+      out.reply = es
+        ? esDots(`Registré su solicitud de expedientes con ${esTeam(d.name)}. Por privacidad, no puedo compartir expedientes por aquí: el personal verificará que usted sea el ${termEs} o su representante legal y luego se comunicará con usted. ${dueEs} También le llamarán antes del ${cb} para saber exactamente qué necesita.`)
+        : `I've logged your records request with ${enTeam(d.name)}. For privacy, I can't share records here: staff will verify that you are the ${term} or their legal representative, then contact you. ${dueEn} They'll also call you by ${cb} to find out exactly what you're looking for.`;
+      return out;
+    }
+    /* ---- ratings 1-10 and the review invitation, offered the same to everyone (spec r7 §3.3-3.4) */
+    function ratingReply(pr, ans) {
+      const rEs = es || st.lang === 'Spanish' || isEs(pr.lang) || /\b(si|claro|todavia|aun|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|puntos)\b/i.test(fold(t));
+      const lg = rEs ? 'es' : 'en'; const kindR = pr.kind === 'session' ? 'session' : 'case'; const caseId = pr.caseId == null ? null : pr.caseId;
+      out.intent = 'rating'; out.kind = 'rating'; out.lang = rEs ? 'Spanish' : 'English';
+      const score = ans.score != null ? ans.score : pr.score != null ? pr.score : null;
+      const taken = ans.taken != null ? ans.taken : pr.takenCareOf != null ? pr.takenCareOf : null;
+      if (ans.outOfRange && score == null) {
+        out.reply = ratingAsk({ step: 'range', lang: lg });
+        out.rating = { caseId, kind: kindR, score: null, takenCareOf: taken, step: 'score', complete: false };
+        if (taken != null) out.actions.push({ type: 'rating', caseId, kind: kindR, score: null, takenCareOf: taken, complete: false });
+        return out;
+      }
+      const complete = score != null && taken != null;
+      out.actions.push({ type: 'rating', caseId, kind: kindR, score, takenCareOf: taken, complete });
+      if (!complete) {
+        out.reply = ratingAsk({ step: score == null ? 'score_after' : 'taken', lang: lg });
+        out.rating = { caseId, kind: kindR, score, takenCareOf: taken, step: score == null ? 'score' : 'taken', complete: false };
+        return out;
+      }
+      const low = score <= LOW_RATING_MAX; const no = taken === false; let ack;
+      if (no && kindR === 'case') {
+        out.actions.push({ type: 'reopen', caseId, reason: 'not_taken_care_of' });
+        ack = rEs ? 'Lamento que no se haya resuelto. Reabrí su solicitud y avisé a la dirección; le llamarán.' : `I'm sorry it wasn't taken care of. I've reopened your request and let the ${admin} know; they'll call you.`;
+      } else if (no) {
+        const adm = P.departments.find((x) => /^administration$/i.test(x.name)) || dept('grievance'); const d0 = new Date(nowMs);
+        caseAct({ category: 'service_recovery', dept: adm.id, title: `Not taken care of: conversation on ${MON_EN[d0.getMonth()]} ${d0.getDate()}`, priority: 3 });
+        out.priority = 3;
+        ack = rEs ? 'Lamento que no se haya resuelto. Abrí una solicitud de seguimiento y avisé a la dirección; le llamarán.' : `I'm sorry it wasn't taken care of. I've opened a follow-up request and let the ${admin} know; they'll call you.`;
+      } else if (low) {
+        ack = rEs ? 'Gracias por decírnoslo. Lamento que no haya sido mejor. Avisé a la dirección y le llamarán.' : `Thank you for telling us. I'm sorry it wasn't better. I've let the ${admin} know, and they'll call you.`;
+      } else ack = rEs ? 'Gracias, me alegra que se haya resuelto.' : "Thank you — I'm glad it was taken care of.";
+      // One alert per rating, even when both a low score and a "No" apply.
+      if (low || no) out.actions.push({ type: 'notify', who: P.admin, reason: low && no ? 'low_rating_not_taken_care_of' : low ? 'low_rating' : 'not_taken_care_of' });
+      out.sentiment = low || no ? 'upset' : 'positive';
+      out.reply = ack;
+      // The same optional invitation for every score and every answer; it never opens anything by itself.
+      const inv = reviewInvite(ctx.fac, lg, ctx.channel);
+      if (inv) { out.invite = inv; out.reply += ' ' + inv.text; out.actions.push({ type: 'reviewInvite', url: inv.url }); }
+      out.rating = { caseId, kind: kindR, score, takenCareOf: taken, step: 'done', complete: true };
       return out;
     }
   }
   const RECENT_FALL = ub(/\b(this morning|today|tonight|just|right now|a few minutes ago|minutes ago|an hour ago|earlier|esta mañana|hoy|ahora)\b/i);
 
-  window.EVC = { respond, titleFrom, roleText, _internals: { LX, normalize, safetyText, floorText, emergencyIn, allegationIn, allegationCategory, fallCheckIn, isSpanish, parseShift, matchSlot, parseWhen, smsKeyword, humanAsk, fold } };
+  window.EVC = { respond, titleFrom, roleText, SEVERITY, severityOf, notice911, greeting, openSlots, pickOffer, slotLabel, fmtWhen, recordsClock, countdown,
+    ratingAsk, ratingAskAllowed, reviewUrl, reviewInvite, reviewReplyDraft, replySafety, ics, LOW_RATING_MAX,
+    _internals: { LX, normalize, safetyText, floorText, emergencyIn, allegationIn, allegationCategory, fallCheckIn, clinicalNet, isSpanish, parseShift, matchSlot, parseWhen, smsKeyword, humanAsk, fold, onlyTheFix, personBesideFix, dangerBesideFix, namesFix, strangerBesideFix, fixBesidePerson, textsBesideFix, thingOnly,
+      minorIn, parseRating, parseYesNo, addExcludedHours, addBusinessHours, US_HOLIDAYS, CANCEL_TOUR, RESCHEDULE_TOUR, CLOSING, tourPick, shiftTarget, TOUR_COUNT } };
 })();

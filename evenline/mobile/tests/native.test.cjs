@@ -47,7 +47,7 @@ console.log('android');
   check('FCM does not fetch a token at launch (auto-init off)', /firebase_messaging_auto_init_enabled"\s+android:value="false"/.test(man));
   check('POST_NOTIFICATIONS declared (Android 13+ prompt)', /android\.permission\.POST_NOTIFICATIONS/.test(man));
 
-  const main = read('android/app/src/main/java/com/mosesagentic/evenline/MainActivity.java') || '';
+  const main = read('android/app/src/main/java/com/mosesagentic/familyconcierge/MainActivity.java') || '';
   check('MainActivity draws edge to edge', /EdgeToEdge\.enable\(this\)/.test(main));
   const styles = read('android/app/src/main/res/values/styles.xml') || '';
   check('window background is night (behind padded bars on old WebViews)', /AppTheme\.NoActionBar"[\s\S]*?android:windowBackground">@color\/evenline_night/.test(styles));
@@ -86,7 +86,7 @@ console.log('ios');
 /* ---------------- web bundle ---------------- */
 console.log('web bundle');
 {
-  const html = read('www/evenline/app/index.html');
+  const html = read('www/concierge/app/index.html');
   if (!html) check('www/ built (npm run sync:web)', false);
   else {
     const csp = (/Content-Security-Policy" content="([^"]*)"/.exec(html) || [])[1] || '';
@@ -113,6 +113,16 @@ console.log('store notes');
   check('account deletion path documented (App Store)', /Request account deletion/.test(as) && /Delete my account/.test(as));
   check('account deletion path and web URL documented (Play)', /Request account deletion/.test(gp) && /support\.html#delete-account/.test(gp));
   check('no hand-off timer colours promised (the Line shows Waiting and its age)', !/turns? amber|amber, then red|\b(amber|red)\b[^.\n]*timer|timer[^.\n]*\b(amber|red)\b/i.test(as + gp));
+}
+
+/* ---------------- Bridge source (src/; www/ is rebuilt by npm run sync) ---------------- */
+console.log('bridge source');
+{
+  const br = read('src/native-bridge.js') || '';
+  const ch = /createChannel', \{ id: 'p1', name: '([^']*)', description: '([^']*)'/.exec(br) || [];
+  check('emergency push channel named by severity (spec r7 7.7)', ch[1] === 'Emergencies (severity 5)' && ch[2] === 'Severity 5 emergencies that need someone now', ch.slice(1));
+  const visible = br.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
+  check('no user-visible "P1" wording in the bridge (people see severity)', !/['"][^'"\n]*\bP[1-5]\b[^'"\n]*['"]/.test(visible), (visible.match(/['"][^'"\n]*\bP[1-5]\b[^'"\n]*['"]/g) || []));
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);

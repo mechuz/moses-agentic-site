@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "Evenline",
-  "short_name": "Evenline",
-  "version": "1.1.0",
+  "name": "Family Concierge",
+  "short_name": "Family Concierge",
+  "version": "1.1.1",
   "description": "Your senior-care line, beside every tab: live queue, SLA timers, referral capture and quick case logging.",
-  "homepage_url": "https://mosesagentic.com/evenline/",
+  "homepage_url": "https://mosesagentic.com/concierge/",
   "minimum_chrome_version": "116",
   "icons": {
     "16": "icons/icon-16.png",
@@ -13,7 +13,7 @@
     "128": "icons/icon-128.png"
   },
   "action": {
-    "default_title": "Evenline",
+    "default_title": "Family Concierge",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png"
@@ -47,7 +47,7 @@
   "commands": {
     "_execute_action": {
       "suggested_key": { "default": "Alt+Shift+E" },
-      "description": "Open the Evenline panel"
+      "description": "Open the Family Concierge panel"
     },
     "capture-referral": {
       "suggested_key": { "default": "Alt+Shift+L" },

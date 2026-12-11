@@ -1,6 +1,6 @@
 apply plugin: 'com.android.application'
 
-// Evenline: version from package.json, build number from CI, release signing from keystore.properties.
+// Family Concierge: version from package.json, build number from CI, release signing from keystore.properties.
 def evenlinePkg = new groovy.json.JsonSlurper().parse(file('../../package.json'))
 def evenlineBuild = (System.getenv('EVENLINE_BUILD_NUMBER') ?: '1').toInteger()
 def keystorePropsFile = rootProject.file('keystore.properties')
@@ -15,10 +15,10 @@ def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 android {
-    namespace = "com.mosesagentic.evenline"
+    namespace = "com.mosesagentic.familyconcierge"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.mosesagentic.evenline"
+        applicationId "com.mosesagentic.familyconcierge"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode = evenlineBuild
         versionName = evenlinePkg.version

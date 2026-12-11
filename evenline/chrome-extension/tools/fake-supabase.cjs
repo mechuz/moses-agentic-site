@@ -1,4 +1,4 @@
-// A local stand-in for Evenline's Supabase project, for tools/verify.cjs.
+// A local stand-in for Family Concierge's Supabase project, for tools/verify.cjs.
 //
 // The database is real: a throw-away Postgres database built from backend/supabase/migrations and seed.sql, with
 // row-level security, triggers, enums and column grants exactly as in production, plus the fixtures below. In front
@@ -566,9 +566,9 @@ async function start(opts = {}) {
       res.on('finish', () => stats.log.push({ method: req.method, path: url.pathname, query: url.search, status: res.statusCode }));
       try {
         if (url.pathname === '/console' || url.pathname.startsWith('/console/')) {
-          // Stand-in for the Evenline console, for checks that follow a link into it (consoleUrl: 'self').
+          // Stand-in for the Family Concierge console, for checks that follow a link into it (consoleUrl: 'self').
           res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-          return res.end('<!doctype html><meta charset="utf-8"><title>Evenline console (test stand-in)</title><p>Evenline console</p>');
+          return res.end('<!doctype html><meta charset="utf-8"><title>Family Concierge console (test stand-in)</title><p>Family Concierge console</p>');
         }
         if (state.down) { stats.unavailable++; return send(res, 503, { message: 'Service Unavailable' }); }
         if (req.headers.apikey !== anonKey) {
@@ -624,7 +624,7 @@ module.exports = { start, available, USERS, ids: { ORG, CEDAR, WILLOW, CONV, OPE
 
 if (require.main === module) {
   start({ port: Number(process.env.PORT) || 54329, log: (m) => console.log(m) }).then((f) => {
-    console.log('Fake Evenline Supabase on ' + f.url + '\npublishable key: ' + f.anonKey + '\ndatabase: ' + f.db);
+    console.log('Fake Family Concierge Supabase on ' + f.url + '\npublishable key: ' + f.anonKey + '\ndatabase: ' + f.db);
     console.log('accounts: ' + Object.values(USERS).map((u) => u.email).join(', ') + ' (codes print here)');
     process.on('SIGINT', () => f.close().then(() => process.exit(0)));
   }, (e) => { console.error(e.message); process.exit(1); });

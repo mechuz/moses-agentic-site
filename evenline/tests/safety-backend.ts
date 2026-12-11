@@ -25,6 +25,10 @@ import {
   isSpanishKeyword,
   smsKeywordDecision,
 } from "../backend/supabase/functions/_shared/safety.ts";
+import {
+  textsBesideFix,
+  thingOnly,
+} from "../backend/supabase/functions/_shared/minor.ts";
 
 export type SafetyClass =
   | "emergency"
@@ -176,7 +180,22 @@ export function backendClassify(
       ) return { cls: "calloff" };
     }
   }
-  const hit = detectEmergency(text, { hospice: o.pack === "hospice" });
+  // concierge.ts handleTurn: the whole message first, as live reads it (emergency, with a thing said to be dead read as
+  // the thing's only in a pure fix that names no person, thingOnly; then allegation; then fall); what the whole message
+  // did not page, each check reads on the person clauses beside a remote, lamp or clock (textsBesideFix), each alone.
+  const beside = textsBesideFix(text);
+  const firstHit = <T>(f: (s: string) => T | null): T | null => {
+    for (const s of beside) {
+      const h = f(s);
+      if (h) return h;
+    }
+    return null;
+  };
+  const hospice = o.pack === "hospice";
+  const hit0 = detectEmergency(text, { hospice, thing: thingOnly(text) });
+  const al0 = hit0 ? null : detectAllegation(text);
+  const hit = hit0 ??
+    (al0 ? null : firstHit((s) => detectEmergency(s, { hospice })));
   if (hit) {
     return {
       cls: classOfKind(hit.kind),
@@ -185,7 +204,7 @@ export function backendClassify(
       optout,
     };
   }
-  const al = detectAllegation(text);
+  const al = al0 ?? firstHit(detectAllegation);
   if (al) {
     return {
       cls: "allegation",
@@ -199,7 +218,7 @@ export function backendClassify(
   // referral partners (their fall stories are admissions history).
   const fall = o.persona === "prospect" || o.persona === "referral"
     ? null
-    : detectFallCheck(text);
+    : detectFallCheck(text) ?? firstHit(detectFallCheck);
   if (fall) return { cls: "fall", kind: "fall_check", lang: fall.lang, optout };
   if (detectHumanRequest(text)) return { cls: "handoff" };
   // concierge.ts post-check: clinical wording from a family member or resident always reaches the nurse.

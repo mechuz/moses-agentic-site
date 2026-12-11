@@ -1,14 +1,14 @@
-/* Evenline for Chrome: constants shared by the side panel, options page and service worker. */
+/* Family Concierge for Chrome: constants shared by the side panel, options page and service worker. */
 
 export const VERSION = '1.1.0';
 
-/* Evenline's own server (Supabase project): the release build fills these in, and Options then asks only for a
-   work email. Left empty here, Options shows the server fields (Options > Account > Evenline server). The
+/* Family Concierge's own server (Supabase project): the release build fills these in, and Options then asks only for a
+   work email. Left empty here, Options shows the server fields (Options > Account > Family Concierge server). The
    publishable key is public by design; row-level security on the server does the protecting. */
 export const DEFAULT_API = { url: '', publishableKey: '' };
 
 /* The sample console (PWA) that demo mode links to. Overridable in Options > Advanced. */
-export const DEFAULT_APP_URL = 'https://mosesagentic.com/evenline/app/';
+export const DEFAULT_APP_URL = 'https://mosesagentic.com/concierge/app/';
 
 /* Deep links into the console. Kept in one place so they track the console's router
    (#/route/id?fac=<building>: the console switches to that building and opens the record). */
@@ -21,7 +21,7 @@ export const ROUTES = {
   lead: (id) => '#/admissions/' + encodeURIComponent(id),
 };
 
-/* "https://x/app/" + "#/cases/9" -> "https://x/app/#/cases/9" (same shape as the links in Evenline's text alerts). */
+/* "https://x/app/" + "#/cases/9" -> "https://x/app/#/cases/9" (same shape as the links in Family Concierge's text alerts). */
 export function appLink(base, route) {
   let b = String(base || DEFAULT_APP_URL).replace(/#.*$/, '').replace(/\?.*$/, '');
   if (!/\/$/.test(b) && !/\/[^/]+\.[a-z0-9]+$/i.test(b)) b += '/';
@@ -30,7 +30,7 @@ export function appLink(base, route) {
 
 /* Where an "Open" button goes, or null when there is nowhere honest to send the user.
    - Demo: the sample console, switched to the same building with ?fac=.
-   - Live: the console address on file for the building (facilities.settings.console_url, the address Evenline's
+   - Live: the console address on file for the building (facilities.settings.console_url, the address Family Concierge's
      own alerts link to), or the address typed in Options > Advanced. Never the sample console: it would show
      fictional residents next to a real alert. */
 export function consoleLink({ mode, appUrl, facilityId, consoleUrl }, route) {
@@ -50,15 +50,21 @@ export function originPattern(url) {
   } catch (e) { return null; }
 }
 
-/* Case SLA by priority, in minutes (P1 15 min, P2 2 h, P3 24 h, P4 3 days). */
-export const CASE_SLA_MIN = { 1: 15, 2: 120, 3: 1440, 4: 4320 };
+/* Case due time by internal priority, in minutes: P1 15 min, P2 2 h, P3 24 h, P4 3 days, P5 5 days (the default
+   sla.minor_days). People never see P-numbers: they see severity = 6 - p ("5 Emergency" ... "1 Minor"). */
+export const CASE_SLA_MIN = { 1: 15, 2: 120, 3: 1440, 4: 4320, 5: 7200 };
 
+/* Severity rows, highest first (lists sort by severity descending). */
 export const PRIORITIES = [
-  { p: 1, label: 'P1', name: 'Emergency', sla: '15 min' },
-  { p: 2, label: 'P2', name: 'Urgent', sla: '2 h' },
-  { p: 3, label: 'P3', name: 'Routine', sla: '24 h' },
-  { p: 4, label: 'P4', name: 'Low', sla: '3 days' },
+  { p: 1, sev: 5, label: '5 Emergency', name: 'Emergency', sla: '15 min' },
+  { p: 2, sev: 4, label: '4 Urgent', name: 'Urgent', sla: '2 hours' },
+  { p: 3, sev: 3, label: '3 Routine', name: 'Routine', sla: '24 hours' },
+  { p: 4, sev: 2, label: '2 Low', name: 'Low', sla: '3 days' },
+  { p: 5, sev: 1, label: '1 Minor', name: 'Minor', sla: '5 days' },
 ];
+
+/* "Severity 5 of 5, Emergency" for an internal priority 1..5, or null. */
+export function severityOf(p) { return PRIORITIES.find((x) => x.p === p) || null; }
 
 /* Hand-off SLA for a conversation waiting on a person (seconds), when the backend does not send sla_due_at. */
 export const WAIT_SLA_SEC = { p1: 120, voice: 180, chat: 300, app: 300, sms: 600, email: 3600 };
@@ -208,7 +214,7 @@ export const DEFAULT_SETTINGS = {
   anonKey: DEFAULT_API.publishableKey, // Supabase publishable (anon) key: public by design
   email: '',                    // last work email used to sign in (prefills the form)
   keepSignedIn: false,          // keep the session across Chrome restarts (see authStore)
-  role: '',                     // Evenline role of the signed-in user (owner, admin, director, staff, oncall)
+  role: '',                     // Family Concierge role of the signed-in user (owner, admin, director, staff, oncall)
   facilityId: 'cedar',
   appUrl: DEFAULT_APP_URL,
   theme: 'system',              // 'system' | 'light' | 'dark'

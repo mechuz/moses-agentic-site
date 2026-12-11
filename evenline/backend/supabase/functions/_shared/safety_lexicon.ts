@@ -1,13 +1,13 @@
 // deno-fmt-ignore-file
 // The shared safety lexicon (SPEC §5): word lists and patterns only, no logic. The block between the
-// SAFETY-LEXICON markers is byte-identical to the one in public/evenline/app/concierge.js, and
+// SAFETY-LEXICON markers is byte-identical to the one in public/concierge/app/concierge.js, and
 // evenline/tests/safety-parity.mjs fails if the two copies differ. Its lines are long on purpose (one pattern
 // family per line, the same in both files), so deno fmt leaves this file alone. The engine that compiles it
 // lives in safety.ts (and, for the demo, in concierge.js).
 
 /* SAFETY-LEXICON:BEGIN
    Shared word lists for the deterministic safety layer. This block is byte-identical in
-   public/evenline/app/concierge.js and evenline/backend/supabase/functions/_shared/safety_lexicon.ts, and
+   public/concierge/app/concierge.js and evenline/backend/supabase/functions/_shared/safety_lexicon.ts, and
    evenline/tests/safety-parity.mjs fails if the two copies differ. It is data only: each side compiles it
    with the same small engine (normalise, then match concepts, then apply the context filters).
    Patterns are matched against normalised text: accent-folded, lower case, apostrophes restored, repeated
@@ -1750,9 +1750,11 @@ const LX = {
       String.raw`\b(he|she|they|mom|mother|dad|father|husband|wife|grandma|grandmother|grandpa|grandfather|patient)\s*('s|is) dead\b(?! (tired|set|serious|wrong|right|on|last|end|beat|air|weight|asleep))|\b(no longer|stopped|isn'?t|is not|not) breathing\b(?! (well|right|normally|good|easily|easy|very well|great))|\bno (heartbeat|pulse)\b|\bheart (has )?stopped\b|\b(i think|we think) (s?he|they)('?s| is| are) gone\b|\b(we|i) (just )?lost (him|her|mom|dad)\b(?! (at|in|on|for|to|during|again))(?!\s+(\w+\s+)?(${LX_OBJECTS}|${LX_DEVICES})\b)`,
       String.raw`\b(took|taken|has taken) (his|her|their) (last|final) breath\b|\b(can'?t|cannot|couldn'?t) (find|feel) (a |her |his |their |any )?(pulse|heartbeat)\b`,
     ],
-    es: [String.raw`\bfalleci(o|ó)\b|\bse (nos )?(murio|murió)\b|\bse nos fue\b${LX_NOT_THING}(?! (volando|rapido|rápido)\b)|\bse fue\b${LX_NOT_THING}(?! (a|al|de|del|con|para|sin|por|en|temprano|tarde|hace|ya|y)\b)|\bmuri(o|ó)\b|\b(esta|está) muert[oa]\b|\bya no respira\b|\bdej(o|ó) de respirar\b|\bno respira\b|\bno tiene pulso\b|\bel corazon (se le )?(paro|paró)\b`],
+    es: [String.raw`\bfalleci(o|ó)\b|\bse (nos )?(murio|murió)\b|\bse nos fue\b${LX_NOT_THING}(?! (volando|rapido|rápido)\b)|\bse fue\b${LX_NOT_THING}(?! (a|al|de|del|con|para|sin|por|en|temprano|tarde|hace|ya|y)\b)|\bmuri(o|ó)\b|\b(se )?acaba(n)? de (morir|fallecer)\b|\b(esta|está) muert[oa]\b|\bya no respira\b|\bdej(o|ó) de respirar\b|\bno respira\b|\bno tiene pulso\b|\bel corazon (se le )?(paro|paró)\b`],
     // "Se fue caminando" is someone walking off, not a death; a hearing aid that "died"; a death in the past ("since Dad died", "the night Grandpa passed").
     guard: [LX_HEART_IDIOM, String.raw`\b(hearing aids?|phone|cell|battery|batteries|tablet|ipad|tv|remote|radio|laptop|computer|watch|plants?|flowers?|fish|goldfish|printer|charger|device|speaker|alexa|pager|pendant|car)\b(?:(?!\b(he|she|they|mom|dad|grandma|grandpa)\b)[^.!?]){0,40}\b(died|is dead|went dead)\b|\b(since|after|when) (\w+ ){0,2}(died|passed|passed away)\b|\bthe (night|day|morning|evening|week) (\w+ ){0,2}(passed|passed away|died)\b`, String.raw`\bse (fue|salio) (caminando|a pie|sol[oa]|solit[oa]|sin avisar|de la casa|del cuarto|a la (tienda|calle))\b|\b(nadie sabe|no sabemos) (donde|a donde|por donde)\b|\b(left|walked off|wandered off|went out) (on foot|alone|by (herself|himself))\b`],
+    // thing: "el control remoto está muerto" is a thing, unless the clause also has a death of its own ("la planta se murió y mi papá se murió") or says it of a person too ("el control se murió y mi papá también"). The engines use it only for a message that names no person at all (SPEC 6.1.2).
+    thing: [String.raw`(?<!\b(muri[oó]|murieron|falleci[oó]|muert[oa]s?|morir|fallecer)\b[^.!?]*)\b(control(es)?( remotos?)?( de la (tele|televisi[oó]n))?|celular(es)?|tel[eé]fonos?|bater[ií]as?|pilas?|carros?|plantas?|flores|pez|peces|p[aá]jaros?|internet|tele|televisi[oó]n|televisor(es)?|radio|reloj(es)?|focos?|l[aá]mparas?|bombillos?|bombillas?|aparatos?|computadoras?|tabletas?|aud[ií]fonos?|cargador(es)?) (ya )?(est[aá]n? |se )?(muert[oa]s?|muri[oó]|murieron|acaban? de (morir|fallecer))\b(?![^.!?]*\b(muri[oó]|murieron|falleci[oó]|muert[oa]s?|morir|fallecer)\b)(?![^.!?]*(?<!\bde (mi |su |la |el |nuestr[oa] )?)\b(${LX_KIN_ES}|abuelit[oa]|mami|papi|ella|ellos|ellas)s?\b( \w+)? (tambi[eé]n|igual)\b *([.!?,;]|$|(y|pero|por favor|ayuda|auxilio|urgente|creo)\b))(?![^.!?]*\b(tambi[eé]n|igual) (a |para )?((mi|mis|su|sus|nuestr[oa]s?|el|la) )?(${LX_KIN_ES}|abuelit[oa]|mami|papi|[eé]l|ella)s?\b *([.!?,;]|$|(por favor|ayuda|auxilio|urgente|creo)\b))`],
   },
   hospiceSymptom: {
     guard: [String.raw`\b(the way|like|as|just like|exactly like) (the |our |his |her |their )?(hospice )?(nurse|doctor|team|chaplain|aide|social worker)s? (said|told us|explained|warned|described|prepared us)\b|\b(is|'s|seems|looks|is resting) (so |very )?(comfortable|peaceful|calm|resting (comfortably|peacefully))\b(?! (but|until|except))`, String.raw`\b(seizure|pain|nausea|anxiety|agitation|comfort|breathing|morphine|ativan|haldol) (meds?|medications?|medicines?|pills?|kit|box|refills?|orders?|prescriptions?)\b[^.!?]{0,20}\b(refill|renew|reorder|order|running low|almost out|ran out|pick ?up|pharmacy|delivered|delivery)\b|\b(refill|renew|reorder|order|pick ?up)\b[^.!?]{0,20}\b(seizure|pain|nausea|anxiety|comfort|morphine) (meds?|medications?|medicines?|pills?)\b|\b(seizure|pain|nausea|anxiety|comfort) (meds?|medications?|medicines?|pills?) refills?\b`],
@@ -1905,4 +1907,4 @@ const LX = {
 };
 /* SAFETY-LEXICON:END */
 
-export { LX, LX_PEOPLE, LX_TYPOS };
+export { LX, LX_ACTOR, LX_ACTOR_ES, LX_KIN_ES, LX_PEOPLE, LX_TYPOS };

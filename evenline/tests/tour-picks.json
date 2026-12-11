@@ -1,0 +1,2674 @@
+{
+ "note": "Whole-message tour picks (SPEC 3.8): tourPick(t, [100, 200, 300], two) in concierge.js and _shared/tours.ts must both give want. rest is what the safety checks read; note is the text after a whole-message pick (\"2, mom fell yesterday\"), booked with the pick and read on its own by the safety checks. opts is tourPick's fourth argument: {booked: i} right after a booking from the offer (a correction, \"actually 3\"), {yes: i} after a proposal (\"yes\" books it). T1 (SPEC 3.8): a day or time word alone is never a pick (want null). opts.clock (after a booking): each offered time's local minutes and day from today, so a time named in a correction (\"actually 1 pm\", \"the morning one\", \"la de mañana\") picks the one offered time it fits.",
+ "ats": [
+  100,
+  200,
+  300
+ ],
+ "cases": [
+  {
+   "t": "2",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2"
+   }
+  },
+  {
+   "t": "#2",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "#2"
+   }
+  },
+  {
+   "t": "two",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "two"
+   }
+  },
+  {
+   "t": "yes 2",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2"
+   }
+  },
+  {
+   "t": "2 please",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2 please"
+   }
+  },
+  {
+   "t": "sí 2",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2"
+   }
+  },
+  {
+   "t": "si 2",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2"
+   }
+  },
+  {
+   "t": "sí, 2",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2"
+   }
+  },
+  {
+   "t": "si 2 por favor",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2 por favor"
+   }
+  },
+  {
+   "t": "la 2",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "la 2"
+   }
+  },
+  {
+   "t": "el segundo",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "el segundo"
+   }
+  },
+  {
+   "t": "sí, la 2",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "la 2"
+   }
+  },
+  {
+   "t": "Sí, la 2.",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "la 2"
+   }
+  },
+  {
+   "t": "SI 2",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2"
+   }
+  },
+  {
+   "t": "Si 2!",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2"
+   }
+  },
+  {
+   "t": "option 3",
+   "want": {
+    "kind": "slot",
+    "index": 2,
+    "rest": "option 3"
+   }
+  },
+  {
+   "t": "the last one",
+   "want": {
+    "kind": "slot",
+    "index": 2,
+    "rest": "the last one"
+   }
+  },
+  {
+   "t": "la última",
+   "want": {
+    "kind": "slot",
+    "index": 2,
+    "rest": "la ultima"
+   }
+  },
+  {
+   "t": "ok the 3rd",
+   "want": {
+    "kind": "slot",
+    "index": 2,
+    "rest": "the 3rd"
+   }
+  },
+  {
+   "t": "the 2nd one",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "the 2nd one"
+   }
+  },
+  {
+   "t": "the 2nd one please",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "the 2nd one please"
+   }
+  },
+  {
+   "t": "not 1, 2",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "not 1, 2"
+   }
+  },
+  {
+   "t": "not 3, but 1",
+   "want": {
+    "kind": "slot",
+    "index": 0,
+    "rest": "not 3, but 1"
+   }
+  },
+  {
+   "t": "no la 1, la 2",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "no la 1, la 2"
+   }
+  },
+  {
+   "t": "2 works for me",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2 works for me"
+   }
+  },
+  {
+   "t": "2?",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2"
+   }
+  },
+  {
+   "t": "Sí 2:00 pm",
+   "want": {
+    "kind": "time",
+    "rest": "2:00 pm"
+   }
+  },
+  {
+   "t": "si, a las 2 pm",
+   "want": {
+    "kind": "time",
+    "rest": "a las 2 pm"
+   }
+  },
+  {
+   "t": "4",
+   "want": {
+    "kind": "time",
+    "rest": "4"
+   }
+  },
+  {
+   "t": "at 2",
+   "want": {
+    "kind": "time",
+    "rest": "at 2"
+   }
+  },
+  {
+   "t": "2pm",
+   "want": {
+    "kind": "time",
+    "rest": "2pm"
+   }
+  },
+  {
+   "t": "1 or 2",
+   "want": {
+    "kind": "pair",
+    "pair": [
+     0,
+     1
+    ],
+    "any": false,
+    "rest": "1 or 2"
+   }
+  },
+  {
+   "t": "2 or 3?",
+   "want": {
+    "kind": "pair",
+    "pair": [
+     1,
+     2
+    ],
+    "any": false,
+    "rest": "2 or 3"
+   }
+  },
+  {
+   "t": "uno o dos",
+   "want": {
+    "kind": "pair",
+    "pair": [
+     0,
+     1
+    ],
+    "any": false,
+    "rest": "uno o dos"
+   }
+  },
+  {
+   "t": "the first or the second",
+   "want": {
+    "kind": "pair",
+    "pair": [
+     0,
+     1
+    ],
+    "any": false,
+    "rest": "the first or the second"
+   }
+  },
+  {
+   "t": "either 1 or 2 is fine",
+   "want": {
+    "kind": "pair",
+    "pair": [
+     0,
+     1
+    ],
+    "any": true,
+    "rest": "either 1 or 2 is fine"
+   }
+  },
+  {
+   "t": "1 or 2 works",
+   "want": {
+    "kind": "pair",
+    "pair": [
+     0,
+     1
+    ],
+    "any": true,
+    "rest": "1 or 2 works"
+   }
+  },
+  {
+   "t": "either 3 or 1",
+   "want": {
+    "kind": "pair",
+    "pair": [
+     2,
+     0
+    ],
+    "any": true,
+    "rest": "either 3 or 1"
+   }
+  },
+  {
+   "t": "1 o 2 me da igual",
+   "want": {
+    "kind": "pair",
+    "pair": [
+     0,
+     1
+    ],
+    "any": true,
+    "rest": "1 o 2 me da igual"
+   }
+  },
+  {
+   "t": "whichever",
+   "want": {
+    "kind": "any",
+    "rest": "whichever"
+   }
+  },
+  {
+   "t": "either",
+   "want": {
+    "kind": "any",
+    "rest": "either"
+   }
+  },
+  {
+   "t": "either one is fine",
+   "want": {
+    "kind": "any",
+    "rest": "either one is fine"
+   }
+  },
+  {
+   "t": "whichever works",
+   "want": {
+    "kind": "any",
+    "rest": "whichever works"
+   }
+  },
+  {
+   "t": "cualquiera",
+   "want": {
+    "kind": "any",
+    "rest": "cualquiera"
+   }
+  },
+  {
+   "t": "el que sea",
+   "want": {
+    "kind": "any",
+    "rest": "el que sea"
+   }
+  },
+  {
+   "t": "me da igual",
+   "want": null
+  },
+  {
+   "t": "doesn't matter",
+   "want": null
+  },
+  {
+   "t": "any time",
+   "want": null
+  },
+  {
+   "t": "any of them",
+   "want": null
+  },
+  {
+   "t": "2 people",
+   "want": {
+    "kind": "count",
+    "count": 2,
+    "rest": "2 people"
+   }
+  },
+  {
+   "t": "2 of us",
+   "want": {
+    "kind": "count",
+    "count": 2,
+    "rest": "2 of us"
+   }
+  },
+  {
+   "t": "we are 2",
+   "want": {
+    "kind": "count",
+    "count": 2,
+    "rest": "we are 2"
+   }
+  },
+  {
+   "t": "somos 2",
+   "want": {
+    "kind": "count",
+    "count": 2,
+    "rest": "somos 2"
+   }
+  },
+  {
+   "t": "we'll be 3",
+   "want": {
+    "kind": "count",
+    "count": 3,
+    "rest": "we'll be 3"
+   }
+  },
+  {
+   "t": "party of 2, thanks",
+   "want": {
+    "kind": "count",
+    "count": 2,
+    "rest": "party of 2, thanks"
+   }
+  },
+  {
+   "t": "2 people, the first one",
+   "want": {
+    "kind": "slot",
+    "index": 0,
+    "count": 2,
+    "rest": "2 people, the first one"
+   }
+  },
+  {
+   "t": "si 2 rm 214",
+   "want": null
+  },
+  {
+   "t": "SI with plan",
+   "want": null
+  },
+  {
+   "t": "si 2 she has a plan",
+   "want": null
+  },
+  {
+   "t": "yes",
+   "want": null
+  },
+  {
+   "t": "yes please",
+   "want": null
+  },
+  {
+   "t": "the second floor",
+   "want": null
+  },
+  {
+   "t": "is this the first time you offer tours?",
+   "want": null
+  },
+  {
+   "t": "give me a second",
+   "want": null
+  },
+  {
+   "t": "2 she fell",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2 she fell",
+    "note": "she fell"
+   }
+  },
+  {
+   "t": "si 2 she is not breathing",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2 she is not breathing",
+    "note": "she is not breathing"
+   }
+  },
+  {
+   "t": "sí, mi mamá se cayó",
+   "want": null
+  },
+  {
+   "t": "third",
+   "want": {
+    "kind": "slot",
+    "index": 2,
+    "rest": "third"
+   }
+  },
+  {
+   "t": "tomorrow at 10",
+   "want": null
+  },
+  {
+   "t": "the earlier one",
+   "two": [
+    0,
+    2
+   ],
+   "want": {
+    "kind": "slot",
+    "index": 0,
+    "rest": "the earlier one"
+   }
+  },
+  {
+   "t": "the later one",
+   "two": [
+    0,
+    2
+   ],
+   "want": {
+    "kind": "slot",
+    "index": 2,
+    "rest": "the later one"
+   }
+  },
+  {
+   "t": "the first",
+   "two": [
+    0,
+    2
+   ],
+   "want": {
+    "kind": "slot",
+    "index": 0,
+    "rest": "the first"
+   }
+  },
+  {
+   "t": "the second",
+   "two": [
+    0,
+    2
+   ],
+   "want": {
+    "kind": "slot",
+    "index": 2,
+    "rest": "the second"
+   }
+  },
+  {
+   "t": "the second one",
+   "two": [
+    2,
+    0
+   ],
+   "want": {
+    "kind": "slot",
+    "index": 0,
+    "rest": "the second one"
+   }
+  },
+  {
+   "t": "either",
+   "two": [
+    0,
+    2
+   ],
+   "want": {
+    "kind": "any",
+    "rest": "either"
+   }
+  },
+  {
+   "t": "whichever",
+   "two": [
+    1,
+    2
+   ],
+   "want": {
+    "kind": "any",
+    "rest": "whichever"
+   }
+  },
+  {
+   "t": "el primero",
+   "two": [
+    1,
+    2
+   ],
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "el primero"
+   }
+  },
+  {
+   "t": "la de más tarde",
+   "two": [
+    0,
+    1
+   ],
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "la de mas tarde"
+   }
+  },
+  {
+   "t": "1",
+   "two": [
+    1,
+    2
+   ],
+   "want": {
+    "kind": "slot",
+    "index": 0,
+    "rest": "1"
+   }
+  },
+  {
+   "t": "3",
+   "two": [
+    0,
+    1
+   ],
+   "want": {
+    "kind": "slot",
+    "index": 2,
+    "rest": "3"
+   }
+  },
+  {
+   "t": "the earlier one please",
+   "two": [
+    2,
+    1
+   ],
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "the earlier one please"
+   }
+  },
+  {
+   "t": "not the first one",
+   "want": null
+  },
+  {
+   "t": "not the second one",
+   "want": null
+  },
+  {
+   "t": "not the third one",
+   "want": null
+  },
+  {
+   "t": "not the last one",
+   "want": null
+  },
+  {
+   "t": "not the 1st one",
+   "want": null
+  },
+  {
+   "t": "not the first one please",
+   "want": null
+  },
+  {
+   "t": "not the first two",
+   "want": null
+  },
+  {
+   "t": "not the first",
+   "two": [
+    0,
+    2
+   ],
+   "want": null
+  },
+  {
+   "t": "not 1",
+   "want": null
+  },
+  {
+   "t": "not the 1st",
+   "want": null
+  },
+  {
+   "t": "nope not 1",
+   "want": null
+  },
+  {
+   "t": "1 doesn't work",
+   "want": null
+  },
+  {
+   "t": "not 1 2",
+   "want": null
+  },
+  {
+   "t": "no la 2",
+   "want": null
+  },
+  {
+   "t": "no 2",
+   "want": null
+  },
+  {
+   "t": "no the second one",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "no the second one"
+   }
+  },
+  {
+   "t": "no, the second one",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "no, the second one"
+   }
+  },
+  {
+   "t": "No, the second one.",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "no, the second one"
+   }
+  },
+  {
+   "t": "no, la 2",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "no, la 2"
+   }
+  },
+  {
+   "t": "nope, the 3rd one",
+   "want": {
+    "kind": "slot",
+    "index": 2,
+    "rest": "nope, the 3rd one"
+   }
+  },
+  {
+   "t": "not 3 but 1",
+   "want": {
+    "kind": "slot",
+    "index": 0,
+    "rest": "not 3 but 1"
+   }
+  },
+  {
+   "t": "not the first, the second",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "not the first, the second"
+   }
+  },
+  {
+   "t": "1 is fine with me",
+   "want": {
+    "kind": "slot",
+    "index": 0,
+    "rest": "1 is fine with me"
+   }
+  },
+  {
+   "t": "1 works best for me",
+   "want": {
+    "kind": "slot",
+    "index": 0,
+    "rest": "1 works best for me"
+   }
+  },
+  {
+   "t": "1 would be perfect",
+   "want": {
+    "kind": "slot",
+    "index": 0,
+    "rest": "1 would be perfect"
+   }
+  },
+  {
+   "t": "1 please and thank you",
+   "want": {
+    "kind": "slot",
+    "index": 0,
+    "rest": "1 please and thank you"
+   }
+  },
+  {
+   "t": "1 👍",
+   "want": {
+    "kind": "slot",
+    "index": 0,
+    "rest": "1"
+   }
+  },
+  {
+   "t": "1 :)",
+   "want": {
+    "kind": "slot",
+    "index": 0,
+    "rest": "1"
+   }
+  },
+  {
+   "t": "1 plz",
+   "want": {
+    "kind": "slot",
+    "index": 0,
+    "rest": "1 plz"
+   }
+  },
+  {
+   "t": "1 ok",
+   "want": {
+    "kind": "slot",
+    "index": 0,
+    "rest": "1 ok"
+   }
+  },
+  {
+   "t": "I'd like 1",
+   "want": {
+    "kind": "slot",
+    "index": 0,
+    "rest": "i'd like 1"
+   }
+  },
+  {
+   "t": "1 if possible",
+   "want": {
+    "kind": "slot",
+    "index": 0,
+    "rest": "1 if possible"
+   }
+  },
+  {
+   "t": "1 would be great",
+   "want": {
+    "kind": "slot",
+    "index": 0,
+    "rest": "1 would be great"
+   }
+  },
+  {
+   "t": "1 would work",
+   "want": {
+    "kind": "slot",
+    "index": 0,
+    "rest": "1 would work"
+   }
+  },
+  {
+   "t": "quiero la 2",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "quiero la 2"
+   }
+  },
+  {
+   "t": "let's do the 2nd one",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "let's do the 2nd one"
+   }
+  },
+  {
+   "t": "1 or 1",
+   "want": {
+    "kind": "slot",
+    "index": 0,
+    "rest": "1 or 1"
+   }
+  },
+  {
+   "t": "1 or 2 would be great",
+   "want": {
+    "kind": "pair",
+    "pair": [
+     0,
+     1
+    ],
+    "any": true,
+    "rest": "1 or 2 would be great"
+   }
+  },
+  {
+   "t": "2 🔪",
+   "want": null
+  },
+  {
+   "t": "2 😢",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2"
+   }
+  },
+  {
+   "t": "2 adults and 1 kid",
+   "want": {
+    "kind": "count",
+    "count": 3,
+    "rest": "2 adults and 1 kid"
+   }
+  },
+  {
+   "t": "2 adults, 1 child",
+   "want": {
+    "kind": "count",
+    "count": 3,
+    "rest": "2 adults, 1 child"
+   }
+  },
+  {
+   "t": "me + 1",
+   "want": {
+    "kind": "count",
+    "count": 2,
+    "rest": "me + 1"
+   }
+  },
+  {
+   "t": "me and 1 more",
+   "want": {
+    "kind": "count",
+    "count": 2,
+    "rest": "me and 1 more"
+   }
+  },
+  {
+   "t": "si 2 porfa",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2 porfa"
+   }
+  },
+  {
+   "t": "si 2 xfa",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2 xfa"
+   }
+  },
+  {
+   "t": "si 2 porfavor",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2 porfavor"
+   }
+  },
+  {
+   "t": "si 2 jaja",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2 jaja"
+   }
+  },
+  {
+   "t": "si 2 sale",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2 sale"
+   }
+  },
+  {
+   "t": "si 2 bendiciones",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2 bendiciones"
+   }
+  },
+  {
+   "t": "si 2 😢",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2"
+   }
+  },
+  {
+   "t": "si 2 ☹",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2"
+   }
+  },
+  {
+   "t": "sí 2 :(",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2"
+   }
+  },
+  {
+   "t": "si 2 :(",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2"
+   }
+  },
+  {
+   "t": "sí 2, mi mamá se cayó ayer",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2, mi mama se cayo ayer",
+    "note": "mi mama se cayo ayer"
+   }
+  },
+  {
+   "t": "si 2, mi mamá está muy deprimida",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2, mi mama esta muy deprimida",
+    "note": "mi mama esta muy deprimida"
+   }
+  },
+  {
+   "t": "si 2, gracias, mi papá está triste",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2, gracias, mi papa esta triste",
+    "note": "mi papa esta triste"
+   }
+  },
+  {
+   "t": "si 2 she is fine",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2 she is fine",
+    "note": "she is fine"
+   }
+  },
+  {
+   "t": "1 please, my mom hasn't eaten in 3 days",
+   "want": {
+    "kind": "slot",
+    "index": 0,
+    "rest": "1 please, my mom hasn't eaten in 3 days",
+    "note": "my mom hasn't eaten in 3 days"
+   }
+  },
+  {
+   "t": "3. also can you fix the remote in moms room",
+   "want": {
+    "kind": "slot",
+    "index": 2,
+    "rest": "3. also can you fix the remote in moms room",
+    "note": "also can you fix the remote in moms room"
+   }
+  },
+  {
+   "t": "3 - my sister will come too",
+   "want": {
+    "kind": "slot",
+    "index": 2,
+    "rest": "3 - my sister will come too",
+    "note": "my sister will come too"
+   }
+  },
+  {
+   "t": "3 or 2 whichever",
+   "want": {
+    "kind": "pair",
+    "pair": [
+     2,
+     1
+    ],
+    "any": true,
+    "rest": "3 or 2 whichever"
+   }
+  },
+  {
+   "t": "ya 3",
+   "want": {
+    "kind": "slot",
+    "index": 2,
+    "rest": "3"
+   }
+  },
+  {
+   "t": "1 or 2, doesn't matter",
+   "want": {
+    "kind": "pair",
+    "pair": [
+     0,
+     1
+    ],
+    "any": true,
+    "rest": "1 or 2, doesn't matter"
+   }
+  },
+  {
+   "t": "2 of my kids",
+   "want": {
+    "kind": "count",
+    "rest": "2 of my kids",
+    "count": 2
+   }
+  },
+  {
+   "t": "2 or 3 people",
+   "want": {
+    "kind": "count",
+    "rest": "2 or 3 people",
+    "count": 3
+   }
+  },
+  {
+   "t": "entre 2 y 3 personas",
+   "want": {
+    "kind": "count",
+    "rest": "entre 2 y 3 personas",
+    "count": 3
+   }
+  },
+  {
+   "t": "me and 2 of my kids",
+   "want": {
+    "kind": "count",
+    "rest": "me and 2 of my kids",
+    "count": 3
+   }
+  },
+  {
+   "t": "yo y 2 de mis hijos",
+   "want": {
+    "kind": "count",
+    "rest": "yo y 2 de mis hijos",
+    "count": 3
+   }
+  },
+  {
+   "t": "Sí 2:00 pm, mi mamá usa andadera",
+   "want": {
+    "kind": "time",
+    "rest": "2:00 pm, mi mama usa andadera",
+    "note": "mi mama usa andadera"
+   }
+  },
+  {
+   "t": "First, how much does it cost?",
+   "want": null
+  },
+  {
+   "t": "2, actually no",
+   "want": null
+  },
+  {
+   "t": "2 and a half",
+   "want": null
+  },
+  {
+   "t": "2, or 3 if not",
+   "want": null
+  },
+  {
+   "t": "si 2, she wants to die",
+   "want": null
+  },
+  {
+   "t": "si 2 🔪",
+   "want": null
+  },
+  {
+   "t": "si 2, she's in room 214",
+   "want": null
+  },
+  {
+   "t": "1 or 2",
+   "two": [
+    0,
+    2
+   ],
+   "want": {
+    "kind": "pair",
+    "pair": [
+     0,
+     1
+    ],
+    "any": false,
+    "rest": "1 or 2"
+   }
+  },
+  {
+   "t": "whichever",
+   "two": [
+    0,
+    2
+   ],
+   "want": {
+    "kind": "any",
+    "rest": "whichever"
+   }
+  },
+  {
+   "t": "my dad fell this morning",
+   "want": null
+  },
+  {
+   "t": "she sleeps in the morning",
+   "want": null
+  },
+  {
+   "t": "she has dialysis tomorrow morning",
+   "want": null
+  },
+  {
+   "t": "we can't come tomorrow",
+   "want": null
+  },
+  {
+   "t": "not tomorrow",
+   "want": null
+  },
+  {
+   "t": "she has a doctor appointment today at 4",
+   "want": null
+  },
+  {
+   "t": "mañana no",
+   "want": null
+  },
+  {
+   "t": "no puedo mañana",
+   "want": null
+  },
+  {
+   "t": "mi papá se cayó esta mañana",
+   "want": null
+  },
+  {
+   "t": "tiene cita con el doctor mañana a las 9",
+   "want": null
+  },
+  {
+   "t": "2, we can't come tomorrow",
+   "want": null
+  },
+  {
+   "t": "2 but an hour later",
+   "want": {
+    "kind": "shift",
+    "index": 1,
+    "rest": "2 but an hour later",
+    "delta": 60,
+    "dir": 1
+   }
+  },
+  {
+   "t": "2 please but can we make it 30 min later?",
+   "want": {
+    "kind": "shift",
+    "index": 1,
+    "rest": "2 please but can we make it 30 min later",
+    "delta": 30,
+    "dir": 1
+   }
+  },
+  {
+   "t": "can we do 2 at 4:30",
+   "want": {
+    "kind": "shift",
+    "index": 1,
+    "rest": "can we do 2 at 4:30",
+    "dir": 0,
+    "clock": {
+     "h": 4,
+     "m": 30,
+     "ap": null
+    }
+   }
+  },
+  {
+   "t": "1, no wait, 2",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "1, no wait, 2"
+   }
+  },
+  {
+   "t": "la 1, no, la 2",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "la 1, no, la 2"
+   }
+  },
+  {
+   "t": "actually 3",
+   "opts": {
+    "booked": 1
+   },
+   "want": {
+    "kind": "slot",
+    "index": 2,
+    "rest": "actually 3"
+   }
+  },
+  {
+   "t": "wait no, 1",
+   "opts": {
+    "booked": 1
+   },
+   "want": {
+    "kind": "slot",
+    "index": 0,
+    "rest": "wait no, 1"
+   }
+  },
+  {
+   "t": "can we do 2 instead?",
+   "opts": {
+    "booked": 0
+   },
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "can we do 2 instead"
+   }
+  },
+  {
+   "t": "no, 3",
+   "opts": {
+    "booked": 1
+   },
+   "want": {
+    "kind": "slot",
+    "index": 2,
+    "rest": "no, 3"
+   }
+  },
+  {
+   "t": "2",
+   "opts": {
+    "booked": 0
+   },
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2"
+   }
+  },
+  {
+   "t": "the second",
+   "opts": {
+    "booked": 0
+   },
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "the second"
+   }
+  },
+  {
+   "t": "the later one",
+   "opts": {
+    "booked": 0
+   },
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "the later one"
+   }
+  },
+  {
+   "t": "the earlier one",
+   "opts": {
+    "booked": 1
+   },
+   "want": {
+    "kind": "slot",
+    "index": 0,
+    "rest": "the earlier one"
+   }
+  },
+  {
+   "t": "hmm actually 2 please",
+   "opts": {
+    "booked": 2
+   },
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "hmm actually 2 please"
+   }
+  },
+  {
+   "t": "mejor la 3",
+   "opts": {
+    "booked": 1
+   },
+   "want": {
+    "kind": "slot",
+    "index": 2,
+    "rest": "mejor la 3"
+   }
+  },
+  {
+   "t": "yes",
+   "opts": {
+    "yes": 0
+   },
+   "want": {
+    "kind": "slot",
+    "index": 0,
+    "rest": ""
+   }
+  },
+  {
+   "t": "yes please",
+   "opts": {
+    "yes": 0
+   },
+   "want": {
+    "kind": "slot",
+    "index": 0,
+    "rest": "please"
+   }
+  },
+  {
+   "t": "sí",
+   "opts": {
+    "yes": 1
+   },
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": ""
+   }
+  },
+  {
+   "t": "ok book it",
+   "opts": {
+    "yes": 2
+   },
+   "want": {
+    "kind": "slot",
+    "index": 2,
+    "rest": "book it"
+   }
+  },
+  {
+   "t": "yes 2",
+   "opts": {
+    "yes": 0
+   },
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2"
+   }
+  },
+  {
+   "t": "actually 3, also my dad fell this morning",
+   "opts": {
+    "booked": 1
+   },
+   "want": {
+    "kind": "slot",
+    "index": 2,
+    "rest": "actually 3, also my dad fell this morning",
+    "note": "also my dad fell this morning"
+   }
+  },
+  {
+   "t": "2 please, she fell again last night",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2 please, she fell again last night",
+    "note": "she fell again last night"
+   }
+  },
+  {
+   "t": "sí 2, mi papá se cayó esta mañana",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "rest": "2, mi papa se cayo esta manana",
+    "note": "mi papa se cayo esta manana"
+   }
+  },
+  {
+   "t": "3, she has dialysis tomorrow morning",
+   "want": {
+    "kind": "slot",
+    "index": 2,
+    "rest": "3, she has dialysis tomorrow morning",
+    "note": "she has dialysis tomorrow morning"
+   }
+  },
+  {
+   "t": "nah 1",
+   "opts": {
+    "booked": 1,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 0
+   }
+  },
+  {
+   "t": "no 1",
+   "opts": {
+    "booked": 1,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 0
+   }
+  },
+  {
+   "t": "1 not 2",
+   "opts": {
+    "booked": 1,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 0
+   }
+  },
+  {
+   "t": "sorry wrong one, 3",
+   "opts": {
+    "booked": 1,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 2
+   }
+  },
+  {
+   "t": "can I switch to the 1:00?",
+   "opts": {
+    "booked": 1,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 0
+   }
+  },
+  {
+   "t": "actually 1 pm",
+   "opts": {
+    "booked": 1,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 0
+   }
+  },
+  {
+   "t": "actually 1pm is better",
+   "opts": {
+    "booked": 1,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 0
+   }
+  },
+  {
+   "t": "sorry I meant the 1pm",
+   "opts": {
+    "booked": 1,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 0
+   }
+  },
+  {
+   "t": "actually the 9am",
+   "opts": {
+    "booked": 1,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 2
+   }
+  },
+  {
+   "t": "change to the morning one",
+   "opts": {
+    "booked": 1,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 2
+   }
+  },
+  {
+   "t": "wait, can we do tomorrow morning instead",
+   "opts": {
+    "booked": 1,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 2
+   }
+  },
+  {
+   "t": "lo cambio a la 3",
+   "opts": {
+    "booked": 1,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 2
+   }
+  },
+  {
+   "t": "¿puede ser la 3?",
+   "opts": {
+    "booked": 1,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 2
+   }
+  },
+  {
+   "t": "mejor a la 1",
+   "opts": {
+    "booked": 1,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 0
+   }
+  },
+  {
+   "t": "la de la 1 mejor",
+   "opts": {
+    "booked": 1,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 0
+   }
+  },
+  {
+   "t": "no, mejor la de mañana",
+   "opts": {
+    "booked": 1,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 2
+   }
+  },
+  {
+   "t": "let's go with 2 after all",
+   "opts": {
+    "booked": 0,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 1
+   }
+  },
+  {
+   "t": "no 2",
+   "opts": {
+    "booked": 0,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 1
+   }
+  },
+  {
+   "t": "I said 3",
+   "opts": {
+    "booked": 1,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 2
+   }
+  },
+  {
+   "t": "actually can we do 3? sorry",
+   "opts": {
+    "booked": 1,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 2
+   }
+  },
+  {
+   "t": "ok see you then! actually make it 1",
+   "opts": {
+    "booked": 1,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 0
+   }
+  },
+  {
+   "t": "actually, the earliest one",
+   "opts": {
+    "booked": 1,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 0
+   }
+  },
+  {
+   "t": "actually, the latest one",
+   "opts": {
+    "booked": 0,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 2
+   }
+  },
+  {
+   "t": "what about the first one, is it long?",
+   "want": null
+  },
+  {
+   "t": "what about the third one?",
+   "want": {
+    "kind": "slot",
+    "index": 2
+   }
+  },
+  {
+   "t": "the second one?",
+   "want": {
+    "kind": "slot",
+    "index": 1
+   }
+  },
+  {
+   "t": "2, is parking free?",
+   "want": {
+    "kind": "slot",
+    "index": 1,
+    "note": "is parking free"
+   }
+  },
+  {
+   "t": "no 2",
+   "opts": {
+    "booked": 1,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "unclear"
+   }
+  },
+  {
+   "t": "1 not 1",
+   "want": null
+  },
+  {
+   "t": "actually 2pm",
+   "opts": {
+    "booked": 1,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "shift",
+    "index": 1
+   }
+  },
+  {
+   "t": "the morning one",
+   "want": null
+  },
+  {
+   "t": "tomorrow",
+   "opts": {
+    "booked": 1,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "unclear"
+   }
+  },
+  {
+   "t": "la de mañana",
+   "opts": {
+    "booked": 1,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 2
+   }
+  },
+  {
+   "t": "about 2",
+   "opts": {
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "shift",
+    "index": 0
+   }
+  },
+  {
+   "t": "at about 2",
+   "opts": {
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "shift",
+    "index": 0
+   }
+  },
+  {
+   "t": "2 today please",
+   "opts": {
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "shift",
+    "index": 0
+   }
+  },
+  {
+   "t": "3 tomorrow",
+   "opts": {
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "shift",
+    "index": 2
+   }
+  },
+  {
+   "t": "~2",
+   "opts": {
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "shift",
+    "index": 0
+   }
+  },
+  {
+   "t": "half past 1",
+   "opts": {
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "shift",
+    "index": 0
+   }
+  },
+  {
+   "t": "1 today",
+   "opts": {
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 0
+   }
+  },
+  {
+   "t": "9 tomorrow",
+   "opts": {
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 2
+   }
+  },
+  {
+   "t": "2 please",
+   "opts": {
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 1
+   }
+  },
+  {
+   "t": "la 2",
+   "opts": {
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 1
+   }
+  },
+  {
+   "t": "about 3",
+   "opts": {
+    "booked": 0,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "shift",
+    "index": 0
+   }
+  },
+  {
+   "t": "switch to 3 tomorrow",
+   "opts": {
+    "booked": 0,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "shift",
+    "index": 2
+   }
+  },
+  {
+   "t": "our flight lands at 1",
+   "opts": {
+    "booked": 1,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "unclear"
+   }
+  },
+  {
+   "t": "switch to 3",
+   "opts": {
+    "booked": 0,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "slot",
+    "index": 2
+   }
+  },
+  {
+   "t": "how about friday at 3?",
+   "opts": {
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": null
+  },
+  {
+   "t": "today at 2",
+   "opts": {
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": null
+  },
+  {
+   "t": "what about thursday at 10?",
+   "opts": {
+    "booked": 1,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": {
+    "kind": "unclear"
+   }
+  },
+  {
+   "t": "she fell. at 1",
+   "opts": {
+    "booked": 1,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": null
+  },
+  {
+   "t": "her bp was 190 at 9",
+   "opts": {
+    "booked": 1,
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": null
+  },
+  {
+   "t": "3 tomorrow morning",
+   "opts": {
+    "clock": [
+     {
+      "min": 780,
+      "day": 0
+     },
+     {
+      "min": 960,
+      "day": 0
+     },
+     {
+      "min": 540,
+      "day": 1
+     }
+    ]
+   },
+   "want": null
+  }
+ ]
+}

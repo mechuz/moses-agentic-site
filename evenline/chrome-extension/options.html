@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Evenline · Settings</title>
+  <title>Family Concierge · Settings</title>
   <link rel="icon" href="icons/icon-32.png">
   <link rel="stylesheet" href="lib/tokens.css">
   <link rel="stylesheet" href="lib/base.css">
@@ -15,7 +15,7 @@
     <header class="hero">
       <img src="icons/icon-128.png" width="72" height="72" alt="">
       <div>
-        <h1>Evenline for Chrome</h1>
+        <h1>Family Concierge for Chrome</h1>
         <p><span id="modeLine">Demo mode · fictional sample data</span> · <span class="num" id="version"></span></p>
       </div>
     </header>
@@ -28,7 +28,7 @@
           <span class="status-ic" id="statusIc"></span>
           <div class="row-body">
             <b id="statusTitle">Exploring with sample data</b>
-            <span id="statusText">Everything works with fictional residents and families. Sign in with your Evenline work email to see your real Line.</span>
+            <span id="statusText">Everything works with fictional residents and families. Sign in with your Family Concierge work email to see your real Line.</span>
           </div>
           <button class="btn btn-secondary" type="button" id="signOut" hidden>Sign out</button>
         </div>
@@ -40,7 +40,7 @@
             <input class="input" id="email" type="email" autocomplete="username" inputmode="email" placeholder="you@yourcommunity.com" spellcheck="false">
           </div>
           <details class="server" id="serverBox">
-            <summary>Evenline server</summary>
+            <summary>Family Concierge server</summary>
             <div class="server-body">
               <div class="field">
                 <label for="apiBase">Server address</label>
@@ -50,10 +50,10 @@
                 <label for="anonKey">Publishable key</label>
                 <input class="input mono" id="anonKey" placeholder="sb_publishable_… or eyJhbGciOi…" spellcheck="false">
               </div>
-              <p class="hint">Only for a test or self-hosted Evenline. The publishable key is public by design; your sign-in protects your data.</p>
+              <p class="hint">Only for a test or self-hosted Family Concierge. The publishable key is public by design; your sign-in protects your data.</p>
             </div>
           </details>
-          <p class="hint">We email you a sign-in code. The first time, Chrome asks to let Evenline reach its server; that is the only site Evenline talks to.</p>
+          <p class="hint">We email you a sign-in code. The first time, Chrome asks to let Family Concierge reach its server; that is the only site Family Concierge talks to.</p>
           <div class="actions">
             <span class="result" id="emailResult" role="status"></span>
             <button class="btn btn-ghost" type="button" id="useDemo" hidden>Use sample data</button>
@@ -69,7 +69,7 @@
           </div>
           <label class="check">
             <input type="checkbox" id="persist">
-            <span><b>Stay signed in on this computer</b><span>Off: Evenline keeps your sign-in in memory only, so you sign in again after Chrome restarts. On: it is saved in this Chrome profile. Turn on only on a computer that is yours.</span></span>
+            <span><b>Stay signed in on this computer</b><span>Off: Family Concierge keeps your sign-in in memory only, so you sign in again after Chrome restarts. On: it is saved in this Chrome profile. Turn on only on a computer that is yours.</span></span>
           </label>
           <div class="actions">
             <span class="result" id="codeResult" role="status"></span>
@@ -84,7 +84,7 @@
           <span class="switch"><input type="checkbox" id="keep"><span></span></span>
         </label>
       </div>
-      <p class="foot">Your community’s administrator manages Evenline accounts. <a href="https://mosesagentic.com/evenline/support.html#delete-account" target="_blank" rel="noopener">How to delete your account</a></p>
+      <p class="foot">Your community’s administrator manages Family Concierge accounts. <a href="https://mosesagentic.com/concierge/support.html#delete-account" target="_blank" rel="noopener">How to delete your account</a></p>
     </section>
 
     <!-- BUILDING -->
@@ -98,14 +98,14 @@
     <section>
       <h2>Notifications</h2>
       <div class="group card" id="notifyGroup">
-        <label class="row toggle"><div class="row-body"><b>New P1 cases</b><span>Emergencies: falls with injury, missing resident, change in condition.</span></div><span class="switch"><input type="checkbox" data-k="notify.p1"><span></span></span></label>
-        <label class="row toggle"><div class="row-body"><b>Keep P1 alerts on screen</b><span>Stay until you open or dismiss them.</span></div><span class="switch"><input type="checkbox" data-k="notify.p1Sticky"><span></span></span></label>
+        <label class="row toggle"><div class="row-body"><b>New emergency cases (severity 5)</b><span>Falls with injury, a missing resident, a sudden change in condition.</span></div><span class="switch"><input type="checkbox" data-k="notify.p1"><span></span></span></label>
+        <label class="row toggle"><div class="row-body"><b>Keep emergency alerts on screen</b><span>Stay until you open or dismiss them.</span></div><span class="switch"><input type="checkbox" data-k="notify.p1Sticky"><span></span></span></label>
         <label class="row toggle"><div class="row-body"><b>Hand-off SLA passed</b><span>A conversation has waited longer than its target.</span></div><span class="switch"><input type="checkbox" data-k="notify.slaBreach"><span></span></span></label>
         <label class="row toggle"><div class="row-body"><b>Every new conversation</b><span>Useful on the front desk; noisy everywhere else.</span></div><span class="switch"><input type="checkbox" data-k="notify.newConversation"><span></span></span></label>
         <label class="row toggle"><div class="row-body"><b>Show details in alerts</b><span>Off keeps names and rooms off your screen (PHI-safe). Details are always in the panel.</span></div><span class="switch"><input type="checkbox" data-k="notify.details"><span></span></span></label>
-        <label class="row toggle"><div class="row-body"><b>Waiting count on the toolbar icon</b><span>Turns red when a P1 is open or an SLA has passed.</span></div><span class="switch"><input type="checkbox" data-k="notify.badge"><span></span></span></label>
+        <label class="row toggle"><div class="row-body"><b>Waiting count on the toolbar icon</b><span>Turns red when a severity 5 case is open or a hand-off is overdue.</span></div><span class="switch"><input type="checkbox" data-k="notify.badge"><span></span></span></label>
         <div class="row">
-          <div class="row-body"><b>Check for updates</b><span>How often Evenline refreshes in the background.</span></div>
+          <div class="row-body"><b>Check for updates</b><span>How often Family Concierge refreshes in the background.</span></div>
           <select class="select compact" id="pollMinutes" aria-label="Check for updates">
             <option value="0.5">Every 30 s</option>
             <option value="1">Every minute</option>
@@ -137,7 +137,7 @@
       <div class="group card">
         <label class="row toggle"><div class="row-body"><b>Live activity</b><span>New sample conversations arrive and get picked up while you watch.</span></div><span class="switch"><input type="checkbox" data-k="demoActivity"><span></span></span></label>
         <div class="row">
-          <div class="row-body"><b>Simulate a P1 case</b><span>See the alert, badge and banner your team would get.</span></div>
+          <div class="row-body"><b>Simulate an emergency case</b><span>See the alert, badge and banner your team would get.</span></div>
           <button class="btn btn-secondary" type="button" id="simulate">Simulate</button>
         </div>
         <div class="row">
@@ -168,17 +168,17 @@
             <label for="appUrl">Console address</label>
             <input class="input" id="appUrl" type="url" spellcheck="false">
           </div>
-          <p class="hint" id="appUrlHint">Where “Open” buttons go. Signed in, Evenline uses the console address on file for your building and falls back to this one; with sample data it opens the sample console.</p>
+          <p class="hint" id="appUrlHint">Where “Open” buttons go. Signed in, Family Concierge uses the console address on file for your building and falls back to this one; with sample data it opens the sample console.</p>
         </div>
       </div>
     </section>
 
     <footer class="page-foot">
-      <a href="https://mosesagentic.com/evenline/" target="_blank" rel="noopener">Evenline</a>
-      <a href="https://mosesagentic.com/evenline/security.html" target="_blank" rel="noopener">Security</a>
-      <a href="https://mosesagentic.com/evenline/privacy.html" target="_blank" rel="noopener">Privacy</a>
-      <a href="https://mosesagentic.com/evenline/support.html" target="_blank" rel="noopener">Support</a>
-      <a href="https://mosesagentic.com/evenline/support.html#delete-account" target="_blank" rel="noopener">Delete account</a>
+      <a href="https://mosesagentic.com/concierge/" target="_blank" rel="noopener">Family Concierge</a>
+      <a href="https://mosesagentic.com/concierge/security.html" target="_blank" rel="noopener">Security</a>
+      <a href="https://mosesagentic.com/concierge/privacy.html" target="_blank" rel="noopener">Privacy</a>
+      <a href="https://mosesagentic.com/concierge/support.html" target="_blank" rel="noopener">Support</a>
+      <a href="https://mosesagentic.com/concierge/support.html#delete-account" target="_blank" rel="noopener">Delete account</a>
       <span>© Moses Agentic</span>
     </footer>
   </main>

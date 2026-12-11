@@ -1,32 +1,32 @@
-# Evenline for Chrome
+# Family Concierge for Chrome
 
 A Manifest V3 extension for admissions and front-desk staff who work in the browser all day (hospital referral
 portals, email, the EHR). It puts the Line next to every tab, captures referrals from whatever page you are
 reading, and logs phone calls as routed cases.
 
-No remote code, no third-party libraries, no external fonts. Plain ES modules, HTML and CSS built from the Evenline
-tokens (`lib/tokens.css` is a copy of `public/evenline/assets/tokens.css`). Pages run under a strict CSP
+No remote code, no third-party libraries, no external fonts. Plain ES modules, HTML and CSS built from the Family Concierge
+tokens (`lib/tokens.css` is a copy of `public/concierge/assets/tokens.css`). Pages run under a strict CSP
 (`script-src 'self'`, no inline scripts or handlers).
 
 ## What it does
 
 | Surface | What you get |
 |---|---|
-| **Side panel** (toolbar icon, or Alt+Shift+E) | The Line: conversations waiting for a person, with channel, caller, AI summary and an SLA timer that turns amber, then red. Open P1 cases as red banners with their case number, open cases and today's inquiries. "Open" buttons go to the building's Evenline console. |
-| **Capture referral** (select text > right-click > Capture referral with Evenline; right-click a page > Capture referral from this page; Alt+Shift+L; or the Capture tab) | Reads the selection, or the page if nothing is selected, and pulls out name, age, phone, care need, payer, discharge date and referrer (`lib/parse.js`, in the browser). You check and edit the form, then save it as a lead. |
-| **Log a call** (Log call tab, or select text > right-click > Log a call with this text) | Caller, reason, department, priority P1–P4 become a case routed to that department, with the server's SLA clock. For P1 the panel first says what to do (911 if life-threatening, then call the charge nurse), then reports exactly what Evenline did: "Evenline alerted the Nursing team" or, in red, "Not paged — call the charge nurse now." |
-| **Toolbar and alerts** | The badge counts who is waiting (red when a P1 or a late hand-off is open). When the extension cannot update, the badge is a red **!** and its tooltip says "not updating since 10:42 PM" and why, so silence never looks like all clear. Desktop alerts: each new P1 (click: the panel opens on that case, or the console at that case in that building); "Sign in to Evenline again" once when the sign-in ends; "Evenline isn't updating" after 3 failed checks in a row. Both stay until handled and clear themselves on the next good check. |
+| **Side panel** (toolbar icon, or Alt+Shift+E) | The Line: conversations waiting for a person, with channel, caller, AI summary and an SLA timer that turns amber, then red. Open severity 5 (Emergency) cases as red banners with their case number, open cases and today's inquiries. "Open" buttons go to the building's Family Concierge console. |
+| **Capture referral** (select text > right-click > Capture referral with Family Concierge; right-click a page > Capture referral from this page; Alt+Shift+L; or the Capture tab) | Reads the selection, or the page if nothing is selected, and pulls out name, age, phone, care need, payer, discharge date and referrer (`lib/parse.js`, in the browser). You check and edit the form, then save it as a lead. |
+| **Log a call** (Log call tab, or select text > right-click > Log a call with this text) | Caller, reason, department and severity (5 Emergency, 4 Urgent, 3 Routine, 2 Low, 1 Minor; stored as P1–P5) become a case routed to that department, with the server's due-time clock. For severity 5 the panel first says what to do (911 if life-threatening, then call the charge nurse), then reports exactly what Family Concierge did: "Family Concierge alerted the Nursing team" or, in red, "Not paged — call the charge nurse now." |
+| **Toolbar and alerts** | The badge counts who is waiting (red when a severity 5 case or a late hand-off is open). When the extension cannot update, the badge is a red **!** and its tooltip says "not updating since 10:42 PM" and why, so silence never looks like all clear. Desktop alerts: each new severity 5 Emergency (click: the panel opens on that case, or the console at that case in that building); "Sign in to Family Concierge again" once when the sign-in ends; "Family Concierge isn't updating" after 3 failed checks in a row. Both stay until handled and clear themselves on the next good check. |
 | **Options** | Sign in with your work email and a one-time code, pick the building, notification preferences, theme, keyboard shortcuts, console address (Advanced), sample-data controls. |
 
 Until someone signs in the extension runs on **sample data**: realistic, entirely fictional buildings, families and
 referrals, kept in `chrome.storage.local`, with a gentle simulation (new conversations arrive, old ones get
-answered). Options > Demo can simulate a P1 or reset the data. Sample-data cases say plainly that no one was alerted.
+answered). Options > Demo can simulate an emergency case or reset the data. Sample-data cases say plainly that no one was alerted.
 
 ## Load it unpacked
 
 1. Open `chrome://extensions`, turn on **Developer mode** (top right).
 2. **Load unpacked** and choose this folder (`evenline/chrome-extension/`).
-3. Pin Evenline from the puzzle-piece menu. Click the icon to open the side panel.
+3. Pin Family Concierge from the puzzle-piece menu. Click the icon to open the side panel.
 4. Optional: `chrome://extensions/shortcuts` to change Alt+Shift+E (open panel) or Alt+Shift+L (capture referral).
    Chrome skips a suggested shortcut if another extension already uses it; Options > Shortcuts shows what is set.
 
@@ -36,18 +36,18 @@ Requires Chrome 116+ (side panel API with `sidePanel.open()`).
 
 Options > Account: **work email** > **Email me a code** > type or paste the code > **Sign in**.
 
-1. Chrome asks once to let Evenline reach its server. That origin (`https://<project>.supabase.co/*`) is the only
+1. Chrome asks once to let Family Concierge reach its server. That origin (`https://<project>.supabase.co/*`) is the only
    site access the extension ever holds.
 2. Supabase Auth emails a one-time code (`POST /auth/v1/otp` with `create_user: false`: only invited accounts can
    sign in; an unknown address is told to ask its administrator).
 3. The code is exchanged for a session (`POST /auth/v1/verify`). The extension then checks the account is
-   community staff (`members`): a family account is told to use the Evenline app, an account that is not on a
+   community staff (`members`): a family account is told to use the Family Concierge app, an account that is not on a
    community yet is told to ask its administrator, and neither stays signed in.
 4. The building list comes from the account; the panel switches to live data.
 
-The server is built in: `DEFAULT_API` in `lib/config.js` holds Evenline's project URL and publishable key, and the
+The server is built in: `DEFAULT_API` in `lib/config.js` holds Family Concierge's project URL and publishable key, and the
 release build fills it in. While it is empty (as in this repository), or for a test or self-hosted server, Options >
-Account > **Evenline server** takes the address and publishable key (public by design; row-level security protects
+Account > **Family Concierge server** takes the address and publishable key (public by design; row-level security protects
 the data).
 
 ### Session, refresh and sign-out (`lib/auth.js`)
@@ -61,7 +61,7 @@ Supabase access tokens expire after about an hour; refresh tokens rotate (each w
   the session.
 - If the refresh token is rejected (revoked by an administrator, expired, already used), the extension **signs out
   cleanly**: the session is forgotten, nothing from the last snapshot stays on screen, the badge shows "!", one
-  sticky notification says "Sign in to Evenline again", and the panel and Options say "Signed out" with a Sign in
+  sticky notification says "Sign in to Family Concierge again", and the panel and Options say "Signed out" with a Sign in
   button. A second 401 right after a successful refresh is treated the same way.
 - Network failures, timeouts, 5xx and 429 during a refresh are temporary: the session is kept, the last data stays
   (marked "Not updating since …"), and the next check tries again.
@@ -103,7 +103,7 @@ All requests go to the signed-in account's server with `apikey: <publishable key
 concierge handed the conversation to a person (`status = handed_off`), nobody has taken it (`handled_by = ai`, no
 `assigned_staff_id`, no accepted live transfer), and it is still current: a call while it is live (a call that ended
 unanswered becomes a call-back case and is counted under open cases), a text or chat with a message in the last
-24 hours. A hand-off whose reason starts with `emergency:` is P1. Calls wait from when they started, texts and chats
+24 hours. A hand-off whose reason starts with `emergency:` is severity 5 (P1). Calls wait from when they started, texts and chats
 from their latest message. `sentiment` is a number from -1 to 1; the panel shows it as distressed, upset,
 concerned, neutral or positive.
 
@@ -112,7 +112,7 @@ concerned, neutral or positive.
 `target_move_in` from the discharge date. Phone, discharge date, referrer, notes and the page it came from go in
 `next_step` ("Review referral. Phone …"), with `next_step_at` in an hour, as the concierge does.
 
-**Cases**: `priority` is the enum `P1`..`P4`, `department` the department name (validated by a trigger), `source`
+**Cases**: `priority` is the enum `P1`..`P5` (people see severity = 6 - p: `5 Emergency` ... `1 Minor`; P5 is due in `sla.minor_days`, default 5 days), `department` the department name (validated by a trigger), `source`
 `staff`, `category` `phone_call`; the server sets the SLA clock and the org. The insert asks for no row back because
 staff may log a case for any department but read only their own departments' cases.
 
@@ -123,12 +123,12 @@ timeout, say): the second insert answers 409 and is read as "already saved", and
 conversation and case; directors see waiting conversations and their departments' cases; on-call sees waiting
 conversations and every open case; frontline staff see conversations assigned to them or tied to their cases, so
 their Line is usually empty and the panel says why. Saving leads needs a day-team role (not on-call only); anyone
-else gets "Your Evenline role can't do that at this building".
+else gets "Your Family Concierge role can't do that at this building".
 
-### Backend notes for the Evenline team
+### Backend notes for the Family Concierge team
 
 - **Release:** fill in `DEFAULT_API` (project URL and publishable key) in `lib/config.js`, and deploy
-  `public/evenline/` so the sample console and the homepage URL resolve before store submission.
+  `public/concierge/` so the sample console and the homepage URL resolve before store submission.
 - **Auth:** enable Email OTP. The email template must show the code (`{{ .Token }}`); a magic link alone cannot be
   used from an extension. Codes of 6 to 10 digits work.
 - **P1 paging:** `notify` `case_alert` texts, emails and pushes the case's department; it does not phone the charge
@@ -146,7 +146,7 @@ else gets "Your Evenline role can't do that at this building".
 
 ## Site access
 
-No host permissions at install. At sign-in Chrome asks for the Evenline server's origin, and that is the only one
+No host permissions at install. At sign-in Chrome asks for the Family Concierge server's origin, and that is the only one
 the extension keeps (`optional_host_permissions` lists `https://*/*` because each deployment's address differs, plus
 `localhost` and `127.0.0.1` for development). Reading a page uses `activeTab` + `scripting` after a user action
 (context menu, shortcut, "Read this page"), so it needs no per-site grant; where Chrome does not allow it (its own
@@ -156,7 +156,7 @@ ask for access to individual sites; 1.1 removes any such grant when it starts, a
 ## Privacy and PHI
 
 - Nothing leaves the browser on sample data.
-- Signed in, the extension talks only to the Evenline server, as the signed-in user.
+- Signed in, the extension talks only to the Family Concierge server, as the signed-in user.
 - Page text is read only when you ask and parsed in the browser; only the fields you save are sent.
 - Notifications leave out names and details unless you turn on "Show details in alerts".
 - When the sign-in ends or the account can no longer see the building, the last queue is removed from storage and
@@ -180,7 +180,7 @@ lib/grab.js           reads the selection or page text from the active tab
 lib/store.js          chrome.storage helpers and the session store
 lib/icons.js          inline SVG icons
 lib/base.css, lib/tokens.css, lib/theme-boot.js   shared styles, light/dark
-icons/                16/32/48/128 PNG rendered from public/evenline/assets/icon.svg
+icons/                16/32/48/128 PNG rendered from public/concierge/assets/icon.svg
 tools/                tests, the local backend stand-in and asset scripts (not shipped)
 store/                listing copy, screenshots, promo tiles (not shipped)
 ```
@@ -221,7 +221,7 @@ files; `--shots` (or `SHOTS=1`) regenerates the 12 tracked screenshots in `store
 to that folder and adds the live-mode ones; `SCALE=1` sets the device scale factor (default 2, for store artwork).
 
 To try live mode by hand, run `node evenline/chrome-extension/tools/fake-supabase.cjs`: it prints a server address
-and publishable key to paste into Options > Account > Evenline server. Sign in as `director@evenline.test`; the
+and publishable key to paste into Options > Account > Family Concierge server. Sign in as `director@evenline.test`; the
 code prints in that terminal. All accounts and data there are fictional.
 
 ## Package for the Chrome Web Store

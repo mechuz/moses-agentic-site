@@ -1,4 +1,4 @@
-/* Evenline marketing site. System fonts only; no external requests. Uses tokens.css. */
+/* Family Concierge marketing site. System fonts only; no external requests. Uses tokens.css. */
 
 /* Text-safe variants of brand colors (WCAG AA 4.5:1 on white, mist and cream). */
 :root{--ember-text:#9A520A;--muted-text:#646973;--ok-text:#167A46;--warn-text:#8F5E0E;--focus:#111318}
@@ -116,7 +116,14 @@ button{font:inherit;color:inherit}
   @keyframes menuIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
   .nav.open .nav-links a{font-size:26px;font-weight:600;letter-spacing:-.03em;color:#fff;padding:16px 0;border-bottom:1px solid rgba(255,255,255,.08)}
   .nav.open .nav-links .nav-demo{display:block;color:var(--ember-2)}
+  .nav-in{gap:14px}
+  /* "Family Concierge" is a long wordmark: it steps down in size on phones, and where even that does not fit
+     it stacks into a two-line lockup that still sits inside the 52px bar instead of pushing the menu off screen. */
+  .brand span{line-height:1.05}
 }
+@media (max-width:419px){.brand{font-size:17px}}
+@media (max-width:389px){.nav-in{gap:12px}.brand{font-size:16px;gap:8px}.nav .btn-sm{padding:0 12px}}
+@media (max-width:359px){.brand{font-size:15.5px}}
 
 /* ---------- hero ---------- */
 .hero{position:relative;background:var(--night);color:#fff;overflow:hidden;isolation:isolate}
@@ -457,7 +464,7 @@ button{font:inherit;color:inherit}
 .chips li{font-size:14px;font-weight:500;padding:7px 13px;border-radius:var(--pill);background:var(--paper);box-shadow:inset 0 0 0 1px var(--line)}
 .stages{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;counter-reset:st}
 .stages li{counter-increment:st;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:6px 13px 6px 6px;border-radius:var(--pill);background:var(--paper);box-shadow:inset 0 0 0 1px var(--line)}
-.stages li::before{content:counter(st);display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--mist);font-size:11.5px;font-weight:700;color:var(--graphite)}
+.stages li::before{content:counter(st);display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--mist);font-size:13px;font-weight:700;color:var(--graphite)}
 .stages li:last-child{background:var(--ember-soft);box-shadow:inset 0 0 0 1px rgba(245,158,43,.35)}
 .stages li:last-child::before{background:var(--ember);color:#2A1700}
 .ct-txt{font-size:16px;line-height:1.45;color:var(--ink-2);margin-top:12px}
@@ -520,7 +527,7 @@ button{font:inherit;color:inherit}
   .cmp tr{padding:22px 0;border-bottom:1px solid var(--line)}
   .cmp tbody th{padding:0 0 12px;border:0;font-size:19px}
   .cmp td{padding:0;border:0;background:none!important;font-size:16px}
-  .cmp td::before{content:attr(data-l);display:block;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted-text);margin-bottom:3px}
+  .cmp td::before{content:attr(data-l);display:block;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted-text);margin-bottom:3px}
   .cmp td:last-child{margin-top:12px;padding:14px 16px;border-radius:16px!important;background:#FFF8EE!important}
   .cmp td:last-child::before{color:var(--ember-text)}
 }
@@ -538,7 +545,7 @@ button{font:inherit;color:inherit}
 .db-side{display:flex;flex-direction:column;gap:.35cqw;padding:2cqw 1.4cqw;background:var(--night);color:rgba(255,255,255,.6);font-size:1.4cqw}
 .db-side span{padding:.75cqw 1cqw;border-radius:.8cqw}
 .db-side span.on{background:rgba(255,255,255,.08);color:#fff;font-weight:600}
-.db-logo{display:flex;align-items:center;gap:.8cqw;color:#fff;font-weight:650;font-size:1.7cqw;margin:0 0 1.6cqw .6cqw}
+.db-logo{display:flex;align-items:center;gap:.8cqw;color:#fff;font-weight:650;font-size:1.45cqw;white-space:nowrap;margin:0 0 1.6cqw .6cqw}
 .db-logo svg{width:2.2cqw;height:1.5cqw}
 .db-main{padding:2.4cqw 2.6cqw;min-width:0}
 .db-h{display:flex;align-items:baseline;gap:1.2cqw}
@@ -624,7 +631,7 @@ button{font:inherit;color:inherit}
   .platforms b{font-size:17px}
   .platforms li>span:not(.pf-ic):not(.badge){font-size:13.5px}
   .pf-ic{width:40px;height:40px;margin-bottom:6px}
-  .badge{font-size:12px;padding:6px 11px}
+  .badge{font-size:13px;padding:6px 11px}
 }
 
 /* pricing */
@@ -641,12 +648,12 @@ button{font:inherit;color:inherit}
 .incl li::before{content:"";position:absolute;left:3px;top:4px;width:6px;height:11px;border:solid #C46A0C;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .incl li:has(b)::before{display:none}
 .incl li:has(b){padding-left:0}
-.soon{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:var(--pill);font-size:11.5px;font-weight:650;letter-spacing:.01em;vertical-align:1px;color:var(--graphite);box-shadow:inset 0 0 0 1px var(--line-2);white-space:nowrap}
+.soon{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:var(--pill);font-size:13px;font-weight:650;letter-spacing:.01em;vertical-align:1px;color:var(--graphite);box-shadow:inset 0 0 0 1px var(--line-2);white-space:nowrap}
 .plan-hl{background:var(--night);color:#fff;box-shadow:0 40px 80px -40px rgba(10,14,26,.5)}
 .plan-hl .plan-for,.plan-hl .per,.plan-hl .from{color:rgba(255,255,255,.62)}
 .plan-hl .incl{border-top-color:rgba(255,255,255,.12)}
 .plan-hl .incl li::before{border-color:var(--ember-2)}
-.plan-flag{position:absolute;top:22px;right:24px;font-size:12px;font-weight:700;padding:5px 11px;border-radius:var(--pill);background:var(--ember-grad);color:#2A1700}
+.plan-flag{position:absolute;top:22px;right:24px;font-size:13px;font-weight:700;padding:5px 11px;border-radius:var(--pill);background:var(--ember-grad);color:#2A1700}
 .addon{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:28px;margin-top:20px;padding:30px 36px;border-radius:30px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line-2)}
 .addon-ic{width:60px;height:60px;border-radius:18px;display:grid;place-items:center;background:var(--night)}
 .addon-ic svg{width:26px;height:26px;fill:var(--ember-2)}
@@ -741,10 +748,10 @@ button{font:inherit;color:inherit}
 .foot-cols p{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:10px}
 .foot-cols a{display:block;font-size:13px;color:var(--graphite);text-decoration:none;padding:4px 0}
 .foot-cols a:hover{color:var(--ink);text-decoration:underline}
-.foot-legal{display:grid;gap:12px;padding-top:28px;font-size:12px;line-height:1.55;max-width:900px}
+.foot-legal{display:grid;gap:12px;padding-top:28px;font-size:13px;line-height:1.55;max-width:900px}
 .foot-legal b{color:var(--ink-2);font-weight:600}
 .foot-legal a{color:var(--ink-2)}
-.foot-copy{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:22px;font-size:12px}
+.foot-copy{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:22px;font-size:13px}
 .foot-copy a{color:var(--ink-2)}
 @media (max-width:733px){
   .foot-top{flex-direction:column;gap:28px}
@@ -783,7 +790,7 @@ button{font:inherit;color:inherit}
 @media (max-width:899px){.doc-row{grid-template-columns:1fr;gap:18px;padding:40px 0}}
 .subp{width:100%;border-collapse:collapse;font-size:15.5px;line-height:1.45;margin-top:4px}
 .subp th,.subp td{text-align:left;vertical-align:top;padding:16px 16px 16px 0;border-bottom:1px solid var(--line)}
-.subp thead th{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted-text);padding-top:0}
+.subp thead th{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted-text);padding-top:0}
 .subp tbody th{font-weight:650;color:var(--ink);min-width:150px}
 .subp tbody th small{display:block;font-size:13px;font-weight:500;color:var(--graphite);margin-top:2px}
 .subp td{color:var(--ink-2)}
@@ -815,7 +822,7 @@ button{font:inherit;color:inherit}
 .doc-body h3{font-size:18px;font-weight:650;letter-spacing:-.015em;color:var(--ink);margin-top:6px}
 .doc-body ol.steps{display:grid;gap:10px;counter-reset:st}
 .doc-body ol.steps li{position:relative;padding-left:36px;counter-increment:st}
-.doc-body ol.steps li::before{content:counter(st);position:absolute;left:0;top:.1em;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--night);color:var(--ember-2);font-size:12.5px;font-weight:700}
+.doc-body ol.steps li::before{content:counter(st);position:absolute;left:0;top:.1em;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--night);color:var(--ember-2);font-size:13px;font-weight:700}
 .glance a{color:var(--ember-text);font-weight:600}
 .callout{padding:18px 20px;border-radius:18px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line-2);font-size:16px;line-height:1.5;color:var(--ink-2)}
 .callout b{color:var(--ink)}
@@ -899,3 +906,19 @@ html:not(.js) .df{display:none}
 .df-done h3:focus-visible{outline:2.5px solid var(--focus);outline-offset:4px}
 .df-done p:not(.df-fine){font-size:17px;line-height:1.5;color:var(--ink-2);overflow-wrap:anywhere}
 
+
+/* Forwarding pages left at the product's old address (/evenline/): one message, one link out. */
+.sub-hero .lede a{color:var(--ember-2);font-weight:600;overflow-wrap:anywhere}
+.moved-links{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:32px}
+.sub-hero.moved{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding-top:clamp(72px,10vw,120px)}
+
+/* ---------- Round 7: the 911 notice next to the line description, and 1-10 ratings in the review tile ---------- */
+.line-911{display:inline-grid;gap:2px;margin-top:26px;padding:14px 20px 14px 18px;border-radius:16px;background:#FDECEC;box-shadow:inset 4px 0 0 #C4262E;text-align:left;max-width:100%}
+.line-911 p{margin:0}
+.l911-en{font-size:19px;font-weight:700;letter-spacing:-.015em;color:#8E1B21}
+.l911-es{font-size:17px;font-weight:600;color:#8E1B21}
+.l911-k{font-size:15px;color:var(--graphite);margin-top:4px}
+.vr-sc{flex:none;display:inline-flex;align-items:baseline;gap:1px;padding:2px 9px;border-radius:999px;background:var(--ok-soft,#E3F5EA);color:var(--ok-text);font-size:15px;font-weight:700;letter-spacing:-.02em}
+.vr-sc small{font-size:11px;font-weight:600;opacity:.8}
+.vr-sc-low{background:#FDECEC;color:#8E1B21}
+.rv-p1 .pill-bad{background:#D93A40;color:#fff}

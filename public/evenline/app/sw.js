@@ -1,17 +1,19 @@
-/* Evenline service worker: offline shell.
-   HTML: network first. Same-origin static assets: stale-while-revalidate, so a deploy reaches users on the next load
-   even if a ?v= or CACHE bump is forgotten. Bump CACHE to drop old entries immediately. */
-const CACHE = 'evenline-v8';
-const SHELL = ['/evenline/app/', '/evenline/app/app.css?v=8', '/evenline/app/app.js?v=8', '/evenline/app/data.js?v=8', '/evenline/app/concierge.js?v=8',
-  '/evenline/assets/tokens.css?v=2', '/evenline/assets/icon-192.png', '/evenline/assets/icon.svg'];
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
-self.addEventListener('fetch', (e) => {
-  const req = e.request; if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  if (req.mode === 'navigate') { e.respondWith(fetch(req).catch(() => caches.match('/evenline/app/'))); return; }
-  e.respondWith(caches.open(CACHE).then((cache) => cache.match(req).then((hit) => {
-    const net = fetch(req).then((res) => { if (res && res.ok) cache.put(req, res.clone()); return res; }).catch(() => hit);
-    if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
-    return net;
-  })));
+/* Retired service worker. The app moved from /evenline/app/ to /concierge/app/. Browsers that still have the old
+   worker fetch this file on their next update check; it replaces the old worker at once, deletes every
+   'evenline-*' cache, sends any open window of the old app to the same screen at the new address and unregisters
+   itself. It has no fetch handler, so nothing is ever answered from a cache: every request goes to the network. */
+self.addEventListener('install', () => { self.skipWaiting(); });
+self.addEventListener('activate', (e) => {
+  e.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((k) => k.startsWith('evenline-')).map((k) => caches.delete(k)));
+    try { await self.clients.claim(); } catch (err) { /* already unregistering */ }
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    await Promise.all(wins.map((c) => {
+      const u = new URL(c.url);
+      if (!u.pathname.startsWith('/evenline/app')) return null;
+      return c.navigate('/concierge/app/' + u.hash).catch(() => null);
+    }));
+    await self.registration.unregister();
+  })());
 });

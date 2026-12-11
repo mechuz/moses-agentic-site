@@ -1,4 +1,4 @@
-/* Evenline demo data layer.
+/* Family Concierge demo data layer.
    Care-type packs (every user-facing noun lives here, per pack), a deterministic sample-data generator
    (fictional people and buildings only), and a tiny store that persists to localStorage. In production
    this file is replaced by the Supabase client (see evenline/backend). */
@@ -230,6 +230,37 @@
     { id: 'sunpath', short: 'Sunpath', name: 'Sunpath Adult Day Center', city: 'Collierville, TN', care: 'adc', capacity: 45, occupied: 36, phone: '(901) 555-0129', hours: 'Center Mon – Fri 7:30 am – 5:30 pm',
       levels: [['Full day', 30, 26], ['Half day', 15, 10]] },
   ];
+  /* Building settings (same shape as facilities.settings in the backend). Review link: the building's own Google
+     "Get more reviews" link wins; a Place ID is the fallback. Place IDs are fictional ('ChIJdemo' + id): the demo never
+     sends anyone to Google. A Place ID older than 12 months gets a "Refresh the Place ID" warning in Settings. */
+  const SETTINGS = (f) => {
+    const s = { minorDays: 5, holidays: null, records: null, officeHours: { days: [1, 2, 3, 4, 5], start: '08:00', end: '17:00' }, ratings: { cooldownHours: 24 },
+      reputation: { reviewUrl: null, placeId: 'ChIJdemo' + f.id, placeIdSetAt: Date.now() - (f.id === 'juniper' ? 400 : 120 + f.id.length * 9) * DAY, profileUrl: null },
+      tours: { horizonDays: 14, leadMinutes: 120 } };
+    if (f.care === 'ccrc') s.compliance = { certifiedSnf: true };
+    return s;
+  };
+  /* Tour hosts per building (fictional). windows: [weekday (0 = Sunday), start, end] in local time. cal: [provider,
+     account kind] when a calendar is connected. Exceptions are placed relative to the seed date. */
+  const WK = (days, start, end) => days.map((d) => [d, start, end]);
+  const TOUR_HOSTS = {
+    laurel: [{ name: 'Marcus Hale', role: 'Sales director', minutes: 45, buffer: 15, cal: ['google', 'work'], windows: WK([1, 2, 3, 4, 5], '09:00', '12:00').concat(WK([1, 2, 3, 4, 5], '13:00', '16:00'), WK([6], '10:00', '13:00')) },
+      { name: 'Tessa Moreland', role: 'Sales counselor', minutes: 45, buffer: 15, cal: null, windows: WK([2, 4], '10:00', '12:00').concat(WK([2, 4], '14:00', '17:00')), exceptions: [{ from: 3, kind: 'time_off', note: 'Vacation' }] }],
+    juniper: [{ name: 'Marcus Hale', role: 'Sales director', minutes: 45, buffer: 15, cal: ['google', 'work'], windows: WK([2, 4], '13:00', '16:00').concat(WK([6], '10:00', '12:00')) },
+      { name: 'Paula Greene', role: 'Executive director', minutes: 45, buffer: 15, cal: null, windows: WK([1, 3, 5], '10:00', '12:00') }],
+    cedar: [{ name: 'Leah Park', role: 'Admissions director', minutes: 30, buffer: 15, cal: ['microsoft', 'work'], windows: WK([1, 2, 3, 4, 5], '10:00', '12:00').concat(WK([1, 2, 3, 4, 5], '14:00', '16:00')),
+      exceptions: [{ from: 2, kind: 'time_off', start: '12:00', end: '16:00', note: 'Off-site: hospital liaison meeting' }] },
+      { name: 'Omar Haddad', role: 'Admissions coordinator', minutes: 30, buffer: 15, cal: null, windows: WK([1, 2, 3, 4, 5], '13:00', '17:00') }],
+    willow: [{ name: 'Trevor Ames', role: 'Sales director', minutes: 60, buffer: 15, cal: ['google', 'work'], windows: WK([1, 3, 5], '10:00', '12:00').concat(WK([1, 3, 5], '13:30', '16:00')),
+      exceptions: [{ kind: 'extra', start: '10:00', end: '12:00', note: 'Saturday open house' }] },
+      { name: 'Celia Brandt', role: 'Sales counselor', minutes: 60, buffer: 15, cal: ['microsoft', 'work'], windows: WK([2, 4], '10:00', '15:00') }],
+    nbhome: [{ name: 'Felix Ramos', role: 'Intake coordinator', minutes: 60, buffer: 30, cal: ['microsoft', 'personal'], windows: WK([1, 2, 3, 4, 5], '09:00', '12:00').concat(WK([1, 2, 3, 4, 5], '13:00', '16:30')) }],
+    nbhospice: [{ name: 'Mara Ellison', role: 'Intake nurse', minutes: 60, buffer: 30, cal: ['google', 'work'], windows: WK([0, 1, 2, 3, 4, 5, 6], '09:00', '12:00').concat(WK([0, 1, 2, 3, 4, 5, 6], '13:00', '17:00')) }],
+    sunpath: [{ name: 'Hannah Cole', role: 'Enrollment coordinator', minutes: 60, buffer: 15, cal: null, windows: WK([1, 2, 3, 4, 5], '09:30', '11:30').concat(WK([2, 4], '13:00', '14:30')) }],
+  };
+  /* US federal holidays (observed), for seeding only: app.js passes fac.settings.holidays or EVC's list to the line. */
+  const US_HOLIDAYS_SEED = ['2026-01-01', '2026-01-19', '2026-02-16', '2026-05-25', '2026-06-19', '2026-07-03', '2026-09-07', '2026-10-12', '2026-11-11', '2026-11-26', '2026-12-25',
+    '2027-01-01', '2027-01-18', '2027-02-15', '2027-05-31', '2027-06-18', '2027-07-05', '2027-09-06', '2027-10-11', '2027-11-11', '2027-11-25', '2027-12-24', '2027-12-31'];
   const ORG = { name: 'Northbrook Senior Living', plan: 'Portfolio' };
 
   /* ------------------------------------------------------------------ names (fictional) */
@@ -270,12 +301,14 @@
   /* ------------------------------------------------------------------ feedback rule (same as the backend's care-rules.ts and migration 0004)
      No satisfaction-rating text and no review request, ever, for a grievance, an abuse / neglect / exploitation / mistreatment
      allegation, any P1, a crisis or self-harm case, a death, possible death or end-of-life case, or a case flagged sensitive
-     (sticky: a P1 lowered to P2 stays excluded). Every other resolved case may be rated, and every family that rates gets the
-     same review request whatever the score. A rating of 1-2 also alerts the administrator for service recovery. */
+     (sticky: a severity 5 lowered later stays excluded). A grievance is asked once it is CLOSED with a written decision
+     (never while open). Every other resolved case may be rated 1-10, and every family that rates is offered the same
+     optional Google review link whatever the score. A rating of 6 or lower, or a "No" to "Was it taken care of?", alerts
+     the administrator for service recovery (a No also reopens the case). */
   const ALLEGATION_CATS = ['abuse_allegation', 'allegation', 'abuse', 'neglect', 'neglect_allegation', 'exploitation', 'exploitation_allegation', 'mistreatment', 'mistreatment_allegation'];
   const CRISIS_CATS = ['crisis', 'behavioral_crisis', 'self_harm', 'suicide', 'suicide_risk', 'mental_health_crisis'];
   const END_OF_LIFE_CATS = ['death', 'death_notification', 'possible_death', 'end_of_life', 'symptom_crisis', 'bereavement'];
-  const LOW_RATING_MAX = 2;
+  const LOW_RATING_MAX = 6;
   /** Has this case ever been an abuse / neglect / exploitation / mistreatment allegation? (cases.is_allegation, never cleared) */
   function isAllegation(c) { return !!(c && (c.isAllegation || c.report || ALLEGATION_CATS.includes(String(c.category || '').toLowerCase()))); }
   /** The allegation lock, as the database applies it (migration 0004, tg_cases_allegation): once a case is an allegation it
@@ -293,18 +326,24 @@
     if (!c.sensitive || c.sensitiveReason !== 'allegation') { c.sensitive = true; c.sensitiveReason = 'allegation'; changed = true; }
     return changed;
   }
-  /** Why a case may never get a rating or review request ('allegation' | 'grievance' | 'crisis' | 'end_of_life' | 'p1' | 'flagged'), or null. */
-  function feedbackBlock(c) {
+  /** The grievance record of a case (from `list`, or the building's saved grievances). */
+  function grievanceFor(c, list) {
+    const l = list || (db && db.data && db.data[c.facility] && db.data[c.facility].grievances) || [];
+    return l.find((g) => String(g.caseId) === String(c.id)) || null;
+  }
+  /** Why a case may not get a rating or review request now ('allegation' | 'grievance' | 'crisis' | 'end_of_life' | 'p1' | 'flagged'), or null.
+      A grievance is blocked only while it is open: once its record is closed with a written decision it is asked like any other case. */
+  function feedbackBlock(c, list) {
     const cat = String(c.category || '').toLowerCase();
     if (isAllegation(c)) return 'allegation';
-    if (c.grievance) return 'grievance';
     if (CRISIS_CATS.includes(cat)) return 'crisis';
     if (END_OF_LIFE_CATS.includes(cat)) return 'end_of_life';
     if (c.priority === 1) return 'p1';
-    if (c.sensitive) return c.sensitiveReason || 'flagged';
+    if (c.sensitive && c.sensitiveReason !== 'grievance') return c.sensitiveReason || 'flagged';
+    if (c.grievance || c.sensitiveReason === 'grievance') { const g = grievanceFor(c, list); if (!(g && g.closed && String(g.decision || '').trim())) return 'grievance'; }
     return null;
   }
-  const FEEDBACK_LABEL = { allegation: 'allegation', grievance: 'grievance', crisis: 'crisis or self-harm', end_of_life: 'death or end of life', p1: 'P1 emergency', flagged: 'flagged sensitive' };
+  const FEEDBACK_LABEL = { allegation: 'allegation', grievance: 'open grievance (asked once it is closed)', crisis: 'crisis or self-harm', end_of_life: 'death or end of life', p1: 'severity 5 emergency', flagged: 'flagged sensitive' };
   const PARTNERS = [['St. Brendan Medical Center', 'Hospital'], ['Riverside Regional Hospital', 'Hospital'], ['Lakeview Orthopedic Group', 'Physician'],
     ['Silver Path Placement', 'Placement agency'], ['Harbor Home Health', 'Home health'], ['Crestline Family Medicine', 'Physician'], ['Bluff City Senior Advisors', 'Placement agency']];
   // The signed-in demo user. In production this comes from Supabase Auth + the members table.
@@ -319,7 +358,7 @@
     ['laundry', '{r} has been missing a blue cardigan since laundry day.', "I've logged it with {dept} and asked them to check the lost-and-found and laundry room today. Is it labeled with {r}'s name?", 'Missing blue cardigan after laundry', 4, 'property'],
     ['housekeeping', "The bathroom in {r}'s {unit} hasn't been cleaned since Monday.", "Thank you for flagging this. {dept} has the request now and it's marked for today.", 'Bathroom cleaning overdue', 3, 'housekeeping'],
     ['maintenance', "The thermostat in {unit} {room} is stuck. It's 80 degrees in there.", "That's too warm. I've sent an urgent work order to {dept} and they've been paged.", 'Thermostat stuck at 80°F', 2],
-    ['maintenance', "{r}'s TV isn't getting any channels.", 'Got it. {dept} will check the cable connection in {unit} {room} today.', 'TV not receiving channels', 4],
+    ['maintenance', "{r}'s TV isn't getting any channels.", 'Got it. {dept} will check the cable connection in {unit} {room} today.', 'TV not receiving channels', 5],
     ['clinical', 'Can someone tell me why {r} was started on a new medication?', "I can't discuss medications myself, but I've asked the {nurse} to call you back. You're verified as {r}'s contact, so they'll be able to talk it through.", 'Family question about new medication', 2],
     ['clinical', 'I heard {r} had a fall last night. Is everything okay?', "I've paged the {nurse} to call you right now with an update. You'll hear from them within 15 minutes.", 'Family requesting update after fall', 1],
     ['clinical', 'Call light took 25 minutes to get answered last night.', "That's not the experience we want for {r}. I've opened this with the nursing lead and flagged it as a concern for leadership review.", 'Slow call-light response overnight', 2, 'calllight'],
@@ -387,6 +426,9 @@
   function rng(seed) { let s = 0; for (const c of seed) s = (s * 31 + c.charCodeAt(0)) >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
   const MIN = 60000, HOUR = 3600000, DAY = 86400000;
   const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const cap1 = (x) => String(x || '').charAt(0).toUpperCase() + String(x || '').slice(1);
+  /** EN date label in the EVC.fmtWhen format (Mon, Dec 14, 3:00 pm). */
+  function fmtSeed(ms) { const d = new Date(ms); const h = d.getHours(); return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] + ', ' + MON[d.getMonth()].slice(0, 3) + ' ' + d.getDate() + ', ' + (((h + 11) % 12) + 1) + ':' + String(d.getMinutes()).padStart(2, '0') + ' ' + (h < 12 ? 'am' : 'pm'); }
   const shortDate = (t) => new Date(t).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   function nextDow(from, dow, minDays) { const d = new Date(from + (minDays || 0) * DAY); d.setHours(12, 0, 0, 0); while (d.getDay() !== dow) d.setDate(d.getDate() + 1); return d.getTime(); }
   function thanksgiving(year) { const d = new Date(year, 10, 1, 12); let n = 0; while (true) { if (d.getDay() === 4 && ++n === 4) return d.getTime(); d.setDate(d.getDate() + 1); } }
@@ -424,7 +466,7 @@
     return out;
   }
 
-  /* What Evenline knows about the building. [topic, answer, share, key, spanish answer] */
+  /* What Family Concierge knows about the building. [topic, answer, share, key, spanish answer] */
   function knowledgeFor(f) {
     const P = PACKS[f.care]; const rule = (t, a) => [t, a, 'rule', 'rule'];
     const updates = rule(P.term + ' updates', 'Only shared with verified contacts on the face sheet (passcode on file).');
@@ -435,10 +477,10 @@
       ['Medication deliveries', 'Hospice medications arrive from our pharmacy partner, usually within 4 hours of the order.', 'public', 'delivery'],
       ['Equipment', 'Hospital bed, oxygen and other equipment related to the hospice diagnosis are covered by the hospice benefit.', 'public', 'equipment'],
       ['Bereavement support', 'Our bereavement team supports families for 13 months after a death, at no cost.', 'public', 'bereavement'],
-      ['Office hours', f.hours + '. Evenline and the on-call nurse answer every other hour.', 'public', 'office'],
+      ['Office hours', f.hours + '. Family Concierge and the on-call nurse answer every other hour.', 'public', 'office'],
       meds, updates];
     if (f.care === 'home') return [
-      ['Office hours', f.hours + '. Evenline and the on-call care manager answer every other hour.', 'public', 'office', 'Oficina de lunes a viernes de 8 am a 5 pm. Evenline y la coordinadora de guardia contestan a toda hora.'],
+      ['Office hours', f.hours + '. Family Concierge and the on-call care manager answer every other hour.', 'public', 'office', 'Oficina de lunes a viernes de 8 am a 5 pm. Family Concierge y la coordinadora de guardia contestan a toda hora.'],
       ['Rates', 'Hourly care from $32/hr with a 4-hour visit minimum · live-in from $340/day.', 'public', 'rates'],
       ['Visit changes', "Changes need 24 hours' notice so we can confirm your caregiver.", 'public', 'changes'],
       ['Caregiver check-in', 'Caregivers clock in with EVV when they arrive. You get a text if a visit starts more than 15 minutes late.', 'public', 'checkin'],
@@ -562,7 +604,7 @@
       [5, "With an overnight caregiver I can finally sleep. I can't say enough good things.", 'Thank you for sharing this. Rest for family caregivers matters too.'],
       [5, 'Scheduling answered on a Saturday night and moved a visit with no fuss.', 'Thank you. Our on-call scheduler is there around the clock.'],
       [5, 'Light housekeeping, meals and errands, all done with a smile. The house feels lived in again.', 'Thank you. We will pass this along to the team.'],
-      [5, 'The care manager checks in every few weeks and adjusts the plan when needs change.', 'Thank you. Regular check-ins are part of every care plan.'],
+      [5, 'The care manager checks in every few weeks and adjusts the plan when needs change.', 'Thank you. Regular check-ins are part of how we work with every family.'],
       [4, 'Great caregivers. The invoice is confusing, though billing explained it when I called.', 'Thank you for the feedback. We are making our invoices simpler to read.'],
       [4, "Very reliable. We've had three different weekend caregivers in a month, which is hard for Dad.", 'Thank you. We aim for the same weekend caregivers and are building a dedicated weekend team.'],
       [4, 'Kind and professional. I wish we got a heads-up text when the caregiver is running late.', 'Thank you for the suggestion. We have shared it with our scheduling team.'],
@@ -675,7 +717,7 @@
       else if (ageMin < 50) status = r() < 0.5 ? 'new' : 'assigned';
       else if (ageMin < 60 * 20) status = pick(['assigned', 'progress', 'progress', 'resolved']);
       else status = r() < 0.82 ? (r() < 0.6 ? 'closed' : 'resolved') : pick(['progress', 'assigned']);
-      const slaMin = [0, 15, 120, 1440, 4320][pr];
+      const slaMin = [0, 15, 120, 1440, 4320, 5 * 1440][pr];
       // On the board = still open, or resolved within 48 h (resolution lands at most ~1.15 x the SLA after opening).
       const visible = (st, age) => !(st === 'resolved' || st === 'closed') || age < 48 * 60 + slaMin * 1.15;
       if (onBoard[ti] && visible(status, ageMin)) { ageMin = 48 * 60 + Math.ceil(slaMin * 1.2) + DAY / MIN + Math.floor(r() * 5 * 24 * 60); status = r() < 0.6 ? 'closed' : 'resolved'; }
@@ -694,7 +736,7 @@
       const cs = { id, facility: f.id, convId: conv.id, title: fill(t[3], v, t[0]), category: t[0], dept, priority: pr, status, opened, resolvedAt,
         slaDue: opened + slaMin * MIN, assignee: staff, contactId: c.id, residentId: res.id, grievance: false, gkey: t[5] || null,
         satisfaction: null, channel,
-        log: [{ t: opened, k: 'open', b: 'Opened by Evenline AI from ' + chanName(channel) }, { t: opened + 5000, k: 'route', b: 'Routed to ' + deptName(P, dept) }] };
+        log: [{ t: opened, k: 'open', b: 'Opened by Family Concierge AI from ' + chanName(channel) }, { t: opened + 5000, k: 'route', b: 'Routed to ' + deptName(P, dept) }] };
       if (status === 'new') cs.assignee = null;
       if (t[0] === 'allegation') { cs.grievance = true; cs.report = true; cs.isAllegation = true; }
       if (pr === 1) cs.log.push({ t: opened + 8000, k: 'page', b: 'Paged ' + (t[0] === 'allegation' ? P.oncall[P.oncall.length - 1] + ' and ' + P.oncall[1].toLowerCase() : P.nurse) });
@@ -704,6 +746,54 @@
       if (status === 'closed') cs.log.push({ t: resolvedAt + DAY, k: 'note', b: 'Closed' });
       cases.push(cs); convos.push(conv);
     }
+    // Round 7 seeds use their own random stream so the rest of the building's data stays the same.
+    const r2 = rng(f.id + ':r7'); const pick2 = (a) => a[Math.floor(r2() * a.length)];
+    const adminDept = (P.departments.find((x) => x.name === 'Administration') || {}).id || P.route.allegation || 'admin';
+    const addCase = (o) => {
+      const ct = o.contact; const res = residents.find((x) => x.id === ct.residentId); const id = nextId++;
+      const conv = { id: f.id + '-v' + o.key, facility: f.id, channel: o.channel, contactId: ct.id, name: ct.name, who: ct.relation + ' of ' + res.name, at: o.opened,
+        status: o.resolvedAt ? 'resolved' : 'open', handled: 'ai', lang: 'English', sentiment: 'neutral', summary: o.title.replace(/\{r\}/g, res.first) + ' — ' + ct.relation.toLowerCase() + ' of ' + res.first + '.', intent: o.category,
+        msgs: [{ a: 'caller', t: o.opened, b: o.ask.replace(/\{r\}/g, res.first) }, { a: 'ai', t: o.opened + 4000, b: o.reply.replace(/\{r\}/g, res.first) }] };
+      const staff = o.status === 'new' ? null : ownerFor(f.id, o.dept, r2);
+      const cs = { id, facility: f.id, convId: conv.id, title: o.title.replace(/\{r\}/g, res.first), category: o.category, kind: o.kind, dept: o.dept, priority: o.kind === 'records_request' ? 3 : 5, status: o.status, opened: o.opened, resolvedAt: o.resolvedAt,
+        slaDue: o.opened + (o.slaMin || 5 * 1440) * MIN, assignee: staff, contactId: ct.id, residentId: res.id, grievance: false, gkey: null, satisfaction: null, takenCareOf: null, channel: o.channel,
+        reopened: null, reopenCount: 0,
+        log: [{ t: o.opened, k: 'open', b: 'Opened by Family Concierge AI from ' + chanName(o.channel) }, { t: o.opened + 5000, k: 'route', b: 'Routed to ' + deptName(P, o.dept) + ' · severity 1 Minor' }] };
+      if (o.kind === 'records_request') { cs.receivedAt = o.opened; cs.log[1].b = 'Routed to ' + deptName(P, o.dept) + ' · records request · severity 3 Routine · the regulatory clock sets the due time'; }
+      if (staff) cs.log.push({ t: o.opened + 25 * MIN, k: 'assign', b: 'Assigned to ' + staff });
+      if (o.resolvedAt) cs.log.push({ t: o.resolvedAt, k: 'resolve', b: 'Resolved by ' + staff });
+      cases.push(cs); convos.push(conv); return cs;
+    };
+    const famPick = () => contacts[Math.floor(r2() * contacts.length)];
+    // Records requests: one open (received within the last day) and one done. Due times come from the regulatory clock
+    // (app.js fills them with EVC.recordsClock at startup); the line never shares records and staff verify the requester.
+    const recDept = P.route.records || adminDept; const recTeam = deptName(P, recDept);
+    const REC = [["Can I get a copy of {r}'s medical records? We're seeing a new specialist.", 'Copy of medical records requested'],
+      ["I'd like to see {r}'s care plan and the last few months of notes.", 'Request to see the care plan and notes'],
+      ["Could you send me a copy of {r}'s chart? Her new doctor asked for it.", 'Copy of the chart for a new doctor']];
+    const recReply = "I've logged your records request with " + recTeam + '. For privacy, I can\'t share records here: staff will verify that you are the ' + P.term.toLowerCase() + " or their legal representative, then contact you. They'll also call you to find out exactly what you're looking for.";
+    const rq = REC.slice(); for (let i = rq.length - 1; i > 0; i--) { const j = Math.floor(r2() * (i + 1)); [rq[i], rq[j]] = [rq[j], rq[i]]; }
+    const recOpenAt = now - Math.floor((2 + r2() * 14) * HOUR);
+    addCase({ key: 'rec0', contact: famPick(), channel: pick2(['sms', 'voice', 'chat']), category: 'records', kind: 'records_request', dept: recDept, title: rq[0][1], ask: rq[0][0], reply: recReply,
+      status: 'assigned', opened: recOpenAt, resolvedAt: null });
+    const recDoneAt = now - Math.floor((6 + r2() * 10) * DAY);
+    addCase({ key: 'rec1', contact: famPick(), channel: pick2(['sms', 'voice']), category: 'records', kind: 'records_request', dept: recDept, title: rq[1][1], ask: rq[1][0], reply: recReply,
+      status: 'closed', opened: recDoneAt, resolvedAt: recDoneAt + Math.floor((14 + r2() * 6) * HOUR) });
+    // Severity 1 (Minor) requests: the department takes care of them as soon as it can, within the building's minor days.
+    const residential = ['alf', 'mc', 'snf', 'ccrc'].includes(f.care);
+    const MINOR = residential
+      ? [['maintenance', 'The TV remote in {r}\'s room isn\'t working.', 'TV remote not working', 'In the meantime, new batteries often fix a remote, and pointing it straight at the TV helps.'],
+        ['maintenance', 'The bulb in {r}\'s reading lamp is out.', "Lamp bulb out in {r}'s room", "In the meantime, please don't climb or stand on anything to change a bulb; " + deptName(P, deptOf('maintenance')) + ' will do it.']]
+      : f.care === 'home' ? [['scheduling', "Could someone mail us a fresh copy of {r}'s visit schedule? Ours is all marked up.", 'Fresh copy of the visit schedule', '']]
+        : f.care === 'hospice' ? [['clinical', "Can someone drop off another copy of the care team contact sheet? I can't find ours.", 'Extra copy of the care team contact sheet', '']]
+          : [['activities', 'The name label on {r}\'s cubby fell off.', "Name label missing on {r}'s cubby", '']];
+    MINOR.forEach(([cat, ask, title, help], i) => {
+      const dept = deptOf(cat); const opened = now - Math.floor((i === 0 ? 3 + r2() * 20 : 30 + r2() * 60) * HOUR); const done = i > 0 || f.care === 'home';
+      addCase({ key: 'mn' + i, contact: famPick(), channel: pick2(['sms', 'app', 'chat']), category: cat, kind: 'minor', dept, title, ask,
+        reply: "I've logged this for " + deptName(P, dept) + " as a minor request. They'll take care of it as soon as they can, within 5 days at the latest." + (help ? ' ' + help : ''),
+        status: done ? 'resolved' : 'assigned', opened, resolvedAt: done ? opened + Math.floor((5 + r2() * 20) * HOUR) : null });
+    });
+
     // grievances: every concern with a grievance key has a chance; each building has at least two on file.
     const gCands = cases.filter((c) => c.gkey);
     gCands.forEach((c, k) => { if (k < 2 || r() < 0.4) c.grievance = true; });
@@ -716,30 +806,79 @@
     });
     cases.forEach((c) => { if (c.grievance) c.log.push({ t: c.opened + 7 * MIN, k: 'note', b: 'Logged as a grievance' }); });
 
-    // Ratings and review requests follow the shared rule (feedbackBlock): excluded cases are never asked; every other
-    // resolved case is asked to rate, and every family that rates gets the same review request whatever the score.
+    // Ratings 1-10 follow the shared rule (feedbackBlock): excluded cases are never asked; every other resolved case is
+    // asked once ("Was it taken care of?" follows the score), and everyone who rates is offered the same optional Google
+    // review link whatever the score. 6 or lower, or a No, alerts the administrator; a No also reopens the case.
+    const admin = roleText(P.admin); const reviewLink = demoReviewUrl(f); const ratings = [];
+    const asks = [];
     cases.forEach((c) => {
-      const block = feedbackBlock(c); if (block) { c.sensitive = true; c.sensitiveReason = block; }
+      const block = feedbackBlock(c, grievances);
+      if (block && block !== 'grievance') { c.sensitive = true; c.sensitiveReason = block; }
       if (!c.resolvedAt) return;
-      const cv = convos.find((x) => x.id === c.convId); const ct = contacts.find((x) => x.id === c.contactId) || {};
-      if (block) { c.log.push({ t: c.resolvedAt + 1000, k: 'note', b: 'No rating or review request · ' + FEEDBACK_LABEL[block] }); return; }
-      const tAsk = c.resolvedAt + MIN, tRate = c.resolvedAt + 9 * MIN;
-      cv.msgs.push({ a: 'ai', t: tAsk, b: 'Update from ' + deptName(P, c.dept) + ': this has been taken care of. How did we do? Reply 1–5.' });
-      c.log.push({ t: tAsk, k: 'note', b: 'Family notified and asked to rate (1–5)' });
-      if (tRate + 10000 > now || r() < 0.18) return; // not every family answers
-      const roll = r(); c.satisfaction = roll < 0.7 ? 5 : roll < 0.85 ? 4 : roll < 0.93 ? 3 : roll < 0.97 ? 2 : 1;
-      cv.msgs.push({ a: 'caller', t: tRate, b: String(c.satisfaction) });
-      c.log.push({ t: tRate, k: 'rate', b: 'Family rated ' + c.satisfaction + '/5' });
-      const bySms = ct.sms !== false; c.reviewAsked = tRate + 4000;
-      if (bySms) cv.msgs.push({ a: 'ai', t: tRate + 4000, b: reviewAskText(f, ct.first) });
-      cv.msgs.push({ a: 'sys', t: tRate + 4001, k: 'case', b: 'Review request sent by ' + (bySms ? 'text' : 'email') + ' · every family that rates is asked' });
-      c.log.push({ t: tRate + 4000, k: 'review', b: 'Review request sent by ' + (bySms ? 'text' : 'email') + ' · same request whatever the rating' });
-      if (c.satisfaction <= LOW_RATING_MAX) {
-        c.recoveryAlert = tRate + 5000;
-        cv.msgs.push({ a: 'sys', t: tRate + 5000, k: 'p1', b: 'Service recovery · ' + roleText(P.admin) + ' alerted to call the family' });
-        c.log.push({ t: tRate + 5000, k: 'page', b: 'Rated ' + c.satisfaction + '/5 · service recovery alert sent to the ' + roleText(P.admin) });
-      }
+      if (block) { c.log.push({ t: c.resolvedAt + 1000, k: 'note', b: 'No rating request · ' + FEEDBACK_LABEL[block] }); return; }
+      const g = c.grievance ? grievances.find((x) => x.caseId === c.id) : null;
+      const tAsk = (g ? g.closed : c.resolvedAt) + MIN, tRate = tAsk + 8 * MIN;
+      if (tAsk > now - MIN) return;
+      const answers = !(tRate + 10000 > now || r() < 0.18); // not every family answers
+      asks.push({ c, tAsk, tRate, answers, roll: answers ? r() : 0 });
     });
+    const scoreOf = (roll) => (roll < 0.6 ? (r2() < 0.55 ? 10 : 9) : roll < 0.8 ? (r2() < 0.5 ? 8 : 7) : roll < 0.92 ? (r2() < 0.5 ? 6 : 5) : 1 + Math.floor(r2() * 4));
+    asks.forEach((a) => { if (a.answers) { a.score = scoreOf(a.roll); a.taken = r2() >= (a.score <= 4 ? 0.3 : a.score <= 6 ? 0.1 : 0.015); } });
+    // A family that wrote in to praise someone does not then rate the thank-you poorly.
+    asks.forEach((a) => { if (a.answers && a.c.category === 'compliment') { a.score = Math.max(a.score, 9); a.taken = true; } });
+    // Every building shows at least one "No" (a reopened request) among its case ratings (never on a compliment).
+    const answered = asks.filter((a) => a.answers && a.c.category !== 'compliment');
+    if (answered.length >= 3 && !answered.some((a) => !a.taken)) { const a = answered.slice().sort((x, y) => y.tRate - x.tRate)[Math.min(1, answered.length - 1)]; a.score = 3 + Math.floor(r2() * 3); a.taken = false; }
+    asks.forEach((a) => applyRating(a));
+    function applyRating(a) {
+      const c = a.c; const cv = convos.find((x) => x.id === c.convId); const ct = contacts.find((x) => x.id === c.contactId) || {};
+      const es = ((cv && cv.lang) || ct.lang) === 'Spanish'; const channel = c.channel === 'app' ? 'app' : ct.sms !== false ? 'sms' : 'email'; // the conversation's language
+      const row = { id: f.id + '-rt' + ratings.length, facility: f.id, kind: 'case', caseId: c.id, convId: c.convId, contactId: c.contactId, channel, score: null, takenCareOf: null,
+        dept: c.dept, staff: c.assignee, asked: a.tAsk, answered: null, alerted: null, reopened: false, invited: null, recovered: null };
+      ratings.push(row);
+      c.rateAsked = a.tAsk;
+      const ask = es ? f.short + ': su solicitud n.º ' + c.id + ' está marcada como terminada. ¿Cómo calificaría esto, del 1 al 10? Responda con un número (10 es lo mejor).'
+        : f.short + ': your request #' + c.id + ' is marked done. How would you rate this, 1 to 10? Reply with a number (10 is best).';
+      if (channel !== 'email') cv.msgs.push({ a: 'ai', t: a.tAsk, b: ask });
+      c.log.push({ t: a.tAsk, k: 'note', b: 'Family notified and asked to rate (1–10) by ' + (channel === 'sms' ? 'text' : channel === 'app' ? 'the family app' : 'email') });
+      if (!a.answers) return;
+      const tTaken = a.tRate + 2 * MIN; const low = a.score <= LOW_RATING_MAX; const no = !a.taken;
+      row.score = a.score; row.takenCareOf = a.taken; row.answered = tTaken;
+      c.satisfaction = a.score; c.takenCareOf = a.taken; c.ratedAt = tTaken;
+      if (channel !== 'email') {
+        cv.msgs.push({ a: 'caller', t: a.tRate, b: String(a.score) });
+        cv.msgs.push({ a: 'ai', t: a.tRate + 4000, b: es ? 'Gracias. ¿Se resolvió? Responda SÍ o NO.' : 'Thank you. Was it taken care of? Reply YES or NO.' });
+        cv.msgs.push({ a: 'caller', t: tTaken, b: a.taken ? (es ? 'Sí' : 'Yes') : 'No' });
+      }
+      c.log.push({ t: a.tRate, k: 'rate', b: 'Family rated ' + a.score + '/10' });
+      c.log.push({ t: tTaken, k: 'rate', b: a.taken ? 'Family said it was taken care of' : 'Family said it was not taken care of' });
+      const ack = no ? (es ? 'Lamento que no se haya resuelto. Reabrí su solicitud y avisé a la dirección; le llamarán.' : "I'm sorry it wasn't taken care of. I've reopened your request and let the " + admin + " know; they'll call you.")
+        : low ? (es ? 'Gracias por decírnoslo. Lamento que no haya sido mejor. Avisé a la dirección y le llamarán.' : "Thank you for telling us. I'm sorry it wasn't better. I've let the " + admin + " know, and they'll call you.")
+          : (es ? 'Gracias, me alegra que se haya resuelto.' : "Thank you — I'm glad it was taken care of.");
+      const invite = reviewLink ? inviteText(f, reviewLink, es, channel) : '';
+      if (channel !== 'email') cv.msgs.push({ a: 'ai', t: tTaken + 4000, b: ack + (invite ? ' ' + invite : '') });
+      if (invite) { row.invited = tTaken + 4000; c.invited = row.invited; c.log.push({ t: tTaken + 4000, k: 'review', b: 'Review invitation offered · same for every rating' }); }
+      else c.log.push({ t: tTaken + 4000, k: 'note', b: 'No review link configured' });
+      if (low || no) {
+        row.alerted = tTaken + 5000; c.recoveryAlert = row.alerted;
+        if (channel !== 'email') cv.msgs.push({ a: 'sys', t: row.alerted, k: 'p1', b: 'Service recovery · ' + admin + ' alerted to call the family' });
+        c.log.push({ t: row.alerted, k: 'page', b: 'Rated ' + a.score + '/10' + (no ? ' and not taken care of' : '') + ' · service recovery alert sent to the ' + admin });
+        if (!no && now - tTaken > 2 * DAY) { // the call was made since
+          c.recoveryDone = row.recovered = tTaken + 4 * HOUR;
+          c.log.push({ t: c.recoveryDone, k: 'note', b: 'Service recovery call logged by ' + (ROSTER[f.id] && ROSTER[f.id].admin ? ROSTER[f.id].admin[0][0] : 'the ' + admin) });
+        }
+      }
+      if (no) {
+        row.reopened = true; c.reopened = tTaken + 1000; c.reopenCount = 1;
+        c.log.push({ t: c.reopened, k: 'reopen', b: 'Reopened · family said it was not taken care of · due time restarted' });
+        const sla = [0, 15, 120, 1440, 4320, 5 * 1440][c.priority] * MIN;
+        if (now - c.reopened > 2 * DAY) { // handled since: the call was made and the request was resolved again
+          c.recoveryDone = c.reopened + 3 * HOUR; row.recovered = c.recoveryDone; c.status = 'resolved'; c.resolvedAt = c.reopened + 20 * HOUR; c.slaDue = c.reopened + sla;
+          c.log.push({ t: c.recoveryDone, k: 'note', b: 'Service recovery call logged by ' + (ROSTER[f.id] && ROSTER[f.id].admin ? ROSTER[f.id].admin[0][0] : 'the ' + admin) });
+          c.log.push({ t: c.resolvedAt, k: 'resolve', b: 'Resolved again by ' + (c.assignee || 'the team') });
+        } else { c.status = 'progress'; c.resolvedAt = null; c.slaDue = c.reopened + sla; if (cv) cv.status = 'open'; }
+      }
+    }
 
     // inquiries -> leads. About 1 in 5 convert, which is a credible senior-care close rate.
     const leads = []; const nLeads = Math.round(30 * scale); const last = P.stages.length - 1;
@@ -789,8 +928,180 @@
       const low = stars <= 3; const replyStatus = low ? (i === 0 || r() < 0.5 ? 'awaiting' : 'posted') : r() < 0.7 ? 'posted' : 'draft';
       const days = replyStatus === 'posted' ? 6 + Math.floor(r() * 84) : 1 + Math.floor(r() * 12);
       let author = ''; for (let k = 0; k < 40; k++) { const first = pick(FIRST_A); author = first + ' ' + pick(LAST)[0] + '.'; if (!authors.has(first)) { authors.add(first); break; } }
-      reviews.push({ id: f.id + '-rv' + i, facility: f.id, source: pick(['Google', 'Google', 'Google', 'Caring.com', 'Yelp']), stars, author, body,
-        at: now - days * DAY - Math.floor(r() * 20) * HOUR, replyStatus, reply });
+      // Most praise is left on Google; complaints spread across sites (one draw, as before, so other seeds do not move).
+      const u = r(); const source = stars >= 4 ? (u < 0.85 ? 'Google' : u < 0.93 ? 'Caring.com' : 'Yelp') : u < 0.5 ? 'Google' : u < 0.75 ? 'Caring.com' : 'Yelp';
+      reviews.push({ id: f.id + '-rv' + i, facility: f.id, source, stars, author, body,
+        at: now - days * DAY - Math.floor(r() * 20) * HOUR, lang: 'en', replyStatus, reply, replyModeration: replyStatus === 'posted' ? 'approved' : replyStatus === 'awaiting' ? 'pending' : null, alerted: null, report: null });
+    });
+    // A review that may break Google's rules (one per building at most) is reported with a reason and a written basis;
+    // it still gets a reply. Nothing is ever deleted or hidden.
+    const REPORTED = {
+      laurel: { stars: 1, body: 'Worst place ever. Avoid.', days: 9, reply: 'We take every review seriously and would welcome the chance to talk. Please call our ' + roleText(P.admin) + ' at ' + f.phone + '.',
+        report: { reason: 'fake_or_not_customer', basis: 'The same one-line review was posted the same day about three other communities in Memphis, from an account with no other history.', status: 'no_violation' } },
+      cedar: { stars: 1, body: 'The valet at the hospital garage next door scratched my car and nobody would help.', days: 3, reply: null,
+        report: { reason: 'off_topic', basis: 'The review is about a parking valet at a different business, not about an experience at Cedar Glen.', status: 'decision_pending' } },
+    }[f.id];
+    if (REPORTED) {
+      let author = ''; for (let k = 0; k < 40; k++) { const first = pick2(FIRST_A); author = first + ' ' + pick2(LAST)[0] + '.'; if (!authors.has(first)) { authors.add(first); break; } }
+      const at = now - REPORTED.days * DAY - 5 * HOUR;
+      reviews.push({ id: f.id + '-rv' + reviews.length, facility: f.id, source: 'Google', stars: REPORTED.stars, author, body: REPORTED.body, at, lang: 'en',
+        replyStatus: REPORTED.reply ? 'posted' : 'none', reply: REPORTED.reply, replyModeration: REPORTED.reply ? 'approved' : null, alerted: null,
+        report: Object.assign({ at: at + 20 * HOUR, appealAt: null }, REPORTED.report) });
+    }
+    // Older praise already on the profile (replies posted months ago), so the sample Google rating reads like a typical
+    // building's rather than only the latest few. Unused texts only; its own seed, so nothing else moves.
+    { const r3 = rng(f.id + ':rv'); const used = new Set(reviews.map((x) => x.body));
+      const spare = reviewPool.filter(([st, b]) => st >= 4 && !used.has(b)).sort((a, b) => b[0] - a[0]);
+      const gAvg = () => { const g = reviews.filter((x) => x.source === 'Google'); return g.length ? g.reduce((a, x) => a + x.stars, 0) / g.length : 5; };
+      while (spare.length && gAvg() < 4.2) {
+        const [stars, body, reply] = spare.shift();
+        let author = ''; for (let k = 0; k < 40; k++) { const first = FIRST_A[Math.floor(r3() * FIRST_A.length)]; author = first + ' ' + LAST[Math.floor(r3() * LAST.length)][0] + '.'; if (!authors.has(first)) { authors.add(first); break; } }
+        reviews.push({ id: f.id + '-rv' + reviews.length, facility: f.id, source: 'Google', stars, author, body, at: now - (45 + Math.floor(r3() * 240)) * DAY - Math.floor(r3() * 20) * HOUR, lang: 'en',
+          replyStatus: 'posted', reply, replyModeration: 'approved', alerted: null, report: null });
+      } }
+    reviews.forEach((rv) => { if (rv.source === 'Google' && rv.stars <= 3) rv.alerted = rv.at + 10 * MIN; });
+    // Staff linked one low-star review to the request it is about (internal note only; never shown publicly), after the
+    // service-recovery call on that request was logged. The reviews page shows the recovery guidance on it.
+    // Only a review about the same thing as the request is linked (a dinner review to a dining request, never to a lamp).
+    { const TOPIC = [['dining', /\b(meals?|food|dinner|lunch|breakfast|trays?|dining|menu)\b/i], ['laundry', /\b(laundry|clothes|clothing|belongings|personal items)\b/i],
+        ['housekeeping', /\b(clean|cleaning|housekeeping)\b/i], ['billing', /\b(bill(?:ed|ing)?|invoices?|charges?|rent)\b/i], ['maintenance', /\b(work orders?|repairs?|maintenance)\b/i],
+        ['clinical', /\b(call light|nurses?|nursing|hearing aids?|updates?)\b/i], ['social', /\bcare conference\b/i], ['activities', /\b(activities|programs?)\b/i],
+        ['caregiver', /\b(caregivers?|aides?)\b/i], ['scheduling', /\b(schedul\w*|visits?)\b/i]];
+      const about = (body) => TOPIC.filter(([, re]) => re.test(body)).map(([k]) => k);
+      const lowRv = reviews.filter((x) => x.stars <= 3 && !x.report).sort((a, b) => b.at - a.at);
+      for (const rec of ratings.filter((x) => x.kind === 'case' && x.recovered).sort((a, b) => b.recovered - a.recovered)) {
+        const c = cases.find((x) => x.id === rec.caseId); const rv = c && lowRv.find((x) => about(x.body).includes(c.category));
+        if (rv) { rv.linkedCaseId = rec.caseId; rv.linkedAt = Math.max(rv.at, rec.recovered) + HOUR; break; }
+      } }
+
+    // Tour hosts (the people who give tours), their weekly availability, connected calendars (busy blocks only, never
+    // titles) and booked tours. One building (Sunpath) has no calendar connected yet, to show the connect flow.
+    const hostsCfg = TOUR_HOSTS[f.id] || [];
+    const day0 = new Date(now); day0.setHours(0, 0, 0, 0);
+    const atLocal = (dOff, hm) => { const d = new Date(day0.getTime()); d.setDate(d.getDate() + dOff); const [h, m] = hm.split(':').map(Number); d.setHours(h, m, 0, 0); return d.getTime(); };
+    const isoLocal = (dOff) => { const d = new Date(atLocal(dOff, '12:00')); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    const dowOf = (dOff) => new Date(atLocal(dOff, '12:00')).getDay();
+    const hmOf = (min) => String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0');
+    const minOf = (hm) => { const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
+    const tourHosts = hostsCfg.map((h, i) => {
+      G.names.add(h.name);
+      const hp = phoneFrom(G.phones, [(f.phone.match(/\((\d{3})\)/) || [])[1] || '901'], r2);
+      let hex = ''; for (let k = 0; k < 16; k++) hex += '0123456789abcdef'[Math.floor(r2() * 16)];
+      const mail = h.name.toLowerCase().replace(/[^a-z]+/g, '.') + '@example.com';
+      return { id: f.id + '-h' + (i + 1), name: h.name, first: h.name.split(' ')[0], role: h.role, email: mail, phone: hp, active: true,
+        tourMinutes: h.minutes, bufferMinutes: h.buffer, perSlot: 1, windows: h.windows.map(([dow, start, end]) => ({ dow, start, end })), exceptions: [],
+        calendar: h.cal ? { provider: h.cal[0], accountKind: h.cal[1], email: h.cal[1] === 'personal' ? h.name.toLowerCase().replace(/[^a-z]+/g, '') + '@outlook.example.com' : mail, connected: true, lastSync: now - Math.floor((2 + r2() * 10) * MIN) } : null,
+        feedToken: 'demo-' + hex };
+    });
+    // Date exceptions: a vacation day, an off-site afternoon, an extra Saturday window.
+    const nextWeekday = (from) => { for (let k = from; k < from + 7; k++) if (dowOf(k) >= 1 && dowOf(k) <= 5) return k; return from; };
+    const exDays = {};
+    tourHosts.forEach((h, i) => {
+      (hostsCfg[i].exceptions || []).forEach((e) => {
+        let dOff = nextWeekday(e.from || 2);
+        if (e.kind === 'extra') { dOff = 6; for (let k = 2; k < 9; k++) if (dowOf(k) === 6) { dOff = k; break; } }
+        h.exceptions.push({ date: isoLocal(dOff), start: e.start || null, end: e.end || null, kind: e.kind, note: e.note });
+        (exDays[h.id] = exDays[h.id] || {})[dOff] = e;
+      });
+    });
+    const windowsOn = (h, dOff) => {
+      const ex = (exDays[h.id] || {})[dOff];
+      if (ex && ex.kind === 'time_off' && !ex.start) return [];
+      let w = h.windows.filter((x) => x.dow === dowOf(dOff)).map((x) => [minOf(x.start), minOf(x.end)]);
+      if (ex && ex.kind === 'extra') w = w.concat([[minOf(ex.start), minOf(ex.end)]]);
+      if (ex && ex.kind === 'time_off' && ex.start) {
+        const a = minOf(ex.start), b = minOf(ex.end);
+        w = w.reduce((acc, [s0, e0]) => acc.concat(e0 <= a || s0 >= b ? [[s0, e0]] : [[s0, a], [b, e0]].filter(([x, y]) => y - x >= h.tourMinutes)), []);
+      }
+      return w;
+    };
+    const slotStarts = (h, dOff) => {
+      if (US_HOLIDAYS_SEED.includes(isoLocal(dOff))) return [];
+      const out = []; windowsOn(h, dOff).forEach(([s0, e0]) => { for (let t = s0; t + h.tourMinutes <= e0; t += h.tourMinutes + h.bufferMinutes) out.push(t); }); return out;
+    };
+    const tours = []; const busy = [];
+    const overlaps = (hostId, a, b, pad) => tours.some((t) => t.hostId === hostId && t.status !== 'cancelled' && t.at < b + pad && t.at + t.minutes * MIN > a - pad)
+      || busy.some((x) => x.hostId === hostId && x.start < b + pad && x.end > a - pad);
+    const tourLeads = leads.filter((l) => !l.lost && !l.waitlist && l.stage < last).sort((a, b) => b.created - a.created);
+    const tourStage = P.next.findIndex((x) => /tour|visit|assessment/i.test(x || ''));
+    const bookSeed = (dFrom, dTo, status, n) => {
+      let made = 0;
+      for (let tries = 0; tries < 80 && made < n && tourHosts.length; tries++) {
+        const dOff = dFrom + Math.floor(r2() * (dTo - dFrom + 1)); const h = tourHosts[Math.floor(r2() * tourHosts.length)];
+        const starts = slotStarts(h, dOff); if (!starts.length) continue;
+        const at = atLocal(dOff, hmOf(starts[Math.floor(r2() * starts.length)]));
+        if (status === 'scheduled' && at < now + 3 * HOUR) continue;
+        if (overlaps(h.id, at, at + h.tourMinutes * MIN, h.bufferMinutes * MIN)) continue;
+        const lead = tourLeads.shift(); if (!lead) return;
+        const id = f.id + '-t' + tours.length;
+        tours.push({ id, leadId: lead.id, hostId: h.id, at, minutes: h.tourMinutes, type: f.care === 'ccrc' && made === 1 ? 'virtual' : 'in_person', status, bookedBy: r2() < 0.7 ? 'ai' : 'staff',
+          uid: 'tour-' + id + '@mosesagentic.com', sequence: 0, reminderSent: status === 'completed' ? at - DAY : null, created: Math.min(at - 2 * DAY, now - Math.floor((1 + r2() * 5) * DAY)) });
+        lead.tourId = id;
+        if (status === 'scheduled') { if (tourStage >= 0) { lead.stage = tourStage; lead.stageKey = P.stages[tourStage]; } lead.next = cap1(P.tour.noun) + ' · ' + fmtSeed(at); lead.nextAt = at; }
+        else { if (tourStage >= 0) { lead.stage = Math.min(last - 1, tourStage + 1); lead.stageKey = P.stages[lead.stage]; } lead.next = P.next[lead.stage] || lead.next; lead.nextAt = now + DAY; }
+        made++;
+      }
+    };
+    bookSeed(1, 6, 'scheduled', 2 + Math.floor(r2() * 3));
+    bookSeed(-7, -1, 'completed', 2);
+    // Busy blocks on connected calendars: start and end only, inside the host's windows, over the next week.
+    tourHosts.filter((h) => h.calendar && h.calendar.connected).forEach((h) => {
+      let n = 0;
+      for (let pass = 0; pass < 8 && n < 5; pass++) for (let dOff = 0; dOff < 7 && n < 7; dOff++) {
+        const w = windowsOn(h, dOff); if (!w.length || r2() < 0.35) continue;
+        const [s0, e0] = w[Math.floor(r2() * w.length)]; const len = [30, 60, 60, 90][Math.floor(r2() * 4)];
+        const st = s0 + 30 * Math.floor(r2() * Math.max(1, Math.floor((e0 - s0 - len) / 30) + 1)); if (st + len > e0) continue;
+        const a = atLocal(dOff, hmOf(st)), b = a + len * MIN; if (a < now) continue;
+        if (overlaps(h.id, a, b, 0)) continue;
+        busy.push({ hostId: h.id, start: a, end: b, source: h.calendar.provider }); n++;
+      }
+    });
+    busy.sort((a, b) => a.start - b.start);
+
+    // Session ratings: a family asks a quick question, says thanks, and is asked once (no request was opened).
+    const QUESTIONS = { visiting: 'What are the visiting hours this weekend?', meals: 'What time is lunch served?', menu: "What's on the menu tonight?", mail: 'When does the mail come in?',
+      therapy: 'What time does the rehab gym open?', office: 'What time does the office open?', oncall: 'Is the nurse line answered at night?', delivery: 'How long do medication deliveries take?',
+      checkin: 'Will I know when the caregiver gets there?', changes: 'How much notice do you need to change a visit?', transport: 'How far out does the van pick up?', bereavement: 'Do you have grief support for families?' };
+    const kn = knowledgeFor(f).filter((k) => k[2] === 'public' && QUESTIONS[k[3]]);
+    const sess = [];
+    for (let i = 0, nSess = 3 + Math.floor(r2() * 2); i < nSess && kn.length; i++) {
+      const score = scoreOf(r2()); sess.push({ score, taken: r2() >= (score <= 4 ? 0.3 : score <= 6 ? 0.1 : 0.015), k: kn[i % kn.length], age: Math.floor((4 + r2() * 24 * 9) * HOUR) });
+    }
+    const caseAns = ratings.filter((x) => x.answered);
+    if (sess.length && !caseAns.some((x) => x.takenCareOf === false) && !sess.some((x) => !x.taken)) { sess[0].score = 4; sess[0].taken = false; sess[0].age = Math.floor((3 + r2() * 15) * HOUR); }
+    if (sess.length > 1 && !caseAns.some((x) => x.score <= LOW_RATING_MAX) && !sess.some((x) => x.score <= LOW_RATING_MAX)) { sess[1].score = 6; sess[1].taken = true; }
+    sess.forEach((x, i) => {
+      const ct = contacts[Math.floor(r2() * contacts.length)]; const res = residents.find((y) => y.id === ct.residentId); const es = ct.lang === 'Spanish';
+      const t0 = now - x.age; const channel = pick2(['sms', 'sms', 'chat', 'app']); const cid = f.id + '-vs' + i;
+      const low = x.score <= LOW_RATING_MAX; const no = !x.taken;
+      const ask = es ? 'Antes de irse: ¿cómo calificaría esto, del 1 al 10? Responda con un número (10 es lo mejor).' : 'Before you go: how would you rate this, 1 to 10? Reply with a number (10 is best).';
+      const ack = no ? (es ? 'Lamento que no se haya resuelto. Abrí una solicitud de seguimiento y avisé a la dirección; le llamarán.' : "I'm sorry it wasn't taken care of. I've opened a follow-up request and let the " + admin + " know; they'll call you.")
+        : low ? (es ? 'Gracias por decírnoslo. Lamento que no haya sido mejor. Avisé a la dirección y le llamarán.' : "Thank you for telling us. I'm sorry it wasn't better. I've let the " + admin + " know, and they'll call you.")
+          : (es ? 'Gracias, me alegra que se haya resuelto.' : "Thank you — I'm glad it was taken care of.");
+      const invite = reviewLink ? inviteText(f, reviewLink, es, channel) : '';
+      const tAns = t0 + 4 * MIN;
+      const msgs = [{ a: 'caller', t: t0, b: QUESTIONS[x.k[3]] }, { a: 'ai', t: t0 + 3000, b: x.k[1] }, { a: 'caller', t: t0 + MIN, b: es ? 'Gracias, eso es todo.' : "Thanks, that's all." },
+        { a: 'ai', t: t0 + MIN + 3000, b: (es ? '¡Con gusto! ' : "You're welcome! ") + ask }, { a: 'caller', t: t0 + 2 * MIN, b: String(x.score) },
+        { a: 'ai', t: t0 + 2 * MIN + 3000, b: es ? 'Gracias. ¿Se resolvió? Responda SÍ o NO.' : 'Thank you. Was it taken care of? Reply YES or NO.' },
+        { a: 'caller', t: tAns, b: x.taken ? (es ? 'Sí' : 'Yes') : 'No' }, { a: 'ai', t: tAns + 3000, b: ack + (invite ? ' ' + invite : '') }];
+      const row = { id: f.id + '-rt' + ratings.length, facility: f.id, kind: 'session', caseId: null, convId: cid, contactId: ct.id, channel, score: x.score, takenCareOf: x.taken, dept: null, staff: null,
+        asked: t0 + MIN + 3000, answered: tAns, alerted: low || no ? tAns + 5000 : null, reopened: false, invited: invite ? tAns + 3000 : null, recovered: null, followUpCaseId: null };
+      if (row.alerted) msgs.push({ a: 'sys', t: row.alerted, k: 'p1', b: 'Service recovery · ' + admin + ' alerted to call the family' });
+      if (row.alerted && !no && now - tAns > 2 * DAY) row.recovered = tAns + 5 * HOUR;
+      convos.push({ id: cid, facility: f.id, channel, contactId: ct.id, name: ct.name, who: ct.relation + ' of ' + res.name, at: t0, status: 'resolved', handled: 'ai', lang: es ? 'Spanish' : 'English',
+        sentiment: no || low ? 'concerned' : 'positive', summary: 'Asked: ' + QUESTIONS[x.k[3]].toLowerCase().replace(/\?$/, '') + '. Rated the conversation ' + x.score + '/10.', intent: 'faq', msgs, sessionRating: row.id });
+      if (no) { // a session "No" opens a severity 3 follow-up case in Administration
+        const id = nextId++; const d0 = new Date(t0); const date = MON[d0.getMonth()].slice(0, 3) + ' ' + d0.getDate();
+        const done = now - tAns > 2 * DAY; const owner = ownerFor(f.id, adminDept, r2);
+        const cs = { id, facility: f.id, convId: cid, title: 'Not taken care of: conversation on ' + date, category: 'service_recovery', dept: adminDept, priority: 3, status: done ? 'resolved' : 'assigned',
+          opened: tAns + 1000, resolvedAt: done ? tAns + 20 * HOUR : null, slaDue: tAns + 1000 + 1440 * MIN, assignee: owner, contactId: ct.id, residentId: ct.residentId, grievance: false, gkey: null,
+          satisfaction: null, takenCareOf: null, channel, reopened: null, reopenCount: 0, recoveryAlert: row.alerted, recoveryDone: done ? tAns + 4 * HOUR : null, followUpFor: row.id,
+          log: [{ t: tAns + 1000, k: 'open', b: 'Opened by Family Concierge AI · the family said the conversation did not take care of it' }, { t: tAns + 2000, k: 'route', b: 'Routed to ' + deptName(P, adminDept) + ' · severity 3 Routine' },
+            { t: row.alerted, k: 'page', b: 'Rated ' + x.score + '/10 and not taken care of · service recovery alert sent to the ' + admin }, { t: tAns + 30 * MIN, k: 'assign', b: 'Assigned to ' + owner }] };
+        if (done) { cs.log.push({ t: cs.recoveryDone, k: 'note', b: 'Service recovery call logged by ' + owner }); cs.log.push({ t: cs.resolvedAt, k: 'resolve', b: 'Resolved by ' + owner }); row.recovered = cs.recoveryDone; }
+        cases.push(cs); row.followUpCaseId = id; msgs.push({ a: 'sys', t: tAns + 1000, k: 'case', b: 'Case #' + id + ' → ' + deptName(P, adminDept) + ' · severity 3 Routine' });
+      }
+      ratings.push(row);
     });
     // incidents
     const itypes = INCIDENT_TYPES[P.emergencyStyle === 'home' ? 'home' : f.care === 'hospice' ? 'hospice' : f.care === 'adc' ? 'adc' : 'facility'];
@@ -804,7 +1115,9 @@
     }
     // volume by hour of day (index 0 = midnight)
     const hourly = Array.from({ length: 24 }, (_, h) => { const base = [2, 1, 1, 1, 1, 2, 4, 7, 9, 10, 9, 8, 8, 9, 8, 8, 9, 10, 11, 9, 7, 5, 4, 3][h]; return Math.round(base * scale * (0.7 + r() * 0.6)); });
-    return { data: { residents, contacts, cases, convos, leads, callOffs, reviews, broadcasts: broadcastsFor(f, now, contacts.length), hourly, knowledge: knowledgeFor(f), grievances, incidents }, nextId };
+    cases.sort((a, b) => a.id - b.id);
+    return { data: { residents, contacts, cases, convos, leads, callOffs, reviews, broadcasts: broadcastsFor(f, now, contacts.length), hourly, knowledge: knowledgeFor(f), grievances, incidents,
+      tourHosts, tours, busy, ratings, alerts: [] }, nextId };
   }
 
   const OPENERS = {
@@ -824,9 +1137,19 @@
     return "I'd be glad to help. I've created your inquiry and our " + roleText(P.sales) + ' will call you today. Would you like to book a ' + P.tour.noun + ' now? I have ' + s.slice(0, -1).map((x) => x.label).join(', ') + ' or ' + s[s.length - 1].label + '.';
   }
 
-  /** The review request every family that rates gets, whatever the score (same words as the backend's reputationFollowUp). */
-  /** The one review request every family that rates gets. The STOP line is for texts; an email carries its own unsubscribe link. */
-  function reviewAskText(f, first, channel) { return 'Thank you for your feedback' + (first ? ', ' + first : '') + '. If you have a minute, would you share an honest review of ' + f.name + '? [review link]' + (channel === 'email' ? '' : ' Reply STOP to opt out.'); }
+  /** Seed-time copy of EVC.reviewUrl (data.js may not call concierge.js at load): the building's review link, else the
+      Place ID link, else null (then no one is invited, whatever the score). */
+  function demoReviewUrl(f) {
+    const rep = (f.settings && f.settings.reputation) || SETTINGS(f).reputation;
+    if (rep.reviewUrl && /^https:\/\//i.test(rep.reviewUrl)) return rep.reviewUrl;
+    if (rep.placeId && /^[A-Za-z0-9_-]{10,}$/.test(rep.placeId)) return 'https://search.google.com/local/writereview?placeid=' + encodeURIComponent(rep.placeId);
+    return null;
+  }
+  /** The one invitation everyone who rates gets, whatever the score (same words as EVC.reviewInvite). */
+  function inviteText(f, url, es, channel) {
+    return (es ? 'Si desea compartir su experiencia, puede dejar una reseña en Google de ' + f.name + ': ' + url + ' (opcional).' : "If you'd like to share your experience, you can leave a Google review for " + f.name + ': ' + url + ' (optional).')
+      + (channel === 'sms' ? (es ? ' Responda STOP para no recibir más mensajes.' : ' Reply STOP to opt out.') : '');
+  }
 
   function chanName(c) { return { sms: 'text message', voice: 'phone call', app: 'family app', chat: 'web chat', email: 'email', staff: 'staff entry' }[c] || c; }
   function deptName(P, id) { const d = P.departments.find((x) => x.id === id); return d ? d.name : id; }
@@ -863,21 +1186,21 @@
   };
 
   /* ------------------------------------------------------------------ store */
-  const KEY = 'evenline-demo-v7';
+  const KEY = 'evenline-demo-v10';
   function fresh(current) {
-    const db = { v: 7, org: ORG, current: current || 'laurel', facilities: FACILITIES.map((f) => Object.assign({}, f)), data: {}, seq: 0,
+    const db = { v: 9, org: ORG, current: current || 'laurel', facilities: FACILITIES.map((f) => Object.assign(JSON.parse(JSON.stringify(f)), { settings: SETTINGS(f) })), data: {}, seq: 0,
       settings: { rates: true, overnightTeam: false, languages: ['English', 'Spanish'], tone: 'Warm', handoffConfidence: 0.7 },
       me: Object.assign({}, ME), users: seedUsers(), notify: JSON.parse(JSON.stringify(NOTIFY_DEFAULT)), deletionRequests: [] };
     let id = 1001;
     const G = { names: new Set(ROSTER_NAMES), phones: new Set(FACILITIES.map((f) => f.phone).concat([ME.phone])) };
-    FACILITIES.forEach((f) => { const g = genFacility(f, id, G); db.data[f.id] = g.data; id = g.nextId; });
+    db.facilities.forEach((f) => { const g = genFacility(f, id, G); db.data[f.id] = g.data; id = g.nextId; });
     db.seq = Math.max(2000, id + 10);
     return db;
   }
-  try { ['evenline-demo-v3', 'evenline-demo-v4', 'evenline-demo-v5', 'evenline-demo-v6'].forEach((k) => localStorage.removeItem(k)); } catch (e) { /* ignore */ }
+  try { ['evenline-demo-v3', 'evenline-demo-v4', 'evenline-demo-v5', 'evenline-demo-v6', 'evenline-demo-v7', 'evenline-demo-v8', 'evenline-demo-v9'].forEach((k) => localStorage.removeItem(k)); } catch (e) { /* ignore */ }
   let db;
   try { db = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { db = null; }
-  if (!db || db.v !== 7 || !db.data || (db.generated && Date.now() - db.generated > 6 * HOUR)) { db = fresh(db && db.v === 7 && db.current); db.generated = Date.now(); }
+  if (!db || db.v !== 9 || !db.data || (db.generated && Date.now() - db.generated > 6 * HOUR)) { db = fresh(db && db.v === 9 && db.current); db.generated = Date.now(); }
   // Allegations stay locked whatever the saved data says (the database enforces the same on every write).
   db.facilities.forEach((f) => { const d = db.data[f.id]; if (d) d.cases.forEach((c) => holdAllegation(c, PACKS[f.care])); });
   const listeners = new Set();
@@ -905,5 +1228,5 @@
     return phoneFrom(used, AREA_LOCAL[fid] || ['901'], Math.random);
   }
   window.EV = { PACKS, PACK_ORDER, store, chanName, MIN, HOUR, DAY, PARTNERS, samplesFor, relWords, inquiryReply, NOTIFY_DEFAULT,
-    staffFor, scopeText, feedbackBlock, FEEDBACK_LABEL, LOW_RATING_MAX, reviewAskText, newPhone, roleText, isAllegation, holdAllegation, ALLEGATION_CATS };
+    staffFor, scopeText, feedbackBlock, grievanceFor, FEEDBACK_LABEL, LOW_RATING_MAX, newPhone, roleText, isAllegation, holdAllegation, ALLEGATION_CATS };
 })();

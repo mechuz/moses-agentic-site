@@ -1,4 +1,4 @@
-/* Evenline apps only: loaded after app.css in the bundled console (scripts/prepare-www.cjs adds the <link>).
+/* Family Concierge apps only: loaded after app.css in the bundled console (scripts/prepare-www.cjs adds the <link>).
  *
  * The apps draw edge to edge: on iOS (contentInset 'never') and on Android 15+ the status bar, display cutouts and
  * the gesture bar sit over the page, and env(safe-area-inset-*) reports their size (viewport-fit=cover). The phone

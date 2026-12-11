@@ -1,4 +1,4 @@
-// The Evenline concierge brain: one caller turn in, one reply out.
+// The Family Concierge brain: one caller turn in, one reply out.
 //
 // Channels: voice and SMS (Twilio, line-inbound), website chat (anonymous prospects) and the family app
 // (signed-in family members), both through line-chat. Every channel runs this same turn.
@@ -88,6 +88,48 @@ import type {
   TurnChannel,
 } from "./types.ts";
 import { CALL_OFF_COLS, CASE_COLS } from "./types.ts";
+import { notice911, textNotice } from "./line-text.ts";
+import { fixBesidePerson, gateMinor, textsBesideFix, thingOnly } from "./minor.ts";
+import {
+  hasTourHosts,
+  hostLiveFree,
+  liveTourFor,
+  type LiveTour,
+  offerOf,
+  openTourSlots,
+  sendTourConfirmation,
+  tourNoun,
+} from "./tour-line.ts";
+import {
+  CANCEL_TOUR,
+  cancelBooked,
+  offerFor,
+  offerList,
+  pickOffer,
+  rejectSplit,
+  RESCHEDULE_TOUR,
+  rescheduleSplit,
+  tourTakeBack,
+  shiftTarget,
+  slotLabel,
+  slotsFor,
+  tourDateLabel,
+  type TourPick,
+  tourPick,
+  type TourPref,
+  tourPref,
+  tourText,
+} from "./tours.ts";
+import {
+  CLOSING,
+  closingLang,
+  handleRatingReply,
+  openAsk,
+  parseRating,
+  ratingAsk,
+} from "./ratings.ts";
+import { isRecordsRequest, recordsClock, recordsReply } from "./records.ts";
+import { minorDays } from "./severity.ts";
 import {
   ALLEGATION_CATEGORIES,
   emergencyCaseCategory,
@@ -161,6 +203,42 @@ interface TurnState {
   emergency: EmergencyKind | null;
   inboundAt: number;
   passcodeNote: string | null;
+  /** A severity-5 (P1) case was opened this turn: its safety reply gives its own emergency instruction. */
+  p1Opened: boolean;
+  /** A records request was opened this turn (its department): the reply is the fixed 3.6 text. */
+  recordsDept: string | null;
+  /** A tour was booked, moved or offered this turn: the fixed 3.8 text replaces the model's wording. */
+  tourReply: string | null;
+  /** The tour times this reply offers, kept on the reply (meta.tour_offer) so the next message can pick from them. */
+  tourOffer: TourOffer | null;
+  /** A tour booked (or moved) this turn from an offer: the offer and the position, kept on the reply (meta.tour_booked)
+   *  so a correction in the next two messages ("actually 3", "the later one") can still pick from it (SPEC 3.8). */
+  tourBooked: TourOffer | null;
+  /** The tour that pick booked or moved (its id), for the pick's note. */
+  tourPickId: string | null;
+  /** The booking text when a pick came with more ("2, is it normal that..."): the rest is answered as if alone (the
+   *  model and the post-checks) and this text goes first. */
+  tourLead: string | null;
+  /** A live offer was open and this message did not pick from it: a time the model asks book_tour for is proposed
+   *  ("Shall I book it?"), never booked from one message (SPEC 3.8). */
+  proposeOnly: boolean;
+  /** The offer this message answers, while no tour is booked from it: a time proposed from it keeps its numbers, and a
+   *  reply about something else (an allegation, a fall) keeps it open (SPEC 3.8). */
+  openOffer: TourOffer | null;
+  /** The offer a tour was just booked from (the correction window: the next two messages, 30 minutes). */
+  corrOffer: TourOffer | null;
+}
+
+/** Tour times offered in a reply, in the order offered; two: the pair a "which one would you like" reply asked about. */
+interface TourOffer {
+  slots: { at: number; host: string | null }[];
+  two?: [number, number] | null;
+  /** False when a later reply came in between or one of the times has passed (lastTourOffer). */
+  live?: boolean;
+  /** The position a yes alone books: one time proposed with "Shall I book it?" (or the only time offered). */
+  yes?: number | null;
+  /** The position booked from this offer (meta.tour_booked): the message may be a correction. */
+  booked?: number | null;
 }
 
 // ============================================================================ entry point
@@ -181,6 +259,16 @@ export async function handleTurn(inp: TurnInput): Promise<TurnResult> {
     emergency: null,
     inboundAt: Date.now(),
     passcodeNote: null,
+    p1Opened: false,
+    recordsDept: null,
+    tourReply: null,
+    tourOffer: null,
+    tourBooked: null,
+    tourPickId: null,
+    tourLead: null,
+    proposeOnly: false,
+    openOffer: null,
+    corrOffer: null,
   };
   let text = (inp.text ?? "").replace(/\s+/g, " ").trim().slice(0, 2000);
 
@@ -220,11 +308,64 @@ export async function handleTurn(inp: TurnInput): Promise<TurnResult> {
     throw new Error(`store inbound message: ${ins.error.message}`);
   }
 
+  // ---- 2b. a reply that only picks from the tour times just offered (SPEC 3.8) ---------------------------
+  // "2", "sí 2", "la 2", "1 or 2", "the earlier one" (tourPick, as in concierge.js): the safety checks read it without
+  // the yes in front, so "sí 2" is a yes and slot 2, never the clinical "SI 2" (suicidal ideation, room 2) the lexicon
+  // reads at the start of a message. Anything more than a pick is read whole, as always.
+  const offered =
+    text.length <= 160 && st.contact && st.contact.kind !== "staff"
+      ? await lastTourOffer(inp, st)
+      : null;
+  // Right after a booking from an offer (meta.tour_booked), only a slot or another time asked for is read from it: a
+  // correction ("actually 3", "the later one") moves the tour; anything else is routed as usual.
+  const pick0 = offered
+    ? tourPick(text, offered.slots.map((x) => x.at), offered.two ?? null, {
+      booked: offered.booked ?? null,
+      yes: offered.booked == null ? offered.yes ?? null : null,
+      // Each offered time's clock: a time named in a correction, or another time asked beside one offered (T2).
+      clock: offered.slots.map((x) => tourClock(x.at, inp.facility.timezone)),
+    })
+    : null;
+  // A reply about the tour time that is not one plain correction ("unclear", tourGuard) keeps the booking and asks (C3).
+  const pick = pick0 && offered?.booked != null &&
+      pick0.kind !== "slot" && pick0.kind !== "shift" && pick0.kind !== "unclear"
+    ? null
+    : pick0;
+  const safeText = pick ? pick.rest : text;
+  // A live offer this message does not pick from: a time asked for in words is proposed, never booked (T1, SPEC 3.8).
+  st.proposeOnly = !!offered && offered.booked == null &&
+    !(pick && (pick.kind === "slot" || pick.kind === "pair" ||
+      pick.kind === "any"));
+  st.openOffer = offered && offered.booked == null ? offered : null;
+  st.corrOffer = offered && offered.booked != null ? offered : null;
+  // A fall reply keeps an open offer open, so a pick right after it still books (as in concierge.js); an emergency or
+  // an allegation reply ends it (finish() keeps no offer on it, and lastTourOffer stops there).
+  const keepOffer = () => {
+    if (st.openOffer?.live && !st.tourOffer && !st.tourBooked) {
+      st.tourOffer = { slots: st.openOffer.slots };
+    }
+  };
+
   // ---- 3. emergencies and allegations first ----------------------------------------------------------
   // In a hospice pack a death at home or a physical crisis is a hospice event (symptom_crisis): the hospice nurse first.
-  const hit: EmergencyHit | null = detectEmergency(text, {
-    hospice: isHospice(inp.pack),
-  });
+  // The whole message is read first, in this order: emergency, allegation, fall. A remote, lamp or clock can hide the
+  // rest from the checks ("the tv remote is broken dad is dead", "remote is dead and so is dad"), so when the whole
+  // message pages nothing each check also reads the person clauses beside the fix (textsBesideFix, SPEC 6.1.2), each
+  // alone; a hit there takes the same path. A thing said to be dead ("el control remoto está muerto") is the thing's
+  // only in a pure fix that names no person at all (thingOnly); same order as concierge.js.
+  const beside = textsBesideFix(text);
+  const firstHit = <T>(f: (s: string) => T | null): T | null => {
+    for (const s of beside) {
+      const h = f(s);
+      if (h) return h;
+    }
+    return null;
+  };
+  const hospice = isHospice(inp.pack);
+  const hit0 = detectEmergency(safeText, { hospice, thing: thingOnly(text) });
+  const allegation0 = hit0 ? null : detectAllegation(safeText);
+  const hit: EmergencyHit | null = hit0 ??
+    (allegation0 ? null : firstHit((s) => detectEmergency(s, { hospice })));
   if (hit) {
     if (hit.lang === "es") st.lang = "es";
     await runEmergency(
@@ -235,12 +376,15 @@ export async function handleTurn(inp: TurnInput): Promise<TurnResult> {
       hit.matched,
       hit.floor ? "floor" : "detector",
     );
+    // A pick beside it ("2 please, my dad has chest pain right now") is booked as picked and a turn-down or cancel beside
+    // it answered, after the emergency reply (T4, SPEC 3.8).
+    const booked = await besideTour(ctx, inp, st, pick, offered, text, true);
     return await finish(ctx, inp, st, {
       reply: emergencyScript(
         hit.kind,
         st.lang,
         scriptOpts(inp, st, hit.kind, hit.matched),
-      ),
+      ) + (booked ? ` ${booked}` : ""),
       intent: "emergency",
       sentiment: null,
       confidence: 1,
@@ -252,7 +396,7 @@ export async function handleTurn(inp: TurnInput): Promise<TurnResult> {
       end: false,
     });
   }
-  const allegation = detectAllegation(text);
+  const allegation = allegation0 ?? firstHit(detectAllegation);
   if (allegation) {
     if (allegation.lang === "es") st.lang = "es";
     await runAllegation(
@@ -263,13 +407,14 @@ export async function handleTurn(inp: TurnInput): Promise<TurnResult> {
       "detector",
       allegation.category,
     );
+    const booked = await besideTour(ctx, inp, st, pick, offered, text, true);
     return await finish(ctx, inp, st, {
       reply: allegationScript(
         st.lang,
         inp.channel === "voice",
         staffCaller(inp, st),
       ) +
-        chatContactAsk(inp, st),
+        chatContactAsk(inp, st) + (booked ? ` ${booked}` : ""),
       intent: "abuse_allegation",
       sentiment: null,
       confidence: 1,
@@ -284,21 +429,27 @@ export async function handleTurn(inp: TurnInput): Promise<TurnResult> {
   const fall =
     st.contact?.kind === "prospect" || st.contact?.kind === "referral_partner"
       ? null
-      : detectFallCheck(text);
+      : detectFallCheck(safeText) ?? firstHit(detectFallCheck);
   if (fall) {
     if (fall.lang === "es") st.lang = "es";
     await runFallCheck(ctx, inp, st, fall.matched);
+    // A slot picked beside the fall ("2 please, my dad fell this morning"): the fall is handled exactly as alone and the
+    // tour is booked as picked (T4, SPEC 3.8); the booking text follows the fall reply.
+    // A time no longer open is said too (the times still open, or the correction's cancellation).
+    const booked = await besideTour(ctx, inp, st, pick, offered, text, false);
+    keepOffer();
     return await finish(ctx, inp, st, {
       reply: fallCheckScript(st.lang, {
         voice: inp.channel === "voice",
         hospice: isHospice(inp.pack),
         pronoun: fallPronoun(text),
         staff: st.contact?.kind === "staff",
-      }),
+      }) + (booked ? ` ${booked}` : ""),
       intent: "clinical_question",
       sentiment: null,
       confidence: 1,
-      summary: "Fall reported with no injury stated; nurse on duty paged (P2).",
+      summary:
+        "Fall reported with no injury stated; nurse on duty paged (severity 4 Urgent).",
       end: false,
     });
   }
@@ -361,6 +512,29 @@ export async function handleTurn(inp: TurnInput): Promise<TurnResult> {
       entity_id: st.conv.id,
     }, inp.log);
     return silentResult(st);
+  }
+
+  // ---- 5b. answers the model never words: a rating answer, a tour cancel / reschedule, the session ask ----
+  // After the carrier keywords (line-inbound) and the safety checks above; a message with words to read is screened
+  // by the model first (the second net), exactly like the other fast paths.
+  const direct =
+    (pick && offered?.live ? pickTurn(ctx, inp, st, pick, offered) : null) ??
+      await directTurn(ctx, inp, st, text);
+  if (direct) {
+    if (await safetyScreen(ctx, inp, st, safeText)) {
+      return await finishPaged(ctx, inp, st, null);
+    }
+    const reply = await direct.run();
+    if (reply !== null) {
+      return await finish(ctx, inp, st, {
+        reply,
+        intent: direct.intent,
+        sentiment: null,
+        confidence: 1,
+        summary: direct.summary,
+        end: false,
+      });
+    }
   }
 
   // ---- 6. model ---------------------------------------------------------------------------------------
@@ -488,7 +662,17 @@ export async function handleTurn(inp: TurnInput): Promise<TurnResult> {
     );
   }
 
-  if (!st.handoff && out.confidence < confFloor) {
+  // Records requests: the model never words them (SPEC 3.6). The clock is the one the database stored on the case.
+  if (st.recordsDept && !clinical) {
+    reply = recordsLineReply(inp, st, st.recordsDept);
+  } else if (st.tourReply && !clinical && !st.handoff) {
+    reply = st.tourReply;
+  }
+
+  if (
+    !st.handoff && out.confidence < confFloor && !st.recordsDept &&
+    !st.tourReply
+  ) {
     st.handoff = "low_confidence";
     reply = inp.channel === "voice"
       ? t(
@@ -510,6 +694,10 @@ export async function handleTurn(inp: TurnInput): Promise<TurnResult> {
       reply = `${reply} ${handoffPhrase(inp.channel, st.lang)}`;
     }
   }
+
+  // A pick with more after it: the slot was booked first (pickTurn) and the rest answered as if alone; the booking
+  // text goes first.
+  if (st.tourLead) reply = `${st.tourLead} ${reply}`;
 
   if (
     !st.verified && out.needs_passcode && st.contact?.has_passcode &&
@@ -1098,6 +1286,7 @@ async function createCase(
   }
   const c = r.data as CaseRow;
   st.caseIds.push(c.id);
+  if (c.priority === "P1") st.p1Opened = true;
   await background(notifyDepartment(ctx, inp.facility, inp.pack, c));
   return c.id;
 }
@@ -1188,16 +1377,34 @@ async function finish(
     ? "end"
     : "continue";
 
-  // AI disclosure: the voice greeting always says it; on text channels the first reply of each conversation does.
+  // The first reply of each text / chat / app conversation is "{911 notice} {reply} {AI disclosure}" (SPEC 3.2); the
+  // voice greeting says both aloud. A severity-5 safety reply (emergency, allegation, any P1 case opened this turn)
+  // already gives its own emergency instruction, so it gets no notice.
   if (inp.channel !== "voice") {
     const prior = await inp.db.from("messages").select("id", {
       count: "exact",
       head: true,
     }).eq("conversation_id", st.conv.id).eq("author", "ai");
     if (!prior.error && (prior.count ?? 0) === 0) {
+      const severity5 = !!st.emergency || st.handoff === "allegation" ||
+        st.p1Opened;
+      if (!severity5) {
+        const sentence = notice911(st.lang);
+        const body = reply.split(sentence).join(" ").replace(/\s{2,}/g, " ")
+          .trim();
+        reply = `${textNotice(st.lang, inp.pack, inp.facility)} ${body}`;
+      }
       reply = `${reply} ${aiDisclosure(inp.facility, st.lang)}`;
     }
   }
+
+  // An open offer stays open across a reply that neither books nor offers again (a question about parking, a lead
+  // note, a nurse case), so a pick after it still books, as in concierge.js (T1, SPEC 3.8); an emergency, an allegation,
+  // a P1 case or a hand-off ends it.
+  if (
+    !st.emergency && !st.handoff && !st.p1Opened && st.openOffer?.live &&
+    !st.tourOffer && !st.tourBooked
+  ) st.tourOffer = { slots: st.openOffer.slots };
 
   const { error: mErr } = await inp.db.from("messages").insert({
     conversation_id: st.conv.id,
@@ -1215,6 +1422,11 @@ async function finish(
       language: st.lang,
       handoff: st.handoff,
       emergency: st.emergency,
+      ...(st.tourOffer && !st.emergency && !st.handoff
+        ? { tour_offer: st.tourOffer }
+        : {}),
+      // A booking made beside an emergency keeps its correction window (C4): "actually 3" next still moves it.
+      ...(st.tourBooked && !st.tourOffer ? { tour_booked: st.tourBooked } : {}),
     },
   });
   if (mErr) inp.log.error("store_ai_message_failed", { code: mErr.code });
@@ -1759,11 +1971,14 @@ function stablePrompt(inp: TurnInput, publicKnowledge: KRow[]): string {
   }
 5. Fair Housing. Treat every inquirer the same. Never steer, discourage or ask about race, color, religion, sex, disability, familial status or national origin. Describe services and levels of care factually; eligibility is decided by the clinical assessment, not by you.
 6. Hand-off. If the caller asks for a person, is upset, or you are unsure, call handoff_to_human. Never invent facts that are not in the knowledge base or the session context; say a team member will follow up instead.
-7. Commitments. Don't promise outcomes staff haven't committed to. Response targets, which you may quote: emergencies 15 minutes, urgent (P2) within 2 hours, routine (P3) within 24 hours, low priority (P4) within 3 days.
+7. Commitments. Don't promise outcomes staff haven't committed to. Response targets by severity, which you may quote: severity 5 Emergency within 15 minutes, severity 4 Urgent (P2) within 2 hours, severity 3 Routine (P3) within 24 hours, severity 2 Low (P4) within 3 days, severity 1 Minor (P5) as soon as they can, within ${
+    minorDays(f.settings)
+  } days at the latest. Records requests: the team works to a legal clock; the line gives the fixed reply.
 8. Outbound rules. Never offer discounts or incentives for reviews, and never promise to send marketing texts or emails.
 
 # How to help
-- Requests, concerns, complaints, maintenance, housekeeping, dining, billing, messages for staff: open_case with the best intent; the department is routed automatically. Priority: P2 when someone needs a response within 2 hours (clinical concerns, safety, an unhappy family, anything a ${v.term} is waiting on now), P3 routine, P4 low. Never use P1 (emergency_page and report_allegation do that).
+- Requests, concerns, complaints, maintenance, housekeeping, dining, billing, messages for staff: open_case with the best intent; the department is routed automatically. Priority: P2 (severity 4 Urgent) when someone needs a response within 2 hours (clinical concerns, safety, an unhappy family, anything a ${v.term} is waiting on now), P3 (severity 3 Routine) for ordinary requests, P4 (severity 2 Low) for low-priority ones, P5 (severity 1 Minor) only for a small comfort fix in the ${v.term}'s own room with no hazard: a TV remote that is lost or not working, TV input / channel / volume / caption settings, a burned-out bulb in a room lamp or reading light, a clock that needs setting. Never P5 for anything with sparks, smoke, burning, heat, a fall, a leak, glass, a call light or pendant, an alarm or detector, or a hallway, bathroom, stairway, exit or outdoor location. For a bulb, tell them not to climb or stand on anything; staff will change it. Never use P1 (emergency_page and report_allegation do that).
+- Records requests (a copy of, or access to, medical records, a chart, nursing or visit notes, or a copy of the care plan, in any wording: "I need my mothers records", "can I get her records from her stay", "I am her lawyer and need her records", "necesito los expedientes de mi mamá"): open_case with intent medical_records. Never share or summarize records; the reply is fixed by the system.
 - Prospective ${v.term_plural} and referrals: create_lead with what you learn (who it's for, care need, timing, payer). Offer a ${tour}; book it with book_tour on an available day and time. Hospital or agency referrals: create_lead with referral_source set.
 ${
     inp.channel === "chat"
@@ -1931,16 +2146,17 @@ function formatHours(
 
 function tourHours(f: Facility, label: string): string {
   const t = f.settings.tours;
+  const L = label[0].toUpperCase() + label.slice(1);
+  const how =
+    ` To book, call book_tour with the caller's preferred day and time; the system checks the team's open times (their availability, bookings and calendars) and words the offer or the confirmation itself. If they only said when suits them ("mornings next week", "Saturday"), call book_tour with an empty date and time and their words in prefer: the offer then fits them. Never promise a time book_tour did not confirm. If they already have one booked, book_tour moves it.`;
   if (!t?.days?.length) {
-    return `${
-      label[0].toUpperCase() + label.slice(1)
-    }s: booked by the team (no self-scheduling).`;
+    return `${L}s: scheduled from the admissions team's own availability.${how}`;
   }
-  return `${label[0].toUpperCase() + label.slice(1)} availability: ${
-    t.days.join(", ")
-  } ${t.start ?? "10:00"}–${t.end ?? "16:00"} local, ${
-    t.slot_minutes ?? 60
-  }-minute slots${t.virtual ? "; virtual available" : ""}.`;
+  return `${L} availability: ${t.days.join(", ")} ${t.start ?? "10:00"}–${
+    t.end ?? "16:00"
+  } local, ${t.slot_minutes ?? 60}-minute slots${
+    t.virtual ? "; virtual available" : ""
+  }.${how}`;
 }
 
 // ============================================================================ tools
@@ -1996,9 +2212,9 @@ function toolDefs(inp: TurnInput, intents: string[]) {
         ),
         priority: {
           type: "string",
-          enum: ["P2", "P3", "P4"],
+          enum: ["P2", "P3", "P4", "P5"],
           description:
-            "P2 urgent (response within 2 hours), P3 routine (within 24 hours), P4 low (within 3 days).",
+            "P2 = severity 4 Urgent (response within 2 hours), P3 = severity 3 Routine (within 24 hours), P4 = severity 2 Low (within 3 days), P5 = severity 1 Minor (a small comfort fix in the room with no hazard: TV remote, TV settings, a room lamp bulb, a clock; within the building's minor-request days).",
         },
       }),
     },
@@ -2037,6 +2253,9 @@ function toolDefs(inp: TurnInput, intents: string[]) {
         ...lead,
         date: str("Requested date, YYYY-MM-DD (facility local)."),
         time: str("Requested start time, 24-hour HH:MM (facility local)."),
+        prefer: str(
+          "The caller's stated days or times in their own words when they gave no exact time (e.g. 'any morning next week', 'Saturday afternoon', 'el martes por la tarde'); empty string if none.",
+        ),
         type: { type: "string", enum: ["in_person", "virtual"] },
       }),
     },
@@ -2065,7 +2284,7 @@ function toolDefs(inp: TurnInput, intents: string[]) {
     {
       name: "emergency_page",
       description:
-        "EMERGENCY: immediately pages the charge nurse and administrator and opens a P1 case. Use for any emergency in progress (medical, breathing, fall with injury, fire or smoke, missing person, someone talking about suicide or self-harm, a threat of violence)." +
+        "EMERGENCY: immediately pages the charge nurse and administrator and opens a severity 5 Emergency case. Use for any emergency in progress (medical, breathing, fall with injury, fire or smoke, missing person, someone talking about suicide or self-harm, a threat of violence)." +
         (isHospice(inp.pack)
           ? " Hospice: also use it for a death at home (kind death) or uncontrolled pain, breathing distress or agitation (kind symptom_crisis); the hospice nurse is paged."
           : ""),
@@ -2153,7 +2372,7 @@ async function runTool(
 ): Promise<Record<string, unknown>> {
   switch (name) {
     case "open_case": {
-      const intent = s(a.intent, 60);
+      let intent = s(a.intent, 60);
       // An allegation opened as an ordinary case would skip the pages: run the allegation path instead
       // (P1 grievance, Administration, administrator + clinical lead paged).
       if (isAllegationCategory(intent)) {
@@ -2174,16 +2393,48 @@ async function runTool(
       if (!inp.pack.intents[intent] || intent === "emergency") {
         return { ok: false, error: "unknown_intent" };
       }
-      const priority =
-        (["P2", "P3", "P4"].includes(s(a.priority))
-          ? s(a.priority)
-          : "P3") as Priority;
+      // A records request in the caller's own words ("I need my mothers records", "a copy of her care plan and nursing
+      // notes") is a records case with its legal clock even when the model filed it under a general intent. Never
+      // a complaint, care concern or clinical question: those keep their own severity.
+      const recordsIntent = [...RECORDS_INTENTS].find((k) =>
+        inp.pack.intents[k]
+      );
+      if (
+        recordsIntent && RECORDS_SOFT_INTENTS.has(intent) &&
+        isRecordsRequest(inp.text ?? "")
+      ) {
+        intent = recordsIntent;
+      }
+      // Severity 1 (Minor) only for a real minor request in the caller's own words (never a hazard). A records
+      // request keeps the severity it is given (Routine by default); its due time is the legal clock, which the
+      // database sets from the records category whatever the severity.
+      const records = isRecordsIntent(intent);
+      // A prospective family or a referral partner is not reporting on a resident: a fix said beside how someone is
+      // keeps the class that clause has alone for them (the demo's admissions reply), never raised by the fix wording.
+      const prospect = st.contact?.kind === "prospect" ||
+        st.contact?.kind === "referral_partner";
+      const priority: Priority = gateMinor(s(a.priority), inp.text ?? "", !prospect);
+      // A remote, lamp or clock named beside how someone is, a stranger or a danger ("the remote is broken and he is
+      // very sweaty") is urgent (P2, gateMinor) and the nurse's: the case goes to the clinical department, never to
+      // Maintenance (SPEC 6.1.2).
+      if (
+        !records && !CLINICAL_INTENTS.has(intent) && intent !== "complaint" &&
+        !prospect && fixBesidePerson(inp.text ?? "")
+      ) {
+        const nurse = ["clinical_question", "care_concern"].find((k) =>
+          inp.pack.intents[k]
+        );
+        if (nurse) intent = nurse;
+      }
       const id = await createCase(ctx, inp, st, {
         intent,
         title: s(a.title, 120) || "Request from the line",
         details: s(a.details, 3000),
         priority: intent === "complaint" && priority !== "P2" ? "P2" : priority,
       });
+      if (id && records) {
+        st.recordsDept = routeIntent(inp.facility, inp.pack, intent);
+      }
       if (!id) return { ok: false, error: "could_not_open_case" };
       const c = must(
         await inp.db.from("cases").select("number, department, sla_due_at").eq(
@@ -2405,6 +2656,8 @@ async function upsertLead(
   ).limit(1);
   if (existing.data?.length) {
     const id = existing.data[0].id as string;
+    // A pick from an offered time (pickTurn) carries no lead details: the lead keeps what it has.
+    if (a._keep === true) return id;
     must(
       await inp.db.from("leads").update(fields).eq("id", id).select("id"),
       "update lead",
@@ -2462,6 +2715,9 @@ async function bookTour(
   a: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
   const f = inp.facility;
+  if (await hasTourHosts(ctx, f.id)) {
+    return await bookHostedTour(ctx, inp, st, a);
+  }
   const cfg = f.settings.tours;
   if (!cfg?.days?.length) {
     const id = await upsertLead(inp, st, a);
@@ -2562,7 +2818,7 @@ async function bookTour(
     p_at: at.toISOString(),
     p_duration: slot,
     p_type: type,
-    p_max: maxC,
+    p_host: null,
   });
   if (booked2.error) throw new Error(`book tour: ${booked2.error.message}`);
   if (!booked2.data) {
@@ -2596,6 +2852,16 @@ async function bookTour(
       formatLocal(at, f.timezone),
     ),
   );
+  if (inp.channel === "sms" || inp.channel === "voice") {
+    await background(
+      sendTourConfirmation(ctx, f, inp.pack, {
+        tourId: tour.id,
+        at: at.getTime(),
+        contact: st.contact,
+        lang: st.lang,
+      }),
+    );
+  }
   return {
     ok: true,
     booked: true,
@@ -2605,6 +2871,1328 @@ async function bookTour(
     _ids: [leadId, tour.id],
   };
 }
+
+const NO_LONGER_OPEN = (e: { code?: string; message?: string }) =>
+  e.code === "23514" || /no longer open/i.test(e.message ?? "");
+
+/**
+ * Tours from the admissions team's own availability (SPEC 3.8): the requested start must be one of
+ * open_tour_slots; otherwise the caller gets three spread-out offers. A contact who already has a live tour gets it
+ * moved (same calendar UID, SEQUENCE + 1) instead of a second booking. The reply is fixed text (st.tourReply).
+ */
+async function bookHostedTour(
+  ctx: Ctx,
+  inp: TurnInput,
+  st: TurnState,
+  a: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  const f = inp.facility;
+  const type = s(a.type) === "virtual" ? "virtual" : "in_person";
+  if (type === "virtual" && f.settings.tours?.virtual === false) {
+    return { ok: false, error: "virtual_not_offered" };
+  }
+  const noun = tourNoun(inp.pack);
+  const slots = await openTourSlots(ctx, f);
+  const date = parseISODate(s(a.date, 10));
+  const mins = hhmm(s(a.time, 5));
+  const want = date && mins !== null
+    ? zonedToUtc(
+      date.year,
+      date.month,
+      date.day,
+      Math.floor(mins / 60),
+      mins % 60,
+      f.timezone,
+    ).getTime()
+    : null;
+  const label = (at: number) => slotLabel(at, st.lang, Date.now(), f.timezone);
+  // The caller's stated days and times ("any morning next week") pick the offer; with no exact time asked for, the
+  // words the model passed in prefer, else the caller's own message.
+  const pref = tourPref(s(a.prefer, 200)) ??
+    (want === null ? tourPref(inp.text ?? "") : null);
+  const offer = () => {
+    const rest = slots.filter((x) => x.at !== want);
+    const fit = offerFor(rest, pref, Date.now(), f.timezone);
+    const o = fit.length
+      ? {
+        offer: fit,
+        list: offerList(
+          fit.map((x) => slotLabel(x.at, st.lang, Date.now(), f.timezone)),
+          st.lang,
+        ),
+      }
+      : offerOf(rest, f, st.lang);
+    st.tourOffer = offerMeta(o.offer);
+    return {
+      miss: !!pref && !fit.length,
+      list: o.list,
+      available: o.offer.map((x) => ({
+        date: localDateISO(new Date(x.at), f.timezone),
+        time: new Intl.DateTimeFormat("en-GB", {
+          timeZone: f.timezone,
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        }).format(new Date(x.at)),
+        label: label(x.at),
+      })),
+    };
+  };
+  if (!slots.length) {
+    const leadId = await upsertLead(inp, st, a);
+    const sales = routeIntent(f, inp.pack, "tour_request");
+    await background(notifyLead(ctx, f, inp.pack, leadId, sales));
+    await inp.db.from("leads").update({ next_step: "Find a tour time" }).eq(
+      "id",
+      leadId,
+    );
+    st.tourReply = tourText.nothingOpen({
+      days: Math.min(60, Math.max(1, f.settings.tours?.horizon_days ?? 14)),
+      sales: `${sales} team`,
+      lang: st.lang,
+    });
+    return {
+      ok: false,
+      error: "nothing_open",
+      instruction:
+        "The system has told the caller the team will call to find a time.",
+      _ids: [leadId],
+    };
+  }
+  // A pick from an offer names the host it was offered with (_host); the model's book_tour gives only the time.
+  const host = typeof a._host === "string" ? a._host : null;
+  const fromPick = a._keep === true;
+  // This turn's pick already booked the tour: the model's own book_tour changes nothing.
+  if (!fromPick && st.tourBooked !== null) {
+    return {
+      ok: true,
+      booked: true,
+      already: true,
+      instruction: "The tour is already booked; answer the rest of the message.",
+    };
+  }
+  const hit = want === null
+    ? null
+    : slots.find((x) => x.at === want && (!host || x.hostId === host)) ??
+      slots.find((x) => x.at === want) ?? null;
+  if (!hit) {
+    const o = offer();
+    st.tourReply = want === null && pref
+      ? tourText.prefOffer({ list: o.list, lang: st.lang, miss: o.miss })
+      : tourText.notOpen({ list: o.list, lang: st.lang });
+    return {
+      ok: false,
+      error: "slot_unavailable",
+      available: o.available,
+      instruction: `Offer exactly these times: ${o.list}.`,
+    };
+  }
+  // After an offer, only a pick books (SPEC 3.8, T1): a time asked for in words ("Tuesday at 2", "can we do Thursday at
+  // 11?") is proposed first, and a yes alone (tourPick's `yes`) books it next turn.
+  if (!fromPick && st.proposeOnly) {
+    // A time from the open offer keeps the offer's numbers ("2" still books 2, "yes" books this one); any other time
+    // is offered alone. Same as firstTime() in concierge.js.
+    const base = st.openOffer?.slots ?? [];
+    const k = base.findIndex((x) => x.at === hit.at);
+    st.tourOffer = k >= 0
+      ? { slots: base, yes: k }
+      : { slots: [{ at: hit.at, host: hit.hostId }], yes: 0 };
+    st.tourReply = tourText.proposeOne({
+      label: label(hit.at),
+      host: hit.hostName.split(/\s+/)[0] || "our team",
+      lang: st.lang,
+    });
+    return {
+      ok: false,
+      error: "confirm_first",
+      instruction:
+        "The caller has been asked to confirm this time; nothing is booked yet.",
+    };
+  }
+  // The host's own calendar, read live right before booking (the stored busy times can be minutes old). A failed or
+  // slow read books on the stored times (hostLiveFree logs it); the database re-checks the slot under a lock.
+  if (
+    hit.hostId &&
+    (await hostLiveFree(
+        ctx,
+        hit.hostId,
+        new Date(hit.at),
+        new Date(hit.end),
+      )) ===
+      false
+  ) {
+    const o = offer();
+    st.tourReply = tourText.notOpen({ list: o.list, lang: st.lang });
+    return { ok: false, error: "slot_just_taken", available: o.available };
+  }
+  const live = await liveTourFor(ctx, f, st.contact?.id);
+  if (live) {
+    const moved = await inp.db.rpc("reschedule_tour", {
+      p_tour: live.id,
+      p_at: new Date(hit.at).toISOString(),
+      p_host: hit.hostId,
+    });
+    if (moved.error) {
+      if (!NO_LONGER_OPEN(moved.error)) {
+        throw new Error(`reschedule tour: ${moved.error.message}`);
+      }
+      const o = offer();
+      st.tourReply = tourText.notOpen({ list: o.list, lang: st.lang });
+      return { ok: false, error: "slot_just_taken", available: o.available };
+    }
+    await inp.db.from("leads").update({
+      next_step: `${noun[0].toUpperCase() + noun.slice(1)} ${
+        formatLocal(new Date(hit.at), f.timezone)
+      }`,
+      next_step_at: new Date(hit.at).toISOString(),
+    })
+      .eq("id", live.lead_id);
+    st.tourReply = tourText.rescheduled({
+      noun,
+      label: label(hit.at),
+      lang: st.lang,
+    });
+    if (inp.channel === "sms" || inp.channel === "voice") {
+      await background(
+        sendTourConfirmation(ctx, f, inp.pack, {
+          tourId: live.id,
+          at: hit.at,
+          contact: st.contact,
+          lang: st.lang,
+          rescheduled: true,
+        }),
+      );
+    }
+    return {
+      ok: true,
+      rescheduled: true,
+      when: label(hit.at),
+      _ids: [live.lead_id, live.id],
+    };
+  }
+  const leadId = await upsertLead(inp, st, a);
+  const booked = await inp.db.rpc("book_tour_slot", {
+    p_facility: f.id,
+    p_lead: leadId,
+    p_at: new Date(hit.at).toISOString(),
+    p_duration: null,
+    p_type: type,
+    p_host: hit.hostId,
+  });
+  if (booked.error || !booked.data) {
+    if (booked.error && !NO_LONGER_OPEN(booked.error)) {
+      throw new Error(`book tour: ${booked.error.message}`);
+    }
+    const o = offer();
+    st.tourReply = tourText.notOpen({ list: o.list, lang: st.lang });
+    return {
+      ok: false,
+      error: "slot_just_taken",
+      available: o.available,
+      _ids: [leadId],
+    };
+  }
+  const tourId = booked.data as string;
+  const stage = TOUR_STAGES.find((x) => inp.pack.stages.includes(x));
+  await inp.db.from("leads").update({
+    ...(stage ? { stage } : {}),
+    next_step: `${noun[0].toUpperCase() + noun.slice(1)} ${
+      formatLocal(new Date(hit.at), f.timezone)
+    }`,
+    next_step_at: new Date(hit.at).toISOString(),
+  }).eq("id", leadId);
+  st.tourReply = tourText.booked({
+    label: label(hit.at),
+    host: hit.hostName.split(/\s+/)[0] || "our team",
+    lang: st.lang,
+  });
+  await background(
+    notifyLead(
+      ctx,
+      f,
+      inp.pack,
+      leadId,
+      routeIntent(f, inp.pack, "tour_request"),
+      formatLocal(new Date(hit.at), f.timezone),
+    ),
+  );
+  if (inp.channel === "sms" || inp.channel === "voice") {
+    await background(
+      sendTourConfirmation(ctx, f, inp.pack, {
+        tourId,
+        at: hit.at,
+        contact: st.contact,
+        lang: st.lang,
+      }),
+    );
+  }
+  return {
+    ok: true,
+    booked: true,
+    when: label(hit.at),
+    host: hit.hostName.split(/\s+/)[0] ?? "",
+    type,
+    address: type === "in_person" ? f.address : null,
+    _ids: [leadId, tourId],
+  };
+}
+
+// ============================================================================ direct answers (5b)
+
+interface DirectTurn {
+  intent: string;
+  summary: string;
+  /** Performs the side effects and returns the reply, or null to fall through to the model. */
+  run: () => Promise<string | null>;
+}
+
+/** The pack's administrator title as the rating texts use it ("administrator", "executive director"). */
+function adminWord(pack: CarePack): string {
+  return (pack.emergency_rules.administrator_title ?? "administrator")
+    .toLowerCase();
+}
+
+/** The last AI reply in this conversation (when, and its intent). */
+async function lastAiReply(
+  inp: TurnInput,
+  st: TurnState,
+): Promise<{ at: string | null; intent: string | null }> {
+  const r = await inp.db.from("messages").select("created_at, meta").eq(
+    "conversation_id",
+    st.conv.id,
+  ).eq("author", "ai")
+    .order("created_at", { ascending: false }).limit(1);
+  const m = (r.data?.[0] ?? null) as {
+    created_at?: string;
+    meta?: { intent?: string };
+  } | null;
+  return { at: m?.created_at ?? null, intent: m?.meta?.intent ?? null };
+}
+
+
+const offerMeta = (
+  offer: { at: number; hostId: string | null }[],
+): TourOffer => ({ slots: offer.map((x) => ({ at: x.at, host: x.hostId })) });
+
+/**
+ * The tour times the line last offered (meta.tour_offer), from one of its last few replies, while no tour was booked,
+ * moved or cancelled since and no emergency came in between; else null. `live` is true only when the newest reply made
+ * the offer and every time is still ahead: then a pick books (pickTurn). Otherwise (a question about parking came in
+ * between, or a time has passed) the message is still read as a pick, so "sí 2" is a yes and slot 2 and never the
+ * clinical "SI 2" the safety lexicon reads at the start of a message, but nothing is booked from positions that may no
+ * longer mean what was said: the model answers, as for "2" (the demo keeps its offer until a tour is booked).
+ */
+async function lastTourOffer(
+  inp: TurnInput,
+  st: TurnState,
+): Promise<TourOffer | null> {
+  const r = await inp.db.from("messages").select("meta, created_at").eq(
+    "conversation_id",
+    st.conv.id,
+  ).eq("author", "ai").order("created_at", { ascending: false }).limit(4);
+  const rows = (r.data ?? []) as {
+    created_at?: string;
+    meta?: {
+      tour_offer?: TourOffer;
+      tour_booked?: TourOffer;
+      tools?: unknown;
+      emergency?: unknown;
+      handoff?: unknown;
+    };
+  }[];
+  const read = (o: TourOffer) => {
+    const ok = o.slots.every((x) => typeof x?.at === "number");
+    const slots = o.slots.map((x) => ({
+      at: typeof x?.at === "number" ? x.at : 0,
+      host: x?.host ?? null,
+    }));
+    const two = Array.isArray(o.two) && o.two.length === 2 ? o.two : null;
+    const pos = (v: unknown) =>
+      typeof v === "number" && v >= 0 && v < slots.length ? v : null;
+    return { ok, slots, two, yes: pos(o.yes), booked: pos(o.booked) };
+  };
+  for (let i = 0; i < rows.length; i++) {
+    const meta = rows[i]?.meta ?? {};
+    // A booking from an offer: for the next two messages and 30 minutes, a correction can still pick from it.
+    const b = meta.tour_booked;
+    if (b && Array.isArray(b.slots) && b.slots.length) {
+      const x = read(b);
+      const fresh = i <= 1 &&
+        Date.now() - Date.parse(rows[i].created_at ?? "") <= 30 * 60000;
+      if (!fresh || x.booked == null) return null;
+      const ahead = x.ok && x.slots[x.booked].at > Date.now();
+      return {
+        slots: x.slots,
+        two: x.two,
+        booked: x.booked,
+        live: ahead,
+      };
+    }
+    const o = meta.tour_offer;
+    if (o && Array.isArray(o.slots) && o.slots.length) {
+      const x = read(o);
+      // Live while any offered time is still ahead: a time that has passed is answered as no longer open by pickBook,
+      // as in the demo, and the later ones can still be picked.
+      const ahead = x.ok && x.slots.some((y) => y.at > Date.now());
+      return {
+        slots: x.slots,
+        two: x.two,
+        yes: x.yes ?? (x.slots.length === 1 ? 0 : null),
+        live: i === 0 && ahead,
+      };
+    }
+    const tools = Array.isArray(meta.tools) ? meta.tools : [];
+    // An emergency or an allegation reply ends the offer: a number after it is read whole (SPEC 3.8).
+    if (
+      meta.emergency || meta.handoff === "allegation" ||
+      tools.some((x) => /tour/.test(String(x)))
+    ) {
+      return null;
+    }
+  }
+  return null;
+}
+
+/**
+ * Books the tour for a slot picked from an offer, through bookHostedTour with the host it was offered with, and returns
+ * the booking text without its closing question; null when nothing was booked (st.tourReply then says why and offers
+ * other times). Right after a booking from the offer (o.booked, a correction: "actually 3", "the later one"), the tour
+ * moves to the slot named; the same slot again keeps it; a slot no longer open cancels the time taken back and offers
+ * the rest, so a time taken back is never kept silently (SPEC 3.8; the same as correctTour() in concierge.js).
+ */
+async function pickBook(
+  ctx: Ctx,
+  inp: TurnInput,
+  st: TurnState,
+  index: number,
+  o: TourOffer,
+): Promise<string | null> {
+  const f = inp.facility;
+  const x = o.slots[index];
+  const label = (at: number) => slotLabel(at, st.lang, Date.now(), f.timezone);
+  const done = () => {
+    st.tourBooked = { slots: o.slots, two: o.two ?? null, booked: index };
+    st.tourOffer = null;
+    return (st.tourReply ?? "").replace(
+      / Is there anything you'd like the team to know before then\?$/,
+      "",
+    );
+  };
+  if (o.booked != null) {
+    const live = await liveTourFor(ctx, f, st.contact?.id);
+    if (!live) return null;
+    const liveAt = Date.parse(live.at);
+    if (index === o.booked && liveAt === x.at) {
+      const h = live.host_id
+        ? await inp.db.from("tour_hosts").select("name").eq("id", live.host_id)
+          .maybeSingle()
+        : null;
+      const name = (h?.data as { name?: string } | null)?.name ?? "";
+      st.tourReply = tourText.stillBooked({
+        label: label(liveAt),
+        host: name.split(/\s+/)[0] || "our team",
+        lang: st.lang,
+      });
+      return done();
+    }
+    const slots = await openTourSlots(ctx, f);
+    if (!slots.some((y) => y.at === x.at)) {
+      const r = await inp.db.rpc("cancel_tour", {
+        p_tour: live.id,
+        p_reason: `Changed by ${inp.channel} to a time no longer open: ${
+          (inp.text ?? "").slice(0, 160)
+        }`,
+      });
+      if (r.error) {
+        inp.log.warn("cancel_tour_failed", { code: r.error.code });
+        return null;
+      }
+      st.tools.push("cancel_tour");
+      await inp.db.from("leads").update({
+        next_step: "Tour cancelled; offer a new time",
+      }).eq("id", live.lead_id);
+      const rest = slots.filter((y) => y.at !== liveAt && y.at !== x.at);
+      const off = rest.length ? offerOf(rest, f, st.lang) : null;
+      if (off) st.tourOffer = offerMeta(off.offer);
+      st.tourReply = tourText.correctionGone({
+        noun: tourNoun(inp.pack),
+        label: label(x.at),
+        old: label(liveAt),
+        list: off?.list ?? "",
+        lang: st.lang,
+      });
+      return null;
+    }
+  }
+  const d = new Date(x.at);
+  const time = new Intl.DateTimeFormat("en-GB", {
+    timeZone: f.timezone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(d);
+  st.tools.push("book_tour");
+  const r = await bookHostedTour(ctx, inp, st, {
+    date: localDateISO(d, f.timezone),
+    time,
+    type: "in_person",
+    _host: x.host,
+    _keep: true,
+  });
+  if (r.ok !== true) return null;
+  const ids = (r as { _ids?: unknown[] })._ids;
+  st.tourPickId = typeof ids?.[1] === "string" ? ids[1] : null;
+  return done();
+}
+
+/** Minutes after local midnight in the facility's zone. */
+/** An offered time's local minutes and day from today, for a time named in a correction (tourPick's opts.clock). */
+function tourClock(
+  at: number,
+  tz: string,
+): { min: number; day: number; dow: number } {
+  const iso = localDateISO(new Date(at), tz);
+  const day = Math.round(
+    (Date.parse(iso) - Date.parse(localDateISO(new Date(), tz))) / 86400000,
+  );
+  return { min: localMinutes(at, tz), day, dow: new Date(`${iso}T12:00:00Z`).getUTCDay() };
+}
+
+function localMinutes(at: number, tz: string): number {
+  const p = new Intl.DateTimeFormat("en-GB", {
+    timeZone: tz,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(new Date(at)).split(":").map(Number);
+  return ((p[0] % 24) * 60) + p[1];
+}
+
+/**
+ * A reply that only picks from the offer (tourPick; same as takePick() in concierge.js): the slot is booked (or, right
+ * after a booking from the same offer, the tour moved to it: pickBook); "1 or 2" asks which of the two; "either 1 or 2
+ * is fine" and "whichever" take the first one named and say so; a head-count ("2 people", "somos 2") is not a time, so
+ * the offer is asked again; a yes alone books the one time proposed. A time ("Sí 2:00 pm") is left to the model, which
+ * may only propose it. A pick with another time asked for ("2 but an hour later", kind "shift") books nothing (a booked
+ * tour stays): the team gets the time asked (the lead's next step and an alert) and is said to check it. A pick with more
+ * after it ("sí 2, mi mamá se cayó ayer", "2. Also is it normal that ...?"; tourPick's note) books the slot, keeps the
+ * whole message on the tour's notes, and the rest is answered exactly as if it came alone (the model and the post-checks,
+ * st.tourLead first); the safety checks have already read it, without the yes.
+ */
+function pickTurn(
+  ctx: Ctx,
+  inp: TurnInput,
+  st: TurnState,
+  p: TourPick,
+  o: TourOffer,
+): DirectTurn | null {
+  const f = inp.facility;
+  const label = (i: number) =>
+    slotLabel(o.slots[i].at, st.lang, Date.now(), f.timezone);
+  const tour = (summary: string, run: () => Promise<string | null>) => ({
+    intent: "tour_request",
+    summary,
+    run,
+  });
+  // The whole booking text (with its question at the end); pickBook's own return drops the question for a reply that
+  // answers more after it.
+  const book = async (i: number): Promise<string | null> => {
+    await pickBook(ctx, inp, st, i, o);
+    return st.tourReply;
+  };
+  if (
+    o.booked != null && p.kind !== "slot" && p.kind !== "shift" &&
+    p.kind !== "unclear"
+  ) return null;
+  switch (p.kind) {
+    case "unclear":
+      // Right after a booking, a reply about the tour time that is not one plain correction: the booking is kept, never
+      // confirmed again, and the line asks (C3). "...she fell at 2" beside it is answered as if alone.
+      if (o.booked == null) return null;
+      return tour("Asked about the tour time right after booking; kept and asked.", async () => {
+        const r = await changeAsk(ctx, inp, st, o);
+        if (r === null || !p.note) return r;
+        st.tourLead = r;
+        return null;
+      });
+    case "slot":
+      if (!p.note) {
+        return tour(
+          o.booked != null
+            ? "Tour time changed right after booking."
+            : "Tour time picked from the offer.",
+          () => book(p.index),
+        );
+      }
+      return tour("Tour time picked from the offer, with more.", async () => {
+        const head = await pickBook(ctx, inp, st, p.index, o);
+        if (head === null) {
+          // Not booked (the time is gone): the rest is still answered as if alone, after the other times offered.
+          st.tourLead = st.tourReply;
+          st.tourReply = null;
+          return null;
+        }
+        await pickNote(ctx, inp, st);
+        // The rest is answered as if it came alone: the model turn and its post-checks (a clinical question reaches
+        // the nurse there), with the booking text first.
+        st.tourLead = head;
+        st.tourReply = null;
+        return null;
+      });
+    case "shift":
+      return tour(
+        "A tour time was asked for instead of the one offered.",
+        async () => {
+          const r = await shiftTurn(ctx, inp, st, p, o);
+          // "2 but an hour later, she fell last night": the rest is answered as if alone (T2, T4).
+          if (r === null || !p.note) return r;
+          st.tourLead = r;
+          return null;
+        },
+      );
+    case "pair":
+    case "any": {
+      if (p.kind === "pair" && !p.any) {
+        return tour("Asked which of two offered tour times.", () => {
+          st.tourOffer = { slots: o.slots, two: p.pair };
+          const q = tourText.whichOne({
+            a: `${label(p.pair[0])} (${p.pair[0] + 1})`,
+            b: `${label(p.pair[1])} (${p.pair[1] + 1})`,
+            lang: st.lang,
+          });
+          // "1 or 2, and mom fell yesterday": the rest is answered as if alone (T4, T5).
+          if (!p.note) return Promise.resolve(q);
+          st.tourLead = q;
+          return Promise.resolve(null);
+        });
+      }
+      const i = p.kind === "pair" ? p.pair[0] : o.two ? o.two[0] : 0;
+      const two = p.kind === "pair" ? p.pair : o.two ?? null;
+      return tour(
+        "Either tour time works; the first one named was booked.",
+        async () => {
+          const r = await pickBook(ctx, inp, st, i, { ...o, two });
+          // booked: say which one was taken
+          if (!p.note) {
+            return r !== null
+              ? `${tourText.tookFirst({ lang: st.lang })} ${st.tourReply}`
+              : st.tourReply;
+          }
+          // "either works, mom fell": the rest is answered as if alone, the booking text first (T4, T5).
+          if (r !== null) await pickNote(ctx, inp, st);
+          st.tourLead = r !== null
+            ? `${tourText.tookFirst({ lang: st.lang })} ${r}`
+            : st.tourReply;
+          st.tourReply = null;
+          return null;
+        },
+      );
+    }
+    case "count":
+      return tour("Head-count given; tour times asked again.", () => {
+        st.tourOffer = { slots: o.slots };
+        return Promise.resolve(
+          `${tourText.partyOf({ count: p.count, lang: st.lang })} ${
+            tourText.whichTime({
+              list: offerList(o.slots.map((_, i) => label(i)), st.lang),
+              lang: st.lang,
+            })
+          }`,
+        );
+      });
+    case "time": {
+      // "4 works, she hasn't eaten in 3 days": the time is proposed as alone and the rest answered as if alone (T1, T4).
+      const k = p.index;
+      if (k == null) return null;
+      // "the 1pm": an offered time named in words is proposed ("Shall I book it?"), as in concierge.js (T1).
+      if (!p.note) {
+        return tour(
+          "A tour time named in words; proposed.",
+          () => proposeTime(ctx, inp, st, k, o),
+        );
+      }
+      return tour("A tour time named in words, with more.", async () => {
+        const q = await proposeTime(ctx, inp, st, k, o);
+        if (q) st.tourLead = q;
+        return null;
+      });
+    }
+    default:
+      return null;
+  }
+}
+
+/**
+ * Right after a booking from an offer, a reply about the tour time that is not one plain correction (tourGuard's
+ * "unclear": "see you tomorrow", "what about 3?", "no la de la 1"): the booking stays, the time is never confirmed again,
+ * the lead's next step carries what was said, and the line asks whether to change it ("Reply 1, 2 or 3, or 'keep'"); the
+ * correction window stays open for the answer. Same as changeAsk() in concierge.js. null: no tour is booked.
+ */
+async function changeAsk(
+  ctx: Ctx,
+  inp: TurnInput,
+  st: TurnState,
+  o: TourOffer,
+): Promise<string | null> {
+  const f = inp.facility;
+  const live = await liveTourFor(ctx, f, st.contact?.id);
+  if (!live || o.booked == null) return null;
+  const label = (at: number) => slotLabel(at, st.lang, Date.now(), f.timezone);
+  const at = Date.parse(live.at);
+  await inp.db.from("leads").update({
+    next_step: tourText.changeNote({
+      kept: tourDateLabel(at, f.timezone),
+      text: inp.text ?? "",
+    }),
+    next_step_at: new Date().toISOString(),
+  }).eq("id", live.lead_id);
+  st.tourBooked = { slots: o.slots, two: o.two ?? null, booked: o.booked };
+  return tourText.changeAsk({
+    nums: offerList(o.slots.map((_x, i) => String(i + 1)), st.lang),
+    list: o.slots.map((x) => label(x.at)).join(", "),
+    kept: label(at),
+    noun: tourNoun(inp.pack),
+    lang: st.lang,
+  });
+}
+
+/** The whole message on the tour just booked from a pick with more after it ("sí 2, mi mamá se cayó ayer"). */
+async function pickNote(ctx: Ctx, inp: TurnInput, st: TurnState): Promise<void> {
+  const tourId = st.tourPickId ??
+    (await liveTourFor(ctx, inp.facility, st.contact?.id))?.id ?? null;
+  if (!tourId) return;
+  const note = `With the tour pick: ${(inp.text ?? "").slice(0, 220)}`;
+  const prev = await inp.db.from("tours").select("notes").eq("id", tourId)
+    .maybeSingle();
+  const had = (prev.data as { notes?: string | null } | null)?.notes;
+  const up = await inp.db.from("tours").update({
+    notes: had ? `${had}\n${note}` : note,
+  }).eq("id", tourId);
+  if (up.error) inp.log.warn("tour_note_failed", { code: up.error.code });
+}
+
+/**
+ * "2 but an hour later", "can we do 2 at 4:30", "la 2 pero a las 4:30": a time other than the one offered. Nothing is
+ * booked (a tour booked from this offer stays as it is): the lead's next step carries the time asked and the
+ * admissions team is alerted; the caller hears that the team will check it. The asked time is the slot's own time
+ * again ("2 at 4" for a 4:00 pm slot): an ordinary pick. Same as shiftReply() in concierge.js.
+ */
+async function shiftTurn(
+  ctx: Ctx,
+  inp: TurnInput,
+  st: TurnState,
+  p: Extract<TourPick, { kind: "shift" }>,
+  o: TourOffer,
+): Promise<string | null> {
+  const f = inp.facility;
+  const x = o.slots[p.index];
+  const asked = shiftTarget(p, x.at, localMinutes(x.at, f.timezone));
+  if (asked === x.at) {
+    return (await pickBook(ctx, inp, st, p.index, o)) ?? st.tourReply;
+  }
+  const label = (at: number) => slotLabel(at, st.lang, Date.now(), f.timezone);
+  // A tour already booked (the correction window, or a reschedule offer) stays booked until the team answers.
+  const live = await liveTourFor(ctx, f, st.contact?.id);
+  const note = tourText.shiftNote({
+    asked: asked === null ? null : tourDateLabel(asked, f.timezone),
+    slot: tourDateLabel(x.at, f.timezone),
+    dir: p.dir,
+    text: inp.text ?? "",
+  });
+  const leadId = live?.lead_id ?? await upsertLead(inp, st, {});
+  await inp.db.from("leads").update({
+    next_step: note,
+    next_step_at: new Date().toISOString(),
+  }).eq("id", leadId);
+  await background(
+    notifyLead(
+      ctx,
+      f,
+      inp.pack,
+      leadId,
+      routeIntent(f, inp.pack, "tour_request"),
+    ),
+  );
+  if (o.booked != null) {
+    st.tourBooked = { slots: o.slots, two: o.two ?? null, booked: o.booked };
+  } else st.tourOffer = { slots: o.slots, two: o.two ?? null };
+  return tourText.shiftAsk({
+    asked: asked === null ? null : label(asked),
+    slot: label(x.at),
+    dir: p.dir,
+    noun: tourNoun(inp.pack),
+    kept: live ? label(Date.parse(live.at)) : null,
+    lang: st.lang,
+  });
+}
+
+/**
+ * A pick, another time asked, a turn-down or a cancel beside a safety reply (a fall, an emergency, an allegation): the
+ * safety matter is handled exactly as alone and the tour part as alone too (T4, SPEC 3.8): a slot is booked as picked (or
+ * the booking moved to it), another time asked goes to the team (T2), "1 or 2" asks which (not beside a P1, whose reply
+ * keeps no offer), "none of those work" or "cancel" takes the times or the booking back. The text follows the safety reply.
+ * Same as besideTour() in concierge.js.
+ */
+async function besideTour(
+  ctx: Ctx,
+  inp: TurnInput,
+  st: TurnState,
+  pick: TourPick | null,
+  offered: TourOffer | null,
+  text: string,
+  p1: boolean,
+): Promise<string | null> {
+  if (pick && offered?.live) {
+    if (pick.kind === "slot") {
+      return (await pickBook(ctx, inp, st, pick.index, offered)) ??
+        st.tourReply;
+    }
+    // "either works" or "1 or 2 works" books the first one named, beside a P1 too; "1 or 2" asks which (not beside a P1).
+    if (
+      pick.kind === "shift" || pick.kind === "any" || pick.kind === "unclear" ||
+      (pick.kind === "pair" && (pick.any || !p1))
+    ) {
+      const d = pickTurn(ctx, inp, st, { ...pick, note: undefined }, offered);
+      return d ? await d.run() : null;
+    }
+    // "the 9am. dad fell in the night": an offered time named in words is proposed as alone ("Shall I book it?"), never
+    // booked from it (T1); not beside a P1, whose reply keeps no offer. firstTime() in concierge.js.
+    if (!p1 && pick.kind === "time" && pick.index != null) {
+      return await proposeTime(ctx, inp, st, pick.index, offered);
+    }
+  }
+  if (
+    pick?.kind === "slot" || pick?.kind === "shift" || pick?.kind === "any" ||
+    pick?.kind === "unclear"
+  ) return null;
+  return await rejectBeside(ctx, inp, st, text, p1);
+}
+
+/**
+ * An offered time named in words ("the 9am", "4 works") beside more: proposed as alone ("Shall I book it?"), a yes or its
+ * number books it next turn; never booked from it (T1). Null when the time is no longer open. firstTime() in concierge.js.
+ */
+async function proposeTime(
+  ctx: Ctx,
+  inp: TurnInput,
+  st: TurnState,
+  index: number,
+  o: TourOffer,
+): Promise<string | null> {
+  const x = o.slots[index];
+  if (!x) return null;
+  const all = await openTourSlots(ctx, inp.facility);
+  const hit = all.find((y) => y.at === x.at && (!x.host || y.hostId === x.host)) ??
+    all.find((y) => y.at === x.at);
+  if (!hit) return null;
+  st.tourOffer = { slots: o.slots, yes: index };
+  return tourText.proposeOne({
+    label: slotLabel(hit.at, st.lang, Date.now(), inp.facility.timezone),
+    host: hit.hostName.split(/\s+/)[0] || "our team",
+    lang: st.lang,
+  });
+}
+
+/**
+ * "none of those work", "cancel" or "can we move it" beside a fall or a 9-1-1 / allegation reply (p1) (T3, T4): the
+ * safety matter is handled exactly as alone, and the tour part as alone too (other times, or, right after a booking, the
+ * booking released; a cancel; new times for a booked tour); the text follows the safety reply. Beside a P1, whose reply
+ * keeps no offer, no times are offered: the team is asked to find another time (laterTime).
+ */
+async function rejectBeside(
+  ctx: Ctx,
+  inp: TurnInput,
+  st: TurnState,
+  text: string,
+  p1: boolean,
+): Promise<string | null> {
+  const rj = st.openOffer?.live || st.corrOffer ? rejectSplit(text) : null;
+  if (!rj) {
+    // "actually we need to cancel, mom fell": the booked tour is cancelled as alone (T3).
+    const cb = cancelBooked(text);
+    const move = !cb && RESCHEDULE_TOUR.test(text);
+    const live = cb || move
+      ? await liveTourFor(ctx, inp.facility, st.contact?.id)
+      : null;
+    if (!live) return null;
+    if (cb) return await cancelLive(ctx, inp, st, live, text, p1);
+    // "can we move it? mom fell": new times offered as alone; beside a P1 the team is asked (the tour stays booked).
+    if (p1) {
+      return await laterTime(
+        inp,
+        st,
+        live.lead_id,
+        `Move the tour: ${text.slice(0, 160)}`,
+      );
+    }
+    return await rescheduleLive(ctx, inp, st, live, false);
+  }
+  if (!(await hasTourHosts(ctx, inp.facility.id))) return null;
+  const open = st.openOffer;
+  if (open?.live) {
+    st.openOffer = null;
+    if (p1) return await laterTime(inp, st, null, "Find a tour time");
+    return await rejectTimes(
+      ctx,
+      inp,
+      st,
+      new Set(open.slots.map((x) => x.at)),
+      rj.pref,
+      null,
+    );
+  }
+  const co = st.corrOffer;
+  const live = co
+    ? await liveTourFor(ctx, inp.facility, st.contact?.id)
+    : null;
+  return co && live
+    ? await releaseTour(ctx, inp, st, live, co, rj.pref, p1)
+    : null;
+}
+
+/** Beside a 9-1-1 or allegation reply, which keeps no offer: no times now; the lead's next step says what the team does
+ *  (laterTime() in concierge.js). */
+async function laterTime(
+  inp: TurnInput,
+  st: TurnState,
+  leadId: string | null,
+  next: string,
+): Promise<string> {
+  const id = leadId ?? await upsertLead(inp, st, {});
+  await inp.db.from("leads").update({
+    next_step: next,
+    next_step_at: new Date().toISOString(),
+  }).eq("id", id);
+  return tourText.laterTime({ noun: tourNoun(inp.pack), lang: st.lang });
+}
+
+/** New open times for a booked tour (never its own time): the reschedule offer, or, right after a take-back, "still
+ *  booked" with the times (rescheduleTour() in concierge.js). null: no host (the model handles the old settings window). */
+async function rescheduleLive(
+  ctx: Ctx,
+  inp: TurnInput,
+  st: TurnState,
+  live: LiveTour,
+  takeBack: boolean,
+): Promise<string | null> {
+  const f = inp.facility;
+  if (!(await hasTourHosts(ctx, f.id))) return null;
+  const at = Date.parse(live.at);
+  const slots = (await openTourSlots(ctx, f)).filter((x) => x.at !== at);
+  if (!slots.length) {
+    return tourText.nothingOpen({
+      days: Math.min(60, Math.max(1, f.settings.tours?.horizon_days ?? 14)),
+      sales: `${routeIntent(f, inp.pack, "tour_request")} team`,
+      lang: st.lang,
+    });
+  }
+  const o = offerOf(slots, f, st.lang);
+  st.tourOffer = offerMeta(o.offer);
+  if (takeBack) {
+    return tourText.takeBackOffer({
+      noun: tourNoun(inp.pack),
+      label: slotLabel(at, st.lang, Date.now(), f.timezone),
+      list: o.list,
+      lang: st.lang,
+    });
+  }
+  return tourText.rescheduleOffer({ list: o.list, lang: st.lang });
+}
+
+/**
+ * Other open times after a turn-down: the open times not turned down that fit what was said (pref), else the one turned-
+ * down time that fits (never `never`, a time taken back), else the sales team is asked to call (otherTimes() in
+ * concierge.js).
+ */
+async function rejectTimes(
+  ctx: Ctx,
+  inp: TurnInput,
+  st: TurnState,
+  turned: Set<number>,
+  pref: TourPref | null,
+  never: number | null,
+): Promise<string> {
+  const f = inp.facility;
+  const now = Date.now();
+  const all = await openTourSlots(ctx, f);
+  const rest = all.filter((x) => !turned.has(x.at));
+  const fit = pref ? slotsFor(rest, pref, now, f.timezone) : rest;
+  const label = (at: number) => slotLabel(at, st.lang, now, f.timezone);
+  if (fit.length) {
+    const offer = pref
+      ? offerFor(fit, pref, now, f.timezone)
+      : pickOffer(fit, 3, f.timezone);
+    st.tourOffer = offerMeta(offer);
+    return tourText.otherTimes({
+      list: offerList(offer.map((x) => label(x.at)), st.lang),
+      lang: st.lang,
+    });
+  }
+  const again = pref
+    ? slotsFor(
+      all.filter((x) => turned.has(x.at) && x.at !== never),
+      pref,
+      now,
+      f.timezone,
+    )
+    : [];
+  if (again.length) {
+    // One offered time again: "yes" books it.
+    st.tourOffer = {
+      slots: [{ at: again[0].at, host: again[0].hostId }],
+      yes: 0,
+    };
+    return tourText.onlyLike({ label: label(again[0].at), lang: st.lang });
+  }
+  const leadId = await upsertLead(inp, st, {});
+  const sales = routeIntent(f, inp.pack, "tour_request");
+  await background(notifyLead(ctx, f, inp.pack, leadId, sales));
+  await inp.db.from("leads").update({ next_step: "Find a tour time" })
+    .eq("id", leadId);
+  return tourText.noOtherTime({ sales: `${sales} team`, lang: st.lang });
+}
+
+/**
+ * "none of those work" right after a booking from the offer (the correction window, T3): the tour just booked is
+ * cancelled (a time taken back is never kept or confirmed again) and other open times are offered, never the ones just
+ * turned down (releaseTour() in concierge.js). null: not cancelled.
+ */
+async function releaseTour(
+  ctx: Ctx,
+  inp: TurnInput,
+  st: TurnState,
+  live: LiveTour,
+  co: TourOffer,
+  pref: TourPref | null,
+  p1 = false,
+): Promise<string | null> {
+  const f = inp.facility;
+  const r = await inp.db.rpc("cancel_tour", {
+    p_tour: live.id,
+    p_reason: `Turned down by ${inp.channel} right after booking: ${
+      (inp.text ?? "").slice(0, 160)
+    }`,
+  });
+  if (r.error) {
+    inp.log.warn("cancel_tour_failed", { code: r.error.code });
+    return null;
+  }
+  st.tools.push("cancel_tour");
+  await inp.db.from("leads").update({
+    next_step: "Tour cancelled; offer a new time",
+  }).eq("id", live.lead_id);
+  const at = Date.parse(live.at);
+  const head = tourText.cancelledOnly({
+    noun: tourNoun(inp.pack),
+    label: slotLabel(at, st.lang, Date.now(), f.timezone),
+    lang: st.lang,
+  });
+  if (p1) {
+    return `${head} ${tourText.laterTime({ noun: tourNoun(inp.pack), lang: st.lang })}`;
+  }
+  const turned = new Set([...co.slots.map((x) => x.at), at]);
+  return `${head} ${await rejectTimes(ctx, inp, st, turned, pref, at)}`;
+}
+
+/** The booked tour cancelled by the family, and other open times offered (never the one cancelled; cancelTour() in
+ *  concierge.js). null: not cancelled. */
+async function cancelLive(
+  ctx: Ctx,
+  inp: TurnInput,
+  st: TurnState,
+  live: LiveTour,
+  text: string,
+  p1 = false,
+): Promise<string | null> {
+  const f = inp.facility;
+  const noun = tourNoun(inp.pack);
+  const at = Date.parse(live.at);
+  const r = await inp.db.rpc("cancel_tour", {
+    p_tour: live.id,
+    p_reason: `Cancelled by ${inp.channel}: ${text.slice(0, 200)}`,
+  });
+  if (r.error) {
+    inp.log.warn("cancel_tour_failed", { code: r.error.code });
+    return null;
+  }
+  await inp.db.from("leads").update({
+    next_step: "Tour cancelled; offer a new time",
+  }).eq("id", live.lead_id);
+  // Never the time just cancelled (as cancelTour() in concierge.js); none beside a P1, whose reply keeps no offer.
+  const slots = !p1 && (await hasTourHosts(ctx, f.id))
+    ? (await openTourSlots(ctx, f)).filter((x) => x.at !== at)
+    : [];
+  const label = slotLabel(at, st.lang, Date.now(), f.timezone);
+  if (!slots.length) {
+    return tourText.cancelledOnly({ noun, label, lang: st.lang });
+  }
+  const o = offerOf(slots, f, st.lang);
+  st.tourOffer = offerMeta(o.offer);
+  return tourText.cancelled({
+    noun,
+    label,
+    list: o.list,
+    lang: st.lang,
+  });
+}
+
+async function directTurn(
+  ctx: Ctx,
+  inp: TurnInput,
+  st: TurnState,
+  text: string,
+): Promise<DirectTurn | null> {
+  const f = inp.facility;
+  const contact = st.contact;
+  if (!contact || contact.kind === "staff") return null;
+
+  // A rating answer ("9", "yes", "8, no") to an open ask: only when the ask came after the line's last reply here, or
+  // the line's last reply was the rating follow-up question, so a "yes" to something else is never taken as one.
+  const ans = parseRating(text);
+  if (ans) {
+    const ask = await openAsk(ctx, contact.id);
+    if (ask) {
+      const last = await lastAiReply(inp, st);
+      if (last.intent === "rating" || !last.at || ask.asked_at > last.at) {
+        return {
+          intent: "rating",
+          summary: "Rating answer recorded.",
+          run: () =>
+            handleRatingReply(ctx, f, {
+              contactId: contact.id,
+              text,
+              lang: st.lang,
+              channel: inp.channel,
+              admin: adminWord(inp.pack),
+            }),
+        };
+      }
+    }
+  }
+
+  // "none of those work" to an open offer: other open times that fit what was said, else the one offered time that
+  // does, else the sales team is asked to call; the times turned down are never booked by a later number (the same as
+  // otherTimes() in concierge.js, SPEC 3.8). Right after a booking from the offer it takes the booking back: the tour is
+  // cancelled and other times offered (T3). A clause beside it ("none of those work, she fell again last night") is
+  // answered exactly as if it came alone, by the model turn and its post-checks, with the other times first (T4).
+  const rj = st.openOffer?.live || st.corrOffer ? rejectSplit(text) : null;
+  const open = st.openOffer;
+  if (rj && open?.live) {
+    return {
+      intent: "tour_request",
+      summary: "Offered tour times turned down; other times offered.",
+      run: async () => {
+        if (!(await hasTourHosts(ctx, f.id))) return null; // the model handles the old settings window
+        st.openOffer = null; // the offer turned down is not kept (finish())
+        const r = await rejectTimes(
+          ctx,
+          inp,
+          st,
+          new Set(open.slots.map((x) => x.at)),
+          rj.pref,
+          null,
+        );
+        if (!rj.clause) return r;
+        st.tourLead = r;
+        return null;
+      },
+    };
+  }
+  const co = st.corrOffer;
+  const liveCo = rj && co ? await liveTourFor(ctx, f, contact.id) : null;
+  if (rj && co && liveCo) {
+    return {
+      intent: "tour_request",
+      summary: "Tour just booked was turned down; cancelled and other times offered.",
+      run: async () => {
+        const r = await releaseTour(ctx, inp, st, liveCo, co, rj.pref);
+        if (r === null || !rj.clause) return r;
+        st.tourLead = r;
+        return null;
+      },
+    };
+  }
+
+  // Cancel / reschedule a booked tour by text ("CANCEL TOUR", "can we change the time?").
+  const cb = cancelBooked(text);
+  const cancel = CANCEL_TOUR.test(text) || !!cb;
+  // "wait no", "actually tomorrow is better" right after a booking from an offer: still booked, other times offered.
+  const takeBack = !cancel && !!st.corrOffer && tourTakeBack(text);
+  const resched = !cancel && (RESCHEDULE_TOUR.test(text) || takeBack);
+  if (cancel || resched) {
+    const live = await liveTourFor(ctx, f, contact.id);
+    if (live) {
+      if (cancel) {
+        return {
+          intent: "tour_request",
+          summary: "Tour cancelled by the family.",
+          run: async () => {
+            const r = await cancelLive(ctx, inp, st, live, text);
+            // "actually we need to cancel, she found another place": the rest is answered as if alone (T3, T4).
+            if (r === null || !cb?.clause) return r;
+            st.tourLead = r;
+            return null;
+          },
+        };
+      }
+      // "can we move it? mom has a fever": the rest is answered as if alone (the model turn and its post-checks), after
+      // the new times (T4), as for a cancel.
+      const clause = takeBack ? null : rescheduleSplit(text);
+      return {
+        intent: "tour_request",
+        summary: "Family asked to move their tour; new times offered.",
+        run: async () => {
+          const r = await rescheduleLive(ctx, inp, st, live, takeBack);
+          if (r === null || !clause) return r;
+          st.tourLead = r;
+          return null;
+        },
+      };
+    }
+  }
+
+  // A thank-you or goodbye on its own ends a text session: "You're welcome!" plus, when allowed, the session rating
+  // ask (cool-down; not after a safety event, a grievance or a new case: the case ask comes at resolution).
+  if (inp.channel !== "voice" && CLOSING.test(text)) {
+    // "eso es todo", "adiós": a goodbye in Spanish words is answered in Spanish, even as the first message.
+    const cl = closingLang(text);
+    if (cl) st.lang = cl;
+    const d: DirectTurn = {
+      intent: "general",
+      summary: "Session closed by the family.",
+      run: async () => {
+        const welcome = st.lang.startsWith("es")
+          ? "¡Con gusto!"
+          : "You're welcome!";
+        if (st.conv.status === "handed_off") return welcome;
+        const cases = must(
+          await inp.db.from("cases").select("id").eq(
+            "conversation_id",
+            st.conv.id,
+          ).limit(1),
+          "session cases",
+        ) as unknown[];
+        if (cases.length) return welcome;
+        const ok = await inp.db.rpc("rating_ask_allowed", {
+          p_facility: f.id,
+          p_contact: contact.id,
+          p_kind: "session",
+        });
+        if (ok.error || ok.data !== true) return welcome;
+        const ask = await inp.db.rpc("open_rating_ask", {
+          p_facility: f.id,
+          p_contact: contact.id,
+          p_kind: "session",
+          p_case: null,
+          p_conversation: st.conv.id,
+          p_channel: inp.channel,
+        });
+        if (ask.error) return welcome;
+        d.intent = "rating"; // the next "9" or "yes" answers this ask
+        return `${welcome} ${ratingAsk({ kind: "session", lang: st.lang })}`;
+      },
+    };
+    return d;
+  }
+  return null;
+}
+
+// ============================================================================ records requests
+
+/** Intents a records request may be misfiled under (never complaint, care concern, clinical or safety). */
+const RECORDS_SOFT_INTENTS = new Set([
+  "general_info",
+  "general_question",
+  "other",
+  "care_conference",
+  "family_update",
+  "visiting",
+  "discharge_planning",
+]);
+const RECORDS_INTENTS = new Set([
+  "medical_records",
+  "records",
+  "records_request",
+]);
+export function isRecordsIntent(intent: string): boolean {
+  return RECORDS_INTENTS.has(intent.trim().toLowerCase());
+}
+
+/** The fixed records reply (3.6): the clock is computed exactly as the database computes it for the new case. */
+export function recordsLineReply(
+  inp: Pick<TurnInput, "facility" | "pack">,
+  st: Pick<TurnState, "lang">,
+  dept: string,
+  now = Date.now(),
+): string {
+  const f = inp.facility;
+  const clock = recordsClock(f.care_type, now, f.settings, f.timezone);
+  const term = inp.pack.vocabulary?.term || "resident";
+  return recordsReply({
+    care: f.care_type,
+    team: enTeam(dept),
+    teamEs: esTeam(dept),
+    term,
+    termEs: TERM_ES[term] ?? "residente",
+    clock,
+    lang: st.lang,
+    tz: f.timezone,
+  });
+}
+
+/** Same team names as concierge.js: "the Business Office", but "Medical Records", "Administration". */
+export function enTeam(name: string): string {
+  return /\b(office|desk|department|center|team)$/i.test(name)
+    ? `the ${name}`
+    : name;
+}
+const ES_DEPT: Record<string, string> = {
+  Wellness: "Bienestar",
+  "Life Enrichment": "Actividades",
+  Dining: "Comedor",
+  Housekeeping: "Limpieza",
+  Maintenance: "Mantenimiento",
+  "Business Office": "la oficina administrativa",
+  Sales: "Ventas",
+  "Memory Care Program": "Programa de Memoria",
+  Nursing: "Enfermería",
+  Rehab: "Rehabilitación",
+  "Social Services": "Servicios Sociales",
+  Admissions: "Admisiones",
+  Dietary: "Nutrición",
+  Activities: "Actividades",
+  "Medical Records": "Expedientes Médicos",
+  "Independent Living": "Vida Independiente",
+  "Assisted Living": "Vida Asistida",
+  "Memory Care": "Cuidado de Memoria",
+  "Health Center": "Centro de Salud",
+  Scheduling: "Horarios",
+  "Care Management": "Coordinación de Cuidado",
+  Intake: "Admisión",
+  Billing: "Facturación",
+  HR: "Recursos Humanos",
+  Clinical: "el equipo clínico",
+  "Social Work": "Trabajo Social",
+  "Spiritual Care": "Cuidado Espiritual",
+  Bereavement: "Duelo",
+  Program: "Programa",
+  Transportation: "Transporte",
+  Enrollment: "Inscripción",
+  Administration: "la administración",
+};
+export function esTeam(name: string): string {
+  const n = ES_DEPT[name];
+  return n
+    ? (/^(la|el) /.test(n) ? n : `el equipo de ${n}`)
+    : "el equipo correspondiente";
+}
+const TERM_ES: Record<string, string> = {
+  resident: "residente",
+  patient: "paciente",
+  client: "cliente",
+  participant: "participante",
+  member: "miembro",
+};
 
 // ============================================================================ small helpers
 

@@ -1,20 +1,26 @@
-// Outbound engine end to end (in-memory database, mocked Twilio / Brevo): the review request and the
-// service-recovery alert after a rating, and the allegation page.
-//   - grievance, allegation, P1, crisis and hospice "possible death at home" cases never get review text;
-//   - a normal case rated 1 gets the review request AND alerts the administrator; rated 5 gets the request;
-//   - no gating: an old ask_all=false / min_rating row still asks every family that rated;
+// Ratings 1-10 end to end (in-memory database, mocked Twilio / Brevo; SPEC 3.3, 3.4): the rating ask, the
+// answers, the review invitation and the service-recovery alert; and the allegation page.
+//   - allegations, P1, crisis, self-harm, death / end of life and flagged cases are never asked;
+//   - a grievance is asked only once it is CLOSED (F9); every other case once per resolution;
+//   - SMS with consent, else email, else in the family app;
+//   - the invitation is offered to everyone who completes a rating, with the same words whatever the score;
+//   - a rating <= 6 or "No" alerts the administrator once (alerted_at), and nothing is ever sent to Google;
 //   - an allegation pages the administrator and the clinical lead, never the Business Office.
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
+import { type Ctx, pageAllegation } from "../_shared/notify-core.ts";
 import {
-  type Ctx,
-  pageAllegation,
-  reputationFollowUp,
-} from "../_shared/notify-core.ts";
+  handleRatingReply,
+  LOW_RATING_MAX,
+  ratingAsk,
+  ratingFollowUp,
+  sendRatingAsk,
+} from "../_shared/ratings.ts";
 import type {
   CarePack,
   CaseRow,
   Facility,
   Priority,
+  ServiceRating,
 } from "../_shared/types.ts";
 import {
   daytimeZone,
@@ -26,14 +32,11 @@ import {
 
 setProviderEnv();
 const TZ = daytimeZone();
-const REVIEW_URL = "https://reviews.example.com/harbor-pines";
+const REVIEW_URL = "https://g.page/r/harbor-pines-example/review";
 
 function facility(
   care_type: Facility["care_type"],
-  reputation: Record<string, unknown> = {
-    review_url: REVIEW_URL,
-    ask_all: true,
-  },
+  reputation: Record<string, unknown> = { review_url: REVIEW_URL },
 ): Facility {
   return {
     id: `fac-${care_type}`,
@@ -108,12 +111,13 @@ function caseRow(
     category: string;
     priority: Priority;
     is_grievance?: boolean;
-    satisfaction: number;
+    status?: "resolved" | "closed";
     sensitive?: boolean;
     sensitive_reason?: string;
   },
 ): CaseRow {
   n++;
+  const at = new Date(Date.now() - 60_000).toISOString();
   return {
     id: `case-${n}`,
     number: 100 + n,
@@ -126,42 +130,80 @@ function caseRow(
     category: o.category,
     department: "Nursing",
     priority: o.priority,
-    status: "resolved",
+    status: o.status ?? "resolved",
     assignee_id: null,
-    sla_due_at: new Date().toISOString(),
-    resolved_at: new Date().toISOString(),
+    sla_due_at: at,
+    resolved_at: at,
+    closed_at: o.status === "closed" ? at : null,
     is_grievance: o.is_grievance ?? false,
     sensitive: o.sensitive ?? false,
     sensitive_reason: o.sensitive_reason ?? null,
-    satisfaction: o.satisfaction,
+    satisfaction: null,
     source: "ai",
     escalation_level: 0,
     last_escalated_at: null,
     sla_breached_at: null,
     review_requested_at: null,
     recovery_alerted_at: null,
-    created_at: new Date().toISOString(),
+    created_at: at,
   };
 }
 
-function setup(f: Facility, c: CaseRow) {
+/** In-memory open_rating_ask / record_rating with the 0010 rules that matter here. */
+function setup(
+  f: Facility,
+  c?: CaseRow,
+  contact: Record<string, unknown> = {},
+) {
   const db = new FakeDb({
-    cases: [{ ...c, reputation_processed_at: null }],
-    contacts: [{ ...CONTACT, facility_id: f.id }],
+    cases: c ? [{ ...c, reputation_processed_at: null }] : [],
+    contacts: [{ ...CONTACT, facility_id: f.id, ...contact }],
     members: [],
     device_tokens: [],
   });
-  // Mirror of the migration 0004 guard: the database refuses review requests for excluded cases.
-  db.guards.push((table, op, row) => {
-    if (
-      table !== "outbound_messages" || op !== "insert" ||
-      row.purpose !== "review_request"
-    ) return null;
-    const k = db.rows("cases").find((x) => x.id === row.related_id);
-    return k && (k.sensitive || k.is_grievance || k.priority === "P1")
-      ? "Review request refused"
-      : null;
-  });
+  db.rpcs.open_rating_ask = (a, d) => {
+    const row = {
+      id: `rating-${d.rows("service_ratings").length + 1}`,
+      org_id: f.org_id,
+      facility_id: a.p_facility,
+      contact_id: a.p_contact,
+      conversation_id: a.p_conversation ?? null,
+      case_id: a.p_case ?? null,
+      kind: a.p_kind,
+      channel: a.p_channel,
+      score: null,
+      taken_care_of: null,
+      department: "Nursing",
+      asked_at: new Date().toISOString(),
+      answered_at: null,
+      needs_alert: false,
+      alerted_at: null,
+      reopened_case_id: null,
+      review_invited_at: null,
+    };
+    d.rows("service_ratings").push(row);
+    return row.id;
+  };
+  db.rpcs.record_rating = (a, d) => {
+    const r = d.rows("service_ratings").find((x) => x.id === a.p_rating)!;
+    if (a.p_score != null) r.score = a.p_score;
+    if (a.p_taken != null) r.taken_care_of = a.p_taken;
+    const complete = r.score != null && r.taken_care_of != null;
+    if (complete) {
+      r.answered_at = new Date().toISOString();
+      r.needs_alert = (r.score as number) <= LOW_RATING_MAX ||
+        r.taken_care_of === false;
+      if (r.taken_care_of === false && r.case_id) {
+        r.reopened_case_id = r.case_id;
+      }
+    }
+    return {
+      complete,
+      needs_alert: complete && r.needs_alert,
+      reopened_case_id: r.reopened_case_id,
+      invite_url: null,
+    };
+  };
   const { log, events } = testLog();
   const ctx: Ctx = { db: db.client, actor: "svc:test", log };
   return { db, ctx, events };
@@ -179,174 +221,376 @@ const EXCLUDED: [
   Facility["care_type"],
   Parameters<typeof caseRow>[1],
 ][] = [
-  ["grievance", "snf", {
-    category: "complaint",
-    priority: "P2",
-    is_grievance: true,
-    satisfaction: 1,
-  }],
-  ["allegation", "alf", {
+  ["allegation (closed)", "alf", {
     category: "abuse_allegation",
     priority: "P1",
     is_grievance: true,
-    satisfaction: 5,
+    status: "closed",
   }],
-  ["P1", "snf", { category: "fall", priority: "P1", satisfaction: 4 }],
-  ["crisis", "mc", {
-    category: "behavioral_crisis",
-    priority: "P2",
-    satisfaction: 2,
-  }],
-  ["self-harm", "home", {
-    category: "self_harm",
-    priority: "P1",
-    satisfaction: 5,
-  }],
+  ["P1", "snf", { category: "fall", priority: "P1" }],
+  ["crisis", "mc", { category: "behavioral_crisis", priority: "P2" }],
+  ["self-harm", "home", { category: "self_harm", priority: "P1" }],
   ["hospice possible death at home", "hospice", {
     category: "death_notification",
     priority: "P1",
-    satisfaction: 5,
   }],
   ["P1 lowered to P2 (sticky)", "snf", {
     category: "fall",
     priority: "P2",
-    satisfaction: 5,
     sensitive: true,
     sensitive_reason: "p1",
   }],
   ["flagged sensitive", "ccrc", {
     category: "dining",
     priority: "P3",
-    satisfaction: 1,
     sensitive: true,
     sensitive_reason: "flagged",
   }],
 ];
 
 for (const [label, type, o] of EXCLUDED) {
-  Deno.test(`reputation: ${label} never gets rating or review text`, async () => {
+  Deno.test(`ratings: ${label} is never asked`, async () => {
     const f = facility(type);
     const c = caseRow(f, o);
     const { db, ctx } = setup(f, c);
     const p = mockProviders();
     try {
-      assertEquals(await reputationFollowUp(ctx, f, c), "excluded");
+      assertEquals(await sendRatingAsk(ctx, f, c), "excluded");
       assertEquals(familyText(db), [], "nothing to the family");
-      assertEquals(outbound(db, "review_request"), []);
+      assertEquals(db.rpcCalls, [], "no ask opened");
       assertEquals(p.calls.length, 0, "no provider request");
-      const row = db.rows("cases")[0];
-      assertEquals(row.review_requested_at, null);
-      assert(
-        row.reputation_processed_at,
-        "marked processed so the sweeper stops",
-      );
-      const a = db.rows("audit_log");
-      assertEquals(a.map((x) => x.action), ["review_request_blocked"]);
-      // a second sweep does not write another audit row
-      assertEquals(await reputationFollowUp(ctx, f, c), "excluded");
-      assertEquals(db.rows("audit_log").length, 1);
     } finally {
       p.restore();
     }
   });
 }
 
-Deno.test("reputation: a normal case rated 1 gets the review request and alerts the administrator", async () => {
+Deno.test("ratings: a grievance is asked only once it is closed (F9)", async () => {
   const f = facility("snf");
-  const c = caseRow(f, {
-    category: "laundry",
-    priority: "P3",
-    satisfaction: 1,
+  const open = caseRow(f, {
+    category: "complaint",
+    priority: "P2",
+    is_grievance: true,
   });
+  const a = setup(f, open);
+  const p = mockProviders();
+  try {
+    assertEquals(await sendRatingAsk(a.ctx, f, open), "skipped");
+    assertEquals(familyText(a.db), []);
+    const closed = caseRow(f, {
+      category: "complaint",
+      priority: "P2",
+      is_grievance: true,
+      status: "closed",
+    });
+    const b = setup(f, closed);
+    assertEquals(await sendRatingAsk(b.ctx, f, closed), "sent");
+    assertEquals(outbound(b.db, "rating_request").length, 1);
+  } finally {
+    p.restore();
+  }
+});
+
+Deno.test("ratings: the case ask is in the language of the request's conversation, not the contact's stored preference", async () => {
+  const f = facility("alf");
+  for (const [convLang, contactLang, es] of [["en", "es", false], ["es", "en", true]] as const) {
+    const c = { ...caseRow(f, { category: "maintenance", priority: "P4" }), conversation_id: `conv-${convLang}` };
+    const { db, ctx } = setup(f, c, { language: contactLang });
+    db.rows("conversations").push({ id: `conv-${convLang}`, facility_id: f.id, language: convLang });
+    const p = mockProviders();
+    try {
+      assertEquals(await sendRatingAsk(ctx, f, c), "sent");
+      const body = String(outbound(db, "rating_request")[0].body);
+      assertEquals(body, ratingAsk({ kind: "case", lang: convLang, facility: f, number: c.number }));
+      assertEquals(/su solicitud n\.º/.test(body), es);
+    } finally {
+      p.restore();
+    }
+  }
+  // No conversation: the contact's preference.
+  const c2 = caseRow(f, { category: "maintenance", priority: "P4" });
+  const b = setup(f, c2, { language: "es" });
+  const p2 = mockProviders();
+  try {
+    assertEquals(await sendRatingAsk(b.ctx, f, c2), "sent");
+    assertStringIncludes(String(outbound(b.db, "rating_request")[0].body), "su solicitud n.º");
+  } finally {
+    p2.restore();
+  }
+});
+
+Deno.test("ratings: a resolved case gets one SMS ask with the 3.3 words, once per resolution", async () => {
+  const f = facility("snf");
+  const c = caseRow(f, { category: "laundry", priority: "P3" });
   const { db, ctx } = setup(f, c);
   const p = mockProviders();
   try {
-    assertEquals(await reputationFollowUp(ctx, f, c), "review_sent");
-    const review = outbound(db, "review_request");
-    assertEquals(review.length, 1);
-    assertEquals(review[0].to_address, CONTACT.phone);
-    assertEquals(review[0].status, "sent");
-    assert(String(review[0].body).includes(REVIEW_URL));
-    assert(String(review[0].body).includes("honest review"));
-    assert(
-      !/gift|discount|reward|\$|5 stars|five stars/i.test(
-        String(review[0].body),
-      ),
-      "no incentives, no star prompting",
+    assertEquals(await sendRatingAsk(ctx, f, c), "sent");
+    const ask = outbound(db, "rating_request");
+    assertEquals(ask.length, 1);
+    assertEquals(ask[0].to_address, CONTACT.phone);
+    assertEquals(
+      ask[0].body,
+      ratingAsk({ kind: "case", lang: "en", facility: f, number: c.number }),
     );
-    const recovery = outbound(db, "service_recovery");
-    assertEquals(recovery.map((r) => r.to_address).sort(), [
+    assertStringIncludes(
+      String(ask[0].body),
+      `your request #${c.number} is marked done. How would you rate this, 1 to 10? Reply with a number (10 is best).`,
+    );
+    assertEquals(ask[0].related_entity, "service_ratings");
+    assertEquals(db.rpcCalls[0].name, "open_rating_ask");
+    assertEquals(db.rpcCalls[0].args.p_kind, "case");
+    assertEquals(db.rpcCalls[0].args.p_channel, "sms");
+    assertEquals(db.rows("audit_log").map((x) => x.action), [
+      "rating_requested",
+    ]);
+    assert(
+      !/google|review/i.test(String(ask[0].body)),
+      "the ask never mentions reviews",
+    );
+    // the next sweep: already asked for this resolution
+    assertEquals(await sendRatingAsk(ctx, f, c), "skipped");
+    assertEquals(outbound(db, "rating_request").length, 1);
+    // reopened and resolved again later: a new resolution gets a new ask
+    const later = new Date(Date.now() + 60_000).toISOString();
+    assertEquals(
+      await sendRatingAsk(ctx, f, {
+        ...c,
+        reopened_at: later,
+        resolved_at: later,
+      }),
+      "sent",
+    );
+    assertEquals(outbound(db, "rating_request").length, 2);
+  } finally {
+    p.restore();
+  }
+});
+
+Deno.test("ratings: Spanish contact gets the Spanish ask", async () => {
+  const f = facility("alf");
+  const c = caseRow(f, { category: "maintenance", priority: "P4" });
+  const { db, ctx } = setup(f, c, { language: "es" });
+  const p = mockProviders();
+  try {
+    assertEquals(await sendRatingAsk(ctx, f, c), "sent");
+    assertStringIncludes(
+      String(outbound(db, "rating_request")[0].body),
+      "está marcada como terminada. ¿Cómo calificaría esto, del 1 al 10?",
+    );
+  } finally {
+    p.restore();
+  }
+});
+
+Deno.test("ratings: no texting consent -> email with the family-app link; neither -> in the app only", async () => {
+  const f = facility("snf");
+  const c = caseRow(f, { category: "dining", priority: "P3" });
+  const a = setup(f, c, { consent_sms: false });
+  const p = mockProviders();
+  try {
+    assertEquals(await sendRatingAsk(a.ctx, f, c), "sent");
+    const mail = outbound(a.db, "rating_request");
+    assertEquals(mail.map((r) => r.channel), ["email"]);
+    assertEquals(mail[0].to_address, CONTACT.email);
+    assertEquals(a.db.rpcCalls[0].args.p_channel, "email");
+    const c2 = caseRow(f, { category: "dining", priority: "P3" });
+    const b = setup(f, c2, { consent_sms: false, consent_email: false });
+    assertEquals(await sendRatingAsk(b.ctx, f, c2), "in_app");
+    assertEquals(outbound(b.db, "rating_request"), []);
+    assertEquals(b.db.rpcCalls[0].args.p_channel, "app");
+    assertEquals(
+      b.db.rows("service_ratings").length,
+      1,
+      "the app shows the open ask",
+    );
+  } finally {
+    p.restore();
+  }
+});
+
+Deno.test("ratings: '9 yes' completes the rating and offers the review link to everyone (no alert)", async () => {
+  const f = facility("snf");
+  const c = caseRow(f, { category: "laundry", priority: "P3" });
+  const { db, ctx } = setup(f, c);
+  const p = mockProviders();
+  try {
+    await sendRatingAsk(ctx, f, c);
+    const reply = await handleRatingReply(ctx, f, {
+      contactId: CONTACT.id,
+      text: "9 yes",
+      lang: "en",
+      channel: "sms",
+      admin: "administrator",
+    });
+    assertEquals(
+      reply,
+      `Thank you — I'm glad it was taken care of. If you'd like to share your experience, you can leave a Google review for ${f.name}: ${REVIEW_URL} (optional). Reply STOP to opt out.`,
+    );
+    const r = db.rows("service_ratings")[0];
+    assertEquals([r.score, r.taken_care_of, r.needs_alert], [9, true, false]);
+    assert(r.review_invited_at, "invitation recorded");
+    assertEquals(outbound(db, "rating_alert"), []);
+    assert(
+      !p.calls.some((x) => /google/i.test(x.url)),
+      "nothing is ever sent to Google",
+    );
+  } finally {
+    p.restore();
+  }
+});
+
+Deno.test("ratings: '3' then 'no' -> the same invitation, the reopen wording and one administrator alert", async () => {
+  const f = facility("snf");
+  const c = caseRow(f, { category: "dining", priority: "P3" });
+  const { db, ctx } = setup(f, c);
+  const p = mockProviders();
+  try {
+    await sendRatingAsk(ctx, f, c);
+    const first = await handleRatingReply(ctx, f, {
+      contactId: CONTACT.id,
+      text: "3",
+      lang: "en",
+      channel: "sms",
+      admin: "administrator",
+    });
+    assertEquals(first, "Thank you. Was it taken care of? Reply YES or NO.");
+    const second = await handleRatingReply(ctx, f, {
+      contactId: CONTACT.id,
+      text: "no",
+      lang: "en",
+      channel: "sms",
+      admin: "administrator",
+    });
+    assertStringIncludes(
+      String(second),
+      "I'm sorry it wasn't taken care of. I've reopened your request and let the administrator know; they'll call you.",
+    );
+    assertStringIncludes(
+      String(second),
+      `leave a Google review for ${f.name}: ${REVIEW_URL} (optional)`,
+    );
+    const alerts = outbound(db, "rating_alert");
+    assertEquals(alerts.map((r) => r.to_address).sort(), [
       "+14235550112",
       "administrator@example.com",
     ]);
-    assert(String(recovery[0].body).includes("rated 1/5"));
-    const row = db.rows("cases")[0];
-    assert(
-      row.recovery_alerted_at && row.review_requested_at &&
-        row.reputation_processed_at,
+    assertStringIncludes(
+      String(alerts[0].body),
+      `case #${c.number} (Nursing) was rated 3/10 and the family said it was NOT taken care of (reopened)`,
     );
-    assertEquals(db.rows("audit_log").map((x) => x.action), [
-      "review_requested",
-    ]);
-    // idempotent: nothing new on the next sweep
-    const sent = db.rows("outbound_messages").length;
-    await reputationFollowUp(ctx, f, row as unknown as CaseRow);
-    assertEquals(db.rows("outbound_messages").length, sent);
+    const r = db.rows("service_ratings")[0];
+    assert(r.alerted_at, "alert claimed");
+    // the sweeper's catch-up finds nothing more to send
+    assertEquals(
+      await ratingFollowUp(ctx, f, r as unknown as ServiceRating),
+      "skipped",
+    );
+    assertEquals(outbound(db, "rating_alert").length, 2);
   } finally {
     p.restore();
   }
 });
 
-Deno.test("reputation: a normal case rated 5 gets the same review request and no recovery alert", async () => {
-  const f = facility("alf");
-  const c = caseRow(f, {
-    category: "maintenance",
-    priority: "P2",
-    satisfaction: 5,
-  });
+Deno.test("ratings: out-of-range, non-answers and no open ask", async () => {
+  const f = facility("snf");
+  const c = caseRow(f, { category: "dining", priority: "P3" });
+  const { ctx } = setup(f, c);
+  const p = mockProviders();
+  try {
+    assertEquals(
+      await handleRatingReply(ctx, f, {
+        contactId: CONTACT.id,
+        text: "9",
+        lang: "en",
+        channel: "sms",
+        admin: "administrator",
+      }),
+      null,
+      "no ask open yet",
+    );
+    await sendRatingAsk(ctx, f, c);
+    assertEquals(
+      await handleRatingReply(ctx, f, {
+        contactId: CONTACT.id,
+        text: "15",
+        lang: "en",
+        channel: "sms",
+        admin: "administrator",
+      }),
+      "Please reply with a number from 1 to 10.",
+    );
+    assertEquals(
+      await handleRatingReply(ctx, f, {
+        contactId: CONTACT.id,
+        text: "what time is lunch",
+        lang: "en",
+        channel: "sms",
+        admin: "administrator",
+      }),
+      null,
+    );
+    assertEquals(
+      await handleRatingReply(ctx, f, {
+        contactId: null,
+        text: "9",
+        lang: "en",
+        channel: "sms",
+        admin: "administrator",
+      }),
+      null,
+    );
+  } finally {
+    p.restore();
+  }
+});
+
+Deno.test("ratings: no review link configured -> no invitation, an audit note, the alert still goes", async () => {
+  const f = facility("snf", {});
+  const c = caseRow(f, { category: "dining", priority: "P3" });
   const { db, ctx } = setup(f, c);
   const p = mockProviders();
   try {
-    assertEquals(await reputationFollowUp(ctx, f, c), "review_sent");
-    assertEquals(outbound(db, "review_request").length, 1);
-    assertEquals(outbound(db, "service_recovery"), []);
+    await sendRatingAsk(ctx, f, c);
+    const reply = await handleRatingReply(ctx, f, {
+      contactId: CONTACT.id,
+      text: "5, yes",
+      lang: "en",
+      channel: "chat",
+      admin: "administrator",
+    });
+    assertEquals(
+      reply,
+      "Thank you for telling us. I'm sorry it wasn't better. I've let the administrator know, and they'll call you.",
+    );
     assert(
-      p.calls.some((x) =>
-        x.url.includes("/Messages.json") &&
-        x.body.includes(encodeURIComponent(CONTACT.phone))
+      db.rows("audit_log").some((x) =>
+        x.action === "review_invite_skipped" &&
+        (x.detail as { reason: string }).reason === "No review link configured"
       ),
     );
+    assertEquals(outbound(db, "rating_alert").length, 2);
   } finally {
     p.restore();
   }
 });
 
-Deno.test("reputation: no gating, even on an old row with ask_all false and min_rating 4", async () => {
-  const f = facility("snf", {
-    review_url: REVIEW_URL,
-    ask_all: false,
-    min_rating: 4,
-  });
-  const c = caseRow(f, { category: "dining", priority: "P3", satisfaction: 3 });
+Deno.test("ratings: a rating of 7 with yes does not alert; LOW_RATING_MAX is 6", async () => {
+  assertEquals(LOW_RATING_MAX, 6);
+  const f = facility("snf");
+  const c = caseRow(f, { category: "dining", priority: "P3" });
   const { db, ctx } = setup(f, c);
   const p = mockProviders();
   try {
-    assertEquals(await reputationFollowUp(ctx, f, c), "review_sent");
-    assertEquals(outbound(db, "review_request").length, 1);
-  } finally {
-    p.restore();
-  }
-});
-
-Deno.test("reputation: no review_url means no review requests (low rating still alerts)", async () => {
-  const f = facility("snf", {});
-  const c = caseRow(f, { category: "dining", priority: "P3", satisfaction: 2 });
-  const { db, ctx } = setup(f, c);
-  const p = mockProviders();
-  try {
-    assertEquals(await reputationFollowUp(ctx, f, c), "recovery");
-    assertEquals(outbound(db, "review_request"), []);
-    assertEquals(outbound(db, "service_recovery").length, 2);
+    await sendRatingAsk(ctx, f, c);
+    await handleRatingReply(ctx, f, {
+      contactId: CONTACT.id,
+      text: "yes 7",
+      lang: "en",
+      channel: "sms",
+      admin: "administrator",
+    });
+    assertEquals(outbound(db, "rating_alert"), []);
   } finally {
     p.restore();
   }

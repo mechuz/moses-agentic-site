@@ -1,6 +1,6 @@
-/* Evenline for Chrome: service worker.
+/* Family Concierge for Chrome: service worker.
    Polls the Line on a chrome.alarms schedule, keeps the toolbar badge honest (the count, or "!" when it cannot
-   update), raises notifications for new P1 cases and for a lost connection or sign-in, owns the sign-in session
+   update), raises notifications for new severity 5 (P1) cases and for a lost connection or sign-in, owns the sign-in session
    (lib/auth.js through lib/api.js) and every write (single writer for demo data). */
 import { getSettings, saveSettings, getLocal, setLocal, setPendingCapture, scrubSettings } from './lib/store.js';
 import * as api from './lib/api.js';
@@ -20,17 +20,17 @@ chrome.runtime.onStartup.addListener(() => { setup(); });
 
 async function setup() {
   await scrubSettings();            // drops the access token older builds kept in settings
-  await pruneHostPermissions();     // older builds asked for per-site access: keep only the Evenline server
+  await pruneHostPermissions();     // older builds asked for per-site access: keep only the Family Concierge server
   try { await chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }); } catch (e) { /* older Chrome */ }
   await new Promise((r) => chrome.contextMenus.removeAll(r));
-  chrome.contextMenus.create({ id: MENU.captureSelection, title: 'Capture referral with Evenline', contexts: ['selection'] });
+  chrome.contextMenus.create({ id: MENU.captureSelection, title: 'Capture referral with Family Concierge', contexts: ['selection'] });
   chrome.contextMenus.create({ id: MENU.logCall, title: 'Log a call with this text', contexts: ['selection'] });
   chrome.contextMenus.create({ id: MENU.capturePage, title: 'Capture referral from this page', contexts: ['page', 'frame'] });
   await schedule();
   await poll('setup');
 }
 
-/* The only site access the extension keeps is the Evenline server of a signed-in account. */
+/* The only site access the extension keeps is the Family Concierge server of a signed-in account. */
 async function pruneHostPermissions() {
   const s = await getSettings();
   const keep = s.mode === 'live' ? originPattern(s.apiBase) : null;
@@ -120,13 +120,13 @@ async function updateHealth(snap, s) {
     const since = h.lastOkAt ? 'No updates since ' + hhmm(h.lastOkAt) + '. ' : '';
     await chrome.notifications.create('health|' + kind, kind === 'auth' ? {
       type: 'basic', iconUrl: 'icons/icon-128.png', priority: 2, requireInteraction: true,
-      title: 'Sign in to Evenline again',
+      title: 'Sign in to Family Concierge again',
       message: since + SIGNED_OUT_MESSAGE,
       buttons: [{ title: 'Sign in' }],
     } : {
       type: 'basic', iconUrl: 'icons/icon-128.png', priority: 2, requireInteraction: true,
-      title: "Evenline isn't updating",
-      message: since + "New conversations and P1 alerts won't reach this browser until it reconnects. " + (snap.error.message || ''),
+      title: "Family Concierge isn't updating",
+      message: since + "New conversations and emergency (severity 5) alerts won't reach this browser until it reconnects. " + (snap.error.message || ''),
       buttons: [{ title: 'Try again' }],
     });
     h.notified = kind;
@@ -141,7 +141,7 @@ async function clearHealthNotifications() {
 }
 
 async function updateBadge(snap, s, health) {
-  const fac = snap.facility ? snap.facility.name : 'Evenline';
+  const fac = snap.facility ? snap.facility.name : 'Family Concierge';
   if (snap.error) {
     // Never leave an old count on the icon as if it were current.
     const since = snap.lastOkAt || (health && health.lastOkAt);
@@ -149,7 +149,7 @@ async function updateBadge(snap, s, health) {
     await chrome.action.setBadgeText({ text: '!' });
     await chrome.action.setBadgeBackgroundColor({ color: '#E5484D' });
     try { await chrome.action.setBadgeTextColor({ color: '#FFFFFF' }); } catch (e) { /* Chrome < 110 */ }
-    await chrome.action.setTitle({ title: 'Evenline · not updating' + (since ? ' since ' + hhmm(since) : '') + ' · ' + why });
+    await chrome.action.setTitle({ title: 'Family Concierge · not updating' + (since ? ' since ' + hhmm(since) : '') + ' · ' + why });
     return;
   }
   const now = Date.now();
@@ -159,7 +159,7 @@ async function updateBadge(snap, s, health) {
   await chrome.action.setBadgeText({ text });
   await chrome.action.setBadgeBackgroundColor({ color: hot ? '#E5484D' : '#F59E2B' });
   try { await chrome.action.setBadgeTextColor({ color: hot ? '#FFFFFF' : '#0A0E1A' }); } catch (e) { /* Chrome < 110 */ }
-  await chrome.action.setTitle({ title: n ? 'Evenline · ' + n + ' waiting at ' + fac : 'Evenline · ' + fac });
+  await chrome.action.setTitle({ title: n ? 'Family Concierge · ' + n + ' waiting at ' + fac : 'Family Concierge · ' + fac });
 }
 
 /* ------------------------------------------------------------------ notifications */
@@ -193,9 +193,9 @@ async function notifyChanges(snap, s) {
     for (const c of freshP1) {
       await chrome.notifications.create('p1|' + fid + '|' + c.id, {
         type: 'basic', iconUrl: 'icons/icon-128.png', priority: 2, requireInteraction: !!s.notify.p1Sticky,
-        title: 'P1 case · ' + facName,
-        message: s.notify.details && c.title ? c.title + ' · ' + deptName(c.department) : 'New emergency case for ' + deptName(c.department) + '. Open Evenline to respond.',
-        contextMessage: 'Evenline · 15 min SLA',
+        title: 'Severity 5 Emergency' + (c.number ? ' · case #' + c.number : '') + ' · ' + facName,
+        message: s.notify.details && c.title ? c.title + ' · ' + deptName(c.department) : 'New emergency case for ' + deptName(c.department) + '. Open Family Concierge to respond.',
+        contextMessage: 'Family Concierge · due within 15 min',
         buttons: [{ title: 'Show case' }],
       });
     }
@@ -207,7 +207,7 @@ async function notifyChanges(snap, s) {
     await chrome.notifications.create('conv|' + fid + '|' + freshConv[0], {
       type: 'basic', iconUrl: 'icons/icon-128.png', priority: 1,
       title: freshConv.length === 1 ? 'New conversation waiting' : freshConv.length + ' new conversations waiting',
-      message: s.notify.details && first ? first.name + ': ' + first.summary : facName + ' · open the Evenline panel to pick it up.',
+      message: s.notify.details && first ? first.name + ': ' + first.summary : facName + ' · open the Family Concierge panel to pick it up.',
     });
   }
 
@@ -301,11 +301,11 @@ chrome.commands.onCommand.addListener((command, tab) => {
 
 function fail(code, message) { return Object.assign(new Error(message), { code }); }
 
-/* Server settings: Evenline's own project unless the Options page sends others (development, self-hosting). */
+/* Server settings: Family Concierge's own project unless the Options page sends others (development, self-hosting). */
 function serverPatch(msg) {
   const apiBase = String((msg && msg.apiBase) || DEFAULT_API.url || '').trim().replace(/\/+$/, '');
   const anonKey = String((msg && msg.anonKey) || DEFAULT_API.publishableKey || '').trim();
-  if (!apiBase || !anonKey) throw fail('config', 'Add the Evenline server address and publishable key.');
+  if (!apiBase || !anonKey) throw fail('config', 'Add the Family Concierge server address and publishable key.');
   return { apiBase, anonKey };
 }
 
@@ -322,8 +322,8 @@ async function signIn(msg) {
   if (!who.staff) {
     await api.auth.signOut(s);
     throw fail('not_staff', who.member
-      ? 'This is a family account. Evenline for Chrome is for community staff; families use the Evenline app.'
-      : "This account isn't on an Evenline community yet. Ask your Evenline administrator to add you.");
+      ? 'This is a family account. Family Concierge for Chrome is for community staff; families use the Family Concierge app.'
+      : "This account isn't on a Family Concierge community yet. Ask your Family Concierge administrator to add you.");
   }
   const facilities = await api.listFacilities(Object.assign({}, s, { mode: 'live' }));
   const facilityId = facilities.some((f) => f.id === s.facilityId) ? s.facilityId : (facilities[0] && facilities[0].id) || '';

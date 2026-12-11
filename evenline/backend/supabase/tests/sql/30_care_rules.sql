@@ -57,10 +57,11 @@ select test.expect_text('a P1 lowered to P2 stays excluded (sticky)',
 update public.cases set sensitive = false where title = 'fb crisis';
 select test.expect('the flag cannot be cleared', (select sensitive::int from public.cases where title = 'fb crisis'), 1);
 select test.login('a0000000-0000-4000-8000-000000000003');
-update public.cases set sensitive = true where title = 'fb normal 2';
+update public.cases set sensitive = true, sensitive_note = 'Family asked for no texts this month.' where title = 'fb normal 2';
 select test.login('a0000000-0000-4000-8000-000000000001');
-update public.cases set sensitive = true where title = 'fb normal 2';
-select test.expect_text('staff flag a case sensitive by hand', (select sensitive_reason from public.cases where title = 'fb normal 2'), 'flagged');
+update public.cases set sensitive = true, sensitive_note = 'Family asked for no texts this month.' where title = 'fb normal 2';
+select test.expect_text('a manager flags a case sensitive by hand, with a written reason (0010)',
+  (select sensitive_reason from public.cases where title = 'fb normal 2'), 'flagged');
 select test.expect_text('the shared reason function agrees (hospice death)', public.feedback_block_reason(false, 'death_notification', 'P3'), 'end_of_life');
 select test.expect_text('...and lets a normal case through', coalesce(public.feedback_block_reason(false, 'maintenance', 'P3'), 'none'), 'none');
 rollback;
@@ -76,7 +77,8 @@ insert into public.cases (facility_id, contact_id, title, category, department, 
   ('20000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000001', 'x normal 5', 'dining',       'Dietary',      'P3', 'resolved', 'staff'),
   ('20000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000001', 'x flagged',  'dining',       'Dietary',      'P3', 'resolved', 'staff'),
   ('20000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000001', 'x normal unrated', 'dining', 'Dietary',      'P3', 'resolved', 'staff');
-update public.cases set sensitive = true where title = 'x flagged';
+update public.cases set sensitive = true, sensitive_note = 'Resident moved to hospice care; family asked for quiet.',
+                        sensitive_flagged_by = 'a0000000-0000-4000-8000-000000000003' where title = 'x flagged';
 insert into public.cases (facility_id, contact_id, title, category, department, priority, source) values
   ('20000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000001', 'x allegation', 'abuse_allegation', 'Social Services', 'P1', 'ai');
 update public.grievances set investigation = 'Interviewed staff on both shifts; reviewed the assignment sheet.',
@@ -95,7 +97,7 @@ select test.expect_error('allegation: rate_case refused',
   $$select public.rate_case((select id from public.cases where title = 'x allegation'), 5)$$,
   '%it is an allegation of abuse, neglect, exploitation or mistreatment');
 select test.expect_error('P1: rate_case refused',
-  $$select public.rate_case((select id from public.cases where title = 'x emergency'), 5)$$, '%it is a P1 (emergency) case');
+  $$select public.rate_case((select id from public.cases where title = 'x emergency'), 5)$$, '%it is a severity 5 (Emergency) case');
 select test.expect_error('crisis / self-harm: rate_case refused',
   $$select public.rate_case((select id from public.cases where title = 'x crisis'), 5)$$, '%it is a crisis or self-harm case');
 select test.expect_error('hospice possible death at home: rate_case refused',
@@ -117,7 +119,7 @@ select test.expect_error('service role: no satisfaction on a grievance',
 select test.expect_error('service role: no review claim on an allegation',
   $$update public.cases set review_requested_at = now() where title = 'x allegation'$$, 'Review request refused for case #%: it is an allegation%');
 select test.expect_error('service role: no review claim on a P1',
-  $$update public.cases set review_requested_at = now() where title = 'x emergency'$$, 'Review request refused%P1%');
+  $$update public.cases set review_requested_at = now() where title = 'x emergency'$$, 'Review request refused%severity 5 (Emergency)%');
 select test.expect_error('service role: no review claim on a crisis',
   $$update public.cases set review_requested_at = now() where title = 'x crisis'$$, 'Review request refused%crisis%');
 select test.expect_error('service role: no review claim on a hospice possible death',
@@ -686,19 +688,20 @@ insert into public.outbound_messages (facility_id, channel, to_address, purpose,
   select facility_id, 'sms', '+16155550141', 'broadcast', 'cases', id, 'Dinner is at 5 tonight.' from public.cases where title = 'ob p1';
 select test.expect_error('service role: a broadcast row cannot become a review request for a P1 case (round-3 attack)',
   $$update public.outbound_messages set purpose = 'review_request' where body = 'Dinner is at 5 tonight.'$$,
-  'Review request refused for case #%: it is a P1 (emergency) case');
+  'Review request refused for case #%: it is a severity 5 (Emergency) case');
 insert into public.outbound_messages (facility_id, channel, to_address, contact_id, purpose, related_entity, related_id, body)
   select facility_id, 'sms', '+16155550141', contact_id, 'review_request', 'cases', id, 'Would you share an honest review?'
   from public.cases where title = 'ob normal';
 select test.expect_error('service role: a logged review request cannot be pointed at a P1 case',
   $$update public.outbound_messages set related_id = (select id from public.cases where title = 'ob p1') where purpose = 'review_request'$$,
-  'Review request refused for case #%: it is a P1%');
+  'Review request refused for case #%: it is a severity 5 (Emergency)%');
 select test.expect_error('...nor stop naming its case',
   $$update public.outbound_messages set related_entity = null where purpose = 'review_request'$$, 'A review request must name the rated case%');
 -- Delivery bookkeeping does not re-run the guard, even after the case is flagged sensitive.
 update public.outbound_messages set status = 'sent', provider_id = 'SM-test-0001' where purpose = 'review_request';
 reset role;
-update public.cases set sensitive = true where title = 'ob normal';
+update public.cases set sensitive = true, sensitive_note = 'Family asked us to stop all follow-up messages.',
+                        sensitive_flagged_by = 'a0000000-0000-4000-8000-000000000002' where title = 'ob normal';
 select test.login(null, 'service_role');
 update public.outbound_messages set status = 'delivered' where purpose = 'review_request';
 select test.expect_text('delivery status updates still go through', (select status::text from public.outbound_messages where purpose = 'review_request'), 'delivered');

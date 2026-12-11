@@ -1,4 +1,4 @@
-/* Evenline side panel: live Line queue, referral capture, quick call logging. */
+/* Family Concierge side panel: live Line queue, referral capture, quick call logging. */
 import { icon, mark, esc } from './lib/icons.js';
 import { getSettings, saveSettings, getLocal, takePendingCapture, takePanelFocus } from './lib/store.js';
 import { parseReferral } from './lib/parse.js';
@@ -160,23 +160,29 @@ function sentimentPill(s) {
 
 const isHighlighted = (kind, id) => !!state.highlight && state.highlight.until > Date.now() && state.highlight.kind === kind && String(state.highlight.id) === String(id);
 
+/* Severity badge for an internal priority 1..5: "5 Emergency" (number and word, never colour alone). */
+function sevPill(p) {
+  const r = PRIORITIES.find((x) => x.p === p); if (!r) return '';
+  return '<span class="pill sev sev-' + r.sev + (r.sev === 5 ? ' pill-solid-bad' : '') + '" data-sev="' + r.sev + '" aria-label="Severity ' + r.sev + ' of 5, ' + esc(r.name) + '" title="Severity ' + r.sev + ' of 5 · ' + esc(r.name) + ' · due within ' + esc(r.sla) + '">' + esc(r.label) + '</span>';
+}
+
 function queueItem(c, now, isNew) {
   const sla = slaState(c, now);
   const ch = CHANNELS[c.channel] || CHANNELS.voice;
   const intent = intentLabel(c.intent);
   const lang = c.language && c.language !== 'English' ? '<span class="pill pill-info">' + icon('globe', 12) + esc(c.language) + '</span>' : '';
   return '<li class="q-item' + (isNew ? ' enter' : '') + (isHighlighted('conv', c.id) ? ' is-focus' : '') + '" data-id="' + esc(c.id) + '">' +
-    '<button class="q-card' + (c.priority === 1 ? ' is-p1' : '') + '" type="button" data-start="' + c.startedAt + '" data-due="' + c.slaDueAt + '" aria-label="' + esc(c.name + ', ' + ch.label + '. ' + c.summary) + '">' +
+    '<button class="q-card' + (c.priority === 1 ? ' is-p1' : '') + '" type="button" data-start="' + c.startedAt + '" data-due="' + c.slaDueAt + '" aria-label="' + esc(c.name + ', ' + ch.label + '. ' + (c.priority === 1 ? 'Severity 5 of 5, Emergency. ' : '') + c.summary) + '">' +
       '<div class="q-top">' + channelChip(c.channel) +
-        '<div class="q-who"><div class="q-name"><span class="n">' + esc(c.name) + '</span>' + (c.priority === 1 ? '<span class="pill pill-solid-bad">P1</span>' : '') + '</div>' +
+        '<div class="q-who"><div class="q-name"><span class="n">' + esc(c.name) + '</span>' + (c.priority === 1 ? sevPill(1) : '') + '</div>' +
         '<div class="q-rel">' + esc([c.who, ch.label].filter(Boolean).join(' · ')) + '</div></div>' +
         '<div class="q-sla ' + sla.cls + '"><span class="t num">' + (sla.left <= 0 ? '+' : '') + fmtLeft(sla.left) + '</span><small>' + (sla.left <= 0 ? 'over SLA' : 'to SLA') + '</small></div>' +
       '</div>' +
       '<p class="q-summary"><span class="ai" title="AI summary">' + icon('sparkle', 14) + '</span>' + esc(c.summary) + '</p>' +
-      '<div class="q-tags">' + (intent ? '<span class="pill">' + esc(intent) + '</span>' : '') + sentimentPill(c.sentiment) + lang +
+      '<div class="q-tags">' + (c.priority > 1 ? sevPill(c.priority) : '') + (intent ? '<span class="pill">' + esc(intent) + '</span>' : '') + sentimentPill(c.sentiment) + lang +
         (c.handoff ? '<span class="why">' + esc(c.handoff) + '</span>' : '') + '</div>' +
       '<span class="q-chev">' + icon('chevronRight', 16) + '</span>' +
-      '<div class="q-line' + (sla.left <= 0 ? ' over' : '') + '"><i style="width:' + (sla.frac * 100).toFixed(1) + '%"></i></div>' +
+      '<div class="q-line' + (sla.left <= 0 ? ' over' : '') + '"><i data-w="' + (sla.frac * 100).toFixed(1) + '"></i></div>' +
     '</button></li>';
 }
 
@@ -191,7 +197,7 @@ function renderAlerts() {
   if (s && s.error) {
     const e = s.error;
     if (e.code === 'signed_out') {
-      out.push(banner('bad', 'alert', 'Signed out of Evenline', 'The Line and P1 alerts are paused until you sign in again.', 'signin', 'Sign in'));
+      out.push(banner('bad', 'alert', 'Signed out of Family Concierge', 'The Line and emergency (severity 5) alerts are paused until you sign in again.', 'signin', 'Sign in'));
     } else if (e.code === 'config' || e.code === 'forbidden' || e.code === 'not_found') {
       out.push(banner('warn', 'alert', 'Finish setup', e.message, 'options', 'Settings'));
     } else {
@@ -203,7 +209,7 @@ function renderAlerts() {
     const left = c.slaDueAt ? c.slaDueAt - Date.now() : null;
     const canOpen = !!linkFor(ROUTES.case(c.id));
     out.push('<div class="banner banner-bad' + (isHighlighted('p1', c.id) ? ' is-focus' : '') + '" role="alert" data-case-id="' + esc(c.id) + '"><span class="banner-ic">' + icon('flame', 17) + '</span>' +
-      '<div class="banner-body"><b>P1' + (c.number ? ' #' + esc(c.number) : '') + ' · ' + esc(c.title) + '</b>' +
+      '<div class="banner-body"><b>5 Emergency' + (c.number ? ' · #' + esc(c.number) : '') + ' · ' + esc(c.title) + '</b>' +
       '<span class="num" data-p1due="' + (c.slaDueAt || '') + '" data-dept="' + esc(dept) + '">' + esc(dept) + (left !== null ? ' · ' + (left > 0 ? fmtLeft(left) + ' to SLA' : fmtLeft(left) + ' over SLA') : '') + '</span></div>' +
       (canOpen ? '<button class="btn" type="button" data-act="case" data-id="' + esc(c.id) + '">Open</button>' : '') + '</div>');
   }
@@ -240,10 +246,10 @@ function renderLine() {
     $('queue').classList.remove('stale');
     const e = s.error;
     $('queue').innerHTML = e.code === 'signed_out'
-      ? emptyState("You're signed out", 'Sign in again to see who is waiting and to get P1 alerts in this browser.', 'signin', 'Sign in')
+      ? emptyState("You're signed out", 'Sign in again to see who is waiting and to get emergency alerts in this browser.', 'signin', 'Sign in')
       : e.code === 'config' || e.code === 'forbidden' || e.code === 'not_found'
         ? emptyState('Finish setting up', e.message, 'options', 'Open settings')
-        : emptyState("Can't reach Evenline", e.message, 'retry', 'Try again');
+        : emptyState("Can't reach Family Concierge", e.message, 'retry', 'Try again');
     $('tabBadge').hidden = true;
     renderStatus();
     return;
@@ -260,10 +266,12 @@ function renderLine() {
   state.seenIds = new Set(s.queue.map((c) => String(c.id)));
   if (!n) {
     $('queue').innerHTML = isLive() && state.settings.role === 'staff'
-      ? emptyState('Nothing waiting for you', 'Your Evenline role shows conversations assigned to you or tied to your department’s cases. Directors and on-call staff see every hand-off.')
+      ? emptyState('Nothing waiting for you', 'Your Family Concierge role shows conversations assigned to you or tied to your department’s cases. Directors and on-call staff see every hand-off.')
       : emptyState('All quiet on the line', 'No one is waiting for a person. The AI concierge is answering every call and message.');
   } else {
     $('queue').innerHTML = s.queue.map((c) => queueItem(c, now, prev && !prev.has(String(c.id)))).join('');
+  // Widths and colours are set through the DOM, never as inline style attributes in markup.
+  $('queue').querySelectorAll('[data-w]').forEach((el) => { el.style.width = el.dataset.w + '%'; });
   }
   const badge = $('tabBadge');
   badge.hidden = !n;
@@ -344,7 +352,7 @@ function revealFocus() {
     ? document.querySelector('[data-case-id="' + CSS.escape(String(f.id)) + '"]')
     : document.querySelector('.q-item[data-id="' + CSS.escape(String(f.id)) + '"]');
   if (!el) {
-    if (f.id) toast(kind === 'p1' ? 'That P1 case is no longer open.' : 'Someone already picked that one up.');
+    if (f.id) toast(kind === 'p1' ? 'That emergency case is no longer open.' : 'Someone already picked that one up.');
     return;
   }
   state.highlight = { kind, id: f.id, until: Date.now() + 4000 };
@@ -411,9 +419,9 @@ async function readPage() {
     startForm(r.text, { title: r.title, url: r.url, via: r.selection ? 'selection' : 'page' });
   } catch (e) {
     const webPage = !!originFromError(e);
-    $('permTitle').textContent = webPage ? "Evenline can't read this page from here" : "This page can't be read";
+    $('permTitle').textContent = webPage ? "Family Concierge can't read this page from here" : "This page can't be read";
     $('permText').innerHTML = webPage
-      ? 'Chrome lets Evenline read a page only right after you ask on that page. Select the referral, right-click and choose <b>Capture referral with Evenline</b>' +
+      ? 'Chrome lets Family Concierge read a page only right after you ask on that page. Select the referral, right-click and choose <b>Capture referral with Family Concierge</b>' +
         (state.shortcut ? ', or press ' + kbd(state.shortcut) : '') + '. Or paste the text.'
       : 'Chrome keeps its own pages and the Web Store off-limits to extensions. Copy the referral text and paste it instead.';
     $('permCard').hidden = false;
@@ -504,7 +512,8 @@ function renderDepartments() {
   const list = departments();
   if (!list.some((d) => d.id === state.dept)) { state.dept = null; state.deptTouched = false; }
   $('deptGrid').innerHTML = list.map((d) =>
-    '<button class="dept" type="button" role="radio" aria-checked="' + (d.id === state.dept) + '" data-id="' + esc(d.id) + '" style="--c:' + esc(d.color) + '"><i></i>' + esc(d.name) + '</button>').join('');
+    '<button class="dept" type="button" role="radio" aria-checked="' + (d.id === state.dept) + '" data-id="' + esc(d.id) + '" data-c="' + esc(d.color) + '"><i></i>' + esc(d.name) + '</button>').join('');
+  $('deptGrid').querySelectorAll('[data-c]').forEach((el) => el.style.setProperty('--c', el.dataset.c));
 }
 
 function setDept(id, touched) {
@@ -532,11 +541,11 @@ $('cReason').addEventListener('input', suggestDept);
 
 function renderPriority() {
   $('prioSeg').innerHTML = PRIORITIES.map((p) =>
-    '<button type="button" role="radio" class="' + (p.p === 1 ? 'p1' : '') + '" aria-checked="' + (p.p === state.prio) + '" data-p="' + p.p + '"><b>' + p.label + '</b><small>' + esc(p.name) + '</small></button>').join('');
+    '<button type="button" role="radio" class="' + (p.p === 1 ? 'p1' : '') + '" aria-checked="' + (p.p === state.prio) + '" data-p="' + p.p + '" aria-label="Severity ' + p.sev + ' of 5, ' + esc(p.name) + '" title="Severity ' + p.sev + ' of 5 · ' + esc(p.name) + ' · due within ' + esc(p.sla) + '"><b>' + p.sev + '</b><small>' + esc(p.name) + '</small></button>').join('');
   const p = PRIORITIES.find((x) => x.p === state.prio);
-  $('slaHint').textContent = 'SLA ' + p.sla;
+  $('slaHint').textContent = 'Due within ' + p.sla;
   $('p1Warn').hidden = state.prio !== 1;
-  $('callSave').textContent = state.prio === 1 ? 'Create P1 case and alert the team' : 'Create case';
+  $('callSave').textContent = state.prio === 1 ? 'Create severity 5 case and alert the team' : 'Create case';
 }
 $('prioSeg').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-p]');
@@ -552,11 +561,11 @@ function alertOutcome(alert, p1, dept) {
   const team = 'the ' + dept + ' team';
   switch (a.status) {
     case 'demo':
-      return { kind: 'info', icon: 'sparkle', title: 'Sample data: no one was alerted.', text: 'In a live account Evenline alerts ' + team + ' by text and push' + (p1 ? ' and puts the case at the top of their queue.' : '.') };
+      return { kind: 'info', icon: 'sparkle', title: 'Sample data: no one was alerted.', text: 'In a live account Family Concierge alerts ' + team + ' by text and push' + (p1 ? ' and puts the case at the top of their queue.' : '.') };
     case 'sent':
       return p1
-        ? { kind: 'ok', icon: 'bell', title: 'Evenline alerted ' + team + '.', text: 'By text and push' + (a.sent ? ' (' + a.sent + (a.sent === 1 ? ' message' : ' messages') + ')' : '') + '. It does not phone anyone: if someone is in danger, call the charge nurse now.' }
-        : { kind: 'ok', icon: 'bell', title: 'Evenline alerted ' + team + '.', text: 'The SLA clock is running.' };
+        ? { kind: 'ok', icon: 'bell', title: 'Family Concierge alerted ' + team + '.', text: 'By text and push' + (a.sent ? ' (' + a.sent + (a.sent === 1 ? ' message' : ' messages') + ')' : '') + '. It does not phone anyone: if someone is in danger, call the charge nurse now.' }
+        : { kind: 'ok', icon: 'bell', title: 'Family Concierge alerted ' + team + '.', text: 'The SLA clock is running.' };
     case 'already':
       return { kind: 'ok', icon: 'bell', title: cap(team) + ' was already alerted.', text: 'The SLA clock is running.' };
     case 'none':
@@ -564,9 +573,9 @@ function alertOutcome(alert, p1, dept) {
         : { kind: 'warn', icon: 'alert', title: 'No alert went out.', text: 'No one in ' + dept + ' has alerts set up yet, so it waits in their queue.' };
     case 'not_allowed':
       return p1 ? notPaged('Your account can’t send alerts for ' + dept + ' cases.')
-        : { kind: 'warn', icon: 'alert', title: 'Saved to the ' + dept + ' queue.', text: 'Your role can’t alert them directly; they will see it in Evenline.' };
+        : { kind: 'warn', icon: 'alert', title: 'Saved to the ' + dept + ' queue.', text: 'Your role can’t alert them directly; they will see it in Family Concierge.' };
     default:
-      return p1 ? notPaged('Evenline couldn’t send the alert.')
+      return p1 ? notPaged('Family Concierge couldn’t send the alert.')
         : { kind: 'warn', icon: 'alert', title: 'Saved, but the alert didn’t go out.', text: cap(team) + ' will see it in their queue.' };
   }
 }
@@ -598,7 +607,7 @@ $('callForm').addEventListener('submit', async (e) => {
     '<p>Routed to <b>' + esc(d.name) + '</b> at ' + esc((currentFacility() || {}).name || 'your building') + '.</p>' +
     '<div class="outcome outcome-' + out.kind + '" role="' + (out.kind === 'bad' ? 'alert' : 'status') + '">' + icon(out.icon, 18) +
       '<div><b>' + esc(out.title) + '</b><span>' + esc(out.text) + '</span></div></div>' +
-    '<dl><dt>Priority</dt><dd>' + esc(p.label + ' · ' + p.name) + '</dd><dt>Due</dt><dd class="num">' + esc(due.toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })) + '</dd>' +
+    '<dl><dt>Severity</dt><dd>' + esc(p.label) + '</dd><dt>Due</dt><dd class="num">' + esc(due.toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })) + '</dd>' +
     (c.caller ? '<dt>Caller</dt><dd>' + esc(c.caller) + '</dd>' : '') + '</dl>' +
     '<div class="row-actions"><button class="btn btn-secondary" type="button" id="callAnother">Log another</button>' +
     (canOpen ? '<button class="btn btn-primary" type="button" id="openCase">Open case ' + icon('external', 15) + '</button>' : '') + '</div>';

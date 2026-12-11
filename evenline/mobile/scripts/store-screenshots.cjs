@@ -36,7 +36,7 @@ const SHOTS = [
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json' };
 
 async function main() {
-  if (!fs.existsSync(path.join(WWW, 'evenline', 'app', 'index.html'))) { console.error('www/ is missing: run npm run sync:web first'); process.exit(2); }
+  if (!fs.existsSync(path.join(WWW, 'concierge', 'app', 'index.html'))) { console.error('www/ is missing: run npm run sync:web first'); process.exit(2); }
   const server = http.createServer((req, res) => {
     let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (p.endsWith('/')) p += 'index.html';
@@ -57,7 +57,7 @@ async function main() {
       const ctx = await browser.newContext({ viewport: { width: dev.width, height: dev.height }, deviceScaleFactor: dev.scale, isMobile: dev.mobile, hasTouch: true, colorScheme: s.theme });
       await ctx.addInitScript((t) => { try { localStorage.setItem('evenline-theme', t); } catch (e) { /* ignore */ } }, s.theme);
       const page = await ctx.newPage();
-      await page.goto(`${base}/evenline/app/#/${s.route}`);
+      await page.goto(`${base}/concierge/app/#/${s.route}`);
       await page.waitForFunction(() => document.querySelector('#famroot:not([hidden]) > *') || document.querySelector('#view > :not(noscript)'));
       await page.waitForTimeout(700);
       await page.evaluate(() => { document.querySelectorAll('.toast').forEach((t) => t.remove()); const st = document.createElement('style'); st.textContent = '.toast{display:none!important}*{caret-color:transparent!important}'; document.head.appendChild(st); });

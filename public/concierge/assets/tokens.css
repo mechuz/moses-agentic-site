@@ -1,4 +1,4 @@
-/* Evenline design tokens. Shared by the site, the app, the extension and the mobile shell. */
+/* Family Concierge design tokens. Shared by the site, the app, the extension and the mobile shell. */
 :root{
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI Variable", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
@@ -21,4 +21,9 @@
   --sh-2:0 2px 6px rgba(10,14,26,.04),0 12px 32px rgba(10,14,26,.08);
   --sh-3:0 24px 80px rgba(10,14,26,.18);
   --ease:cubic-bezier(.2,.8,.2,1);
+
+  /* Type scale (rem, so it follows the root size: the app's Text size setting sets html[data-text] to
+     Standard 100% / Large 112.5% / Extra large 125%). 13px (--fs-xs at Standard) is the floor everywhere. */
+  --fs-xs:.8125rem; --fs-sm:.875rem; --fs-md:.9375rem; --fs-base:1rem; --fs-lg:1.125rem;
+  --fs-xl:1.25rem; --fs-2xl:1.5rem; --fs-3xl:1.75rem; --fs-4xl:2.125rem; --fs-5xl:3.5rem;
 }

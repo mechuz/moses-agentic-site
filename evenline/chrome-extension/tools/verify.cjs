@@ -74,7 +74,7 @@ async function main() {
   const cmds = await sw.evaluate(() => chrome.commands.getAll());
   ok('keyboard shortcuts assigned', cmds.every((c) => c.shortcut), cmds.map((c) => c.name + '=' + c.shortcut).join(', '));
   const manifest = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8'));
-  ok('no site access at install; host access is optional (asked for the Evenline server at sign-in)',
+  ok('no site access at install; host access is optional (asked for the Family Concierge server at sign-in)',
     !manifest.host_permissions && Array.isArray(manifest.optional_host_permissions), JSON.stringify(manifest.optional_host_permissions));
 
   const page = await context.newPage();
@@ -107,6 +107,19 @@ async function main() {
   ok('P1 banner on seeded building', await page.locator('.banner-bad').count() >= 1);
   const p1Titles = await page.locator('.banner-bad b').allTextContents();
   ok('no two P1 banners alike', new Set(p1Titles).size === p1Titles.length, p1Titles.join(' | '));
+  ok('emergency banner shows severity in words', p1Titles.every((t) => /^5 Emergency · /.test(t)), p1Titles.join(' | '));
+  const sevPills = await page.locator('.q-card .pill[data-sev]').evaluateAll((els) => els.map((e) => e.dataset.sev + '|' + e.textContent + '|' + e.getAttribute('aria-label')));
+  ok('severity pills carry number, word and label', sevPills.length >= 1 && sevPills.every((x) => /^([1-5])\|\1 (Emergency|Urgent|Routine|Low|Minor)\|Severity \1 of 5, /.test(x)), sevPills.join(', '));
+  // Type floor: body 16 px, no visible text below 13 px (spec 3.9).
+  const fontFloor = await page.evaluate(() => {
+    const small = [];
+    for (const el of document.querySelectorAll('body *')) {
+      if (!el.offsetParent || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+      const fs = parseFloat(getComputedStyle(el).fontSize); if (fs < 13) small.push(el.className + ' ' + fs);
+    }
+    return { body: getComputedStyle(document.body).fontSize, small: small.slice(0, 6) };
+  });
+  ok('panel body text 16 px and nothing below 13 px', fontFloor.body === '16px' && fontFloor.small.length === 0, JSON.stringify(fontFloor));
   await shot('panel-line-light');
   await setScheme('dark');
   await shot('panel-line-dark');
@@ -134,6 +147,10 @@ async function main() {
   await page.fill('#cReason', 'Mom\'s hearing aid went missing after laundry day; would like someone to check the lost-and-found.');
   const autoDept = await page.getAttribute('.dept[aria-checked="true"]', 'data-id');
   ok('department suggested from reason', autoDept === 'house', autoDept);
+  const sevChoices = await page.locator('#prioSeg button').evaluateAll((els) => els.map((e) => e.textContent + '|' + e.getAttribute('aria-label')));
+  ok('severity picker: 5 Emergency down to 1 Minor, with labels', sevChoices.length === 5 && sevChoices[0] === '5Emergency|Severity 5 of 5, Emergency' && sevChoices[4] === '1Minor|Severity 1 of 5, Minor', sevChoices.join(', '));
+  await page.click('#prioSeg button[data-p="5"]');
+  ok('severity 1 due hint', /Due within 5 days/.test(await page.textContent('#slaHint')), await page.textContent('#slaHint'));
   await page.click('#prioSeg button[data-p="3"]');
   await shot('panel-logcall-light');
   await setScheme('dark');
@@ -148,6 +165,16 @@ async function main() {
   await page.waitForSelector('#callDone:not([hidden])');
   const casesAfter = await page.textContent('#kCases');
   ok('case created and open-case count rises', Number(casesAfter) === Number(casesBefore) + 1, casesBefore + ' → ' + casesAfter);
+  ok('saved case shows its severity', /Severity\s*3 Routine/.test(await page.textContent('#callDone dl')), (await page.textContent('#callDone dl')).slice(0, 60));
+  // A severity 1 (Minor) case is accepted end to end (P5).
+  await page.click('#callAnother');
+  await page.fill('#cReason', 'Would like a second reading lamp in the room when someone has a moment.');
+  if (!(await page.locator('.dept[aria-checked="true"]').count())) await page.click('.dept >> nth=0');
+  await page.click('#prioSeg button[data-p="5"]');
+  await page.click('#callSave');
+  await page.waitForSelector('#callDone:not([hidden])');
+  const minor = await sw.evaluate(async () => { const d = (await chrome.storage.local.get('demo')).demo; const c = d.f.cedar.cases; return c[c.length - 1]; });
+  ok('severity 1 case saved as priority 5 with a 5-day due time', minor && minor.priority === 5 && Math.round((minor.slaDueAt - minor.createdAt) / 86400000) === 5 && /1 Minor/.test(await page.textContent('#callDone dl')), minor && minor.priority + ' ' + (minor.slaDueAt - minor.createdAt));
   const demoOutcome = await page.textContent('#callDone .outcome');
   ok('sample-data case says no one was alerted', /Sample data: no one was alerted/.test(demoOutcome), demoOutcome.trim().slice(0, 80));
   await shot('panel-logcall-saved-dark');
@@ -166,7 +193,7 @@ async function main() {
   ok('simulated P1 differs from the open ones', banners.filter((t) => t.includes(sim.case.title)).length === 1, banners.length + ' P1 banners');
   const firstP1 = await page.getAttribute('.banner-bad[data-case-id]', 'data-case-id');
   const demoOpen = await openedBy(page, '.banner-bad[data-case-id] [data-act="case"]');
-  ok('"Open" on a P1 goes to that case in the same building (?fac=)', demoOpen === 'https://mosesagentic.com/evenline/app/#/cases/' + encodeURIComponent(firstP1) + '?fac=cedar', demoOpen);
+  ok('"Open" on a P1 goes to that case in the same building (?fac=)', demoOpen === 'https://mosesagentic.com/concierge/app/#/cases/' + encodeURIComponent(firstP1) + '?fac=cedar', demoOpen);
   await shot('panel-line-p1-dark');
   await setScheme('light');
   await shot('panel-line-p1-light');
@@ -208,9 +235,9 @@ async function main() {
   const optText = await opt.textContent('body');
   ok('options never asks for a pasted token', !/access token|paste.*token/i.test(optText));
   const optLinks = await opt.$$eval('a[href^="http"]', (as) => as.map((x) => x.href));
-  ok('options links the Evenline privacy policy, support and account deletion pages',
-    optLinks.includes('https://mosesagentic.com/evenline/privacy.html') && optLinks.includes('https://mosesagentic.com/evenline/support.html')
-    && optLinks.includes('https://mosesagentic.com/evenline/support.html#delete-account')
+  ok('options links the Family Concierge privacy policy, support and account deletion pages',
+    optLinks.includes('https://mosesagentic.com/concierge/privacy.html') && optLinks.includes('https://mosesagentic.com/concierge/support.html')
+    && optLinks.includes('https://mosesagentic.com/concierge/support.html#delete-account')
     && !optLinks.some((h) => /mosesagentic\.com\/(privacy|support)\//.test(h)), optLinks.join(' '));
   await opt.waitForTimeout(300);
   await opt.screenshot({ path: path.join(OUT, 'options-light.png'), fullPage: true });
@@ -232,7 +259,7 @@ async function main() {
   });
   await page.waitForTimeout(700);
   const noSession = await sw.evaluate(async () => ({ badge: await chrome.action.getBadgeText({}), title: await chrome.action.getTitle({}), snap: (await chrome.storage.local.get('snapshot')).snapshot }));
-  ok('live without a session: signed-out banner, "!" badge, no data', (await page.locator('.banner-bad', { hasText: 'Signed out of Evenline' }).count()) === 1 && noSession.badge === '!' && noSession.snap.queue.length === 0, noSession.title);
+  ok('live without a session: signed-out banner, "!" badge, no data', (await page.locator('.banner-bad', { hasText: 'Signed out of Family Concierge' }).count()) === 1 && noSession.badge === '!' && noSession.snap.queue.length === 0, noSession.title);
   await sw.evaluate(async () => { await self.__evenline.saveSettings({ mode: 'demo', apiBase: '', anonKey: '', facilityId: 'cedar' }); await self.__evenline.poll('test'); await chrome.storage.local.remove('health'); });
 
   // Layout guard: nothing in the panel may be wider than the viewport at 400 px (and at 320 px).
@@ -317,13 +344,13 @@ async function liveChecks({ context, sw, page, opt, optionsUrl, shot }) {
     await opt.fill('#anonKey', fake.anonKey);
     await opt.fill('#email', 'someone.else@evenline.test');
     await opt.click('#sendCode');
-    await opt.waitForFunction(() => /isn.t on an Evenline account/.test(document.getElementById('emailResult').textContent), null, { timeout: 8000 }).catch(() => {});
-    ok('sign-in: an unknown email gets a clear answer', /isn.t on an Evenline account/.test(await opt.textContent('#emailResult')), (await opt.textContent('#emailResult')).trim());
+    await opt.waitForFunction(() => /isn.t on a Family Concierge account/.test(document.getElementById('emailResult').textContent), null, { timeout: 8000 }).catch(() => {});
+    ok('sign-in: an unknown email gets a clear answer', /isn.t on a Family Concierge account/.test(await opt.textContent('#emailResult')), (await opt.textContent('#emailResult')).trim());
     await opt.fill('#email', D.email);
     await opt.click('#sendCode');
     await opt.waitForSelector('#codeForm:not([hidden])', { timeout: 8000 });
     const permReqs = await opt.evaluate(() => window.__permRequests);
-    ok('sign-in asks Chrome for the Evenline server only', permReqs.length >= 1 && permReqs.every((r) => JSON.stringify(r.origins) === JSON.stringify([origin])), JSON.stringify(permReqs));
+    ok('sign-in asks Chrome for the Family Concierge server only', permReqs.length >= 1 && permReqs.every((r) => JSON.stringify(r.origins) === JSON.stringify([origin])), JSON.stringify(permReqs));
     await qaShot('live-options-code', opt);
     await opt.fill('#code', '000000');
     await opt.click('#verify');
@@ -378,7 +405,7 @@ async function liveChecks({ context, sw, page, opt, optionsUrl, shot }) {
     await page.click('#t-line');
     await page.waitForFunction(() => document.querySelectorAll('.q-card').length === 2, null, { timeout: 5000 }).catch(() => {});
     const p1Banner = await page.locator('.banner-bad').first().textContent().catch(() => '');
-    ok('panel shows the live Line and the open P1 with its case number', (await page.locator('.q-card').count()) === 2 && /P1 #\d+ · Fall with injury/.test(p1Banner) && (await page.locator('.banner-bad [data-act="case"]').count()) === 1, p1Banner.trim().slice(0, 70));
+    ok('panel shows the live Line and the open P1 with its case number', (await page.locator('.q-card').count()) === 2 && /5 Emergency · #\d+ · Fall with injury/.test(p1Banner) && (await page.locator('.banner-bad [data-act="case"]').count()) === 1, p1Banner.trim().slice(0, 70));
     await qaShot('live-line');
     const liveOpen = await openedBy(page, '.banner-bad[data-case-id="' + openP1 + '"] [data-act="case"]');
     ok('live "Open" goes to the building\'s own console at that case, never the sample console', liveOpen === fake.consoleUrl + '/#/cases/' + openP1 + '?fac=' + cedar, liveOpen);
@@ -427,7 +454,7 @@ async function liveChecks({ context, sw, page, opt, optionsUrl, shot }) {
     const sentNote = fake.stats.notify.find((n) => n.caseId === K.id);
     const outSent = await page.locator('#callDone .outcome').textContent().catch(() => '');
     ok('P1 alert goes through notify and the panel reports exactly what it did',
-      sentNote && sentNote.sent === 1 && (await page.locator('#callDone .outcome-ok').count()) === 1 && /Evenline alerted the Nursing team/.test(outSent) && /does not phone anyone/.test(outSent) &&
+      sentNote && sentNote.sent === 1 && (await page.locator('#callDone .outcome-ok').count()) === 1 && /Family Concierge alerted the Nursing team/.test(outSent) && /does not phone anyone/.test(outSent) &&
       new RegExp('Case #' + K.number + ' created').test(await page.textContent('#callDone h3')), outSent.trim().slice(0, 110));
     await qaShot('live-logcall-p1-sent');
     const retry = await sws((id) => self.__evenline.handle({ type: 'createCase', case: { clientId: id, reason: 'Daughter says her father has new chest pain', department: 'nurse', departmentName: 'Nursing', priority: 1 } }).then((r) => r.row, (e) => ({ error: e.message })), K.id);
@@ -483,7 +510,7 @@ async function liveChecks({ context, sw, page, opt, optionsUrl, shot }) {
     const nOut = await notes();
     ok('one sticky "sign in again" notification, not repeated by the next poll', JSON.stringify(nOut) === JSON.stringify(['health|auth']) && fake.stats.refresh === 1, nOut.join(', '));
     await page.waitForTimeout(500);
-    ok('panel says signed out and offers sign-in', (await page.locator('.banner-bad', { hasText: 'Signed out of Evenline' }).count()) === 1 &&
+    ok('panel says signed out and offers sign-in', (await page.locator('.banner-bad', { hasText: 'Signed out of Family Concierge' }).count()) === 1 &&
       (await page.locator('.q-card').count()) === 0 && (await page.locator('[data-act="signin"]').count()) >= 1);
     await qaShot('live-signed-out');
     await opt.reload();
@@ -534,9 +561,9 @@ async function liveChecks({ context, sw, page, opt, optionsUrl, shot }) {
     ok('… and the open panel brings that case into view', await page.waitForSelector('.banner-bad.is-focus[data-case-id="' + openP1 + '"]', { timeout: 4000 }).then(() => true, () => false),
       focus ? 'focus ' + focus.kind + ' ' + focus.id.slice(-4) : 'focus taken by the panel');
 
-    // -- Site access: only the Evenline server; dropped at sign-out.
+    // -- Site access: only the Family Concierge server; dropped at sign-out.
     const pruned = await withPermissionSpy(['https://portal.stbrendan.example/*', 'https://mail.example.com/*', origin], () => sws(() => self.__evenline.setup()));
-    ok('setup removes any other site access and keeps the Evenline server', pruned.installed && JSON.stringify(pruned.removed) === JSON.stringify(['https://portal.stbrendan.example/*', 'https://mail.example.com/*']), JSON.stringify(pruned.removed));
+    ok('setup removes any other site access and keeps the Family Concierge server', pruned.installed && JSON.stringify(pruned.removed) === JSON.stringify(['https://portal.stbrendan.example/*', 'https://mail.example.com/*']), JSON.stringify(pruned.removed));
     fake.resetStats();
     await opt.reload();
     await opt.waitForSelector('#signOut:not([hidden])');
@@ -560,7 +587,7 @@ async function liveChecks({ context, sw, page, opt, optionsUrl, shot }) {
     const hire = await tryAs(fake.users.newhire);
     const sFinal = await sws(async () => (await chrome.storage.local.get('settings')).settings);
     ok('family and not-yet-added accounts are told why, and stay signed out',
-      !fam.ok && fam.code === 'not_staff' && /family account/.test(fam.message) && !hire.ok && /isn.t on an Evenline community yet/.test(hire.message) &&
+      !fam.ok && fam.code === 'not_staff' && /family account/.test(fam.message) && !hire.ok && /isn.t on a Family Concierge community yet/.test(hire.message) &&
       !(await session()).mem && sFinal.mode === 'demo', fam.message + ' | ' + hire.message);
   } finally {
     await sws(async () => {

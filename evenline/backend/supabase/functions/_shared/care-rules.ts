@@ -99,14 +99,14 @@ export function feedbackBlockLabel(r: FeedbackBlock): string {
     case "end_of_life":
       return "a death or end-of-life case";
     case "p1":
-      return "a P1 (emergency) case";
+      return "a severity 5 (Emergency) case";
     case "flagged":
       return "flagged sensitive";
   }
 }
 
-/** Ratings at or below this also alert the administrator for service recovery. */
-export const LOW_RATING_MAX = 2;
+/** Ratings (1-10, 10 best) at or below this alert the administrator for service recovery (SPEC 3.3; was 2 on 1-5). */
+export const LOW_RATING_MAX = 6;
 
 /** Case category for an emergency the concierge pages for (the case is P1 whatever the category). */
 export function emergencyCaseCategory(kind: EmergencyKind): string {

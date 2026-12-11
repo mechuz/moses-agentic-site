@@ -1,6 +1,6 @@
 # Dependencies and build output
 node_modules/
-# built from public/evenline by npm run sync:web
+# built from public/concierge by npm run sync:web
 /www/
 # staged inputs for @capacitor/assets (npm run assets)
 /assets/

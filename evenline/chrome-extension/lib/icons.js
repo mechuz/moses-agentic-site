@@ -1,4 +1,4 @@
-/* Inline stroke icons (24×24 grid, drawn for Evenline). Static strings only — never user data. */
+/* Inline stroke icons (24×24 grid, drawn for Family Concierge). Static strings only — never user data. */
 const P = {
   phone: '<path d="M6.6 3.5h2.6l1.6 4.4-2.1 1.4a11.5 11.5 0 0 0 6 6l1.4-2.1 4.4 1.6v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/>',
   sms: '<path d="M5 4.5h14a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H10l-4.5 3.5V17H5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z"/><path d="M8 9.5h8M8 12.5h5"/>',
@@ -33,7 +33,7 @@ export function icon(name, size = 18, cls = '') {
   return '<svg class="ic ' + cls + '" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (P[name] || '') + '</svg>';
 }
 
-/* The Evenline mark: a warm line with a light rising off its end. */
+/* The Family Concierge mark: a warm line with a light rising off its end. */
 export function mark(w = 26) {
   const h = Math.round(w * 0.7);
   return '<svg class="mark" width="' + w + '" height="' + h + '" viewBox="0 0 40 28" aria-hidden="true"><defs><linearGradient id="evg" x1="0" x2="1"><stop offset="0" stop-color="#F59E2B"/><stop offset="1" stop-color="#FFC46B"/></linearGradient><radialGradient id="evh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFC46B" stop-opacity=".55"/><stop offset="1" stop-color="#FFC46B" stop-opacity="0"/></radialGradient></defs><circle cx="29" cy="8" r="8" fill="url(#evh)"/><rect x="1" y="20" width="34" height="4.5" rx="2.25" fill="url(#evg)"/><circle cx="29" cy="8" r="4.5" fill="#FFC46B"/></svg>';

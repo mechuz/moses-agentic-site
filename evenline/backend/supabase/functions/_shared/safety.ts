@@ -10,7 +10,7 @@
 //   - passcodes are extracted and never stored in transcripts.
 // Pure functions only (unit-tested in functions/tests/safety_test.ts). English + Spanish.
 //
-// How detection works (the same engine runs in the demo, public/evenline/app/concierge.js):
+// How detection works (the same engine runs in the demo, public/concierge/app/concierge.js):
 //   1. normalise: accent fold, lower case, apostrophes restored, repeated letters collapsed, common typos fixed;
 //   2. remove phrases that are never emergencies ("fire drill", "fell asleep", "dead tired");
 //   3. match CONCEPTS in priority order. A concept is a family of danger phrases (breathing failure, colour
@@ -520,6 +520,8 @@ interface Concept {
   id: string;
   kind: EmergencyKind;
   flags: string;
+  /** The flags for the Spanish words, when they differ (see HOSPICE_DEATH). */
+  flagsEs?: string;
   /** false: not used in a hospice pack (stopping food or saying goodbyes is often part of dying). */
   hospice?: boolean;
   en: RegExp | null;
@@ -545,6 +547,19 @@ const HOSPICE_DEATH: Concept = {
   en: anyOf(LX.hospiceDeath.en),
   es: anyOf(LX.hospiceDeath.es),
   guard: LX.hospiceDeath.guard.map((g) => rx(g)),
+};
+/*
+ * The same, for a message that names no person at all (the caller says so: detectEmergency's `thing`, SPEC 6.1.2): a
+ * thing as the subject ("the lamp hit the floor and died") is no death in English (flag d; English always says who),
+ * and "el control remoto está muerto" is a thing in Spanish (LX.hospiceDeath.thing). With any person in the message
+ * ("el control está muerto, igual que mi mamá") the words are read as a death, as always. Same as HOSPICE_DEATH_THING
+ * in concierge.js.
+ */
+const HOSPICE_DEATH_THING: Concept = {
+  ...HOSPICE_DEATH,
+  flags: "hnqd",
+  flagsEs: "hnq",
+  guard: [...LX.hospiceDeath.guard, ...LX.hospiceDeath.thing].map((g) => rx(g)),
 };
 const HOSPICE_SYMPTOM: Concept = {
   id: "hospice_symptom",
@@ -686,7 +701,12 @@ const reSpan = (m: RegExpExecArray): [number, number] => [
 /** A concept's phrase lists first, then its signal rules; every match goes through the same filters. */
 function conceptHit(t: string, c: Concept): EmergencyHit | null {
   for (const [lang, re] of [["en", c.en], ["es", c.es]] as const) {
-    const m = liveMatch(t, re, c.flags, c.guard);
+    const m = liveMatch(
+      t,
+      re,
+      lang === "es" && c.flagsEs !== undefined ? c.flagsEs : c.flags,
+      c.guard,
+    );
     if (m) return { kind: c.kind, matched: m[0].slice(0, 80), lang };
   }
   for (const r of RULES.get(c.id) ?? []) {
@@ -724,24 +744,30 @@ function conceptHit(t: string, c: Concept): EmergencyHit | null {
  */
 export function detectEmergency(
   text: string,
-  opts?: { hospice?: boolean },
+  opts?: { hospice?: boolean; thing?: boolean },
 ): EmergencyHit | null {
   const t = clean(text);
   if (!t) return null;
   const hospice = !!opts?.hospice;
-  const hit = conceptsIn(t, hospice);
+  const thing = !!opts?.thing;
+  const hit = conceptsIn(t, hospice, thing);
   if (hit) return hit;
   // Typing slips: the concepts read the text again with slips fixed, then the danger-term floor does.
   const ft = floorText(t);
-  return (ft !== t ? conceptsIn(ft, hospice) : null) ??
+  return (ft !== t ? conceptsIn(ft, hospice, thing) : null) ??
     floorHit(ft, t, hospice);
 }
 
-function conceptsIn(t: string, hospice: boolean): EmergencyHit | null {
+function conceptsIn(
+  t: string,
+  hospice: boolean,
+  thing = false,
+): EmergencyHit | null {
   for (const c of CONCEPTS) {
     if (hospice && c.hospice === false) continue;
     if (hospice && c.id === "breathing") {
-      const h = conceptHit(t, HOSPICE_DEATH) ?? conceptHit(t, HOSPICE_SYMPTOM);
+      const h = conceptHit(t, thing ? HOSPICE_DEATH_THING : HOSPICE_DEATH) ??
+        conceptHit(t, HOSPICE_SYMPTOM);
       if (h) return h;
     }
     const hit = conceptHit(t, c);
@@ -963,8 +989,10 @@ function allegationHit(
 }
 
 /**
- * Abuse, neglect, exploitation or misappropriation allegations (CMS F609: reportable to the state
- * within 2 hours when there is serious bodily injury, otherwise within 24 hours). Past events count:
+ * Abuse, neglect, exploitation or misappropriation allegations (42 CFR 483.12(c)(1), CMS F609, nursing homes:
+ * reportable to the administrator and the State Survey Agency within 2 hours when the events involve abuse or
+ * result in serious bodily injury, otherwise within 24 hours; investigation results within 5 working days
+ * (483.12(c)(4)); other care types follow their own rules, see notify-core allegationClock). Past events count:
  * an allegation about last week is still reportable, so no history filter applies here. Abuse at another
  * provider, told by a family looking for care, is history for the admissions team and returns null.
  */

@@ -1,15 +1,15 @@
-/* Evenline options page: grouped settings in the style of a native preferences window. */
+/* Family Concierge options page: grouped settings in the style of a native preferences window. */
 body { min-height: 100vh; }
 .wrap { max-width: 680px; margin: 0 auto; padding: 48px 24px 64px; display: grid; gap: 28px; }
 
 .hero { display: flex; align-items: center; gap: 18px; }
 .hero img { border-radius: 18px; box-shadow: 0 10px 30px rgba(10, 14, 26, .22); }
 .hero h1 { margin: 0; font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -0.03em; }
-.hero p { margin: 4px 0 0; color: var(--text-2); font-size: 14px; }
+.hero p { margin: 4px 0 0; color: var(--text-2); font-size: 15px; }
 
 section { display: grid; gap: 8px; }
-section h2 { margin: 0 0 0 16px; font-size: 13px; font-weight: 600; color: var(--text-2); letter-spacing: .01em; }
-.foot { margin: 0 16px; font-size: 12.5px; color: var(--text-3); }
+section h2 { margin: 0 0 0 16px; font-size: 14px; font-weight: 600; color: var(--text-2); letter-spacing: .01em; }
+.foot { margin: 0 16px; font-size: 13px; color: var(--text-3); }
 
 .group { padding: 0; overflow: hidden; }
 .row {
@@ -21,12 +21,12 @@ section h2 { margin: 0 0 0 16px; font-size: 13px; font-weight: 600; color: var(-
 }
 .row.stacked { display: block; }
 .row-body { flex: 1; min-width: 0; display: grid; gap: 1px; }
-.row-body b { font-size: 14px; font-weight: 600; }
-.row-body span { font-size: 12.5px; color: var(--text-2); line-height: 1.4; }
+.row-body b { font-size: 15px; font-weight: 600; }
+.row-body span { font-size: 13px; color: var(--text-2); line-height: 1.4; }
 .row.toggle { cursor: pointer; }
 .row.toggle:hover { background: var(--surface-2); }
-.row .btn { height: 34px; font-size: 13px; }
-.select.compact { width: auto; min-height: 34px; padding: 6px 34px 6px 12px; font-size: 13px; background-position: calc(100% - 17px) 14px, calc(100% - 12px) 14px; }
+.row .btn { height: 34px; font-size: 14px; }
+.select.compact { width: auto; min-height: 34px; padding: 6px 34px 6px 12px; font-size: 14px; background-position: calc(100% - 17px) 14px, calc(100% - 12px) 14px; }
 
 .status-row { min-height: 72px; }
 .status-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; background: var(--ember-soft); color: var(--accent-text); }
@@ -34,13 +34,13 @@ section h2 { margin: 0 0 0 16px; font-size: 13px; font-weight: 600; color: var(-
 
 .connect { position: relative; display: grid; gap: 14px; padding: 16px; }
 .connect[hidden] { display: none; }
-.mono { font-family: var(--mono); font-size: 12.5px; }
-.hint { margin: -4px 0 0; font-size: 12px; color: var(--text-3); line-height: 1.45; }
+.mono { font-family: var(--mono); font-size: 13px; }
+.hint { margin: -4px 0 0; font-size: 13px; color: var(--text-3); line-height: 1.45; }
 .actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
-.result { flex: 1; font-size: 12.5px; color: var(--text-2); }
+.result { flex: 1; font-size: 13px; color: var(--text-2); }
 .result.bad { color: var(--bad-text); }
 .result.ok { color: var(--ok-text); }
-.link-btn { border: 0; background: none; padding: 0; font-size: 12px; font-weight: 600; color: var(--accent-text); }
+.link-btn { border: 0; background: none; padding: 0; font-size: 13px; font-weight: 600; color: var(--accent-text); }
 
 .fac { width: 100%; border: 0; background: transparent; text-align: left; }
 .fac:hover { background: var(--surface-2); }
@@ -49,19 +49,19 @@ section h2 { margin: 0 0 0 16px; font-size: 13px; font-weight: 600; color: var(-
   display: grid; place-items: center; transition: border-color .15s var(--ease), background-color .15s var(--ease);
 }
 .fac[aria-checked="true"] .radio { border-color: var(--ember); background: var(--ember); box-shadow: inset 0 0 0 3.5px var(--surface); }
-.fac .care { font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--text-2); background: var(--fill); padding: 3px 7px; border-radius: 6px; }
+.fac .care { font-size: 13px; font-weight: 700; letter-spacing: .04em; color: var(--text-2); background: var(--fill); padding: 3px 7px; border-radius: 6px; }
 
 .theme-seg { width: 240px; }
 #shortcutRows { display: grid; gap: 8px; }
-#shortcutRows .sc { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; }
+#shortcutRows .sc { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; }
 #shortcutRows .sc span { color: var(--text-2); }
 kbd {
   display: inline-block; min-width: 22px; padding: 0 6px; margin-left: 3px; border-radius: 6px;
-  font: 600 11.5px/20px var(--font); text-align: center; color: var(--text);
+  font: 600 13px/22px var(--font); text-align: center; color: var(--text);
   background: var(--surface); border: 1px solid var(--hair-2); box-shadow: 0 1px 0 var(--hair-2);
 }
 
-.page-foot { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: center; padding-top: 8px; font-size: 12.5px; color: var(--text-3); }
+.page-foot { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: center; padding-top: 8px; font-size: 13px; color: var(--text-3); }
 .page-foot a { color: var(--text-2); }
 
 .toast { bottom: 28px; }
@@ -76,7 +76,7 @@ kbd {
 .status-ic.bad { background: var(--bad-soft); color: var(--bad-text); }
 .server { border-radius: 12px; background: var(--fill); }
 .server summary {
-  list-style: none; cursor: pointer; padding: 10px 12px; font-size: 12.5px; font-weight: 600; color: var(--text-2);
+  list-style: none; cursor: pointer; padding: 10px 12px; font-size: 13px; font-weight: 600; color: var(--text-2);
   display: flex; align-items: center; gap: 8px; border-radius: 12px;
 }
 .server summary::-webkit-details-marker { display: none; }
@@ -89,8 +89,8 @@ kbd {
 .server-body { display: grid; gap: 12px; padding: 2px 12px 12px; }
 .server-body .hint { margin: 0; }
 .code-input { font-size: 20px; letter-spacing: .3em; font-weight: 600; max-width: 260px; }
-.check { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; font-size: 12.5px; color: var(--text-2); line-height: 1.45; }
+.check { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; font-size: 13px; color: var(--text-2); line-height: 1.45; }
 .check input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--ember); flex: none; }
 .check > span { display: grid; gap: 2px; }
-.check b { color: var(--text); font-size: 13.5px; font-weight: 600; }
+.check b { color: var(--text); font-size: 14px; font-weight: 600; }
 .stacked .hint { margin: 8px 0 0; }

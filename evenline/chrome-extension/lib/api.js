@@ -1,5 +1,5 @@
 /* Data facade. DEMO mode reads/writes the fictional sample data in chrome.storage.local;
-   LIVE mode talks to the Evenline backend (Supabase: PostgREST, Auth and the notify function) as the signed-in user.
+   LIVE mode talks to the Family Concierge backend (Supabase: PostgREST, Auth and the notify function) as the signed-in user.
    Both return the same snapshot shape:
    { facility{id,name,city,care,consoleUrl?,departments[]}, queue[], openCases, inquiriesToday, p1Cases[], seenP1? }
 
@@ -43,7 +43,7 @@ async function send(s, path, { method = 'GET', body, count = false, prefer } = {
   try {
     res = await fetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: ctrl.signal, credentials: 'omit', cache: 'no-store' });
   } catch (e) {
-    throw new ApiError('offline', e.name === 'AbortError' ? 'Evenline did not answer in time.' : "Can't reach Evenline. Check your connection.");
+    throw new ApiError('offline', e.name === 'AbortError' ? 'Family Concierge did not answer in time.' : "Can't reach Family Concierge. Check your connection.");
   } finally { clearTimeout(timer); }
   const cr = res.headers.get('content-range');
   const m = cr && cr.match(/\/(\d+)$/);
@@ -56,15 +56,15 @@ async function send(s, path, { method = 'GET', body, count = false, prefer } = {
 function httpError(r) {
   const d = r.data && typeof r.data === 'object' ? r.data : {};
   const pg = d.code ? String(d.code) : '';
-  if (r.status === 401) return new ApiError('signed_out', 'Your Evenline sign-in ended. Sign in again.', 401, pg);
+  if (r.status === 401) return new ApiError('signed_out', 'Your Family Concierge sign-in ended. Sign in again.', 401, pg);
   if (r.status === 403 || pg === '42501') {
-    return new ApiError('forbidden', "Your Evenline role can't do that at this building. Ask your administrator.", r.status, pg);
+    return new ApiError('forbidden', "Your Family Concierge role can't do that at this building. Ask your administrator.", r.status, pg);
   }
   if (r.status === 409 || pg === '23505') return new ApiError('conflict', 'Already saved.', r.status, pg);
   if (r.status === 404 || pg === 'PGRST202' || pg === '42883') return new ApiError('not_found', d.message || 'Not found.', r.status, pg);
-  if (r.status >= 500 || r.status === 429) return new ApiError('offline', 'Evenline is busy right now. It will try again.', r.status, pg);
+  if (r.status >= 500 || r.status === 429) return new ApiError('offline', 'Family Concierge is busy right now. It will try again.', r.status, pg);
   // 400s from triggers and checks carry a message written for people ("Unknown department …") and often a hint.
-  const msg = d.message ? d.message + (d.hint ? ' (' + d.hint + ')' : '') : 'Evenline answered HTTP ' + r.status + '.';
+  const msg = d.message ? d.message + (d.hint ? ' (' + d.hint + ')' : '') : 'Family Concierge answered HTTP ' + r.status + '.';
   return new ApiError('http', msg, r.status, pg);
 }
 
@@ -94,7 +94,7 @@ export function queuePath(facilityId, sinceIso, withContact = true) {
     '&facility_id=eq.' + enc(facilityId) + '&' + WAITING_FILTER + '&last_message_at=gte.' + enc(sinceIso) + '&order=started_at.asc&limit=50';
 }
 
-const prio = (v) => { const n = parseInt(String(v == null ? '' : v).replace(/^P/i, ''), 10); return n >= 1 && n <= 4 ? n : null; };
+const prio = (v) => { const n = parseInt(String(v == null ? '' : v).replace(/^P/i, ''), 10); return n >= 1 && n <= 5 ? n : null; };
 const cap = (t) => (t ? String(t).charAt(0).toUpperCase() + String(t).slice(1) : '');
 
 export function mapConversation(row) {
@@ -109,7 +109,7 @@ export function mapConversation(row) {
     channel: row.channel || 'voice',
     name: c.name || (row.channel === 'chat' ? 'Website visitor' : 'Unknown caller'),
     who: cap(c.relation || ''),
-    summary: row.ai_summary || (emergency ? 'Emergency reported. Evenline is paging the on-duty team.' : 'Waiting for a team member.'),
+    summary: row.ai_summary || (emergency ? 'Emergency reported. Family Concierge is paging the on-duty team.' : 'Waiting for a team member.'),
     intent: intentLabel(row.intent),
     sentiment: sentimentLabel(row.sentiment, emergency),
     language: languageName(row.language),
@@ -173,7 +173,7 @@ async function liveSnapshot(s) {
   };
 }
 
-/* Who is signed in. Evenline for Chrome is for community staff; family accounts get a clear message instead. */
+/* Who is signed in. Family Concierge for Chrome is for community staff; family accounts get a clear message instead. */
 async function liveWhoAmI(s, userId) {
   const { data } = await rest(s, '/rest/v1/members?select=role,org_id,display_name&user_id=eq.' + enc(userId));
   const rows = data || [];
@@ -231,7 +231,7 @@ async function liveCreateLead(s, lead, care) {
   return { id, stage: (saved && saved.stage) || stage };
 }
 
-/* Asks the backend to alert the case's department (SMS for P1/P2, email, push), as the console does for cases
+/* Asks the backend to alert the case's department (SMS for severity 5 and 4, email, push), as the console does for cases
    staff create (backend README, notify). Returns what actually happened so the panel never claims more. */
 export async function notifyCaseAlert(s, caseId) {
   try {
@@ -248,14 +248,14 @@ export async function notifyCaseAlert(s, caseId) {
   }
 }
 
-/* Cases: priority is the enum P1..P4, department the building's department name (a trigger validates it), source
+/* Cases: priority is the enum P1..P5 (people see severity 5..1), department the building's department name (a trigger validates it), source
    'staff' (row-level security). The server sets the SLA clock. The insert asks for no row back: staff may log a
    case for any department but read only their own departments' cases, and PostgREST fails an insert whose
    returned row the user cannot see. The case number is read back when it is visible. */
 async function liveCreateCase(s, c) {
   const id = isUuid(c.clientId) ? c.clientId : uuid();
   const department = c.departmentName || c.department;
-  const description = [String(c.reason).trim(), c.caller && 'Caller: ' + c.caller, c.phone && 'Phone: ' + c.phone, 'Logged from Evenline for Chrome.']
+  const description = [String(c.reason).trim(), c.caller && 'Caller: ' + c.caller, c.phone && 'Phone: ' + c.phone, 'Logged from Family Concierge for Chrome.']
     .filter(Boolean).join('\n');
   const row = {
     id, facility_id: s.facilityId, title: clip(c.title, 300), description: description.slice(0, 4000), category: 'phone_call',
@@ -303,7 +303,7 @@ export async function createLead(s, lead, care) {
 
 export async function createCase(s, c) {
   if (!c || !String(c.reason || '').trim()) throw new ApiError('invalid', 'Add the reason for the call.');
-  if (!(c.priority >= 1 && c.priority <= 4)) throw new ApiError('invalid', 'Pick a priority.');
+  if (!(c.priority >= 1 && c.priority <= 5)) throw new ApiError('invalid', 'Pick a severity.');
   if (!c.department) throw new ApiError('invalid', 'Pick a department to route it to.');
   const title = c.title || String(c.reason).trim().split(/\n/)[0].slice(0, 90);
   const row = Object.assign({}, c, { title });

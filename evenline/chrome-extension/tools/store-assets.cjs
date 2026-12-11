@@ -6,7 +6,7 @@ const path = require('path');
 
 const STORE = path.resolve(__dirname, '..', 'store');
 const SCREENS = path.join(STORE, 'screens');
-const ICON = fs.readFileSync(path.resolve(__dirname, '../../../public/evenline/assets/icon.svg'), 'utf8');
+const ICON = fs.readFileSync(path.resolve(__dirname, '../../../public/concierge/assets/icon.svg'), 'utf8');
 const img = (f) => 'data:image/png;base64,' + fs.readFileSync(path.join(SCREENS, f)).toString('base64');
 const svg = (s) => 'data:image/svg+xml;base64,' + Buffer.from(s).toString('base64');
 
@@ -60,7 +60,7 @@ ${[92, 70, 84, 60, 88, 74, 66, 80].map((w) => `<div class="sk" style="width:${w}
 function shotPage({ theme, title, sub, bullets, image, url, page, note }) {
   return `<html><head><style>${BASE_CSS}</style></head><body>
   <div class="copy">
-    <div class="eyebrow">${MARK}<span>Evenline for Chrome</span></div>
+    <div class="eyebrow">${MARK}<span>Family Concierge for Chrome</span></div>
     <h1>${title}</h1>
     <p class="sub">${sub}</p>
     <ul>${bullets.map((b) => `<li><i></i>${b}</li>`).join('')}</ul>
@@ -70,22 +70,22 @@ function shotPage({ theme, title, sub, bullets, image, url, page, note }) {
     <div class="bar"><b class="r"></b><b class="y"></b><b class="g"></b><div class="url">${url}</div></div>
     <div class="body"><div class="page">${page}</div><div class="panel"><img src="${image}"></div></div>
   </div>
-  ${note ? `<div class="note"><img src="${svg(ICON)}"><div><b>P1 case · Cedar Glen Health &amp; Rehab</b><span>New emergency case for Nursing. Open Evenline to respond.</span><em>Evenline · 15 min SLA</em><span class="act">Show case</span></div></div>` : ''}
+  ${note ? `<div class="note"><img src="${svg(ICON)}"><div><b>Severity 5 Emergency · case #2047 · Cedar Glen Health &amp; Rehab</b><span>New emergency case for Nursing. Open Family Concierge to respond.</span><em>Family Concierge · due within 15 min</em><span class="act">Show case</span></div></div>` : ''}
   </body></html>`;
 }
 
 const SHOTS = [
   { out: 'screenshot-1-line.png', theme: 'light', image: 'panel-line-light.png', url: 'mail.example.com/inbox', page: inbox,
     title: 'The Line, beside every tab.', sub: 'Every call, text and chat waiting for a person, with the AI summary and a live SLA clock.',
-    bullets: ['Waiting, open cases and inquiries at a glance', 'Open any conversation in Evenline', 'Badge count on your toolbar'] },
+    bullets: ['Waiting, open cases and inquiries at a glance', 'Open any conversation in Family Concierge', 'Badge count on your toolbar'] },
   { out: 'screenshot-2-capture.png', theme: 'light', image: 'panel-capture-light.png', url: 'portal.stbrendan.example/case-management/referrals/48213', page: referral,
-    title: 'Capture a referral in one click.', sub: 'Select a discharge referral or email. Evenline fills in the lead for you to review and save.',
+    title: 'Capture a referral in one click.', sub: 'Select a discharge referral or email. Family Concierge fills in the lead for you to review and save.',
     bullets: ['Name, age, phone, care need, payer, discharge date', 'Parsed in your browser, saved only when you say', 'Right-click or Alt + Shift + L'] },
   { out: 'screenshot-3-logcall.png', theme: 'light', image: 'panel-logcall-light.png', url: 'ehr.example.com/frontdesk', page: ehr,
-    title: 'Log a call. Route it. Start the clock.', sub: 'Caller, reason, department and priority become a routed case, with its SLA clock already running.',
-    bullets: ['Department suggested from what the caller said', 'P1 shows 911 steps, then alerts the team', 'Tells you plainly if no one could be alerted'] },
+    title: 'Log a call. Route it. Start the clock.', sub: 'Caller, reason, department and severity become a routed case, with its due time already running.',
+    bullets: ['Department suggested from what the caller said', 'Severity 5 Emergency shows 911 steps, then alerts the team', 'Tells you plainly if no one could be alerted'] },
   { out: 'screenshot-4-p1.png', theme: 'dark', image: 'panel-line-p1-dark.png', url: 'mail.example.com/inbox', page: inbox, note: true,
-    title: 'P1 alerts on your desktop.', sub: 'Falls, a missing resident or a change in condition raise an alert within a minute while Chrome is open, even with the panel closed.',
+    title: 'Emergency alerts on your desktop.', sub: 'Falls, a missing resident or a change in condition raise an alert within a minute while Chrome is open, even with the panel closed.',
     bullets: ['Alerts stay on screen until you open or dismiss them', 'PHI-safe wording by default', 'A red “!” on the toolbar whenever it can’t update'] },
   { out: 'screenshot-5-dark.png', theme: 'dark', image: 'panel-capture-dark.png', url: 'portal.stbrendan.example/case-management/referrals/48213', page: referral,
     title: 'Built for the night shift.', sub: 'Light and dark appearance that follows your system, designed for long shifts at the front desk.',
@@ -105,7 +105,7 @@ async function main() {
   await page.setViewportSize({ width: 440, height: 280 });
   await page.setContent(`<html><body style="margin:0;width:440px;height:280px;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;
     background:radial-gradient(360px 220px at 20% 120%,rgba(245,158,43,.28),transparent 65%),#0A0E1A;color:#F5F5F7;display:flex;flex-direction:column;justify-content:center;padding:0 40px;box-sizing:border-box;gap:14px">
-    <div style="display:flex;align-items:center;gap:14px">${MARK.replace('width="40" height="28"', 'width="58" height="41"')}<span style="font-size:38px;font-weight:700;letter-spacing:-.03em">Evenline</span></div>
+    <div style="display:flex;align-items:center;gap:14px">${MARK.replace('width="40" height="28"', 'width="58" height="41"')}<span style="font-size:38px;font-weight:700;letter-spacing:-.03em">Family Concierge</span></div>
     <div style="font-size:19px;line-height:1.35;color:#C9CCD4;font-weight:500">Your senior-care line,<br>beside every tab.</div>
     <div style="position:absolute;left:0;bottom:38px;width:300px;height:3px;border-radius:0 3px 3px 0;background:linear-gradient(90deg,rgba(245,158,43,0),#F59E2B 40%,#FFC46B);box-shadow:0 0 18px rgba(255,196,107,.6)"></div>
   </body></html>`);
@@ -116,7 +116,7 @@ async function main() {
   await page.setContent(`<html><body style="margin:0;width:1400px;height:560px;overflow:hidden;position:relative;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;
     background:radial-gradient(800px 420px at 10% 120%,rgba(245,158,43,.25),transparent 60%),#0A0E1A;color:#F5F5F7">
     <div style="position:absolute;left:96px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:20px;width:640px">
-      <div style="display:flex;align-items:center;gap:14px;color:#FFC46B;font-weight:600;font-size:17px">${MARK}<span>Evenline for Chrome</span></div>
+      <div style="display:flex;align-items:center;gap:14px;color:#FFC46B;font-weight:600;font-size:17px">${MARK}<span>Family Concierge for Chrome</span></div>
       <div style="font-size:60px;line-height:1.04;font-weight:700;letter-spacing:-.035em">The line that<br>never sleeps.</div>
       <div style="font-size:21px;line-height:1.45;color:#A3A9B7;max-width:560px">Live queue, SLA timers, referral capture and quick case logging for senior-care teams.</div>
     </div>

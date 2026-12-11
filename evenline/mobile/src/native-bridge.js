@@ -1,4 +1,4 @@
-/*! Evenline native bridge for the Capacitor 9 shell.
+/*! Family Concierge native bridge for the Capacitor 9 shell.
  *
  * Include it in the PWA with a plain <script> tag. scripts/sync-web.sh injects it into the bundled copy, so
  * public/ does not need to change. In a normal browser it does nothing except define window.EvenlineNative
@@ -12,7 +12,7 @@
  *   - handles the Android back button (overlays, detail routes, then home, then minimize)
  *   - opens marketing/external links in the system browser instead of inside the app
  *   - registers for push when allowed (EvenlineNative.push.enable()), routes notification taps to the right
- *     screen, buzzes on P1, and shows a toast for pushes that arrive while the app is open (Android)
+ *     screen, buzzes on severity 5 emergencies (internal priority P1), and shows a toast for pushes that arrive while the app is open (Android)
  *   - gives the page haptics: EvenlineNative.haptic('success'), or data-haptic="light" on any element
  *   - mirrors a few small localStorage keys (theme) into native Preferences so they survive WebView storage
  *     eviction
@@ -69,7 +69,7 @@
     var s = String(target).trim();
     var i = s.indexOf('#/');
     if (i >= 0) return s.slice(i);
-    s = s.replace(/^[a-z][a-z0-9+.-]*:\/\/[^/]*/i, '').replace(/^\/?evenline\/app\/?/, '').replace(/^\/+/, '');
+    s = s.replace(/^[a-z][a-z0-9+.-]*:\/\/[^/]*/i, '').replace(/^\/?(?:concierge|evenline)\/app\/?/, '').replace(/^\/+/, '');
     return s ? '#/' + s : null;
   }
   function go(target) { var h = toHash(target); if (h && h !== location.hash) location.hash = h; return !!h; }
@@ -230,7 +230,7 @@
     var a = t && t.closest ? t.closest('a[href]') : null;
     if (a) {
       var href = a.getAttribute('href') || '';
-      if (/^\/evenline(\/|$)/.test(href) && !/^\/evenline\/(app|assets|native)\//.test(href)) {
+      if (/^\/concierge(\/|$)/.test(href) && !/^\/concierge\/(app|assets|native)\//.test(href)) {
         e.preventDefault(); openExternal(SITE + href); return;
       }
       if (/^https?:\/\//i.test(href)) {
@@ -266,7 +266,7 @@
     var el = d.createElement('div');
     el.className = 'toast';
     el.setAttribute('role', 'status');
-    var b = d.createElement('b'); b.textContent = n.title || 'Evenline';
+    var b = d.createElement('b'); b.textContent = n.title || 'Family Concierge';
     var wrap = d.createElement('div'); wrap.appendChild(b);
     if (n.body) { var s = d.createElement('span'); s.textContent = n.body; wrap.appendChild(s); }
     el.appendChild(wrap);
@@ -296,7 +296,7 @@
     });
     if (platform === 'android') {
       // Channels must exist before the first push. The server picks one with android.notification.channel_id.
-      call('PushNotifications', 'createChannel', { id: 'p1', name: 'Urgent (P1)', description: 'Emergencies and P1 cases that need someone now', importance: 5, visibility: 0, vibration: true, lights: true, lightColor: '#E5484D' });
+      call('PushNotifications', 'createChannel', { id: 'p1', name: 'Emergencies (severity 5)', description: 'Severity 5 emergencies that need someone now', importance: 5, visibility: 0, vibration: true, lights: true, lightColor: '#E5484D' });
       call('PushNotifications', 'createChannel', { id: 'line', name: 'The Line', description: 'Conversations waiting for staff and SLA warnings', importance: 4, visibility: 0, vibration: true });
       call('PushNotifications', 'createChannel', { id: 'updates', name: 'Updates', description: 'Admissions, staffing and family updates', importance: 3, visibility: 0 });
     }
@@ -321,7 +321,7 @@
   /* ---------- app lifecycle ---------- */
   on('App', 'backButton', handleBack);
   on('App', 'appUrlOpen', function (e) {
-    // evenline://line/abc, https://mosesagentic.com/evenline/app/#/line/abc
+    // evenline://line/abc, https://mosesagentic.com/concierge/app/#/line/abc
     var url = String(e.url || '');
     var target = url.replace(/^evenline:\/\/?/i, '');
     go(target);
@@ -346,7 +346,7 @@
     try { bodyObs.observe(d.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) { /* ignore */ }
     var toasts = d.getElementById('toasts');
     if (toasts) {
-      // the console paints P1 toasts red; buzz for those
+      // the console paints severity 5 (Emergency) toasts red; buzz for those
       new MutationObserver(function (muts) {
         muts.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes, function (n) {
           if (n.nodeType === 1 && /229,\s*72,\s*77/.test(n.innerHTML || '')) haptic('warning');

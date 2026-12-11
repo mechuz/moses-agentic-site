@@ -1,9 +1,11 @@
 // Row and settings types shared by the edge functions. They mirror
-// supabase/migrations/0001_evenline_core.sql, 0002_care_packs.sql, 0003_channels_and_hardening.sql and
-// 0004_care_rules_and_onboarding.sql.
+// supabase/migrations/0001_evenline_core.sql, 0002_care_packs.sql, 0003_channels_and_hardening.sql,
+// 0004_care_rules_and_onboarding.sql and the round-7 migrations 0008-0012 (severity 1-5 with P5 = Minor, records
+// clocks, ratings 1-10, tour hosts and calendars, the reviews inbox).
 
 export type CareType = "snf" | "alf" | "mc" | "ccrc" | "home" | "hospice" | "adc";
-export type Priority = "P1" | "P2" | "P3" | "P4";
+/** Internal priority; users only ever see severity = 6 - n (severity.ts). P5 = severity 1, Minor. */
+export type Priority = "P1" | "P2" | "P3" | "P4" | "P5";
 export type CaseStatus = "new" | "assigned" | "in_progress" | "resolved" | "closed";
 export type Channel = "voice" | "sms" | "chat" | "app" | "email";
 /** Channels the concierge answers turn by turn (email is outbound only). */
@@ -12,7 +14,8 @@ export type ContactKind = "resident" | "family" | "prospect" | "referral_partner
 export type OutboundPurpose =
   | "reply" | "emergency_page" | "escalation" | "case_alert" | "handoff" | "call_off_offer" | "call_off_update"
   | "scheduler_alert" | "review_request" | "service_recovery" | "lead_alert" | "broadcast" | "allegation_page"
-  | "call_off_confirm" | "security_alert";
+  | "call_off_confirm" | "security_alert"
+  | "rating_request" | "tour_confirmation" | "tour_reminder" | "review_alert" | "records_reminder" | "rating_alert";
 
 /** A person who can be paged / notified (on-call ladder rung, department contact, scheduler). */
 export interface Responder {
@@ -45,7 +48,7 @@ export interface FacilitySettings {
     transfer_number?: string;
     /** Escalation ladder for overdue cases, lowest rung first. */
     ladder?: Responder[];
-    /** Minutes between escalation steps per priority (defaults P1 5, P2 15, P3 60, P4 240). */
+    /** Minutes between escalation steps per priority (defaults P1 5, P2 15, P3 60, P4 240, P5 1440). */
     escalation_minutes?: Partial<Record<Priority, number>>;
   };
   /** Partner overnight answering team (local window, may wrap midnight). */
@@ -82,13 +85,43 @@ export interface FacilitySettings {
     slot_minutes?: number;
     max_concurrent?: number;
     virtual?: boolean;
+    /** 0011: days of open times offered (1-60, default 14) and the least notice for a booking (0-2880 min, default 120). */
+    horizon_days?: number;
+    lead_minutes?: number;
   };
+  /** 0009: due time of a severity-1 (Minor, P5) request in days (1-14, default 5). */
+  sla?: { minor_days?: number };
+  /** 0009: the building's holiday list (YYYY-MM-DD); default = US federal holidays (records.ts US_HOLIDAYS). */
+  holidays?: string[];
+  /** 0009: records requests. A custom rule applies to alf, mc, adc and a ccrc that is not certified. */
+  records?: {
+    access_hours?: number;
+    access_basis?: "excluded" | "calendar";
+    copies_days?: number;
+    copies_basis?: "excluded" | "calendar";
+    label?: string;
+    office_hours?: { days?: number[]; start?: string; end?: string };
+  };
+  /** 0009: ccrc only. certified_snf false = the health center is not a certified nursing facility. */
+  compliance?: { certified_snf?: boolean };
+  /** 0010: no session rating ask if this contact was asked anything in the last cooldown_hours (0-168, default 24). */
+  ratings?: { cooldown_hours?: number };
   /**
    * Review requests go to every family that rates a resolved, non-sensitive case (no gating on the score).
    * ask_all cannot be false (database constraint); min_rating is ignored and kept only for older rows.
    * No review_url = no review requests.
    */
-  reputation?: { review_url?: string; ask_all?: boolean; min_rating?: number };
+  reputation?: {
+    review_url?: string;
+    ask_all?: boolean;
+    min_rating?: number;
+    /** 0010: Google Place ID; with no review_url the link is https://search.google.com/local/writereview?placeid=... */
+    place_id?: string;
+    place_id_set_at?: string;
+    profile_url?: string;
+    /** 0012: Business Profile location for reviews-sync / reviews-reply. */
+    google?: { account_id?: string; location_id?: string };
+  };
 }
 
 export interface Facility {
@@ -198,7 +231,41 @@ export interface CaseRow {
   review_requested_at: string | null;
   recovery_alerted_at: string | null;
   created_at: string;
+  /** 0009 / 0010 (optional so older selects still type-check). */
+  regulatory_rule?: string | null;
+  regulatory_due_at?: string | null;
+  callback_due_at?: string | null;
+  regulatory_reminded_at?: string | null;
+  taken_care_of?: boolean | null;
+  reopened_at?: string | null;
+  reopen_count?: number;
+  closed_at?: string | null;
 }
+
+/** 0010: one rating ask and its answers (a case, or a finished session with no request). */
+export interface ServiceRating {
+  id: string;
+  org_id: string;
+  facility_id: string;
+  contact_id: string | null;
+  conversation_id: string | null;
+  case_id: string | null;
+  kind: "case" | "session";
+  channel: Channel | null;
+  score: number | null;
+  taken_care_of: boolean | null;
+  department: string | null;
+  asked_at: string;
+  answered_at: string | null;
+  needs_alert: boolean;
+  alerted_at: string | null;
+  reopened_case_id: string | null;
+  review_invited_at: string | null;
+  /** The team member who entered a rating the family gave by phone; null when the family or the line recorded it. */
+  entered_by?: string | null;
+}
+export const SERVICE_RATING_COLS =
+  "id, org_id, facility_id, contact_id, conversation_id, case_id, kind, channel, score, taken_care_of, department, asked_at, answered_at, needs_alert, alerted_at, reopened_case_id, review_invited_at, entered_by";
 
 export interface CallOff {
   id: string;
@@ -223,6 +290,6 @@ export const CONTACT_COLS =
 export const CONVERSATION_COLS =
   "id, org_id, facility_id, channel, contact_id, started_at, ended_at, last_message_at, intent, language, handled_by, status, external_ref, verified_at, awaiting_passcode, passcode_attempts";
 export const CASE_COLS =
-  "id, number, org_id, facility_id, conversation_id, contact_id, resident_id, title, category, department, priority, status, assignee_id, sla_due_at, resolved_at, is_grievance, sensitive, sensitive_reason, satisfaction, source, escalation_level, last_escalated_at, sla_breached_at, review_requested_at, recovery_alerted_at, created_at";
+  "id, number, org_id, facility_id, conversation_id, contact_id, resident_id, title, category, department, priority, status, assignee_id, sla_due_at, resolved_at, is_grievance, sensitive, sensitive_reason, satisfaction, source, escalation_level, last_escalated_at, sla_breached_at, review_requested_at, recovery_alerted_at, created_at, closed_at, regulatory_rule, regulatory_due_at, callback_due_at, regulatory_reminded_at, taken_care_of, reopened_at, reopen_count";
 export const CALL_OFF_COLS =
   "id, org_id, facility_id, staff_contact_id, shift_date, shift, role, status, confirmed_at, covered_by, offer_wave, next_wave_at, scheduler_notified_at";

@@ -27,10 +27,17 @@ run "$root/migrations/0003_channels_and_hardening.sql"
 run "$root/migrations/0004_care_rules_and_onboarding.sql"
 run "$root/migrations/0005_record_integrity.sql"
 run "$root/migrations/0006_written_rule.sql"
+run "$root/migrations/0007_product_name.sql"
+run "$root/migrations/0008_severity_minor.sql"
+run "$root/migrations/0009_severity_and_clocks.sql"
+run "$root/migrations/0010_ratings_1_to_10.sql"
+run "$root/migrations/0011_tours_and_calendars.sql"
+run "$root/migrations/0012_reviews_inbox.sql"
 run "$root/seed.sql" > /dev/null
 # NOTICE lines carry the per-assertion "ok" output; any failed assertion raises and stops the run.
 for f in "$here/10_rls_and_rules.sql" "$here/20_channels_and_hardening.sql" "$here/30_care_rules.sql" \
-         "$here/50_record_integrity.sql"; do
+         "$here/50_record_integrity.sql" "$here/60_severity_records.sql" "$here/61_ratings.sql" \
+         "$here/62_tours_calendars.sql" "$here/63_reviews.sql"; do
   psql "$test_url" -v ON_ERROR_STOP=1 -q -f "$f" 2>&1 >/dev/null \
     | grep -v "already been granted" | sed 's/^psql:[^ ]* NOTICE:  //'
 done

@@ -1,4 +1,4 @@
-/* Evenline for Chrome: shared surface, type and controls. Builds on tokens.css. */
+/* Family Concierge for Chrome: shared surface, type and controls. Builds on tokens.css. */
 
 /* ---------- theme: light (default) ---------- */
 :root {
@@ -16,6 +16,7 @@
   --accent-text: #A35C00;        /* ember darkened for small text on light surfaces (WCAG AA) */
   --ok-text: #1C7F4B;
   --bad-text: #C7353A;
+  --warn-text: #8F5E0E;
   --info-text: #2A5FCF;
   --violet-text: #6D41D9;
   --seg-bg: rgba(118, 118, 128, .12);
@@ -46,6 +47,7 @@
     --accent-text: #FFC46B;
     --ok-text: #4FD08C;
     --bad-text: #FF6B70;
+    --warn-text: #F5C46B;
     --info-text: #7FA6FF;
     --violet-text: #B79BFF;
     --seg-bg: rgba(140, 150, 175, .14);
@@ -78,6 +80,7 @@
   --accent-text: #FFC46B;
   --ok-text: #4FD08C;
   --bad-text: #FF6B70;
+  --warn-text: #F5C46B;
   --info-text: #7FA6FF;
   --violet-text: #B79BFF;
   --seg-bg: rgba(140, 150, 175, .14);
@@ -101,7 +104,7 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
-  font: 14px/1.42 var(--font);
+  font: 16px/1.45 var(--font);
   letter-spacing: -0.006em;
   color: var(--text);
   background: var(--bg);
@@ -131,7 +134,7 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   height: 40px; padding: 0 16px; border-radius: var(--pill);
-  border: 0; font-size: 14px; font-weight: 600; white-space: nowrap;
+  border: 0; font-size: 15px; font-weight: 600; white-space: nowrap;
   transition: transform .12s var(--ease), filter .15s var(--ease), background-color .15s var(--ease), box-shadow .2s var(--ease), opacity .15s;
 }
 .btn:active { transform: scale(.98); }
@@ -146,7 +149,7 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
 .btn-ghost { background: transparent; color: var(--accent-text); padding: 0 10px; }
 .btn-ghost:hover { background: var(--ember-soft); }
 .btn-danger { background: var(--bad-soft); color: var(--bad-text); }
-.btn-block { width: 100%; height: 44px; font-size: 15px; }
+.btn-block { width: 100%; height: 44px; font-size: 16px; }
 .icon-btn {
   width: 32px; height: 32px; display: inline-grid; place-items: center;
   border: 0; border-radius: 10px; background: transparent; color: var(--text-2);
@@ -157,8 +160,8 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
 /* ---------- pills & chips ---------- */
 .pill {
   display: inline-flex; align-items: center; gap: 5px;
-  height: 22px; padding: 0 9px; border-radius: var(--pill);
-  font-size: 11.5px; font-weight: 600; letter-spacing: .005em; white-space: nowrap;
+  height: 24px; padding: 0 9px; border-radius: var(--pill);
+  font-size: 13px; font-weight: 600; letter-spacing: .005em; white-space: nowrap;
   background: var(--fill); color: var(--text-2);
 }
 .pill-ember { background: var(--ember-soft); color: var(--accent-text); }
@@ -184,8 +187,8 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
   padding: 2px; border-radius: 10px; background: var(--seg-bg);
 }
 .seg button {
-  position: relative; z-index: 1; height: 30px; border: 0; border-radius: 8px;
-  background: transparent; color: var(--text-2); font-size: 13px; font-weight: 600;
+  position: relative; z-index: 1; min-height: 34px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--text-2); font-size: 14px; font-weight: 600;
   transition: color .15s var(--ease);
 }
 .seg button[aria-pressed="true"], .seg button[aria-checked="true"] { color: var(--text); background: var(--seg-thumb); box-shadow: var(--seg-shadow); }
@@ -195,12 +198,12 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
 .field { display: grid; gap: 6px; }
 .field > label, .label {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  font-size: 12.5px; font-weight: 600; color: var(--text-2);
+  font-size: 13px; font-weight: 600; color: var(--text-2);
 }
 .input, .textarea, .select {
   width: 100%; min-height: 40px; padding: 9px 12px;
   border-radius: 10px; border: 1px solid transparent; background: var(--fill);
-  color: var(--text); font-size: 14px; outline: none;
+  color: var(--text); font-size: 16px; outline: none;
   transition: border-color .15s var(--ease), box-shadow .15s var(--ease), background-color .15s var(--ease);
 }
 .input::placeholder, .textarea::placeholder { color: var(--text-3); }
@@ -234,7 +237,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { opacity: .55; cursor: po
   position: fixed; left: 50%; bottom: 84px; z-index: 50;
   display: flex; align-items: center; gap: 8px; width: max-content; max-width: calc(100% - 32px);
   padding: 10px 14px 10px 12px; border-radius: 14px;
-  background: var(--toast-bg); color: var(--toast-text); font-size: 13px; font-weight: 500;
+  background: var(--toast-bg); color: var(--toast-text); font-size: 14px; font-weight: 500;
   box-shadow: var(--sh-3);
   transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
   transition: transform .3s var(--ease), opacity .3s var(--ease);
@@ -245,3 +248,10 @@ input[type="date"]::-webkit-calendar-picker-indicator { opacity: .55; cursor: po
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- severity badges (5 Emergency ... 1 Minor): number and word, never colour alone ---------- */
+.pill.sev-5 { background: #D93A40; color: #FFFFFF; }
+.pill.sev-4 { background: var(--bad-soft); color: var(--bad-text); }
+.pill.sev-3 { background: var(--warn-soft); color: var(--warn-text); }
+.pill.sev-2 { background: var(--info-soft); color: var(--info-text); }
+.pill.sev-1 { background: var(--fill); color: var(--text-2); box-shadow: inset 0 0 0 1px var(--hair-2); }

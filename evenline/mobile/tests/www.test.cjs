@@ -5,7 +5,7 @@
  *   NODE_PATH=<dir with playwright> node tests/www.test.cjs
  *
  * The local server answers like Capacitor's (Android WebViewLocalServer html5 mode, iOS Router): a path whose last
- * segment has no file extension (/, /evenline/app/) gets the root www/index.html. Pages open at server.appStartPath
+ * segment has no file extension (/, /concierge/app/) gets the root www/index.html. Pages open at server.appStartPath
  * from capacitor.config.ts, as the native shell does.
  *
  * 0. Static: no inline scripts or inline event handlers in any bundled page (script-src 'self').
@@ -69,7 +69,7 @@ function fakeCapacitor({ platform, prefs }) {
       SystemBars: mk('SystemBars', { setStyle: undefined, hide: undefined, show: undefined }),
       StatusBar: mk('StatusBar', { setStyle: undefined, setBackgroundColor: undefined, setOverlaysWebView: undefined }),
       SplashScreen: mk('SplashScreen', { hide: undefined }),
-      App: mk('App', { minimizeApp: undefined, getInfo: { name: 'Evenline', id: 'com.mosesagentic.evenline', version: '1.0.0', build: '1' } }),
+      App: mk('App', { minimizeApp: undefined, getInfo: { name: 'Family Concierge', id: 'com.mosesagentic.familyconcierge', version: '1.0.0', build: '1' } }),
       Haptics: mk('Haptics', { impact: undefined, notification: undefined, selectionStart: undefined, selectionChanged: undefined, selectionEnd: undefined }),
       Preferences: mk('Preferences', {
         get: (o) => ({ value: Object.prototype.hasOwnProperty.call(store, o.key) ? store[o.key] : null }),
@@ -85,7 +85,7 @@ function fakeCapacitor({ platform, prefs }) {
 }
 
 async function main() {
-  if (!fs.existsSync(path.join(WWW, 'evenline', 'app', 'index.html'))) { console.error('www/ is missing: run npm run sync:web first'); process.exit(2); }
+  if (!fs.existsSync(path.join(WWW, 'concierge', 'app', 'index.html'))) { console.error('www/ is missing: run npm run sync:web first'); process.exit(2); }
   fs.mkdirSync(SHOTS, { recursive: true });
   const { server, notFound, base } = await serve();
   const browser = await chromium.launch();
@@ -100,7 +100,7 @@ async function main() {
     await ctx.route(SITE + '/**', (r) => { external.push(r.request().url()); r.fulfill({ status: 200, contentType: 'text/html', body: '<h1>site</h1>' }); });
     if (opts.native) await page.addInitScript(fakeCapacitor, { platform: opts.native.platform, prefs: opts.native.prefs || {} });
     if (opts.config) {
-      await page.route('**/evenline/native/native-config.js', (r) => r.fulfill({ contentType: 'text/javascript', body: 'window.EVENLINE_NATIVE_CONFIG = ' + JSON.stringify(opts.config) + ';' }));
+      await page.route('**/concierge/native/native-config.js', (r) => r.fulfill({ contentType: 'text/javascript', body: 'window.EVENLINE_NATIVE_CONFIG = ' + JSON.stringify(opts.config) + ';' }));
     }
     return { ctx, page, errors, external };
   }
@@ -135,8 +135,8 @@ async function main() {
     const api = await page.evaluate(() => ({ native: window.EvenlineNative.isNative, platform: window.EvenlineNative.platform, cls: document.documentElement.className }));
     check('EvenlineNative is inert in a browser', api.native === false && api.platform === 'web' && !/ev-native/.test(api.cls), api);
     check('push.enable() resolves null in a browser', (await page.evaluate(() => window.EvenlineNative.push.enable())) === null);
-    const local = await page.evaluate(() => [...document.querySelectorAll('[src],[href]')].map((e) => e.getAttribute('src') || e.getAttribute('href')).filter((u) => /^\/evenline\//.test(u)));
-    check('every local reference is under /evenline/app|assets|native', local.every((u) => /^\/evenline\/(app|assets|native)\//.test(u)), local.filter((u) => !/^\/evenline\/(app|assets|native)\//.test(u)));
+    const local = await page.evaluate(() => [...document.querySelectorAll('[src],[href]')].map((e) => e.getAttribute('src') || e.getAttribute('href')).filter((u) => /^\/concierge\//.test(u)));
+    check('every local reference is under /concierge/app|assets|native', local.every((u) => /^\/concierge\/(app|assets|native)\//.test(u)), local.filter((u) => !/^\/concierge\/(app|assets|native)\//.test(u)));
     const offsite = async () => page.evaluate(() => [...document.querySelectorAll('a[href]')].map((a) => [a.getAttribute('href'), a.textContent.trim()]).filter(([h]) => /^https?:/.test(h)));
     const allOffsite = [];
     for (const r of ['today', 'more', 'settings/account', 'line', 'cases', 'admissions', 'family']) {
@@ -144,10 +144,10 @@ async function main() {
       allOffsite.push(...await offsite());
     }
     const pages = [...new Set(allOffsite.map(([h]) => h.split('#')[0]))];
-    check('no in-app link leads to the marketing home or pricing', pages.length > 0 && pages.every((h) => h.startsWith(SITE + '/') && !/\/evenline\/?$|pricing/i.test(h)), pages);
+    check('no in-app link leads to the marketing home or pricing', pages.length > 0 && pages.every((h) => h.startsWith(SITE + '/') && !/\/concierge\/?$|pricing/i.test(h)), pages);
     await page.evaluate(() => { location.hash = '#/more'; }); await page.waitForTimeout(150);
     const help = await page.evaluate(() => { const a = [...document.querySelectorAll('#view a[href]')].find((x) => /Help and support/.test(x.textContent)); return a && a.getAttribute('href'); });
-    check('More > Help and support opens the support page (contacts, account deletion)', help === SITE + '/evenline/support.html', help);
+    check('More > Help and support opens the support page (contacts, account deletion)', help === SITE + '/concierge/support.html', help);
     const brand = await page.evaluate(() => { const a = document.querySelector('a.brand'); return a && a.getAttribute('href'); });
     check('logo goes home inside the app', brand === '#/today', brand);
     await page.waitForTimeout(300);
@@ -156,7 +156,7 @@ async function main() {
     check('no requests to the live site', external.length === 0, external);
 
     // Capacitor answers extensionless paths with the root index.html, which forwards to the console file.
-    for (const [from, hash] of [['/', '#/today'], ['/evenline/app/', '#/today'], ['/evenline/app/#/cases', '#/cases'], ['/evenline/', '#/today']]) {
+    for (const [from, hash] of [['/', '#/today'], ['/concierge/app/', '#/today'], ['/concierge/app/#/cases', '#/cases'], ['/concierge/', '#/today']]) {
       await page.goto(base + from);
       const ok = await page.waitForURL((u) => u.pathname === START && u.hash === hash, { timeout: 4000 }).then(() => true, () => false);
       check(`root fallback: ${from} -> ${START}${hash}`, ok, page.url());
@@ -234,7 +234,7 @@ async function main() {
     await page.waitForTimeout(60);
     check('evenline:// deep link routes', (await page.evaluate(() => location.hash)) === '#/admissions');
     // Only arrives when App Links / Universal Links are switched on (package.json evenline.appLinks); the bridge is ready.
-    await fire(page, 'App:appUrlOpen', { url: SITE + '/evenline/app/#/cases' });
+    await fire(page, 'App:appUrlOpen', { url: SITE + '/concierge/app/#/cases' });
     await page.waitForTimeout(60);
     check('bridge routes an https console URL it is handed', (await page.evaluate(() => location.hash)) === '#/cases');
 
@@ -262,17 +262,17 @@ async function main() {
     await fire(page, 'PushNotifications:pushNotificationActionPerformed', { actionId: 'tap', notification: { data: { case_id: '77' } } });
     await page.waitForTimeout(60);
     check('notification tap opens the case', (await page.evaluate(() => location.hash)) === '#/cases/77');
-    await fire(page, 'PushNotifications:pushNotificationActionPerformed', { actionId: 'tap', notification: { data: { route: '/evenline/app/#/line/c-9' } } });
+    await fire(page, 'PushNotifications:pushNotificationActionPerformed', { actionId: 'tap', notification: { data: { route: '/concierge/app/#/line/c-9' } } });
     await page.waitForTimeout(60);
     check('notification tap honours data.route', (await page.evaluate(() => location.hash)) === '#/line/c-9');
 
     // external link leaves the app
     await page.evaluate(() => { location.hash = '#/today'; });
     await page.waitForTimeout(100);
-    await page.evaluate(() => { const a = document.createElement('a'); a.href = '/evenline/security.html'; a.id = 'ext'; a.textContent = 'x'; a.style.cssText = 'position:fixed;top:200px;left:20px;z-index:9999;padding:10px;background:#fff'; document.body.appendChild(a); });
-    await Promise.all([page.waitForRequest(SITE + '/evenline/security.html').catch(() => null), page.click('#ext')]);
+    await page.evaluate(() => { const a = document.createElement('a'); a.href = '/concierge/security.html'; a.id = 'ext'; a.textContent = 'x'; a.style.cssText = 'position:fixed;top:200px;left:20px;z-index:9999;padding:10px;background:#fff'; document.body.appendChild(a); });
+    await Promise.all([page.waitForRequest(SITE + '/concierge/security.html').catch(() => null), page.click('#ext')]);
     await page.waitForTimeout(200);
-    check('marketing links open the live site (system browser)', external.includes(SITE + '/evenline/security.html'), external);
+    check('marketing links open the live site (system browser)', external.includes(SITE + '/concierge/security.html'), external);
     check('no console errors (android)', errors.length === 0, errors);
     await ctx.close();
   }

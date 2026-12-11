@@ -1,0 +1,21 @@
+{
+  "name": "Family Concierge",
+  "short_name": "Family Concierge",
+  "description": "The line that never sleeps. 24/7 AI concierge and operations platform for senior care.",
+  "id": "/concierge/app/",
+  "start_url": "/concierge/app/#/today",
+  "scope": "/concierge/app/",
+  "display": "standalone",
+  "background_color": "#0A0E1A",
+  "theme_color": "#0A0E1A",
+  "icons": [
+    { "src": "/concierge/assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/concierge/assets/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/concierge/assets/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "The Line", "url": "/concierge/app/#/line" },
+    { "name": "Cases", "url": "/concierge/app/#/cases" },
+    { "name": "Family app", "url": "/concierge/app/#/family" }
+  ]
+}

@@ -1,4 +1,4 @@
-/* Evenline marketing site. No dependencies. The only network request is the demo-request form's POST to the
+/* Family Concierge marketing site. No dependencies. The only network request is the demo-request form's POST to the
    Moses Agentic intake endpoint (the same one /subscribe/ uses); the page CSP allows that origin and no other. */
 (function () {
   'use strict';
@@ -346,12 +346,12 @@
     var payload = function () {
       var org = val(f.org), cs = careVals(), note = (f.msg.value || '').trim(), plan = f.plan.value;
       var d = {
-        kind: 'evenline-demo', hp: val(f.hp), subject: 'Evenline demo request: ' + org,
+        kind: 'evenline-demo', hp: val(f.hp), subject: 'Family Concierge demo request: ' + org,
         name: val(f.name), email: val(f.email), phone: val(f.phone), company: org, organization: org,
         role: f.role.value, buildings: +val(f.buildings), care_types: cs, plan: plan, note: note,
         message: '', language: 'en', source: location.hostname, page: location.pathname
       };
-      var lines = ['Evenline demo request', 'Name: ' + d.name, 'Work email: ' + d.email, 'Organization: ' + org,
+      var lines = ['Family Concierge demo request', 'Name: ' + d.name, 'Work email: ' + d.email, 'Organization: ' + org,
         'Role: ' + d.role, 'Buildings: ' + d.buildings, 'Care types: ' + cs.join(', '), 'Phone: ' + (d.phone || 'not given')];
       if (plan) lines.push('Plan of interest: ' + plan);
       lines.push('', 'Message:', note || '(none)');

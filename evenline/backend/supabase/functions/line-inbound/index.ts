@@ -6,13 +6,14 @@
 //   A message comes in   POST {PUBLIC_FUNCTIONS_URL}/line-inbound
 //   Fallback URL         a TwiML Bin that <Dial>s the front desk (used if this function is down)
 //
-// Voice loop:  greet (AI disclosure + 9-1-1 line, always) -> <Gather input="speech"> -> ?step=gather ->
+// Voice loop:  greet (9-1-1 sentence first, hospice addendum, AI disclosure; always) -> <Gather input="speech"> -> ?step=gather ->
 //              concierge -> <Say> + <Gather> ... If the concierge needs more than ~3.5 s (tool calls), the
 //              caller hears "One moment" and a <Redirect> to ?step=wait picks the reply up when it is ready.
 //              Hand-off/emergency -> <Dial> on-call with call screening: the person answering hears who is
 //              calling and presses 1 to accept (?step=screen / ?step=screen-accept). A voicemail never
 //              presses 1, so ?step=dial-status walks the rest of the ladder and then opens a call-back case.
-// SMS:         STOP (keywords and plain-language revocations), START, HELP (English and Spanish), call-off
+// SMS:         STOP (keywords and plain-language revocations), START, HELP (English and Spanish; HELP and START
+//              carry the 911 sentence), an answer to an open rating ask, tour cancel / reschedule, call-off
 //              confirmations and shift-offer YES/NO replies (matched by phone across all of a person's
 //              contact rows), then the concierge; the reply is TwiML <Message>.
 //
@@ -79,10 +80,14 @@ import {
   CONTACT_COLS,
   CONVERSATION_COLS,
 } from "../_shared/types.ts";
+import { alertOptOutWithTour, liveTourFor } from "../_shared/tour-line.ts";
+import { slotLabel } from "../_shared/tours.ts";
 import {
   smsHelpText,
+  smsStartConfirmation,
   smsStopConfirmation,
   twilioHandlesKeyword,
+  twilioHandlesOptIn,
   voiceGreeting,
 } from "../_shared/line-text.ts";
 
@@ -386,7 +391,11 @@ async function voiceStart(db: Db, p: URLSearchParams): Promise<Response> {
   if (!conv) throw new Error("voice conversation missing");
 
   const l = voiceFor(facility, lang);
-  const greeting = voiceGreeting(facility, lang);
+  const greeting = voiceGreeting(
+    facility,
+    lang,
+    await loadCarePack(db, facility.care_type),
+  );
   await db.from("messages").insert({
     conversation_id: conv.id,
     author: "ai",
@@ -760,7 +769,7 @@ async function screen(db: Db, url: URL): Promise<Response> {
       "a caller who needs a team member";
   const prompt = say(
     `${
-      facility?.name ?? "Evenline"
+      facility?.name ?? "Family Concierge"
     } line, transferring ${why}. Press 1 to accept the call.`,
     l,
   );
@@ -922,6 +931,7 @@ async function handleSms(
   });
   const kw = decision.keyword;
   let stopAfterTurn: string | null = null;
+  let stopTourLabel: string | null = null;
   if (kw && contact) {
     const spanish = isSpanishKeyword(body) ||
       (contact.language ?? "en").startsWith("es") ||
@@ -932,6 +942,31 @@ async function handleSms(
         sms_opted_out_at: now,
         consent_sms: false,
       }).eq("facility_id", facility.id).eq("phone", contact.phone!);
+      // A booked tour stays booked: when we answer the STOP ourselves the prospect is told so, with the time worked out
+      // now in the building's time zone (an exact STOP is answered by Twilio's own text instead).
+      const live = await liveTourFor(
+        { db, actor: CONCIERGE_ACTOR, log },
+        facility,
+        contact.id,
+      ).catch(() => null);
+      if (live) {
+        stopTourLabel = slotLabel(
+          Date.parse(live.at),
+          spanish ? "es" : "en",
+          Date.now(),
+          facility.timezone,
+        );
+      }
+      // A booked tour stays booked, but the reminder can no longer go out: tell the sales team (SPEC 3.8).
+      await background(
+        alertOptOutWithTour(
+          { db, actor: CONCIERGE_ACTOR, log },
+          facility,
+          pack,
+          contact,
+          { body, exact: twilioHandlesKeyword(body) },
+        ),
+      );
     } else if (kw === "start") {
       await db.from("contacts").update({
         sms_opted_out_at: null,
@@ -952,7 +987,7 @@ async function handleSms(
       },
     }, log);
     if (decision.safetyFirst) {
-      stopAfterTurn = smsStopConfirmation(facility, spanish);
+      stopAfterTurn = smsStopConfirmation(facility, spanish, stopTourLabel);
     } else {
       // More words than the keyword ("stop texting me, nobody has seen my dad since breakfast"): the model screens
       // it once (SPEC §5, the second net) and, if staff were paged, the safety reply goes before the keyword answer.
@@ -971,7 +1006,9 @@ async function handleSms(
       const answer = kw === "help"
         ? smsHelpText(facility, spanish)
         : kw === "stop" && !twilioHandlesKeyword(body)
-        ? smsStopConfirmation(facility, spanish)
+        ? smsStopConfirmation(facility, spanish, stopTourLabel)
+        : kw === "start" && !twilioHandlesOptIn(body)
+        ? smsStartConfirmation(facility, spanish)
         : "";
       const out = [paged, answer].filter(Boolean).join(" ");
       return xml(out ? twiml(message(out)) : twiml());

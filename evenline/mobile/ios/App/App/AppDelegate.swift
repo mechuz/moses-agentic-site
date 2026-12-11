@@ -23,7 +23,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         ApplicationDelegateProxy.shared.application(application, supportedInterfaceOrientationsFor: window)
     }
 
-    // Evenline: hand the APNs token (or the failure) to @capacitor/push-notifications.
+    // Family Concierge: hand the APNs token (or the failure) to @capacitor/push-notifications.
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)
     }

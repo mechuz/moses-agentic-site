@@ -54,7 +54,7 @@ update public.cases set escalation_level = 9, sla_breached_at = now(), next_esca
  where id = '60000000-0000-4000-8000-000000000004';
 select test.expect('users cannot write ladder / reputation bookkeeping or ratings',
   (select (escalation_level = 0 and sla_breached_at is null and review_requested_at is null and reputation_processed_at is null
-           and satisfaction = 5)::int from public.cases where id = '60000000-0000-4000-8000-000000000004'), 1);
+           and satisfaction = 10)::int from public.cases where id = '60000000-0000-4000-8000-000000000004'), 1);
 rollback;
 begin; select test.login(null, 'service_role');
 with e as (update public.cases set escalation_level = 1, last_escalated_at = now(), next_escalation_at = now() + interval '15 minutes'
@@ -178,7 +178,8 @@ select test.expect('allegations carry the 15-minute P1 clock',
 rollback;
 
 \echo '--- 0003: audit coverage'
-select test.expect('tables with row-change audit', (select count(*) from pg_trigger where tgname = 'tg_audit' and not tgisinternal), 13);
+-- 13 through 0008; 0009-0011 add case_tasks, service_ratings, tour_hosts and oauth_connections.
+select test.expect('tables with row-change audit', (select count(*) from pg_trigger where tgname = 'tg_audit' and not tgisinternal), 17);
 begin; select test.login('a0000000-0000-4000-8000-000000000003');
 update public.contacts set consent_sms = false, notes = 'Prefers email.' where id = '40000000-0000-4000-8000-000000000001';
 select test.login('a0000000-0000-4000-8000-000000000001');
@@ -272,22 +273,27 @@ select test.expect_error('clients cannot call it', $$select public.chat_take_tur
 select test.expect_error('clients cannot read the buckets', $$select count(*) from public.chat_rate_limits$$, 'permission denied%');
 rollback;
 
-\echo '--- 0003: tour capacity under concurrency'
+\echo '--- 0003/0011: tour capacity in a building without tour hosts (settings.tours.max_concurrent)'
 begin; select test.login(null, 'service_role');
-select test.expect('first booking takes the slot', (public.book_tour_slot('20000000-0000-4000-8000-000000000002', '70000000-0000-4000-8000-000000000002',
-  date_trunc('day', now()) + interval '10 days 15 hours', 60, 'in_person', 1) is not null)::int, 1);
-select test.expect('an overlapping booking is refused when full', (public.book_tour_slot('20000000-0000-4000-8000-000000000002', '70000000-0000-4000-8000-000000000002',
-  date_trunc('day', now()) + interval '10 days 15 hours 30 minutes', 60, 'in_person', 1) is null)::int, 1);
-select test.expect('capacity 2 allows a second', (public.book_tour_slot('20000000-0000-4000-8000-000000000002', '70000000-0000-4000-8000-000000000002',
-  date_trunc('day', now()) + interval '10 days 15 hours', 60, 'virtual', 2) is not null)::int, 1);
+-- Willow (CCRC) has no tour hosts: the 0003 rule (overlapping live tours < max_concurrent, default 1; null when full).
+insert into public.leads (id, facility_id, name, stage, source)
+values ('70000000-0000-4000-8000-0000000000f1', '20000000-0000-4000-8000-000000000004', 'Capacity Test', 'Waitlist', 'web');
+select test.expect('first booking takes the slot', (public.book_tour_slot('20000000-0000-4000-8000-000000000004', '70000000-0000-4000-8000-0000000000f1',
+  date_trunc('day', now()) + interval '10 days 15 hours', 60, 'in_person') is not null)::int, 1);
+select test.expect('an overlapping booking is refused when full', (public.book_tour_slot('20000000-0000-4000-8000-000000000004', '70000000-0000-4000-8000-0000000000f1',
+  date_trunc('day', now()) + interval '10 days 15 hours 30 minutes', 60, 'in_person') is null)::int, 1);
+update public.facilities set settings = jsonb_set(settings, '{tours}', coalesce(settings -> 'tours', '{}') || '{"max_concurrent": 2}')
+ where id = '20000000-0000-4000-8000-000000000004';
+select test.expect('capacity 2 allows a second', (public.book_tour_slot('20000000-0000-4000-8000-000000000004', '70000000-0000-4000-8000-0000000000f1',
+  date_trunc('day', now()) + interval '10 days 15 hours', 60, 'virtual') is not null)::int, 1);
 select test.expect('booked by the AI, scheduled', (select count(*) from public.tours
-  where lead_id = '70000000-0000-4000-8000-000000000002' and booked_by = 'ai' and status = 'scheduled'), 2);
+  where lead_id = '70000000-0000-4000-8000-0000000000f1' and booked_by = 'ai' and status = 'scheduled'), 2);
 select test.expect_error('the lead must belong to the facility',
-  $$select public.book_tour_slot('20000000-0000-4000-8000-000000000001', '70000000-0000-4000-8000-000000000002', now() + interval '3 days', 60, 'in_person', 1)$$,
+  $$select public.book_tour_slot('20000000-0000-4000-8000-000000000001', '70000000-0000-4000-8000-000000000002', now() + interval '3 days', 60, 'in_person')$$,
   'lead not found%');
 select test.login('a0000000-0000-4000-8000-000000000001');
 select test.expect_error('clients cannot book through the RPC',
-  $$select public.book_tour_slot('20000000-0000-4000-8000-000000000002', '70000000-0000-4000-8000-000000000002', now() + interval '3 days', 60, 'in_person', 1)$$,
+  $$select public.book_tour_slot('20000000-0000-4000-8000-000000000002', '70000000-0000-4000-8000-000000000002', now() + interval '3 days', 60, 'in_person')$$,
   'permission denied%');
 rollback;
 

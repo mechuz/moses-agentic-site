@@ -33,7 +33,7 @@
       "units": [{ "name": "East Wing (rehab)", "beds": 40 }, { "name": "West Wing (long-term)", "beds": 50 }],
       "phone": "+14235550100",
       "address": "100 Example Ridge Rd, Chattanooga, TN 37400",
-      "console_url": "https://evenline.example.com/app",
+      "console_url": "https://concierge.example.com/app",
       "business_hours": {
         "mon": ["08:00", "17:00"], "tue": ["08:00", "17:00"], "wed": ["08:00", "17:00"],
         "thu": ["08:00", "17:00"], "fri": ["08:00", "17:00"], "sat": null, "sun": null
@@ -86,7 +86,7 @@
       "units": [{ "type": "Studio", "count": 24 }, { "type": "One bedroom", "count": 40 }],
       "phone": "+18655550100",
       "address": "200 Example Garden Ln, Knoxville, TN 37900",
-      "console_url": "https://evenline.example.com/app",
+      "console_url": "https://concierge.example.com/app",
       "business_hours": {
         "mon": ["08:30", "17:30"], "tue": ["08:30", "17:30"], "wed": ["08:30", "17:30"],
         "thu": ["08:30", "17:30"], "fri": ["08:30", "17:30"], "sat": ["10:00", "14:00"], "sun": null

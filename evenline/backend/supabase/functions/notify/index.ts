@@ -6,7 +6,12 @@
 //                                                                  above the current one and within the ladder;
 //                                                                  staff below director: once per 5 minutes)
 //   { "type": "call_off_offers", "call_off_id": "…" }             text the replacement list (first YES wins)
-//   { "type": "review_request",  "case_id": "…" }                 review request / service recovery after a rating
+//   { "type": "rating_ask",      "case_id": "…" }                 ask the family to rate how a resolved / closed case
+//                                                                  was handled (once per resolution; a grievance only
+//                                                                  when closed; never for an allegation)
+//   { "type": "review_request",  "case_id": "…" }                 legacy name: service recovery for this case's low
+//                                                                  ratings that have not alerted yet (no review links
+//                                                                  are ever sent from here; see _shared/ratings.ts)
 //
 // Callers:
 //   - server-to-server (database webhooks, pg_net, other functions): header x-evenline-secret = EVENLINE_INTERNAL_SECRET
@@ -27,16 +32,16 @@ import {
   manualEscalationLevel,
   nextEscalationAt,
   notifyDepartment,
-  reputationFollowUp,
   startCallOffOffers,
 } from "../_shared/notify-core.ts";
-import type { CaseRow } from "../_shared/types.ts";
-import { CASE_COLS } from "../_shared/types.ts";
+import { ratingFollowUp, sendRatingAsk } from "../_shared/ratings.ts";
+import type { CaseRow, ServiceRating } from "../_shared/types.ts";
+import { CASE_COLS, SERVICE_RATING_COLS } from "../_shared/types.ts";
 
 const log = logger("notify");
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-type Kind = "case_alert" | "escalation" | "call_off_offers" | "review_request";
-const KINDS: Kind[] = ["case_alert", "escalation", "call_off_offers", "review_request"];
+type Kind = "case_alert" | "escalation" | "call_off_offers" | "rating_ask" | "review_request";
+const KINDS: Kind[] = ["case_alert", "escalation", "call_off_offers", "rating_ask", "review_request"];
 /** Manual escalations by staff below director are limited to one per case per this many minutes. */
 const MANUAL_ESCALATION_COOLDOWN_MIN = 5;
 const SENIOR_ROLES = new Set(["owner", "admin", "director"]);
@@ -162,8 +167,14 @@ async function run(ctx: Ctx, type: Kind, id: string, body: Record<string, unknow
       }, ctx.log);
       return { level, sent };
     }
-    case "review_request":
-      return { result: await reputationFollowUp(ctx, facility, c) };
+    case "rating_ask":
+      return { result: await sendRatingAsk(ctx, facility, c) };
+    case "review_request": {
+      const rows = await ctx.db.from("service_ratings").select(SERVICE_RATING_COLS).eq("case_id", c.id).eq("needs_alert", true).is("alerted_at", null);
+      const out: string[] = [];
+      for (const r of (rows.data ?? []) as ServiceRating[]) out.push(await ratingFollowUp(ctx, facility, r));
+      return { result: out.length ? out : "skipped" };
+    }
   }
   return {};
 }

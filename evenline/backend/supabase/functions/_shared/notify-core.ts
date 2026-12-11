@@ -15,7 +15,9 @@ import { el, placeCall, sendSms, twiml } from "./twilio.ts";
 import { sendEmail } from "./brevo.ts";
 import { formatLocal, formatLocalDate, isOpen, isQuietHours } from "./time.ts";
 import { type EmergencyKind, emergencyLabel } from "./safety.ts";
-import { allegationDepartment, BILLING_DEPARTMENTS, feedbackBlockReason, LOW_RATING_MAX, packLeaders } from "./care-rules.ts";
+import { allegationDepartment, BILLING_DEPARTMENTS, packLeaders } from "./care-rules.ts";
+import { addExcludedHours, fmtWhen, holidaysOf } from "./records.ts";
+import { casePushTitle, severityLabel } from "./severity.ts";
 import { type PushMessage, type PushPlatform, pushSender } from "./push.ts";
 import type {
   CallOff,
@@ -332,7 +334,7 @@ const phoneSet = (rs: Responder[]) => new Set(rs.map((r) => r.phone).filter((x):
 
 export function consoleUrl(f: Facility, path: string): string {
   const base = (f.settings.console_url ?? optEnv("EVENLINE_CONSOLE_URL") ?? "").replace(/\/+$/, "");
-  return base ? `${base}/#/${path.replace(/^\/+/, "")}` : `(open Evenline: ${path})`;
+  return base ? `${base}/#/${path.replace(/^\/+/, "")}` : `(open Family Concierge: ${path})`;
 }
 
 function dedupe(rs: (Responder | undefined | null)[]): Responder[] {
@@ -365,7 +367,7 @@ export function ladder(f: Facility): Responder[] {
   return dedupe(oc.ladder?.length ? oc.ladder : [oc.charge_nurse, oc.administrator]);
 }
 
-function departmentResponders(f: Facility, pack: CarePack, department: string): Responder[] {
+export function departmentResponders(f: Facility, pack: CarePack, department: string): Responder[] {
   const map = f.settings.department_contacts ?? {};
   const key = Object.keys(map).find((k) => k.toLowerCase() === department.toLowerCase());
   if (key) return dedupe(map[key]);
@@ -424,9 +426,9 @@ export async function pageEmergency(
   const label = emergencyLabel(kind);
   const link = consoleUrl(facility, `cases/${caseRow.id}`);
   const police = kind === "violence" ? " Decide now whether to call police." : "";
-  const sms = `EVENLINE EMERGENCY — ${facility.name}: ${label}${elopement ? ". MISSING RESIDENT PROTOCOL ACTIVATED" : ""}.${police} ` +
-    `Caller: ${p.callerPhone ?? "unknown"}. P1 case #${caseRow.number}. ${link}`;
-  const say = `Emergency page from Evenline at ${facility.name}. A caller reported a ${label}` +
+  const sms = `FAMILY CONCIERGE EMERGENCY — ${facility.name}: ${label}${elopement ? ". MISSING RESIDENT PROTOCOL ACTIVATED" : ""}.${police} ` +
+    `Caller: ${p.callerPhone ?? "unknown"}. Severity ${severityLabel("P1")} case #${caseRow.number}. ${link}`;
+  const say = `Emergency page from Family Concierge at ${facility.name}. A caller reported a ${label}` +
     `${elopement ? ". The missing resident protocol is active" : ""}.${police} Case number ${caseRow.number}. Details are in your text messages.`;
   const related = { entity: "cases", id: caseRow.id };
   const blast = (rs: Responder[]) =>
@@ -437,7 +439,7 @@ export async function pageEmergency(
   const phones = phoneSet(responders);
   const pushed = pushToMembers(ctx, facility, (m) => LEADERS.has(m.role) || (!!m.phone && phones.has(m.phone)), "p1", {
     title: `EMERGENCY — ${facility.name}`,
-    body: `${label}${elopement ? " (missing resident protocol)" : ""}. P1 case #${caseRow.number}. Open Evenline now.`,
+    body: `${label}${elopement ? " (missing resident protocol)" : ""}. Severity ${severityLabel("P1")} case #${caseRow.number}. Open Family Concierge now.`,
     urgent: true,
     data: { kind: "p1", case_id: caseRow.id },
     collapseId: `case-${caseRow.id}`,
@@ -524,29 +526,102 @@ export function allegationResponders(f: Facility, pack: CarePack): {
   };
 }
 
+/**
+ * Who must be told, and by when, for an allegation (SPEC 3.7). All clock time. Nursing homes (and a certified CCRC
+ * health center): 42 CFR 483.12(c) — 2 hours for abuse (or serious bodily injury), otherwise 24 hours, investigation
+ * results within 5 working days; hospice 418.52(b)(4); home health 484.50(e)(2); other settings follow state law.
+ */
+export function allegationClock(
+  f: Pick<Facility, "care_type" | "settings" | "timezone">,
+  category: string | null | undefined,
+  at: number,
+): { snf: boolean; clause: string; detail: Record<string, unknown>; event: string } {
+  const tz = f.timezone;
+  const care = f.care_type;
+  const snf = care === "snf" || (care === "ccrc" && f.settings.compliance?.certified_snf !== false);
+  const when = (ms: number) => fmtWhen(ms, "en", tz);
+  if (snf) {
+    const t2 = at + 2 * 3600_000;
+    const t24 = at + 24 * 3600_000;
+    const t5wd = addExcludedHours(at, 120, tz, holidaysOf(f.settings));
+    const cat = String(category ?? "").toLowerCase();
+    const notAbuse = /^(neglect|exploitation|mistreatment)/.test(cat);
+    if (notAbuse) {
+      return {
+        snf,
+        clause: `Reportable (42 CFR 483.12(c)): report by ${when(t2)} if there is serious bodily injury, otherwise by ${when(t24)}. ` +
+          `Investigation results due within 5 working days (by ${when(t5wd)}). A reasonable suspicion of a crime also goes to law enforcement ` +
+          `(Section 1150B: 2 hours with serious bodily injury, otherwise 24 hours).`,
+        detail: {
+          rule: "cfr483_12c",
+          report_due_at: new Date(t2).toISOString(),
+          report_due_at_if_no_sbi: new Date(t24).toISOString(),
+          investigation_due_at: new Date(t5wd).toISOString(),
+          crime_report: "1150B",
+          clock: "clock time",
+        },
+        event: `State report due by ${when(t2)} with serious bodily injury, otherwise by ${when(t24)}; investigation results by ${when(t5wd)}.`,
+      };
+    }
+    return {
+      snf,
+      clause: `Reportable (42 CFR 483.12(c)): report to the administrator and the State Survey Agency by ${when(t2)} (2 hours: the allegation involves abuse). ` +
+        `Investigation results due within 5 working days (by ${when(t5wd)}). A reasonable suspicion of a crime also goes to law enforcement (Section 1150B).`,
+      detail: {
+        rule: "cfr483_12c",
+        report_due_at: new Date(t2).toISOString(),
+        investigation_due_at: new Date(t5wd).toISOString(),
+        crime_report: "1150B",
+        clock: "clock time",
+      },
+      event: `Report to the administrator and the State Survey Agency by ${when(t2)}; investigation results by ${when(t5wd)}.`,
+    };
+  }
+  if (care === "hospice") {
+    return {
+      snf,
+      clause: "Report to the hospice administrator immediately and investigate now. Verified violations go to the State survey agency within 5 working days of becoming aware (42 CFR 418.52(b)(4)).",
+      detail: { rule: "cfr418_52b4", verified_report_within: "5 working days" },
+      event: "Report to the hospice administrator immediately; verified violations go to the State survey agency within 5 working days.",
+    };
+  }
+  if (care === "home") {
+    return {
+      snf,
+      clause: "Report immediately to the agency and as state law requires (42 CFR 484.50(e)(2)).",
+      detail: { rule: "cfr484_50e2" },
+      event: "Report immediately to the agency and as state law requires.",
+    };
+  }
+  return { snf, clause: "Report as your state's elder-abuse law requires.", detail: { rule: "state" }, event: "Report as your state's elder-abuse law requires." };
+}
+
 export async function pageAllegation(
   ctx: Ctx,
-  p: { facility: Facility; pack: CarePack; caseRow: Pick<CaseRow, "id" | "number" | "facility_id" | "org_id">; channel: string },
+  p: {
+    facility: Facility;
+    pack: CarePack;
+    caseRow: Pick<CaseRow, "id" | "number" | "facility_id" | "org_id"> & { category?: string | null };
+    channel: string;
+  },
 ): Promise<{ sms: number; calls: number; responders: number; push: number; administrator: number; clinical_lead: number }> {
   const { facility, caseRow } = p;
   const oc = facility.settings.oncall ?? {};
   const who = allegationResponders(facility, p.pack);
   const responders = who.all;
   const paged = `${who.titles.administrator} and ${who.titles.clinical_lead}`;
-  const now = Date.now();
-  const due2h = new Date(now + 2 * 3600_000);
-  const due24h = new Date(now + 24 * 3600_000);
+  const clock = allegationClock(facility, caseRow.category ?? "abuse_allegation", Date.now());
   const link = consoleUrl(facility, `cases/${caseRow.id}`);
-  const sms = `EVENLINE ALLEGATION — ${facility.name}: a ${p.channel} caller reported possible abuse, neglect, exploitation or mistreatment. ` +
-    `P1 grievance case #${caseRow.number} (${allegationDepartment(p.pack)}); paging the ${paged}. ` +
-    `Reportable: notify the state agency by ${formatLocal(due2h, facility.timezone)} if serious bodily injury, otherwise by ${formatLocal(due24h, facility.timezone)}. ${link}`;
-  const say = `Evenline alert at ${facility.name}. A caller reported possible abuse or neglect. This may need a report to the state within two hours. ` +
+  const sms = `FAMILY CONCIERGE ALLEGATION — ${facility.name}: a ${p.channel} caller reported possible abuse, neglect, exploitation or mistreatment. ` +
+    `Severity 5 grievance case #${caseRow.number} (${allegationDepartment(p.pack)}); paging the ${paged}. ${clock.clause} ${link}`;
+  const say = `Family Concierge alert at ${facility.name}. A caller reported possible abuse or neglect. ` +
+    (clock.snf ? "This may need a report to the state within two hours. " : "This must be reported to the administrator now. ") +
     `Case number ${caseRow.number}. Details are in your text messages.`;
   const related = { entity: "cases", id: caseRow.id };
   const phones = phoneSet(responders);
   const pushed = pushToMembers(ctx, facility, (m) => ["owner", "admin", "director"].includes(m.role) || (!!m.phone && phones.has(m.phone)), "p1", {
     title: `Allegation reported — ${facility.name}`,
-    body: `Possible abuse or neglect. P1 grievance #${caseRow.number}; may be reportable within 2 hours.`,
+    body: `Possible abuse or neglect. Severity 5 grievance #${caseRow.number}; ${clock.snf ? "may be reportable within 2 hours" : "report to the administrator now"}.`,
     urgent: true,
     data: { kind: "allegation", case_id: caseRow.id },
     collapseId: `case-${caseRow.id}`,
@@ -565,7 +640,7 @@ export async function pageAllegation(
         to: r.email,
         toName: r.name,
         subject: `Allegation reported — case #${caseRow.number} (reportable)`,
-        text: `${sms}\n\nOpen the case in Evenline for the caller's report. Do not forward this email.`,
+        text: `${sms}\n\nOpen the case in Family Concierge for the caller's report. Do not forward this email.`,
         purpose: "allegation_page",
         related,
       })
@@ -583,10 +658,9 @@ export async function pageAllegation(
     ctx,
     caseRow,
     "grievance",
-    `Allegation of abuse, neglect, exploitation or mistreatment reported via the ${p.channel} line. State report due within 2 hours if serious bodily injury ` +
-      `(by ${formatLocal(due2h, facility.timezone)}), otherwise within 24 hours (by ${formatLocal(due24h, facility.timezone)}). ` +
+    `Allegation of abuse, neglect, exploitation or mistreatment reported via the ${p.channel} line. ${clock.event} ` +
       `Protect the resident, start the investigation and document both.`,
-    { report_due_2h: due2h.toISOString(), report_due_24h: due24h.toISOString(), regulation: "CMS F609 / 42 CFR 483.12(c)" },
+    clock.detail,
   );
   await caseEvent(ctx, caseRow, "notification", `${paged} paged (allegation)`, out);
   if (out.sms + out.calls === 0) ctx.log.error("allegation_page_undelivered", { case_id: caseRow.id, responders: responders.length });
@@ -596,19 +670,25 @@ export async function pageAllegation(
 
 // ============================================================================ cases
 
-/** New-case alert to the owning department (SMS for P1/P2, email always when available). */
+/**
+ * New-case alert to the owning department (SPEC 3.1): severity 5-4 by SMS + push + email now; severity 3 by push +
+ * email (SMS only as a fallback when there is no email); severity 2-1 by push + email; severity 1 (Minor) never by
+ * SMS or voice, and its push waits for business hours.
+ */
 export async function notifyDepartment(ctx: Ctx, f: Facility, pack: CarePack, c: CaseRow): Promise<number> {
   const rs = departmentResponders(f, pack, c.department);
   const link = consoleUrl(f, `cases/${c.id}`);
   const due = formatLocal(new Date(c.sla_due_at), f.timezone);
-  const line = `${f.name}: new ${c.priority} case #${c.number} for ${c.department} (${c.category.replace(/_/g, " ")}). Due ${due}. ${link}`;
+  const sev = severityLabel(c.priority);
+  const line = `${f.name}: new case #${c.number} · severity ${sev} · ${c.department} · due ${due}. ${link}`;
+  const minor = c.priority === "P5";
   const related = { entity: "cases", id: c.id };
   const urgent = c.priority === "P1" || c.priority === "P2";
   const dep = c.department.toLowerCase();
   const pushed = urgent || withinBusinessHours(f)
     ? pushToMembers(ctx, f, (m) => (m.departments ?? []).some((d) => d.toLowerCase() === dep), c.priority === "P1" ? "p1" : "new_cases", {
-      title: `New ${c.priority} case — ${c.department}`,
-      body: `${f.name}: case #${c.number} (${c.category.replace(/_/g, " ")}). Due ${due}.`,
+      title: casePushTitle(c.priority, c.number),
+      body: `${f.name}: ${c.department}. Due ${due}.`,
       urgent,
       data: { kind: "case", case_id: c.id },
       collapseId: `case-${c.id}`,
@@ -621,14 +701,14 @@ export async function notifyDepartment(ctx: Ctx, f: Facility, pack: CarePack, c:
         facility: f,
         to: r.email,
         toName: r.name,
-        subject: `[${c.priority}] Case #${c.number} — ${c.department}`,
-        text: `${line}\n\nOpen the case in Evenline to see the details.`,
+        subject: `[Severity ${sev}] Case #${c.number} — ${c.department}`,
+        text: `${line}\n\nOpen the case in Family Concierge to see the details.`,
         purpose: "case_alert",
         related,
       })
     ),
     // No email on file and not urgent: fall back to SMS so the department still hears about it.
-    ...rs.filter((r) => !urgent && !r.email && r.phone).map((r) =>
+    ...rs.filter((r) => !urgent && !minor && !r.email && r.phone).map((r) =>
       sendSmsLogged(ctx, { facility: f, to: r.phone, body: line, purpose: "case_alert", related })
     ),
   ]);
@@ -637,7 +717,7 @@ export async function notifyDepartment(ctx: Ctx, f: Facility, pack: CarePack, c:
   return sent;
 }
 
-export const DEFAULT_ESCALATION_MINUTES: Record<Priority, number> = { P1: 5, P2: 15, P3: 60, P4: 240 };
+export const DEFAULT_ESCALATION_MINUTES: Record<Priority, number> = { P1: 5, P2: 15, P3: 60, P4: 240, P5: 1440 };
 
 /** Extra re-pages of the top rung for P1/P2 once the ladder is exhausted (P1: 12 × 5 min = 1 h). */
 export const MAX_REPAGES = 12;
@@ -697,19 +777,28 @@ export async function escalateCase(ctx: Ctx, f: Facility, c: CaseRow, level: num
   const rung = rungs[Math.min(level, rungs.length) - 1];
   const link = consoleUrl(f, `cases/${c.id}`);
   const overdue = Math.max(0, Math.round((Date.now() - Date.parse(c.sla_due_at)) / 60000));
-  const line = `ESCALATION L${level} — ${f.name}: ${c.priority} case #${c.number} (${c.department}) is ${overdue} min past its SLA ` +
+  const line = `ESCALATION L${level} — ${f.name}: severity ${severityLabel(c.priority)} case #${c.number} (${c.department}) is ${overdue} min past its due time ` +
     `(due ${formatLocal(new Date(c.sla_due_at), f.timezone)}), status ${c.status.replace("_", " ")}. ${link}`;
   const related = { entity: "cases", id: c.id };
   const jobs: Promise<SendStatus>[] = [];
-  // P3/P4 are not worth waking anyone for: outside business hours they escalate by email only.
-  const quiet = (c.priority === "P3" || c.priority === "P4") && !withinBusinessHours(f);
-  if (rung.phone && !quiet) jobs.push(sendSmsLogged(ctx, { facility: f, to: rung.phone, body: line, purpose: "escalation", related }));
+  // A regulated case (records clock) escalates with severity-3 channels whatever its own severity (SPEC 3.1).
+  const regulated = !!c.regulatory_due_at;
+  const eff: Priority = regulated && (c.priority === "P4" || c.priority === "P5") ? "P3" : c.priority;
+  // Severity 3-1 are not worth waking anyone for: outside business hours they escalate by email only.
+  // Severity 1 (Minor) never goes by SMS or voice.
+  const quiet = (eff === "P3" || eff === "P4" || eff === "P5") && !withinBusinessHours(f);
+  const noSms = eff === "P5";
+  if (rung.phone && !quiet && !noSms) jobs.push(sendSmsLogged(ctx, { facility: f, to: rung.phone, body: line, purpose: "escalation", related }));
+  const admin = f.settings.oncall?.administrator;
+  if (regulated && level === 1 && !quiet && admin?.phone && admin.phone !== rung.phone) {
+    jobs.push(sendSmsLogged(ctx, { facility: f, to: admin.phone, body: line, purpose: "escalation", related }));
+  }
   if (rung.email) {
     jobs.push(sendEmailLogged(ctx, {
       facility: f,
       to: rung.email,
       toName: rung.name,
-      subject: `Escalation L${level}: case #${c.number} overdue (${c.priority})`,
+      subject: `Escalation L${level}: case #${c.number} overdue (severity ${severityLabel(c.priority)})`,
       text: line,
       purpose: "escalation",
       related,
@@ -717,8 +806,8 @@ export async function escalateCase(ctx: Ctx, f: Facility, c: CaseRow, level: num
   }
   if (!quiet && rung.phone) {
     jobs.push(pushToMembers(ctx, f, (m) => m.phone === rung.phone, c.priority === "P1" ? "p1" : "sla_breaches", {
-      title: `Escalation L${level} — ${c.priority} case #${c.number}`,
-      body: `${f.name}: ${c.department} case is ${overdue} min past its SLA.`,
+      title: `Escalation L${level} — ${casePushTitle(c.priority, c.number)}`,
+      body: `${f.name}: ${c.department} case is ${overdue} min past its due time.`,
       urgent: c.priority === "P1" || c.priority === "P2",
       data: { kind: "escalation", case_id: c.id, level: String(level) },
       collapseId: `case-${c.id}`,
@@ -728,7 +817,7 @@ export async function escalateCase(ctx: Ctx, f: Facility, c: CaseRow, level: num
     jobs.push(placeCallLogged(ctx, {
       facility: f,
       to: rung.phone,
-      say: `Evenline escalation at ${f.name}. Priority one case number ${c.number} is past due. Details are in your text messages.`,
+      say: `Family Concierge escalation at ${f.name}. Severity five emergency case number ${c.number} is past due. Details are in your text messages.`,
       purpose: "escalation",
       related,
     }));
@@ -755,7 +844,7 @@ export async function notifyHandoff(ctx: Ctx, f: Facility, conv: Pick<Conversati
   const oc = f.settings.oncall ?? {};
   const to = oc.transfer_number ?? oc.charge_nurse?.phone;
   const kind = conv.channel === "chat" ? "website chat" : conv.channel === "app" ? "family app" : "text";
-  const body = `Evenline — ${f.name}: a ${kind} conversation needs a team member (${reason.replace(/_/g, " ")}). ` +
+  const body = `Family Concierge — ${f.name}: a ${kind} conversation needs a team member (${reason.replace(/_/g, " ")}). ` +
     `Reply from the console: ${consoleUrl(f, `line/${conv.id}`)}`;
   const st = await sendSmsLogged(ctx, { facility: f, to, body, purpose: "handoff", related: { entity: "conversations", id: conv.id } });
   return st === "sent" ? 1 : 0;
@@ -804,7 +893,7 @@ export async function alertScheduler(ctx: Ctx, f: Facility, co: CallOff, text: s
 export async function alertPasscodeLock(ctx: Ctx, f: Facility, contactId: string, channel: string): Promise<void> {
   const admin = f.settings.oncall?.administrator;
   const related = { entity: "contacts", id: contactId };
-  const text = `Evenline security — ${f.name}: a family passcode was locked after repeated wrong attempts by ${channel}. ` +
+  const text = `Family Concierge security — ${f.name}: a family passcode was locked after repeated wrong attempts by ${channel}. ` +
     `It stays locked until an owner, admin or director resets it. If the family did not make these attempts, ` +
     `someone may be trying to impersonate them. ${consoleUrl(f, `contacts/${contactId}`)}`;
   await Promise.allSettled([
@@ -1139,125 +1228,10 @@ export async function handleOfferReply(ctx: Ctx, f: Facility, contact: Contact, 
     : `You're confirmed for the ${shiftLabel(co)} at ${f.name}. Thank you!`;
 }
 
-// ============================================================================ reputation
-
-export type ReputationResult = "review_sent" | "recovery" | "deferred" | "skipped" | "excluded";
-
-/**
- * After a resolved case is rated:
- *   excluded case (grievance, allegation, any P1, crisis / self-harm, death or end-of-life, flagged sensitive;
- *     see care-rules.ts) -> nothing goes to the family. The database refuses those ratings and review requests
- *     too (migration 0004); this check keeps the engine from even trying.
- *   every other rating -> one neutral review request (consent + recipient quiet hours; FTC/Google: honest
- *     reviews, no incentives, no gating). The score never decides who is asked: reputation.ask_all cannot be
- *     false and min_rating is ignored. No review_url means no review requests at all.
- *   rating <= LOW_RATING_MAX -> also a service-recovery alert to the administrator.
- * When nothing is left to do, reputation_processed_at is set so the sweeper never selects the case again.
- */
-export async function reputationFollowUp(
-  ctx: Ctx,
-  f: Facility,
-  c: CaseRow,
-): Promise<ReputationResult> {
-  if (!["resolved", "closed"].includes(c.status) || c.satisfaction == null) return "skipped";
-  const rep = f.settings.reputation ?? {};
-  let result: ReputationResult = "skipped";
-  const processed = async (): Promise<boolean> => {
-    const r = await ctx.db.from("cases").update({ reputation_processed_at: new Date().toISOString() }).eq("id", c.id).is("reputation_processed_at", null)
-      .select("id");
-    return !!(r.data as unknown[] | null)?.length;
-  };
-
-  const blocked = feedbackBlockReason(c);
-  if (blocked) {
-    if (await processed()) {
-      await audit(ctx.db, ctx.actor, {
-        org_id: f.org_id,
-        facility_id: f.id,
-        action: "review_request_blocked",
-        entity: "cases",
-        entity_id: c.id,
-        detail: { reason: blocked },
-      }, ctx.log);
-    }
-    return "excluded";
-  }
-
-  if (c.satisfaction <= LOW_RATING_MAX && !c.recovery_alerted_at) {
-    const claimed = must(
-      await ctx.db.from("cases").update({ recovery_alerted_at: new Date().toISOString() }).eq("id", c.id).is("recovery_alerted_at", null).select("id"),
-      "claim recovery",
-    ) as unknown[];
-    if (claimed.length) {
-      const admin = f.settings.oncall?.administrator;
-      const text = `${f.name}: case #${c.number} (${c.department}) was rated ${c.satisfaction}/5 by the family. ` +
-        `Please reach out personally today. ${consoleUrl(f, `cases/${c.id}`)}`;
-      const related = { entity: "cases", id: c.id };
-      await Promise.allSettled([
-        admin?.phone ? sendSmsLogged(ctx, { facility: f, to: admin.phone, body: text, purpose: "service_recovery", related }) : Promise.resolve("failed"),
-        admin?.email
-          ? sendEmailLogged(ctx, { facility: f, to: admin.email, toName: admin.name, subject: `Service recovery: case #${c.number} rated ${c.satisfaction}/5`, text, purpose: "service_recovery", related })
-          : Promise.resolve("failed"),
-      ]);
-      result = "recovery";
-    }
-  }
-
-  // No gating: every family that rated gets the same request, whatever the score.
-  if (c.review_requested_at || !rep.review_url || !c.contact_id) {
-    await processed();
-    return result;
-  }
-  const contact = must(await ctx.db.from("contacts").select(CONTACT_COLS).eq("id", c.contact_id).maybeSingle(), "review contact") as Contact | null;
-  const canSms = !!contact?.phone && !!contact?.consent_sms && !contact?.sms_opted_out_at;
-  const canEmail = !!contact?.email && !!contact?.consent_email;
-  if (!contact || (!canSms && !canEmail)) {
-    await processed();
-    return result;
-  }
-  if (canSms && recipientQuiet(f, contact)) return result === "skipped" ? "deferred" : result; // retried by the sweeper
-
-  // Claim before sending so the sweeper and the notify endpoint can never both send.
-  const claimed = must(
-    await ctx.db.from("cases").update({ review_requested_at: new Date().toISOString() }).eq("id", c.id).is("review_requested_at", null).select("id"),
-    "claim review request",
-  ) as unknown[];
-  if (!claimed.length) return result;
-
-  const first = (contact.name ?? "").split(/\s+/)[0];
-  const es = contact.language.startsWith("es");
-  const related = { entity: "cases", id: c.id };
-  if (canSms) {
-    const body = es
-      ? `Gracias por su opinión${first ? `, ${first}` : ""}. Si tiene un minuto, ¿podría dejar una reseña honesta de ${f.name}? ${rep.review_url} Responda STOP para no recibir más mensajes.`
-      : `Thank you for your feedback${first ? `, ${first}` : ""}. If you have a minute, would you share an honest review of ${f.name}? ${rep.review_url} Reply STOP to opt out.`;
-    await sendSmsLogged(ctx, { facility: f, to: contact.phone, body, contact, purpose: "review_request", requireConsent: true, respectQuietHours: true, related });
-  } else {
-    await sendEmailLogged(ctx, {
-      facility: f,
-      to: contact.email,
-      toName: contact.name,
-      contact,
-      marketing: true,
-      purpose: "review_request",
-      related,
-      subject: es ? `¿Nos ayuda con una reseña de ${f.name}?` : `Would you review ${f.name}?`,
-      text: es
-        ? `Gracias por su opinión${first ? `, ${first}` : ""}.\n\nSi tiene un minuto, nos ayudaría mucho una reseña honesta de ${f.name}:\n${rep.review_url}`
-        : `Thank you for your feedback${first ? `, ${first}` : ""}.\n\nIf you have a minute, an honest review of ${f.name} helps other families:\n${rep.review_url}`,
-    });
-  }
-  await processed();
-  await audit(ctx.db, ctx.actor, {
-    org_id: f.org_id,
-    facility_id: f.id,
-    action: "review_requested",
-    entity: "cases",
-    entity_id: c.id,
-    detail: { channel: canSms ? "sms" : "email", rating: c.satisfaction, ask_all: true },
-  }, ctx.log);
-  return "review_sent";
-}
+// ============================================================================ ratings
+// The service-ratings flow (asks, answers, the review invitation and the service-recovery alert) lives in
+// ratings.ts: sendRatingAsk, handleRatingReply, ratingFollowUp. Review requests are no longer sent separately:
+// the invitation is offered in the same reply that acknowledges a completed rating (SPEC 3.4).
 
 /** At most `per` rows per facility, keeping the query's priority order. */
 export function fairShare<T extends { facility_id: string }>(rows: T[], per: number): T[] {

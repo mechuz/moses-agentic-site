@@ -1,18 +1,18 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 /**
- * Evenline for iOS and Android (Capacitor 9).
+ * Family Concierge for iOS and Android (Capacitor 9).
  *
  * Default: the PWA ships inside the app (www/, built by scripts/sync-web.sh from
- * public/evenline/app + public/evenline/assets), so it opens instantly and works offline.
+ * public/concierge/app + public/concierge/assets), so it opens instantly and works offline.
  *
  * Hosted mode (optional): uncomment `server.url` (and drop `appStartPath`) to load the live console from
  * mosesagentic.com instead. Faster iteration, but App Review is stricter about apps that are only a website
  * (guideline 4.2), and the app then needs the network to start.
  */
 const config: CapacitorConfig = {
-  appId: 'com.mosesagentic.evenline',
-  appName: 'Evenline',
+  appId: 'com.mosesagentic.familyconcierge',
+  appName: 'Family Concierge',
   webDir: 'www',
   backgroundColor: '#0A0E1A',
   loggingBehavior: 'debug',
@@ -20,11 +20,11 @@ const config: CapacitorConfig = {
   server: {
     androidScheme: 'https',
     hostname: 'localhost',
-    // Open the console itself. Capacitor answers any path without a file extension (/evenline/app/) with the
+    // Open the console itself. Capacitor answers any path without a file extension (/concierge/app/) with the
     // root www/index.html, so the start page has to name the file.
-    appStartPath: '/evenline/app/index.html',
+    appStartPath: '/concierge/app/index.html',
     // Hosted mode: load the console from the web instead of the bundled copy (remove appStartPath too).
-    // url: 'https://mosesagentic.com/evenline/app/',
+    // url: 'https://mosesagentic.com/concierge/app/',
     // cleartext: false,
     // Hosts the web view may navigate to in-app. Anything else opens in the system browser.
     // allowNavigation: ['mosesagentic.com', '*.supabase.co'],

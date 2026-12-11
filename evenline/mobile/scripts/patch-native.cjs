@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-/* Applies Evenline's settings to the native projects created by `npx cap add android|ios` (Capacitor 9 templates).
+/* Applies Family Concierge's settings to the native projects created by `npx cap add android|ios` (Capacitor 9 templates).
  * Idempotent: run it as often as you like (npm run sync runs it every time). Skips a platform whose folder
  * does not exist yet. Everything here is a plain text edit, so the result is reviewable in git.
  *
  * Switches (package.json > "evenline"):
  *   liveSignIn  false = this build is the demo console: nothing leaves the device, so the iOS privacy manifest
  *               declares no collected data. true = the console signs in to a live account and sends data to the
- *               Evenline backend; the manifest then declares what the store privacy answers declare
+ *               Family Concierge backend; the manifest then declares what the store privacy answers declare
  *               (store/app-store.md, store/google-play.md). prepare-www.cjs refuses a mismatch.
- *   appLinks    false = only evenline:// links open the app. true = https://mosesagentic.com/evenline/app/...
+ *   appLinks    false = only evenline:// links open the app. true = https://mosesagentic.com/concierge/app/...
  *               links open it too (Android App Link with autoVerify, iOS Associated Domains). Turn on only once
  *               /.well-known/assetlinks.json and /.well-known/apple-app-site-association are live (README).
  *
@@ -37,7 +37,7 @@ const ROOT = path.resolve(__dirname, '..');
 const pkg = require(path.join(ROOT, 'package.json'));
 const FLAGS = Object.assign({ liveSignIn: false, appLinks: false }, pkg.evenline || {});
 const HOST = 'mosesagentic.com';
-const APP_ID = 'com.mosesagentic.evenline';
+const APP_ID = 'com.mosesagentic.familyconcierge';
 const NIGHT = '#0A0E1A';
 const EMBER = '#F59E2B';
 let changed = 0;
@@ -98,12 +98,12 @@ function android() {
     if (FLAGS.appLinks && !hasLink) {
       s = insertAfter(s, '<data android:scheme="evenline" />\n            </intent-filter>', `
 
-${APP_LINK_START}: https://${HOST}/evenline/app/... (package.json evenline.appLinks; needs /.well-known/assetlinks.json) -->
+${APP_LINK_START}: https://${HOST}/concierge/app/... (package.json evenline.appLinks; needs /.well-known/assetlinks.json) -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="${HOST}" android:pathPrefix="/evenline/app" />
+                <data android:scheme="https" android:host="${HOST}" android:pathPrefix="/concierge/app" />
             </intent-filter>`, 'AndroidManifest.xml');
     } else if (!FLAGS.appLinks && hasLink) {
       s = s.replace(APP_LINK_RE, '');
@@ -131,7 +131,7 @@ ${APP_LINK_START}: https://${HOST}/evenline/app/... (package.json evenline.appLi
   }, 'manifest: no backup, deep links, FCM defaults, notification permission');
 
   write(path.join(RES, 'xml', 'data_extraction_rules.xml'), `<?xml version="1.0" encoding="utf-8"?>
-<!-- Evenline keeps nothing in Android backups or device-to-device transfer: staff sign in again on a new phone. -->
+<!-- Family Concierge keeps nothing in Android backups or device-to-device transfer: staff sign in again on a new phone. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" />
@@ -194,7 +194,7 @@ ${APP_LINK_START}: https://${HOST}/evenline/app/... (package.json evenline.appLi
     if (s.includes('EVENLINE_BUILD_NUMBER')) return s;
     mustContain(s, 'versionCode 1\n', 'app/build.gradle');
     s = insertAfter(s, "apply plugin: 'com.android.application'\n", `
-// Evenline: version from package.json, build number from CI, release signing from keystore.properties.
+// Family Concierge: version from package.json, build number from CI, release signing from keystore.properties.
 def evenlinePkg = new groovy.json.JsonSlurper().parse(file('../../package.json'))
 def evenlineBuild = (System.getenv('EVENLINE_BUILD_NUMBER') ?: '1').toInteger()
 def keystorePropsFile = rootProject.file('keystore.properties')
@@ -219,7 +219,7 @@ if (keystorePropsFile.exists()) { keystorePropsFile.withInputStream { keystorePr
     return s;
   }, 'gradle: version, build number, release signing');
 
-  edit(path.join(ROOT, 'android', '.gitignore'), (s) => s.includes('keystore.properties') ? s : s.replace(/\s*$/, '\n\n# Evenline: signing secrets and Firebase config never go in git\nkeystore.properties\n*.jks\n*.keystore\napp/google-services.json\n'), 'gitignore: keystore + google-services.json');
+  edit(path.join(ROOT, 'android', '.gitignore'), (s) => s.includes('keystore.properties') ? s : s.replace(/\s*$/, '\n\n# Family Concierge: signing secrets and Firebase config never go in git\nkeystore.properties\n*.jks\n*.keystore\napp/google-services.json\n'), 'gitignore: keystore + google-services.json');
 }
 
 /* ------------------------------- iOS ------------------------------- */
@@ -294,7 +294,7 @@ function ios() {
     mustContain(s, 'class AppDelegate', 'AppDelegate.swift');
     const i = s.lastIndexOf('}');
     return s.slice(0, i).replace(/\s*$/, '\n') + `
-    // Evenline: hand the APNs token (or the failure) to @capacitor/push-notifications.
+    // Family Concierge: hand the APNs token (or the failure) to @capacitor/push-notifications.
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)
     }

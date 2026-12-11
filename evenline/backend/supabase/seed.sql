@@ -1,5 +1,5 @@
 -- =============================================================================
--- Evenline demo seed — ONE FICTIONAL ORG, SEVEN FACILITIES: the same "Northbrook Senior Living"
+-- Family Concierge demo seed — ONE FICTIONAL ORG, SEVEN FACILITIES: the same "Northbrook Senior Living"
 -- portfolio the app, the site and the browser extension show (one building per care pack).
 -- Every name, phone number (NXX-555-0100..0199 fictional range, area codes 615 / 629 / 901), email
 -- (example.com) and address below is invented. No real residents, families or staff.
@@ -10,7 +10,8 @@
 
 -- Fixed ids keep the demo stable across resets:
 --   org 1000…, facilities 2000…, residents 3000…, contacts 4000…, conversations 5000…,
---   cases 6000…, leads 7000…, referral partners 8000…, call-offs 9000…
+--   cases 6000…, leads 7000…, referral partners 8000…, call-offs 9000…, tour hosts c100…,
+--   calendar / Business Profile connections c200…
 
 insert into public.orgs (id, name, plan, settings) values
   ('10000000-0000-4000-8000-000000000001', 'Northbrook Senior Living (demo)', 'portfolio',
@@ -26,7 +27,7 @@ insert into public.facilities (id, org_id, name, care_type, beds, units, timezon
  '[{"name": "East Wing (rehab)", "beds": 40}, {"name": "West Wing (long-term)", "beds": 60}, {"name": "North Wing", "beds": 20}]',
  'America/Chicago', '+16155550177', '100 Example Glen Rd, Nashville, TN 37000',
  $json${
-   "console_url": "https://evenline.example.com/app",
+   "console_url": "https://concierge.example.com/app",
    "business_hours": {"mon": ["08:00", "17:00"], "tue": ["08:00", "17:00"], "wed": ["08:00", "17:00"],
                       "thu": ["08:00", "17:00"], "fri": ["08:00", "17:00"], "sat": null, "sun": null},
    "oncall": {
@@ -57,8 +58,11 @@ insert into public.facilities (id, org_id, name, care_type, beds, units, timezon
                                    "40000000-0000-4000-8000-000000000024", "40000000-0000-4000-8000-000000000025"]}
    },
    "tours": {"days": ["mon", "tue", "wed", "thu", "fri"], "start": "10:00", "end": "16:00",
-             "slot_minutes": 60, "max_concurrent": 1, "virtual": true},
-   "reputation": {"review_url": "https://reviews.example.com/northbrook-cedar-glen", "ask_all": true}
+             "slot_minutes": 60, "max_concurrent": 1, "virtual": true, "horizon_days": 14, "lead_minutes": 120},
+   "sla": {"minor_days": 5},
+   "records": {"office_hours": {"days": [1, 2, 3, 4, 5], "start": "08:00", "end": "17:00"}},
+   "reputation": {"review_url": "https://reviews.example.com/northbrook-cedar-glen", "ask_all": true,
+                  "google": {"account_id": "000000000000000000001", "location_id": "0000000000000000001"}}
  }$json$),
 
 ('20000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001',
@@ -66,7 +70,7 @@ insert into public.facilities (id, org_id, name, care_type, beds, units, timezon
  '[{"type": "Studio", "count": 30}, {"type": "One bedroom", "count": 44}, {"type": "Two bedroom", "count": 10}]',
  'America/Chicago', '+19015550142', '200 Example Laurel Ln, Memphis, TN 38100',
  $json${
-   "console_url": "https://evenline.example.com/app",
+   "console_url": "https://concierge.example.com/app",
    "business_hours": {"mon": ["08:30", "17:30"], "tue": ["08:30", "17:30"], "wed": ["08:30", "17:30"],
                       "thu": ["08:30", "17:30"], "fri": ["08:30", "17:30"], "sat": ["10:00", "14:00"], "sun": null},
    "oncall": {
@@ -89,7 +93,8 @@ insert into public.facilities (id, org_id, name, care_type, beds, units, timezon
    "staffing": {"scheduler": {"name": "Scheduler", "phone": "+19015550125"}, "wave_size": 3, "wave_minutes": 10},
    "tours": {"days": ["mon", "tue", "wed", "thu", "fri", "sat"], "start": "10:00", "end": "15:00",
              "slot_minutes": 60, "max_concurrent": 2, "virtual": true},
-   "reputation": {"review_url": "https://reviews.example.com/northbrook-the-laurel", "ask_all": true}
+   "ratings": {"cooldown_hours": 24},
+   "reputation": {"place_id": "ChIJdemoLaurelBrookhaven01", "place_id_set_at": "2026-09-01", "ask_all": true}
  }$json$),
 
 ('20000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000001',
@@ -97,7 +102,7 @@ insert into public.facilities (id, org_id, name, care_type, beds, units, timezon
  '[{"name": "Juniper neighborhood", "suites": 18}, {"name": "Sage neighborhood", "suites": 18}]',
  'America/Chicago', '+19015550163', '300 Example Juniper Way, Germantown, TN 38130',
  $json${
-   "console_url": "https://evenline.example.com/app",
+   "console_url": "https://concierge.example.com/app",
    "business_hours": {"mon": ["09:00", "17:00"], "tue": ["09:00", "17:00"], "wed": ["09:00", "17:00"],
                       "thu": ["09:00", "17:00"], "fri": ["09:00", "17:00"], "sat": null, "sun": null},
    "oncall": {
@@ -118,6 +123,10 @@ insert into public.facilities (id, org_id, name, care_type, beds, units, timezon
    "staffing": {"scheduler": {"name": "Scheduler", "phone": "+19015550135"}},
    "tours": {"days": ["tue", "wed", "thu", "sat"], "start": "10:00", "end": "14:00",
              "slot_minutes": 60, "max_concurrent": 1, "virtual": false},
+   "holidays": ["2026-01-01", "2026-01-19", "2026-02-16", "2026-05-25", "2026-06-19", "2026-07-03", "2026-09-07",
+                "2026-10-12", "2026-11-11", "2026-11-26", "2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01",
+                "2027-01-18", "2027-02-15", "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06", "2027-10-11",
+                "2027-11-11", "2027-11-25", "2027-12-24", "2027-12-31"],
    "reputation": {"review_url": "https://reviews.example.com/northbrook-juniper-house", "ask_all": true}
  }$json$);
 
@@ -126,7 +135,7 @@ insert into public.facilities (id, org_id, name, care_type, beds, timezone, phon
 ('20000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-000000000001',
  'Willow Ridge Life Plan Community', 'ccrc', 310, 'America/Chicago', '+16155550119', '400 Example Ridge Pkwy, Franklin, TN 37060',
  $json${
-   "console_url": "https://evenline.example.com/app",
+   "console_url": "https://concierge.example.com/app",
    "oncall": {
      "charge_nurse":  {"name": "Health Center nurse on duty", "role": "charge_nurse", "phone": "+16155550171"},
      "administrator": {"name": "Executive director on call", "role": "administrator", "phone": "+16155550172", "email": "ed@willowridge.example.com"},
@@ -138,7 +147,7 @@ insert into public.facilities (id, org_id, name, care_type, beds, timezone, phon
 ('20000000-0000-4000-8000-000000000005', '10000000-0000-4000-8000-000000000001',
  'Northbrook Home Care', 'home', null, 'America/Chicago', '+19015550188', '500 Example Commerce Dr, Memphis, TN 38120',
  $json${
-   "console_url": "https://evenline.example.com/app",
+   "console_url": "https://concierge.example.com/app",
    "business_hours": {"mon": ["08:00", "17:00"], "tue": ["08:00", "17:00"], "wed": ["08:00", "17:00"], "thu": ["08:00", "17:00"], "fri": ["08:00", "17:00"], "sat": null, "sun": null},
    "oncall": {
      "charge_nurse":  {"name": "On-call RN care manager", "role": "charge_nurse", "phone": "+19015550181"},
@@ -151,7 +160,7 @@ insert into public.facilities (id, org_id, name, care_type, beds, timezone, phon
 ('20000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000001',
  'Northbrook Hospice', 'hospice', null, 'America/Chicago', '+19015550151', '600 Example Commerce Dr, Memphis, TN 38120',
  $json${
-   "console_url": "https://evenline.example.com/app",
+   "console_url": "https://concierge.example.com/app",
    "oncall": {
      "charge_nurse":  {"name": "On-call hospice RN", "role": "charge_nurse", "phone": "+19015550191"},
      "administrator": {"name": "Hospice administrator on call", "role": "administrator", "phone": "+19015550192", "email": "administrator@nbhospice.example.com"},
@@ -163,7 +172,7 @@ insert into public.facilities (id, org_id, name, care_type, beds, timezone, phon
 ('20000000-0000-4000-8000-000000000007', '10000000-0000-4000-8000-000000000001',
  'Sunpath Adult Day Center', 'adc', 45, 'America/Chicago', '+19015550129', '700 Example Poplar Ave, Collierville, TN 38017',
  $json${
-   "console_url": "https://evenline.example.com/app",
+   "console_url": "https://concierge.example.com/app",
    "business_hours": {"mon": ["07:30", "17:30"], "tue": ["07:30", "17:30"], "wed": ["07:30", "17:30"], "thu": ["07:30", "17:30"], "fri": ["07:30", "17:30"], "sat": null, "sun": null},
    "oncall": {
      "charge_nurse":  {"name": "Center nurse", "role": "charge_nurse", "phone": "+19015550126"},
@@ -250,10 +259,58 @@ insert into public.leads (id, facility_id, contact_id, name, for_whom, care_need
    'Imani Westbrook', 'Her mother', 'Memory care; wandering at night', 'Tour scheduled', 'phone',
    '80000000-0000-4000-8000-000000000003', 'Long-term care insurance', 7500, current_date + 30, 12, 'Tour', now() + interval '3 days');
 
-insert into public.tours (lead_id, at, duration_minutes, type, status, notes, booked_by) values
+-- Tour hosts (SPEC 3.8): Cedar Glen 2, The Laurel 2, Juniper House 1, with weekly windows (dow 0 = Sunday), one day
+-- off, one extra window, two calendar connections (no tokens: oauth_secrets stays empty in the demo) and busy blocks.
+insert into public.tour_hosts (id, facility_id, name, email, phone, tour_minutes, buffer_minutes, tours_per_slot) values
+  ('c1000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', 'Dana Whitfield', 'dana.whitfield@example.com', '+16155550116', 45, 15, 1),
+  ('c1000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000001', 'Theo Marchetti', 'theo.marchetti@example.com', null, 30, 15, 1),
+  ('c1000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000002', 'Marisol Vega', 'marisol.vega@example.com', '+19015550136', 45, 15, 1),
+  ('c1000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000002', 'Owen Pratt', 'owen.pratt@example.com', null, 45, 15, 2),
+  ('c1000000-0000-4000-8000-000000000005', '20000000-0000-4000-8000-000000000003', 'Helena Strand', 'helena.strand@example.com', '+19015550137', 60, 15, 1);
+
+insert into public.tour_availability (host_id, dow, start_time, end_time)
+select 'c1000000-0000-4000-8000-000000000001'::uuid, d, w.s, w.e
+  from generate_series(1, 5) d, (values (time '10:00', time '12:00'), (time '13:30', time '16:00')) w(s, e)
+union all
+select 'c1000000-0000-4000-8000-000000000002', d, '13:00', '17:00' from unnest(array[2, 4]) d
+union all
+select 'c1000000-0000-4000-8000-000000000002', 6, '10:00', '12:00'
+union all
+select 'c1000000-0000-4000-8000-000000000003', d, '10:00', '15:00' from generate_series(1, 5) d
+union all
+select 'c1000000-0000-4000-8000-000000000004', 3, '14:00', '17:00'
+union all
+select 'c1000000-0000-4000-8000-000000000004', 6, '10:00', '13:00'
+union all
+select 'c1000000-0000-4000-8000-000000000005', d, '10:00', '14:00' from unnest(array[2, 3, 4, 6]) d;
+
+insert into public.tour_exceptions (host_id, on_date, start_time, end_time, kind, note) values
+  ('c1000000-0000-4000-8000-000000000003', current_date + 1, null, null, 'time_off', 'Training day'),
+  ('c1000000-0000-4000-8000-000000000002', current_date + 3, '08:30', '09:30', 'extra', 'Early tour for working families');
+
+insert into public.oauth_connections (id, facility_id, host_id, provider, account_email, account_kind, scope, status, last_synced_at) values
+  ('c2000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', 'c1000000-0000-4000-8000-000000000001',
+   'google_calendar', 'dana.whitfield@example.com', null, 'https://www.googleapis.com/auth/calendar.freebusy', 'active', now() - interval '8 minutes'),
+  ('c2000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000002', 'c1000000-0000-4000-8000-000000000004',
+   'microsoft_calendar', 'owen.pratt@example.com', 'personal', 'offline_access Calendars.ReadBasic', 'active', now() - interval '6 minutes'),
+  ('c2000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000001', null,
+   'google_business', 'reputation@example.com', null, 'https://www.googleapis.com/auth/business.manage', 'active', now() - interval '40 minutes');
+
+insert into public.calendar_busy (host_id, connection_id, starts_at, ends_at) values
+  ('c1000000-0000-4000-8000-000000000001', 'c2000000-0000-4000-8000-000000000001',
+   ((current_date + 1)::timestamp + time '10:00') at time zone 'America/Chicago', ((current_date + 1)::timestamp + time '11:00') at time zone 'America/Chicago'),
+  ('c1000000-0000-4000-8000-000000000001', 'c2000000-0000-4000-8000-000000000001',
+   ((current_date + 2)::timestamp + time '14:00') at time zone 'America/Chicago', ((current_date + 2)::timestamp + time '15:30') at time zone 'America/Chicago'),
+  ('c1000000-0000-4000-8000-000000000004', 'c2000000-0000-4000-8000-000000000002',
+   ((current_date + 2)::timestamp + time '10:00') at time zone 'America/Chicago', ((current_date + 2)::timestamp + time '12:00') at time zone 'America/Chicago');
+
+insert into public.tours (lead_id, at, duration_minutes, type, status, notes, booked_by, host_id) values
   ('70000000-0000-4000-8000-000000000003',
    ((current_date + 3)::timestamp + time '10:00') at time zone 'America/Chicago', 60, 'in_person', 'scheduled',
-   'Daughter and son-in-law attending.', 'ai');
+   'Daughter and son-in-law attending.', 'ai', 'c1000000-0000-4000-8000-000000000005'),
+  ('70000000-0000-4000-8000-000000000002',
+   ((current_date + 4)::timestamp + time '11:00') at time zone 'America/Chicago', 45, 'in_person', 'scheduled',
+   null, 'ai', 'c1000000-0000-4000-8000-000000000003');
 
 -- -----------------------------------------------------------------------------
 -- The Line: one SMS conversation; cases (one already past SLA, one grievance,
@@ -286,7 +343,26 @@ insert into public.cases (id, facility_id, conversation_id, contact_id, resident
   ('60000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000002', null,
    '40000000-0000-4000-8000-000000000003', '30000000-0000-4000-8000-000000000003',
    'Apartment thermostat not holding temperature', 'Maintenance replaced the thermostat.',
-   'maintenance', 'Maintenance', 'P3', 'resolved', 'ai', now() - interval '1 day');
+   'maintenance', 'Maintenance', 'P3', 'resolved', 'ai', now() - interval '1 day'),
+  ('60000000-0000-4000-8000-000000000005', '20000000-0000-4000-8000-000000000001', null,
+   '40000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001',
+   'Large-print menu for Mom', 'Dietary now sends the weekly menu in large print.',
+   'dining', 'Dietary', 'P4', 'resolved', 'ai', now() - interval '3 days'),
+  ('60000000-0000-4000-8000-000000000006', '20000000-0000-4000-8000-000000000003', null,
+   '40000000-0000-4000-8000-000000000005', '30000000-0000-4000-8000-000000000004',
+   'Closet door off its track', 'Maintenance re-hung the closet door in Sage 7.',
+   'maintenance', 'Maintenance', 'P3', 'resolved', 'ai', now() - interval '2 days'),
+  -- A records request (SPEC 3.6, severity 3 Routine): the trigger fills the 42 CFR 483.10(g)(2) clocks,
+  -- the case is due by the regulatory time, and the callback task is created.
+  ('60000000-0000-4000-8000-000000000007', '20000000-0000-4000-8000-000000000001', null,
+   '40000000-0000-4000-8000-000000000002', '30000000-0000-4000-8000-000000000002',
+   'Copy of medical records requested', 'Son asks for a copy of his father''s records.',
+   'medical_records', 'Medical Records', 'P3', 'new', 'ai', now() - interval '2 hours'),
+  -- A severity 1 (Minor) request: 5-day clock, push and email only.
+  ('60000000-0000-4000-8000-000000000008', '20000000-0000-4000-8000-000000000002', null,
+   '40000000-0000-4000-8000-000000000003', '30000000-0000-4000-8000-000000000003',
+   'TV remote not working', 'Mom''s TV remote stopped working; batteries were tried.',
+   'maintenance', 'Maintenance', 'P5', 'new', 'ai', now() - interval '1 hour');
 
 -- Mark case 3 as a grievance (creates the grievance log row) and record the investigation so far.
 update public.cases set is_grievance = true where id = '60000000-0000-4000-8000-000000000003';
@@ -295,8 +371,26 @@ update public.grievances
        findings = null
  where case_id = '60000000-0000-4000-8000-000000000003';
 
--- Family rated the resolved maintenance case 5/5 -> review request on the next sweep.
-update public.cases set satisfaction = 5 where id = '60000000-0000-4000-8000-000000000004';
+-- Ratings (SPEC 3.3, 1-10 plus "Was it taken care of?"), recorded the way the line records them:
+--   The Laurel: a session rating 9 / Yes, then the thermostat case 10 / Yes (every completed rating is offered the
+--   same optional Google review link); Cedar Glen: the large-print menu case 10 / Yes; Juniper House: the closet door
+--   4 / No, which reopens the case with a service-recovery call due within 4 hours; Cedar Glen: one session ask still
+--   unanswered (inside the 24-hour cool-down).
+do $$
+declare
+  v uuid;
+begin
+  v := public.open_rating_ask('20000000-0000-4000-8000-000000000002', '40000000-0000-4000-8000-000000000003', 'session', null, null, 'sms');
+  perform public.record_rating(v, 9, true);
+  v := public.open_rating_ask('20000000-0000-4000-8000-000000000002', null, 'case', '60000000-0000-4000-8000-000000000004', null, 'sms');
+  perform public.record_rating(v, 10, true);
+  v := public.open_rating_ask('20000000-0000-4000-8000-000000000001', null, 'case', '60000000-0000-4000-8000-000000000005', null, 'app');
+  perform public.record_rating(v, 10, true);
+  v := public.open_rating_ask('20000000-0000-4000-8000-000000000003', null, 'case', '60000000-0000-4000-8000-000000000006', null, 'sms');
+  perform public.record_rating(v, 4, false);
+  perform public.open_rating_ask('20000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000002', 'session', null, null, 'sms');
+end
+$$;
 
 -- -----------------------------------------------------------------------------
 -- Staffing: a night CNA call-off waiting for the replacement list
@@ -313,6 +407,20 @@ insert into public.reviews (facility_id, source, external_id, rating, author, bo
    'Thank you so much! We''ll share your kind words with the dining team.', 'drafted'),
   ('20000000-0000-4000-8000-000000000001', 'google', 'demo-g-1002', 2, 'A visitor', 'Waited a long time at the front desk on Sunday.', now() - interval '1 day',
    'We''re sorry about your wait. Our administrator would like to hear more; please call us at the front desk.', 'pending_approval');
+
+-- A new low-star Google review (alert already sent, draft waiting for approval) and a review reported to Google
+-- (SPEC 3.5) whose decision is pending.
+insert into public.reviews (facility_id, source, external_id, rating, author, body, at, ai_draft, reply_status, lang,
+                            google_update_time, alerted_at) values
+  ('20000000-0000-4000-8000-000000000002', 'google', 'demo-g-1003', 2, 'K. M.', 'Laundry came back mixed up twice this month.',
+   now() - interval '6 hours', 'Thank you for sharing this. We take every concern seriously and would like to talk with you directly. Please call our executive director at (901) 555-0142. — The Laurel at Brookhaven',
+   'pending_approval', 'en', now() - interval '6 hours', now() - interval '5 hours 58 minutes');
+insert into public.reviews (facility_id, source, external_id, rating, author, body, at, reply_status, lang, google_update_time,
+                            alerted_at, report_reason, report_basis, reported_at, report_status) values
+  ('20000000-0000-4000-8000-000000000003', 'google', 'demo-g-1004', 1, 'J. R.', 'Do not trust this place. Go to the community across town instead.',
+   now() - interval '3 days', 'none', 'en', now() - interval '3 days', now() - interval '3 days',
+   'conflict_of_interest', 'The account has reviewed only one other senior community, which it promotes here; no record of a family or visitor by this name.',
+   now() - interval '2 days', 'decision_pending');
 
 insert into public.broadcasts (facility_id, audience, channel, title, body, sent_at, stats) values
   ('20000000-0000-4000-8000-000000000003', 'families', 'sms', 'Family open house',

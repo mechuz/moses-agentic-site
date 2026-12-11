@@ -1,6 +1,6 @@
-# App Store Connect: Evenline (iOS / iPadOS)
+# App Store Connect: Family Concierge (iOS / iPadOS)
 
-Everything to paste into App Store Connect. Limits are App Store Connect's. "Evenline" is a working name with the
+Everything to paste into App Store Connect. Limits are App Store Connect's. "Family Concierge" is a working name with the
 trademark search pending (SPEC); clear it before the name is reserved here.
 
 ## Read first: which build goes where
@@ -30,29 +30,29 @@ account there. `patch-native` then declares the collected data in `PrivacyInfo.x
 
 | Field | Value |
 |---|---|
-| Name (30) | **Evenline** |
+| Name (30) | **Family Concierge** |
 | Subtitle (30) | **The line that never sleeps** (26) |
-| Bundle ID | `com.mosesagentic.evenline` |
-| SKU | `evenline-ios` |
+| Bundle ID | `com.mosesagentic.familyconcierge` |
+| SKU | `family-concierge-ios` |
 | Primary language | English (U.S.) |
 | Primary category | **Business** |
 | Secondary category | Productivity |
 | Content rights | Does not contain, show or access third-party content |
 | Age rating | see below (expected 4+) |
-| Price | Free. Communities subscribe to Evenline directly; nothing is sold in the app. |
+| Price | Free. Communities subscribe to Family Concierge directly; nothing is sold in the app. |
 | Availability | United States first |
 
 ### Category: Business, not Medical
 
 Recommend **Business** (secondary **Productivity**):
 
-- **What the app is.** Evenline is operations and communication software for senior care businesses: a call and
+- **What the app is.** Family Concierge is operations and communication software for senior care businesses: a call and
   message queue, routed cases with response-time targets, an admissions pipeline, staffing call-offs, family
   updates. Its buyers and main users are the operator's staff, and it is sold per building, B2B.
 - **What it is not.** It does not diagnose, treat, monitor vitals or give medical advice; the concierge rules
   forbid clinical advice and hand clinical questions to the nurse on duty (SPEC §5). Apple's Medical category is
   for apps with medical content and functionality, and App Review checks those under guideline 1.4.1 (accuracy
-  claims, regulatory clearance, citations). Listing Evenline there invites that review for features it does not
+  claims, regulatory clearance, citations). Listing Family Concierge there invites that review for features it does not
   have, and puts it next to symptom checkers and medical references, where buyers do not look for it.
 - **Where buyers look.** Administrators and admissions directors expect it next to other business tools
   (CRMs, scheduling, answering services). Families install it because their community sends an invite link, not
@@ -69,19 +69,19 @@ Recommend **Business** (secondary **Productivity**):
 
 **Description** (4,000). Written for what the app shows; the last two paragraphs change when live sign-in ships.
 
-> Evenline answers every call, text, web chat, family message and referral for your senior living or care community, around the clock, with a person always one step away. The Evenline app puts that line in your pocket.
+> Family Concierge answers every call, text, web chat, family message and referral for your senior living or care community, around the clock, with a person always one step away. The Family Concierge app puts that line in your pocket.
 >
 > THE LINE
 > See every conversation as it happens: who is calling, how they are related to the resident, and a one-line summary of what they need. See who is waiting and for how long, and take over any conversation in one tap.
 >
 > CASES WITH A CLOCK
-> Every request and concern becomes a case routed to the right department, with an owner and a response-time target. P1 emergencies come first, with the emergency steps on screen. Mark a concern as a grievance and it moves into the grievance log, ready for surveyors.
+> Every request and concern becomes a case routed to the right department, with an owner and a response-time target. Severity 5 emergencies come first, with the emergency steps on screen. Mark a concern as a grievance and it moves into the grievance log, ready for surveyors.
 >
 > ADMISSIONS
 > Inquiries and hospital referrals land in your pipeline with their source, so you can see speed to lead, book tours and follow up the same day.
 >
 > STAFFING
-> Call-offs are taken, logged and covered: Evenline texts your replacement list in order and tells the scheduler when the shift is filled.
+> Call-offs are taken, logged and covered: Family Concierge texts your replacement list in order and tells the scheduler when the shift is filled.
 >
 > FAMILIES
 > Families get their own view of the app: message the community, follow their requests, see updates and events.
@@ -106,9 +106,9 @@ When live sign-in ships, replace the last two paragraphs with:
 
 | URL | Value |
 |---|---|
-| Support URL | https://mosesagentic.com/evenline/support.html |
-| Marketing URL | https://mosesagentic.com/evenline/ |
-| Privacy Policy URL | https://mosesagentic.com/evenline/privacy.html (covers the iPhone and Android apps, push tokens, deletion) |
+| Support URL | https://mosesagentic.com/concierge/support.html |
+| Marketing URL | https://mosesagentic.com/concierge/ |
+| Privacy Policy URL | https://mosesagentic.com/concierge/privacy.html (covers the iPhone and Android apps, push tokens, deletion) |
 | Copyright | 2026 Moses Agentic |
 
 **What's New** (first version): *Not shown for 1.0.*
@@ -206,14 +206,14 @@ the day you submit. Then set **Sign-in required: Yes** and add a line to the not
 
 | Field | Value |
 |---|---|
-| Beta App Description | Evenline for senior living and care teams: the 24/7 line, cases, admissions and the family view, with fictional sample data. No sign-in. |
-| Feedback email | the Evenline support address on call |
-| Marketing URL | https://mosesagentic.com/evenline/ |
-| Privacy Policy URL | https://mosesagentic.com/evenline/privacy.html |
+| Beta App Description | Family Concierge for senior living and care teams: the 24/7 line, cases, admissions and the family view, with fictional sample data. No sign-in. |
+| Feedback email | the Family Concierge support address on call |
+| Marketing URL | https://mosesagentic.com/concierge/ |
+| Privacy Policy URL | https://mosesagentic.com/concierge/privacy.html |
 | Sign-in required | **No** |
 
 **What to Test**
-> Explore Evenline with a fictional senior care operator. Try Today > "Talk to Evenline", open the Line and take over a waiting conversation, and open the Family app preview from More.
+> Explore Family Concierge with a fictional senior care operator. Try Today > "Talk to Family Concierge", open the Line and take over a waiting conversation, and open the Family app preview from More.
 
 ## App Review information
 
@@ -227,13 +227,13 @@ testers uses the same answers.)
 
 **Notes for the reviewer** (paste into App Review Information > Notes):
 
-> Evenline is a B2B operations app for senior living and care communities (assisted living, nursing homes, memory care, home care, hospice). Staff use it to see and answer the community's 24/7 phone, text and chat line, handle cases with response-time targets, and manage admissions inquiries. Families of residents have their own view.
+> Family Concierge is a B2B operations app for senior living and care communities (assisted living, nursing homes, memory care, home care, hospice). Staff use it to see and answer the community's 24/7 phone, text and chat line, handle cases with response-time targets, and manage admissions inquiries. Families of residents have their own view.
 >
 > No sign-in: the app opens with fictional sample data (a fictional operator, its residents, families and phone numbers). Nothing you do leaves the device.
 >
-> Things to try: Today > "Talk to Evenline" simulates a phone call answered by the AI concierge. Line lists conversations; choose Waiting to see who is waiting and for how long, open one and tap Take over. Cases shows routed requests with response-time targets. Leads (Admissions in the iPad sidebar) shows admissions inquiries and referrals. More > Family app preview shows the family experience.
+> Things to try: Today > "Talk to Family Concierge" simulates a phone call answered by the AI concierge. Line lists conversations; choose Waiting to see who is waiting and for how long, open one and tap Take over. Cases shows routed requests with response-time targets. Leads (Admissions in the iPad sidebar) shows admissions inquiries and referrals. More > Family app preview shows the family experience.
 >
-> Account deletion: staff use Settings > Account > Request account deletion (on iPhone: More > Account; on iPad also Account & privacy in the sidebar). Family members use Account > Delete my account at the bottom of the family app. Both take two steps and can be cancelled. In this build the request stays on the device; on the live service the community administrator completes it within 30 days. Web route: https://mosesagentic.com/evenline/support.html#delete-account
+> Account deletion: staff use Settings > Account > Request account deletion (on iPhone: More > Account; on iPad also Account & privacy in the sidebar). Family members use Account > Delete my account at the bottom of the family app. Both take two steps and can be cancelled. In this build the request stays on the device; on the live service the community administrator completes it within 30 days. Web route: https://mosesagentic.com/concierge/support.html#delete-account
 >
 > The app does not provide medical advice. Clinical questions are routed to the community's nurse on duty.
 
@@ -253,7 +253,7 @@ The community administrator completes the request **within 30 days** and the per
 Deleted: sign-in, profile, contact details, notification settings, device push tokens and, for family members, the
 passcode. Kept, because care communities must keep them by law: messages and call transcripts about a resident's
 care, requests and concerns raised, grievance and incident records, and the audit trail. Web route (no app
-needed): https://mosesagentic.com/evenline/support.html#delete-account (email from the account's address).
+needed): https://mosesagentic.com/concierge/support.html#delete-account (email from the account's address).
 
 ## Other questions in App Store Connect
 
@@ -277,7 +277,7 @@ needed): https://mosesagentic.com/evenline/support.html#delete-account (email fr
   until the console has a notifications switch that calls `EvenlineNative.push.enable()`.
 - **5.1.1 Data collection**: this build collects nothing (above). The live build asks for notification permission
   only when the user turns notifications on; the bridge never prompts by itself.
-- **3.1.1 / 3.1.3(c) Payments**: Evenline is sold to organisations for their staff (3.1.3(c), enterprise
+- **3.1.1 / 3.1.3(c) Payments**: Family Concierge is sold to organisations for their staff (3.1.3(c), enterprise
   services), and the app has no purchase flow, price list or upsell. In-app links go to the support, privacy and
   security pages, not to the marketing home or pricing. Those pages carry the site's standard navigation, which is
   fine for a B2B service; do not add a "buy" or pricing call to action inside the app.

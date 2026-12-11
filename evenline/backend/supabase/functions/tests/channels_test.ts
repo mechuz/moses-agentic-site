@@ -17,9 +17,14 @@ import {
   smsBroadcastText,
 } from "../_shared/broadcast.ts";
 import {
+  isHospicePack,
+  notice911,
   smsHelpText,
+  smsStartConfirmation,
   smsStopConfirmation,
+  textNotice,
   twilioHandlesKeyword,
+  twilioHandlesOptIn,
   voiceGreeting,
 } from "../_shared/line-text.ts";
 import {
@@ -224,6 +229,116 @@ Deno.test("voice greeting always discloses the AI and the 9-1-1 line, even with 
   assertStringIncludes(voiceGreeting(facility, "es"), "9-1-1");
 });
 
+Deno.test("911 notice (SPEC 3.2): the voice greeting starts with it, EN and ES; hospice adds its addendum second", () => {
+  const snf = {
+    care_type: "snf",
+    emergency_rules: { advise_911: true },
+  } as never;
+  const hospice = {
+    care_type: "hospice",
+    emergency_rules: { advise_911: false },
+  } as never;
+  const en = voiceGreeting(facility, "en", snf);
+  assert(
+    en.startsWith(
+      "If this is an emergency, hang up and call 9-1-1. Thank you for calling ",
+    ),
+    en,
+  );
+  assert(
+    en.endsWith(
+      "This is the virtual concierge, an automated AI assistant. How can I help you today?",
+    ),
+    en,
+  );
+  const es = voiceGreeting(facility, "es", snf);
+  assert(
+    es.startsWith(
+      "Si es una emergencia, cuelgue y llame al 9-1-1. Gracias por llamar a ",
+    ),
+    es,
+  );
+  assert(es.endsWith("¿En qué le puedo ayudar?"), es);
+  const h = voiceGreeting(facility, "en", hospice);
+  assert(
+    h.startsWith(
+      "If this is an emergency, hang up and call 9-1-1. For a change in condition or a death at home, stay on the line and I'll page the hospice nurse. Thank you for calling",
+    ),
+    h,
+  );
+  assertStringIncludes(
+    voiceGreeting(facility, "es", hospice),
+    "Si es una emergencia, cuelgue y llame al 9-1-1. Si hay un cambio de salud o un fallecimiento en casa, quédese en la línea y avisaré a la enfermera de hospicio.",
+  );
+  // a custom greeting replaces only the question
+  const custom = {
+    ...facility,
+    settings: {
+      ...facility.settings,
+      ai: { greeting: "Calling about a resident or a tour?" },
+    },
+  };
+  const c = voiceGreeting(custom, "en", snf);
+  assert(c.startsWith("If this is an emergency, hang up and call 9-1-1."), c);
+  assert(
+    c.endsWith("automated AI assistant. Calling about a resident or a tour?"),
+    c,
+  );
+  assert(isHospicePack(hospice) && !isHospicePack(snf));
+  assert(
+    isHospicePack(
+      { care_type: "home", emergency_rules: { advise_911: false } } as never,
+    ),
+    "advise_911 false counts as hospice",
+  );
+});
+
+Deno.test("911 notice on text: standing sentence, hospice addendum, HELP and START carry it", () => {
+  assertEquals(notice911("en"), "If this is an emergency, call 911.");
+  assertEquals(notice911("es"), "Si es una emergencia, llame al 911.");
+  const hospice = {
+    care_type: "hospice",
+    emergency_rules: { advise_911: false },
+  } as never;
+  assertEquals(
+    textNotice("en", hospice, { phone: "+14235550100" }),
+    "If this is an emergency, call 911. For a change in condition or a death at home, call the hospice nurse first, 24/7: +14235550100.",
+  );
+  assertEquals(
+    textNotice("es", hospice, { phone: "+14235550100" }),
+    "Si es una emergencia, llame al 911. Si hay un cambio de salud o un fallecimiento en casa, llame primero a la enfermera de hospicio, las 24 horas: +14235550100.",
+  );
+  assertEquals(
+    textNotice(
+      "en",
+      { care_type: "alf", emergency_rules: { advise_911: true } } as never,
+      { phone: null },
+    ),
+    "If this is an emergency, call 911.",
+  );
+  assertStringIncludes(
+    smsHelpText(facility, false),
+    "If this is an emergency, call 911.",
+  );
+  assertStringIncludes(
+    smsHelpText(facility, true),
+    "Si es una emergencia, llame al 911.",
+  );
+  assert(!smsHelpText(facility, false).includes("For emergencies call 911"));
+  assertEquals(
+    smsStartConfirmation(facility, false),
+    `You're resubscribed to ${facility.name} texts. If this is an emergency, call 911. Reply STOP to opt out or HELP for help.`,
+  );
+  assertEquals(
+    smsStartConfirmation(facility, true),
+    `Volvió a suscribirse a los mensajes de ${facility.name}. Si es una emergencia, llame al 911. Responda STOP para no recibir más mensajes o AYUDA para ayuda.`,
+  );
+  for (const k of ["START", "unstop", "Yes."]) assert(twilioHandlesOptIn(k), k);
+  for (const k of ["INICIAR", "subscribe", "opt in"]) {
+    assert(!twilioHandlesOptIn(k), k);
+  }
+});
+
 Deno.test("SMS keywords: Twilio answers exact STOP words; we confirm everything else", () => {
   for (const k of ["STOP", "stop", "Stop.", "unsubscribe", "QUIT!"]) {
     assert(twilioHandlesKeyword(k), k);
@@ -236,6 +351,25 @@ Deno.test("SMS keywords: Twilio answers exact STOP words; we confirm everything 
   assertStringIncludes(smsHelpText(facility, true), "PARAR");
   assertStringIncludes(smsStopConfirmation(facility, false), "START");
   assertStringIncludes(smsStopConfirmation(facility, true), "INICIAR");
+  // SPEC 3.2: STOP confirmations carry the standing 911 sentence (same as the demo's optOut()).
+  assertStringIncludes(
+    smsStopConfirmation(facility, false),
+    "If this is an emergency, call 911.",
+  );
+  assertStringIncludes(
+    smsStopConfirmation(facility, true),
+    "Si es una emergencia, llame al 911.",
+  );
+  // SPEC 3.8: a booked tour stays booked, and the prospect is told so (the label is worked out at STOP time).
+  assertStringIncludes(
+    smsStopConfirmation(facility, false, "tomorrow 10:00 am"),
+    "Your tour (tomorrow 10:00 am) is still booked; call us if you'd like to cancel it.",
+  );
+  assertStringIncludes(
+    smsStopConfirmation(facility, true, "mañana 10:00 a. m."),
+    "Su visita (mañana 10:00 a. m.) sigue reservada; llámenos si quiere cancelarla.",
+  );
+  assert(!smsStopConfirmation(facility, false, null).includes("tour"));
 });
 
 Deno.test("text channels disclose the AI and say how to reach a person", () => {

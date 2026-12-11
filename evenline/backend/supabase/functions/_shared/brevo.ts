@@ -21,7 +21,7 @@ export interface EmailInput {
 
 export async function sendEmail(e: EmailInput): Promise<{ messageId: string }> {
   const body: Record<string, unknown> = {
-    sender: { email: env("BREVO_SENDER_EMAIL"), name: optEnv("BREVO_SENDER_NAME", "Evenline") },
+    sender: { email: env("BREVO_SENDER_EMAIL"), name: optEnv("BREVO_SENDER_NAME", "Family Concierge") },
     to: [e.to.name ? { email: e.to.email, name: e.to.name } : { email: e.to.email }],
     subject: e.subject.slice(0, 250),
     textContent: e.text,

@@ -1,4 +1,4 @@
-package com.mosesagentic.evenline;
+package com.mosesagentic.familyconcierge;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Evenline</title>
+  <title>Family Concierge</title>
   <link rel="stylesheet" href="lib/tokens.css">
   <link rel="stylesheet" href="lib/base.css">
   <link rel="stylesheet" href="sidepanel.css">
@@ -12,10 +12,10 @@
 <body>
   <div class="app">
     <header class="top">
-      <div class="brand" id="brand"><span class="brand-word">Evenline</span></div>
+      <div class="brand" id="brand"><span class="brand-word">Family Concierge</span></div>
       <div class="top-actions">
         <span class="pill pill-ember mode-pill" id="modePill" hidden>Demo</span>
-        <button class="icon-btn" id="openApp" type="button" title="Open Evenline" aria-label="Open Evenline" data-icon="external"></button>
+        <button class="icon-btn" id="openApp" type="button" title="Open Family Concierge" aria-label="Open Family Concierge" data-icon="external"></button>
         <button class="icon-btn" id="openOptions" type="button" title="Settings" aria-label="Settings" data-icon="settings"></button>
       </div>
     </header>
@@ -67,7 +67,7 @@
           <div class="perm card" id="permCard" role="status" hidden>
             <div class="perm-ic" data-icon="alert"></div>
             <div class="perm-body">
-              <b id="permTitle">Evenline can't read this page from here</b>
+              <b id="permTitle">Family Concierge can't read this page from here</b>
               <p id="permText"></p>
               <div class="perm-actions">
                 <button class="btn btn-secondary" type="button" id="permPaste"><span data-icon="paste"></span>Paste instead</button>
@@ -75,9 +75,9 @@
             </div>
           </div>
           <ul class="tips">
-            <li><span data-icon="sparkle"></span><span>Select text on any page, right-click, choose <b>Capture referral with Evenline</b>.</span></li>
+            <li><span data-icon="sparkle"></span><span>Select text on any page, right-click, choose <b>Capture referral with Family Concierge</b>.</span></li>
             <li><span data-icon="scan"></span><span id="tipShortcut">Or use the keyboard shortcut on the referral.</span></li>
-            <li><span data-icon="checkCircle"></span><span>Evenline reads a page only when you ask, and parses it in your browser. Nothing leaves it until you save.</span></li>
+            <li><span data-icon="checkCircle"></span><span>Family Concierge reads a page only when you ask, and parses it in your browser. Nothing leaves it until you save.</span></li>
           </ul>
         </div>
 
@@ -181,12 +181,12 @@
               <div class="dept-grid" id="deptGrid" role="radiogroup" aria-labelledby="deptLabel"></div>
             </div>
             <div class="field">
-              <span class="label" id="prioLabel">Priority <span class="sla-hint num" id="slaHint"></span></span>
+              <span class="label" id="prioLabel">Severity <span class="sla-hint num" id="slaHint"></span></span>
               <div class="seg prio" id="prioSeg" role="radiogroup" aria-labelledby="prioLabel"></div>
             </div>
             <div class="p1-warn" id="p1Warn" hidden>
               <span data-icon="alert"></span>
-              <p><b>Someone in danger?</b> Tell the caller to hang up and dial 911, then call the charge nurse yourself. Saving a P1 also alerts the team you route it to by text and push.</p>
+              <p><b>Someone in danger?</b> Tell the caller to hang up and dial 911, then call the charge nurse yourself. Saving a severity 5 (Emergency) case also alerts the team you route it to by text and push.</p>
             </div>
             <button class="btn btn-primary btn-block" type="submit" id="callSave">Create case</button>
           </div>
@@ -195,7 +195,7 @@
       </section>
     </main>
 
-    <nav class="tabs" role="tablist" aria-label="Evenline">
+    <nav class="tabs" role="tablist" aria-label="Family Concierge">
       <button class="tab" role="tab" type="button" id="t-line" data-tab="line" aria-controls="v-line" aria-selected="true">
         <span class="tab-ic" data-icon="line"></span><span class="tab-label">Line</span><b class="tab-badge num" id="tabBadge" hidden></b>
       </button>

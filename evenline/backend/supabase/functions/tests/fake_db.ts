@@ -1,7 +1,7 @@
 // In-memory stand-in for the parts of the Supabase query builder the outbound engine uses, so notify-core can
-// be tested end to end without a database. Supports select / insert / upsert / update / delete with eq, neq,
-// is, in, ilike, gte, lte, not(col, "is", null), order, limit, single and maybeSingle. Rows are plain objects
-// per table.
+// be tested end to end without a database. Supports select (with { count, head }) / insert / upsert / update / delete with eq, neq,
+// is, in, ilike, gte, gt, lte, lt, not(col, "is", null), order (by one or more columns), limit, single and maybeSingle, and rpc(name, args)
+// through per-test handlers (`rpcs`; every call is recorded in `rpcCalls`). Rows are plain objects per table.
 // Optional `guards` run before an insert or update and may return an error message (to mimic a database
 // trigger refusing the write).
 import type { Db } from "../_shared/db.ts";
@@ -19,6 +19,7 @@ export type Guard = (
 interface Result {
   data: unknown;
   error: { message: string; code?: string } | null;
+  count?: number;
 }
 
 let seq = 0;
@@ -34,11 +35,15 @@ class Query implements PromiseLike<Result> {
   private returning = false;
   private one: "single" | "maybe" | null = null;
   private max = Infinity;
+  private sorts: { col: string; asc: boolean }[] = [];
+  private counted: { head: boolean } | null = null;
 
   constructor(private db: FakeDb, private table: string) {}
 
-  select(_cols?: string) {
+  /** select(cols, { count: "exact", head: true }) answers { count } (and no rows with head). */
+  select(_cols?: string, opts?: { count?: string; head?: boolean }) {
     if (this.op !== "select") this.returning = true;
+    if (opts?.count) this.counted = { head: !!opts.head };
     return this;
   }
   insert(row: Row | Row[]) {
@@ -109,11 +114,21 @@ class Query implements PromiseLike<Result> {
     );
     return this;
   }
+  gt(col: string, v: string | number) {
+    this.filters.push((r) => r[col] != null && (r[col] as string | number) > v);
+    return this;
+  }
+  lt(col: string, v: string | number) {
+    this.filters.push((r) => r[col] != null && (r[col] as string | number) < v);
+    return this;
+  }
   not(col: string, op: string, v: unknown) {
     if (op === "is" && v === null) this.filters.push((r) => r[col] != null);
     return this;
   }
-  order(_col: string, _o?: unknown) {
+  /** Sorted by col (ascending unless { ascending: false }); ties keep the order the rows were added in. */
+  order(col: string, o?: { ascending?: boolean }) {
+    this.sorts.push({ col, asc: o?.ascending !== false });
     return this;
   }
   limit(n: number) {
@@ -131,8 +146,21 @@ class Query implements PromiseLike<Result> {
 
   private run(): Result {
     const rows = this.db.rows(this.table);
-    const match = () =>
-      rows.filter((r) => this.filters.every((f) => f(r))).slice(0, this.max);
+    const cmp = (a: Row, b: Row): number => {
+      for (const { col, asc } of this.sorts) {
+        const x = a[col] as string | number | null | undefined;
+        const y = b[col] as string | number | null | undefined;
+        if (x === y || (x == null && y == null)) continue;
+        if (x == null) return 1;
+        if (y == null) return -1;
+        return (x < y ? -1 : 1) * (asc ? 1 : -1);
+      }
+      return 0;
+    };
+    const match = () => {
+      const m = rows.filter((r) => this.filters.every((f) => f(r)));
+      return (this.sorts.length ? m.sort(cmp) : m).slice(0, this.max);
+    };
     let out: Row[] = [];
     if (this.op === "select") out = match();
     else if (this.op === "insert") {
@@ -200,6 +228,13 @@ class Query implements PromiseLike<Result> {
     const data = this.op === "select" || this.returning
       ? out.map((r) => ({ ...r }))
       : null;
+    if (this.counted && this.op === "select") {
+      return {
+        data: this.counted.head ? null : data,
+        error: null,
+        count: out.length,
+      };
+    }
     if (this.one) {
       const list = (data ?? []) as Row[];
       if (this.one === "single" && list.length !== 1) {
@@ -229,6 +264,9 @@ export class FakeDb {
   guards: Guard[] = [];
   /** Column defaults per table, applied on insert (like the database's DEFAULT clauses). */
   defaults: Record<string, Row> = {};
+  /** rpc handlers by function name: return the data, or throw to answer with an error. */
+  rpcs: Record<string, (args: Row, db: FakeDb) => unknown> = {};
+  rpcCalls: { name: string; args: Row }[] = [];
 
   constructor(seed: Record<string, Row[]> = {}) {
     for (const [t, rs] of Object.entries(seed)) {
@@ -253,6 +291,27 @@ export class FakeDb {
   }
   from(table: string) {
     return new Query(this, table);
+  }
+  rpc(name: string, args: Row = {}): Promise<Result> {
+    this.rpcCalls.push({ name, args });
+    const h = this.rpcs[name];
+    if (!h) {
+      return Promise.resolve({
+        data: null,
+        error: { message: `function ${name} does not exist`, code: "42883" },
+      });
+    }
+    try {
+      return Promise.resolve({ data: h(args, this) ?? null, error: null });
+    } catch (e) {
+      return Promise.resolve({
+        data: null,
+        error: {
+          message: e instanceof Error ? e.message : String(e),
+          code: "P0001",
+        },
+      });
+    }
   }
   /** The fake, typed as the real client (only the methods above exist). */
   get client(): Db {

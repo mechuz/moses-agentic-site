@@ -9,7 +9,7 @@
 //                              (web tokens are FCM web registration tokens from the Firebase JS SDK).
 //   APNS_KEY_ID, APNS_TEAM_ID  from the Apple Developer account (Keys → APNs auth key)
 //   APNS_PRIVATE_KEY           the .p8 file contents (PKCS#8 PEM, EC P-256), raw or base64
-//   APNS_BUNDLE_ID             apns-topic, e.g. com.example.evenline
+//   APNS_BUNDLE_ID             apns-topic, e.g. com.mosesagentic.familyconcierge
 //   APNS_ENV                   "production" (default) or "sandbox" (development builds)
 //
 // Status: the JWT signing is unit-tested (RS256 / ES256 verified against generated keys); the HTTP calls

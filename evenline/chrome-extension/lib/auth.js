@@ -1,6 +1,6 @@
-/* Evenline sign-in for the extension.
+/* Family Concierge sign-in for the extension.
 
-   Supabase Auth with a one-time email code (the same sign-in the Evenline console uses). The session is an
+   Supabase Auth with a one-time email code (the same sign-in the Family Concierge console uses). The session is an
    access token (a JWT that Supabase expires after about an hour) plus a refresh token. This module:
      - refreshes the access token shortly before it expires (REFRESH_MARGIN_MS) and whenever the API answers 401;
      - runs one refresh at a time: every caller that needs a new token while a refresh is in flight waits for that
@@ -16,7 +16,7 @@
 export const REFRESH_MARGIN_MS = 2 * 60 * 1000;
 const TIMEOUT_MS = 12000;
 
-export const SIGNED_OUT_MESSAGE = 'Your Evenline sign-in ended. Sign in again to see the Line and get P1 alerts.';
+export const SIGNED_OUT_MESSAGE = 'Your Family Concierge sign-in ended. Sign in again to see the Line and get emergency alerts.';
 
 export class AuthError extends Error {
   constructor(code, message, status) {
@@ -31,7 +31,7 @@ export class AuthError extends Error {
 export function apiBase(cfg) {
   const b = String((cfg && cfg.apiBase) || '').trim().replace(/\/+$/, '');
   if (!/^https:\/\/[^/\s]+|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(b)) {
-    throw new AuthError('config', 'Add the Evenline server address in Options.');
+    throw new AuthError('config', 'Add the Family Concierge server address in Options.');
   }
   return b;
 }
@@ -58,9 +58,9 @@ function mapAuthError(r, step) {
   if (r.status === 429 || /rate_limit/.test(code)) {
     return new AuthError('rate_limited', 'Too many tries. Wait a minute, then try again.', r.status);
   }
-  if (r.status >= 500) return new AuthError('offline', 'Evenline is not answering right now. Try again in a minute.', r.status);
+  if (r.status >= 500) return new AuthError('offline', 'Family Concierge is not answering right now. Try again in a minute.', r.status);
   if (step === 'send' && (/otp_disabled|signup_disabled|user_not_found/.test(code) || /signups? not allowed|not found/i.test(text))) {
-    return new AuthError('not_allowed', "That email isn't on an Evenline account. Ask your Evenline administrator to invite you.", r.status);
+    return new AuthError('not_allowed', "That email isn't on a Family Concierge account. Ask your Family Concierge administrator to invite you.", r.status);
   }
   if (step === 'send' && /email_address_invalid|validation_failed/.test(code)) {
     return new AuthError('invalid_email', 'Check the email address.', r.status);
@@ -69,7 +69,7 @@ function mapAuthError(r, step) {
     return new AuthError('invalid_code', "That code didn't work or has expired. Check the newest email, or send a new code.", r.status);
   }
   if (r.status === 401 || r.status === 403) {
-    return new AuthError('config', 'Evenline did not accept the publishable key. Check the server settings.', r.status);
+    return new AuthError('config', 'Family Concierge did not accept the publishable key. Check the server settings.', r.status);
   }
   return new AuthError('error', text || 'Sign-in failed (HTTP ' + r.status + ').', r.status);
 }
@@ -92,7 +92,7 @@ export function createAuth({ fetch: fetchImpl, now = () => Date.now(), store, ti
         signal: ctrl ? ctrl.signal : undefined, credentials: 'omit', cache: 'no-store',
       });
     } catch (e) {
-      throw new AuthError('offline', e && e.name === 'AbortError' ? 'Evenline did not answer in time.' : "Can't reach Evenline. Check your connection.");
+      throw new AuthError('offline', e && e.name === 'AbortError' ? 'Family Concierge did not answer in time.' : "Can't reach Family Concierge. Check your connection.");
     } finally {
       if (timer) clearTimeout(timer);
     }
@@ -106,7 +106,7 @@ export function createAuth({ fetch: fetchImpl, now = () => Date.now(), store, ti
   /* expires_in is relative, so a wrong clock on this computer cannot make a token look valid for longer than it is. */
   function toSession(data, prev, persist) {
     if (!data || !data.access_token || !data.refresh_token) {
-      throw new AuthError('offline', 'Evenline sent an incomplete sign-in. Try again.');
+      throw new AuthError('offline', 'Family Concierge sent an incomplete sign-in. Try again.');
     }
     const t = now();
     const ttl = Number(data.expires_in) > 0 ? Number(data.expires_in) * 1000
@@ -148,7 +148,7 @@ export function createAuth({ fetch: fetchImpl, now = () => Date.now(), store, ti
         return next;
       }
       if (r.status >= 500 || r.status === 429 || r.status === 408) {
-        throw new AuthError('offline', 'Evenline could not renew your sign-in just now. It will try again.', r.status);
+        throw new AuthError('offline', 'Family Concierge could not renew your sign-in just now. It will try again.', r.status);
       }
       await clearIf(s);
       throw new AuthError('signed_out', SIGNED_OUT_MESSAGE, r.status);
@@ -176,7 +176,7 @@ export function createAuth({ fetch: fetchImpl, now = () => Date.now(), store, ti
     const second = await request(next.accessToken);
     if (second && second.status === 401) {
       await clearIf(next);
-      throw new AuthError('signed_out', 'Evenline no longer accepts this sign-in. Sign in again.', 401);
+      throw new AuthError('signed_out', 'Family Concierge no longer accepts this sign-in. Sign in again.', 401);
     }
     return second;
   }

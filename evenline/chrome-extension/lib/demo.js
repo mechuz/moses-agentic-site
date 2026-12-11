@@ -5,7 +5,7 @@ import { packFor, CASE_SLA_MIN, WAIT_SLA_SEC } from './config.js';
 
 const MIN = 60000;
 const KEY = 'demo';
-const V = 4;   // bump when the sample data changes, so installed copies reseed
+const V = 5;   // bump when the sample data changes, so installed copies reseed
 
 /* openCases matches the console's sample data for each building at install: the console's open-case count, less the
    seeded P1 that cedar and juniper add below (openCases = baseOpen + open seeded cases). */
@@ -64,6 +64,8 @@ const T = [
     s: 'Caregiver arrived 40 minutes late this morning and {r} missed breakfast. Wants a call from scheduling.' },
   { ch: 'sms', intent: 'transport', p: 3, sent: 'neutral', who: 'family', hand: 'Low AI confidence', care: ['snf', 'alf', 'mc', 'ccrc', 'adc'],
     s: "Needs a ride for {r}'s cardiology appointment Thursday at 10 am; wheelchair van required." },
+  { ch: 'app', intent: 'housekeeping', p: 5, sent: 'positive', who: 'family', hand: 'Asked for a person', care: ['snf', 'alf', 'mc', 'ccrc'],
+    s: "Would like a second reading lamp for {r}'s room when someone has a moment. No rush." },
   { ch: 'app', intent: 'social', p: 3, sent: 'neutral', who: 'family', hand: 'Asked for a person', care: ['hospice'],
     s: 'Family would like the social worker to help with funeral home arrangements this week.' },
 ];

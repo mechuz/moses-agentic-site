@@ -2,14 +2,22 @@
 //
 //   1. Cases whose next_escalation_at has passed (it starts at sla_due_at): stamp sla_breached_at, then walk
 //      up the facility's on-call ladder (settings.oncall.ladder), one rung per
-//      settings.oncall.escalation_minutes[priority] (defaults P1 5, P2 15, P3 60, P4 240 min). P1/P2 keep
+//      settings.oncall.escalation_minutes[priority] (defaults P1 5, P2 15, P3 60, P4 240, P5 1440 min). P1/P2 keep
 //      re-paging the top rung (MAX_REPAGES) until someone acts. Once the ladder is used up next_escalation_at
-//      is cleared, so finished cases never crowd the window. P3/P4 wait for business hours. At most
-//      PER_FACILITY cases per building per run, so one busy building cannot starve the others.
+//      is cleared, so finished cases never crowd the window. Severity 3 and below (P3/P4/P5) wait for business
+//      hours; a case on a regulatory clock escalates like severity 3 whatever its own severity (escalateCase).
+//      At most PER_FACILITY cases per building per run, so one busy building cannot starve the others.
 //   2. Call-off fill offers: send the next wave when the current one timed out; restart stalled confirmed
 //      ones; tell the scheduler about call-offs nobody confirmed by text.
-//   3. Reputation: review requests / service-recovery alerts for newly rated cases (respects quiet hours),
-//      each case processed once (reputation_processed_at).
+//   3. Ratings and reminders:
+//      a. service-recovery alerts for ratings that need one (score <= 6 or "not taken care of") and have not
+//         alerted (service_ratings.alerted_at is the claim). Never review requests: the review invitation is
+//         offered in-channel when a rating completes (_shared/ratings.ts).
+//      b. the rating ask for each newly resolved case (a grievance once it is closed), once per resolution
+//         (cases.reputation_processed_at, cleared when the case reopens or closes); quiet hours defer it.
+//      c. "due soon" for cases on a regulatory clock (records), 4 h before regulatory_due_at, once.
+//      d. case tasks (the records callback) at their due time, once.
+//      e. the day-before tour reminder (SPEC 3.8 timing), once.
 //   4. Broadcasts: send scheduled ones that are due; send broadcast texts that waited for quiet hours.
 //   5. Security notices: tell a family by text/email when a team member changed their passcode.
 //   6. Housekeeping: close idle SMS / chat / app threads (24 h) and voice calls whose status callback never
@@ -29,16 +37,17 @@ import {
   escalateCase,
   nextEscalationAt,
   nextEscalationLevel,
-  reputationFollowUp,
   sendPasscodeNotice,
   shiftLabel,
   startCallOffOffers,
   fairShare,
   withinBusinessHours,
 } from "../_shared/notify-core.ts";
+import { ratingFollowUp, sendRatingAsk } from "../_shared/ratings.ts";
+import { type CaseTask, CASE_TASK_COLS, callbackReminder, regulatoryReminder, tourReminder, type TourRow, TOUR_REMINDER_COLS } from "../_shared/reminders.ts";
 import { type Broadcast, BROADCAST_COLS, broadcastChannels, claimAndSendBroadcast, sendDeferredBroadcastTexts } from "../_shared/broadcast.ts";
-import type { CallOff, CaseRow, Contact, Facility } from "../_shared/types.ts";
-import { CALL_OFF_COLS, CASE_COLS, CONTACT_COLS, FACILITY_COLS } from "../_shared/types.ts";
+import type { CallOff, CarePack, CaseRow, Contact, Facility, ServiceRating } from "../_shared/types.ts";
+import { CALL_OFF_COLS, CASE_COLS, CONTACT_COLS, FACILITY_COLS, SERVICE_RATING_COLS } from "../_shared/types.ts";
 
 const log = logger("sla-sweeper");
 const ACTOR = "svc:sla-sweeper";
@@ -61,7 +70,11 @@ Deno.serve(async (req) => {
     deferred: 0,
     call_off_waves: 0,
     unconfirmed_call_offs: 0,
-    reputation: 0,
+    rating_alerts: 0,
+    rating_asks: 0,
+    due_soon: 0,
+    task_reminders: 0,
+    tour_reminders: 0,
     broadcasts: 0,
     broadcast_texts: 0,
     passcode_notices: 0,
@@ -107,8 +120,9 @@ Deno.serve(async (req) => {
           }, log);
         }
       }
-      // P3/P4 are not worth waking anyone for: they wait for business hours (checked again in 30 minutes).
-      if ((c.priority === "P3" || c.priority === "P4") && !withinBusinessHours(f, now)) {
+      // Severity 3 and below are not worth waking anyone for: they wait for business hours (checked again in
+      // 30 minutes). A regulated case is treated as severity 3, which also waits.
+      if ((c.priority === "P3" || c.priority === "P4" || c.priority === "P5") && !withinBusinessHours(f, now)) {
         await db.from("cases").update({ next_escalation_at: new Date(now.getTime() + 30 * 60_000).toISOString() })
           .eq("id", c.id).eq("escalation_level", c.escalation_level);
         report.deferred++;
@@ -192,43 +206,125 @@ Deno.serve(async (req) => {
     }
   }
 
-  // ---- 3. reputation follow-ups ----------------------------------------------------------------------
-  // Each rated case is processed once (reputation_processed_at); deferred ones (quiet hours) stay unmarked
-  // and are retried. Oldest first, so nothing is starved.
-  // Service-recovery alerts (rated 1–2) are read separately so review requests deferred by quiet hours can
-  // never crowd them out.
+  // ---- 3. ratings and reminders ----------------------------------------------------------------------
+  // a. Service-recovery alerts. An answered rating alerts at once (handleRatingReply); this catches the rest,
+  //    including a session ask whose "No" came without a score (alerted 2 h after the ask).
   const since14 = new Date(now.getTime() - 14 * 86400_000).toISOString();
-  const lowRated = await db
-    .from("cases")
-    .select(CASE_COLS)
-    .in("status", ["resolved", "closed"])
-    .lte("satisfaction", 2)
-    .is("recovery_alerted_at", null)
-    .gte("resolved_at", since14)
-    .order("resolved_at")
+  const twoHoursAgo = new Date(now.getTime() - 2 * 3600_000).toISOString();
+  const alerts = await db
+    .from("service_ratings")
+    .select(SERVICE_RATING_COLS)
+    .eq("needs_alert", true)
+    .is("alerted_at", null)
+    .gte("asked_at", since14)
+    .order("asked_at")
     .limit(50);
-  const rated = await db
+  for (const r of (alerts.data ?? []) as ServiceRating[]) {
+    if (Date.now() > budget) break;
+    if (!r.answered_at && r.asked_at > twoHoursAgo) continue; // half-answered: give them time to finish
+    try {
+      const f = await facilities.get(r.facility_id);
+      if (!f) continue;
+      if ((await ratingFollowUp(ctx, f, r)) === "alerted") report.rating_alerts++;
+    } catch (e) {
+      report.errors++;
+      log.error("rating_alert_failed", { rating_id: r.id, err: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
+  // b. Rating asks for newly resolved / closed cases (oldest first; deferred ones stay unmarked and retry).
+  const resolved = await db
     .from("cases")
     .select(CASE_COLS)
     .in("status", ["resolved", "closed"])
-    .not("satisfaction", "is", null)
     .is("reputation_processed_at", null)
+    .not("contact_id", "is", null)
     .gte("resolved_at", since14)
     .order("resolved_at")
     .limit(100);
-  const seenRep = new Set<string>();
-  for (const c of [...((lowRated.data ?? []) as CaseRow[]), ...((rated.data ?? []) as CaseRow[])]) {
-    if (seenRep.has(c.id)) continue;
-    seenRep.add(c.id);
+  for (const c of (resolved.data ?? []) as CaseRow[]) {
     if (Date.now() > budget) break;
     try {
       const f = await facilities.get(c.facility_id);
       if (!f) continue;
-      const r = await reputationFollowUp(ctx, f, c);
-      if (r === "review_sent" || r === "recovery") report.reputation++;
+      const r = await sendRatingAsk(ctx, f, c);
+      if (r === "deferred") continue;
+      if (r === "sent" || r === "in_app") report.rating_asks++;
+      // A grievance is asked when it is CLOSED: a resolved one stays unmarked until then.
+      if (c.is_grievance && c.status !== "closed") continue;
+      await db.from("cases").update({ reputation_processed_at: now.toISOString() }).eq("id", c.id).is("reputation_processed_at", null);
     } catch (e) {
       report.errors++;
-      log.error("reputation_failed", { case_id: c.id, err: e instanceof Error ? e.message : String(e) });
+      log.error("rating_ask_failed", { case_id: c.id, err: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
+  // c. "Due soon" on a regulatory clock.
+  const dueSoon = await db
+    .from("cases")
+    .select(CASE_COLS)
+    .in("status", ["new", "assigned", "in_progress"])
+    .is("regulatory_reminded_at", null)
+    .not("regulatory_due_at", "is", null)
+    .lte("regulatory_due_at", new Date(now.getTime() + 4 * 3600_000).toISOString())
+    .gte("regulatory_due_at", now.toISOString())
+    .order("regulatory_due_at")
+    .limit(100);
+  for (const c of (dueSoon.data ?? []) as CaseRow[]) {
+    if (Date.now() > budget) break;
+    try {
+      const fp = await facilities.withPack(c.facility_id);
+      if (!fp) continue;
+      if ((await regulatoryReminder(ctx, fp.facility, fp.pack, c, now)) === "sent") report.due_soon++;
+    } catch (e) {
+      report.errors++;
+      log.error("due_soon_failed", { case_id: c.id, err: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
+  // d. Case tasks at their due time.
+  const tasks = await db
+    .from("case_tasks")
+    .select(CASE_TASK_COLS)
+    .is("done_at", null)
+    .is("reminded_at", null)
+    .lte("due_at", now.toISOString())
+    .gte("due_at", since14)
+    .order("due_at")
+    .limit(100);
+  for (const t of (tasks.data ?? []) as CaseTask[]) {
+    if (Date.now() > budget) break;
+    try {
+      const fp = await facilities.withPack(t.facility_id);
+      if (!fp) continue;
+      const c = await db.from("cases").select("id, number, facility_id, department, status").eq("id", t.case_id).maybeSingle();
+      if (!c.data) continue;
+      if ((await callbackReminder(ctx, fp.facility, fp.pack, t, c.data as CaseRow, now)) === "sent") report.task_reminders++;
+    } catch (e) {
+      report.errors++;
+      log.error("task_reminder_failed", { task_id: t.id, err: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
+  // e. Day-before tour reminders: tours 2-26 h away that have not had one.
+  const tours = await db
+    .from("tours")
+    .select(TOUR_REMINDER_COLS)
+    .in("status", ["scheduled", "requested"])
+    .is("reminder_sent_at", null)
+    .gte("at", new Date(now.getTime() + 2 * 3600_000).toISOString())
+    .lte("at", new Date(now.getTime() + 26 * 3600_000).toISOString())
+    .order("at")
+    .limit(200);
+  for (const t of (tours.data ?? []) as TourRow[]) {
+    if (Date.now() > budget) break;
+    try {
+      const fp = await facilities.withPack(t.facility_id);
+      if (!fp) continue;
+      if ((await tourReminder(ctx, fp.facility, fp.pack, t, now)) === "sent") report.tour_reminders++;
+    } catch (e) {
+      report.errors++;
+      log.error("tour_reminder_failed", { tour_id: t.id, err: e instanceof Error ? e.message : String(e) });
     }
   }
 
@@ -300,14 +396,17 @@ Deno.serve(async (req) => {
 
 /** Facilities (with their pack warmed) loaded once per sweep. */
 class FacilityCache {
-  private m = new Map<string, Facility | null>();
+  private m = new Map<string, { facility: Facility; pack: CarePack } | null>();
   constructor(private db: Db) {}
-  async get(id: string): Promise<Facility | null> {
+  async withPack(id: string): Promise<{ facility: Facility; pack: CarePack } | null> {
     if (this.m.has(id)) return this.m.get(id)!;
     const r = await this.db.from("facilities").select(FACILITY_COLS).eq("id", id).maybeSingle();
     const f = (r.data as Facility | null) ?? null;
-    if (f) await loadCarePack(this.db, f.care_type);
-    this.m.set(id, f);
-    return f;
+    const v = f ? { facility: f, pack: await loadCarePack(this.db, f.care_type) } : null;
+    this.m.set(id, v);
+    return v;
+  }
+  async get(id: string): Promise<Facility | null> {
+    return (await this.withPack(id))?.facility ?? null;
   }
 }

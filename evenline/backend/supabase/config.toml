@@ -1,4 +1,4 @@
-# Supabase CLI configuration for the Evenline backend (local dev + function settings for deploy).
+# Supabase CLI configuration for the Family Concierge backend (local dev + function settings for deploy).
 project_id = "evenline"
 
 [api]
@@ -29,6 +29,13 @@ site_url = "http://localhost:3000"
 #   notify:         x-evenline-secret (server-to-server) or a user JWT verified via auth.getUser + RLS
 #   broadcast-send: x-evenline-secret, or a user JWT whose user is an owner/admin/director of the facility
 #   sla-sweeper:    x-evenline-secret
+#   tour-feed:      the feed token in the URL (calendar apps cannot send a JWT); only its sha256 is stored
+#   tour-ics:       an expiring HMAC signature in the link (TOUR_ICS_SECRET)
+#   calendar-oauth: start = a member JWT verified via auth.getUser (+ RLS / is_facility_manager);
+#                   callback = the HMAC-signed state (OAUTH_STATE_SECRET), as Google / Microsoft redirect the browser
+#   calendar-sync:  x-evenline-secret (scheduled every 10 minutes)
+#   reviews-sync:   x-evenline-secret (scheduled hourly)
+#   reviews-reply:  a member JWT (owner / admin / director of the building, checked under the user's own RLS)
 [functions.line-inbound]
 verify_jwt = false
 
@@ -42,4 +49,22 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.broadcast-send]
+verify_jwt = false
+
+[functions.tour-feed]
+verify_jwt = false
+
+[functions.tour-ics]
+verify_jwt = false
+
+[functions.calendar-oauth]
+verify_jwt = false
+
+[functions.calendar-sync]
+verify_jwt = false
+
+[functions.reviews-sync]
+verify_jwt = false
+
+[functions.reviews-reply]
 verify_jwt = false

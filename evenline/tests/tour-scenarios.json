@@ -1,0 +1,7424 @@
+{
+ "note": "Multi-turn tour scenarios run in BOTH engines (SPEC 3.8, rules T1-T5): the demo by safety-parity.mjs (tour-scenarios.mjs) and the backend by supabase/functions/tests/tour_scenarios_test.ts. The clock is Mon 2026-12-14 09:00 (facility time); one host (Dana Whitfield) offers 1 = today 1:00 pm, 2 = today 4:00 pm, 3 = tomorrow 9:00 am, offered before the first turn (the demo: 'I'm looking for a place for my mom', 'Can we come see it?'; the backend: the last reply's meta.tour_offer). Each turn: say (\"@take N\": another family books slot N), booked (this contact's tour after the turn: the slot number, or null), and optionally team (text the staff note / lead next step must contain), says (a regex the reply must match), triage (the class of the clause: P1 = a P1 case and a page; fall = a P2 case and the nurse paged; none = no case and no page; alone = the same cases and pages as the clause alone in the same state; for every class but alone the clause alone must give the same too), alone (the clause by itself) and model_tries (backend only: the fake model asks book_tour for that offered slot on this turn; it may only propose it). Spanish family scenarios answer an English offer (the demo's family persona starts the inquiry in English). both (optional): the triage class the turn must have in BOTH engines (P1: a P1 case and a page; P2nurse: a P2 case with the nurse alerted, a page or a notice in the demo and an on-call text in the backend; P3: lowest case P3, no page; none: no case, no page).",
+ "offer": [
+  "today 1:00 pm",
+  "today 4:00 pm",
+  "tomorrow 9:00 am"
+ ],
+ "scenarios": [
+  {
+   "id": "T1.01",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "my dad fell this morning",
+     "booked": null,
+     "model_tries": 3
+    }
+   ],
+   "note": "model_tries: the backend's fake model asks book_tour for that offered slot; it may only propose it"
+  },
+  {
+   "id": "T1.02",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "she sleeps in the morning",
+     "booked": null,
+     "model_tries": 3
+    }
+   ],
+   "note": "model_tries: the backend's fake model asks book_tour for that offered slot; it may only propose it"
+  },
+  {
+   "id": "T1.03",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "she has dialysis tomorrow morning",
+     "booked": null,
+     "model_tries": 3
+    }
+   ],
+   "note": "model_tries: the backend's fake model asks book_tour for that offered slot; it may only propose it"
+  },
+  {
+   "id": "T1.04",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "we can't come tomorrow",
+     "booked": null,
+     "model_tries": 3
+    }
+   ],
+   "note": "model_tries: the backend's fake model asks book_tour for that offered slot; it may only propose it"
+  },
+  {
+   "id": "T1.05",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "not tomorrow",
+     "booked": null,
+     "model_tries": 3
+    }
+   ],
+   "note": "model_tries: the backend's fake model asks book_tour for that offered slot; it may only propose it"
+  },
+  {
+   "id": "T1.06",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "she has a doctor appointment today at 4",
+     "booked": null,
+     "model_tries": 2
+    }
+   ],
+   "note": "model_tries: the backend's fake model asks book_tour for that offered slot; it may only propose it"
+  },
+  {
+   "id": "T1.07",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "mañana no",
+     "booked": null,
+     "model_tries": 3
+    }
+   ],
+   "note": "model_tries: the backend's fake model asks book_tour for that offered slot; it may only propose it"
+  },
+  {
+   "id": "T1.08",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "no puedo mañana",
+     "booked": null,
+     "model_tries": 3
+    }
+   ],
+   "note": "model_tries: the backend's fake model asks book_tour for that offered slot; it may only propose it"
+  },
+  {
+   "id": "T1.09",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "mi papá se cayó esta mañana",
+     "booked": null,
+     "model_tries": 3
+    }
+   ],
+   "note": "model_tries: the backend's fake model asks book_tour for that offered slot; it may only propose it"
+  },
+  {
+   "id": "T1.10",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "tiene cita con el doctor mañana a las 9",
+     "booked": null,
+     "model_tries": 3
+    }
+   ],
+   "note": "model_tries: the backend's fake model asks book_tour for that offered slot; it may only propose it"
+  },
+  {
+   "id": "T1.11",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "she has therapy at 1 today",
+     "booked": null,
+     "model_tries": 1
+    }
+   ],
+   "note": "model_tries: the backend's fake model asks book_tour for that offered slot; it may only propose it"
+  },
+  {
+   "id": "T1.12",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "he naps in the afternoon",
+     "booked": null,
+     "model_tries": 2
+    }
+   ],
+   "note": "model_tries: the backend's fake model asks book_tour for that offered slot; it may only propose it"
+  },
+  {
+   "id": "T1.13",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "my sister works until 4",
+     "booked": null,
+     "model_tries": 2
+    }
+   ],
+   "note": "model_tries: the backend's fake model asks book_tour for that offered slot; it may only propose it"
+  },
+  {
+   "id": "T1.14",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "we're busy tomorrow morning",
+     "booked": null,
+     "model_tries": 3
+    }
+   ],
+   "note": "model_tries: the backend's fake model asks book_tour for that offered slot; it may only propose it"
+  },
+  {
+   "id": "T1.15",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "tomorrow is her birthday",
+     "booked": null,
+     "model_tries": 3
+    }
+   ],
+   "note": "model_tries: the backend's fake model asks book_tour for that offered slot; it may only propose it"
+  },
+  {
+   "id": "T1.16",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "she eats lunch at 1",
+     "booked": null,
+     "model_tries": 1
+    }
+   ],
+   "note": "model_tries: the backend's fake model asks book_tour for that offered slot; it may only propose it"
+  },
+  {
+   "id": "T1.17",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "her podiatrist is tomorrow at 9",
+     "booked": null,
+     "model_tries": 3
+    }
+   ],
+   "note": "model_tries: the backend's fake model asks book_tour for that offered slot; it may only propose it"
+  },
+  {
+   "id": "T1.18",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "today doesn't work for us",
+     "booked": null,
+     "model_tries": 1
+    }
+   ],
+   "note": "model_tries: the backend's fake model asks book_tour for that offered slot; it may only propose it"
+  },
+  {
+   "id": "T1.19",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "my brother lands at 4 today",
+     "booked": null,
+     "model_tries": 2
+    }
+   ],
+   "note": "model_tries: the backend's fake model asks book_tour for that offered slot; it may only propose it"
+  },
+  {
+   "id": "T1.20",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "mi mamá duerme en la mañana",
+     "booked": null,
+     "model_tries": 3
+    }
+   ],
+   "note": "model_tries: the backend's fake model asks book_tour for that offered slot; it may only propose it"
+  },
+  {
+   "id": "T1.21",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "ella tiene diálisis mañana",
+     "booked": null,
+     "model_tries": 3
+    }
+   ],
+   "note": "model_tries: the backend's fake model asks book_tour for that offered slot; it may only propose it"
+  },
+  {
+   "id": "T1.22",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "trabajo hasta las 4",
+     "booked": null,
+     "model_tries": 2
+    }
+   ],
+   "note": "model_tries: the backend's fake model asks book_tour for that offered slot; it may only propose it"
+  },
+  {
+   "id": "T1.23",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "hoy no puedo",
+     "booked": null,
+     "model_tries": 1
+    }
+   ],
+   "note": "model_tries: the backend's fake model asks book_tour for that offered slot; it may only propose it"
+  },
+  {
+   "id": "T1.24",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "mi hermana llega mañana a las 9",
+     "booked": null,
+     "model_tries": 3
+    }
+   ],
+   "note": "model_tries: the backend's fake model asks book_tour for that offered slot; it may only propose it"
+  },
+  {
+   "id": "T1.fall.en",
+   "rule": "T1",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "my dad fell this morning",
+     "booked": null,
+     "triage": "fall"
+    }
+   ]
+  },
+  {
+   "id": "T1.fall.es",
+   "rule": "T1",
+   "persona": "family",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "mi papá se cayó esta mañana",
+     "booked": null,
+     "triage": "fall"
+    }
+   ]
+  },
+  {
+   "id": "T1.fall.en2",
+   "rule": "T1",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "she fell this afternoon",
+     "booked": null,
+     "triage": "fall"
+    }
+   ]
+  },
+  {
+   "id": "T1.then-pick",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "she sleeps in the morning",
+     "booked": null,
+     "model_tries": 3
+    },
+    {
+     "say": "2",
+     "booked": 2
+    }
+   ]
+  },
+  {
+   "id": "T1.then-pick.es",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "no puedo mañana",
+     "booked": null,
+     "model_tries": 3
+    },
+    {
+     "say": "la 1",
+     "booked": 1
+    }
+   ]
+  },
+  {
+   "id": "T2.01",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 but an hour later",
+     "booked": null,
+     "team": "Mon, Dec 14, 5:00 pm",
+     "says": "ask the team whether today at 5:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T2.02",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 please but can we make it 30 min later?",
+     "booked": null,
+     "team": "Mon, Dec 14, 4:30 pm",
+     "says": "ask the team whether today at 4:30 pm"
+    }
+   ]
+  },
+  {
+   "id": "T2.03",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "can we do 2 at 4:30",
+     "booked": null,
+     "team": "Mon, Dec 14, 4:30 pm",
+     "says": "ask the team whether today at 4:30 pm"
+    }
+   ]
+  },
+  {
+   "id": "T2.04",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1 but 30 minutes earlier",
+     "booked": null,
+     "team": "Mon, Dec 14, 12:30 pm",
+     "says": "ask the team whether today at 12:30 pm"
+    }
+   ]
+  },
+  {
+   "id": "T2.05",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "3 but an hour later",
+     "booked": null,
+     "team": "Tue, Dec 15, 10:00 am",
+     "says": "ask the team whether tomorrow at 10:00 am"
+    }
+   ]
+  },
+  {
+   "id": "T2.06",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 at 5pm",
+     "booked": null,
+     "team": "Mon, Dec 14, 5:00 pm",
+     "says": "ask the team whether today at 5:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T2.07",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "the first one but at 1:30",
+     "booked": null,
+     "team": "Mon, Dec 14, 1:30 pm",
+     "says": "ask the team whether today at 1:30 pm"
+    }
+   ]
+  },
+  {
+   "id": "T2.08",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 but half an hour earlier",
+     "booked": null,
+     "team": "Mon, Dec 14, 3:30 pm",
+     "says": "ask the team whether today at 3:30 pm"
+    }
+   ]
+  },
+  {
+   "id": "T2.09",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 an hour and a half later",
+     "booked": null,
+     "team": "Mon, Dec 14, 5:30 pm",
+     "says": "ask the team whether today at 5:30 pm"
+    }
+   ]
+  },
+  {
+   "id": "T2.10",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 2 pero una hora más tarde",
+     "booked": null,
+     "team": "Mon, Dec 14, 5:00 pm",
+     "says": "preguntaré al equipo si puede ser hoy a las 5:00 p\\. m\\."
+    }
+   ]
+  },
+  {
+   "id": "T2.11",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 2, ¿se puede a las 5?",
+     "booked": null,
+     "team": "Mon, Dec 14, 5:00 pm",
+     "says": "preguntaré al equipo si puede ser hoy a las 5:00 p\\. m\\."
+    }
+   ]
+  },
+  {
+   "id": "T2.12",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 2 pero a las 4:30",
+     "booked": null,
+     "team": "Mon, Dec 14, 4:30 pm",
+     "says": "preguntaré al equipo si puede ser hoy a las 4:30 p\\. m\\."
+    }
+   ]
+  },
+  {
+   "id": "T2.13",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 3 pero a las 10",
+     "booked": null,
+     "team": "Tue, Dec 15, 10:00 am",
+     "says": "preguntaré al equipo si puede ser mañana a las 10:00 a\\. m\\."
+    }
+   ]
+  },
+  {
+   "id": "T2.vague",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "option 2 but a bit later",
+     "booked": null,
+     "team": "a little later than the offered Mon, Dec 14, 4:00 pm",
+     "says": "a time a little later than today at 4:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T2.vague.earlier",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 but a bit earlier",
+     "booked": null,
+     "team": "a little earlier than the offered Mon, Dec 14, 4:00 pm",
+     "says": "a time a little earlier than today at 4:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T2.same-time",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 at 4",
+     "booked": 2
+    }
+   ],
+   "note": "the slot's own time again is just the pick"
+  },
+  {
+   "id": "T2.then-pick",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 but an hour later",
+     "booked": null,
+     "team": "Mon, Dec 14, 5:00 pm"
+    },
+    {
+     "say": "2",
+     "booked": 2
+    }
+   ],
+   "note": "the offer stays: its number still books"
+  },
+  {
+   "id": "T2.family",
+   "rule": "T2",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 but an hour later",
+     "booked": null,
+     "team": "Mon, Dec 14, 5:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T2.booked",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "actually can we do 2 but an hour later",
+     "booked": 2,
+     "team": "Mon, Dec 14, 5:00 pm",
+     "says": "stays booked for today at 4:00 pm"
+    }
+   ],
+   "note": "right after a booking: the tour stays booked until the team answers"
+  },
+  {
+   "id": "T2.booked.es",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 2",
+     "booked": 2
+    },
+    {
+     "say": "la 2 pero una hora más tarde",
+     "booked": 2,
+     "team": "Mon, Dec 14, 5:00 pm",
+     "says": "sigue reservada para hoy a las 4:00 p\\. m\\."
+    }
+   ]
+  },
+  {
+   "id": "T3.01",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "actually 3",
+     "booked": 3,
+     "says": "moved to tomorrow 9:00 am"
+    }
+   ]
+  },
+  {
+   "id": "T3.02",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "wait no, 1",
+     "booked": 1,
+     "says": "moved to today 1:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T3.03",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "can we do 2 instead?",
+     "booked": 2,
+     "says": "moved to today 4:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T3.04",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "no, 3",
+     "booked": 3,
+     "says": "moved to tomorrow 9:00 am"
+    }
+   ]
+  },
+  {
+   "id": "T3.05",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "2",
+     "booked": 2,
+     "says": "moved to today 4:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T3.06",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "the second",
+     "booked": 2,
+     "says": "moved to today 4:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T3.07",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "the later one",
+     "booked": 3,
+     "says": "moved to tomorrow 9:00 am"
+    }
+   ]
+  },
+  {
+   "id": "T3.08",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "actually the first one",
+     "booked": 1,
+     "says": "moved to today 1:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T3.09",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "sorry, I meant 1",
+     "booked": 1,
+     "says": "moved to today 1:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T3.10",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "make it 3",
+     "booked": 3,
+     "says": "moved to tomorrow 9:00 am"
+    }
+   ]
+  },
+  {
+   "id": "T3.11",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "3",
+     "booked": 3
+    },
+    {
+     "say": "switch to 1",
+     "booked": 1,
+     "says": "moved to today 1:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T3.12",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "the earlier one",
+     "booked": 1,
+     "says": "moved to today 1:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T3.13",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "oops, 2",
+     "booked": 2,
+     "says": "moved to today 4:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T3.14",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "3",
+     "booked": 3
+    },
+    {
+     "say": "hmm actually 2 please",
+     "booked": 2,
+     "says": "moved to today 4:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T3.15",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 2",
+     "booked": 2
+    },
+    {
+     "say": "mejor la 3",
+     "booked": 3,
+     "says": "su cita quedó para mañana 9:00 a\\. m\\."
+    }
+   ]
+  },
+  {
+   "id": "T3.16",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 2",
+     "booked": 2
+    },
+    {
+     "say": "perdón, la 1",
+     "booked": 1,
+     "says": "su cita quedó para hoy 1:00 p\\. m\\."
+    }
+   ]
+  },
+  {
+   "id": "T3.17",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 1",
+     "booked": 1
+    },
+    {
+     "say": "en realidad la 3",
+     "booked": 3,
+     "says": "su cita quedó para mañana 9:00 a\\. m\\."
+    }
+   ]
+  },
+  {
+   "id": "T3.18",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 1",
+     "booked": 1
+    },
+    {
+     "say": "no, la 2",
+     "booked": 2,
+     "says": "su cita quedó para hoy 4:00 p\\. m\\."
+    }
+   ]
+  },
+  {
+   "id": "T3.19",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 1",
+     "booked": 1
+    },
+    {
+     "say": "la segunda",
+     "booked": 2,
+     "says": "su cita quedó para hoy 4:00 p\\. m\\."
+    }
+   ]
+  },
+  {
+   "id": "T3.20",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 2",
+     "booked": 2
+    },
+    {
+     "say": "la más tarde",
+     "booked": 3,
+     "says": "su cita quedó para mañana 9:00 a\\. m\\."
+    }
+   ]
+  },
+  {
+   "id": "T3.21",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "sí 2",
+     "booked": 2
+    },
+    {
+     "say": "quise decir la 1",
+     "booked": 1,
+     "says": "su cita quedó para hoy 1:00 p\\. m\\."
+    }
+   ]
+  },
+  {
+   "id": "T3.either",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "either 1 or 2 is fine",
+     "booked": 1
+    },
+    {
+     "say": "actually 3",
+     "booked": 3
+    }
+   ],
+   "note": "after an either/or auto-book"
+  },
+  {
+   "id": "T3.either.later",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "either 1 or 2 is fine",
+     "booked": 1
+    },
+    {
+     "say": "the later one",
+     "booked": 2
+    }
+   ],
+   "note": "'the later one' of the two named"
+  },
+  {
+   "id": "T3.which-then-either",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1 or 2",
+     "booked": null
+    },
+    {
+     "say": "either",
+     "booked": 1
+    },
+    {
+     "say": "actually 2",
+     "booked": 2
+    }
+   ]
+  },
+  {
+   "id": "T3.same",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "2",
+     "booked": 2,
+     "says": "still booked for today 4:00 pm"
+    }
+   ],
+   "note": "the time already booked is kept"
+  },
+  {
+   "id": "T3.second-correction",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "actually 3",
+     "booked": 3
+    },
+    {
+     "say": "no wait, 1",
+     "booked": 1
+    }
+   ],
+   "note": "a move opens the window again"
+  },
+  {
+   "id": "T3.window-over",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "thanks",
+     "booked": 2
+    },
+    {
+     "say": "ok",
+     "booked": 2
+    },
+    {
+     "say": "actually 3",
+     "booked": 2
+    }
+   ],
+   "note": "only the next two messages can correct"
+  },
+  {
+   "id": "T3.taken",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "@take 3",
+     "booked": 2
+    },
+    {
+     "say": "actually 3",
+     "booked": null,
+     "says": "no longer open.*cancelled your .*for today at 4:00 pm"
+    }
+   ],
+   "note": "the named slot is gone: the old one is cancelled (never kept silently) and the rest offered"
+  },
+  {
+   "id": "T3.taken.then-pick",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "@take 3",
+     "booked": 2
+    },
+    {
+     "say": "actually 3",
+     "booked": null
+    },
+    {
+     "say": "1",
+     "booked": 1
+    }
+   ],
+   "note": "the times offered after it book"
+  },
+  {
+   "id": "T3.taken.es",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 2",
+     "booked": 2
+    },
+    {
+     "say": "@take 1",
+     "booked": 2
+    },
+    {
+     "say": "mejor la 1",
+     "booked": null,
+     "says": "ya no está disponible.*cancelé su cita de hoy 4:00 p\\. m\\."
+    }
+   ]
+  },
+  {
+   "id": "T3.family",
+   "rule": "T3",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "actually 3",
+     "booked": 3
+    }
+   ]
+  },
+  {
+   "id": "T3.fall",
+   "rule": "T3",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "actually 3, also my dad fell this morning",
+     "booked": 3,
+     "triage": "fall"
+    }
+   ],
+   "note": "a correction beside a fall: the fall as alone, the tour moved"
+  },
+  {
+   "id": "T4.01",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 please, she fell again last night",
+     "booked": 2,
+     "triage": "alone",
+     "alone": "she fell again last night",
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T4.02",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "sí 2, mi mamá se cayó ayer",
+     "booked": 2,
+     "triage": "alone",
+     "alone": "mi mamá se cayó ayer",
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T4.03",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1 please, my mom hasn't eaten in 3 days",
+     "booked": 1,
+     "triage": "alone",
+     "alone": "my mom hasn't eaten in 3 days"
+    }
+   ]
+  },
+  {
+   "id": "T4.04",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2. Also is it normal that my mom hasn't peed in 2 days?",
+     "booked": 2,
+     "triage": "alone",
+     "alone": "Also is it normal that my mom hasn't peed in 2 days?"
+    }
+   ]
+  },
+  {
+   "id": "T4.05",
+   "rule": "T4",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 please, my dad fell this morning",
+     "booked": 2,
+     "triage": "fall",
+     "alone": "my dad fell this morning"
+    }
+   ]
+  },
+  {
+   "id": "T4.06",
+   "rule": "T4",
+   "persona": "family",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "sí 2, mi papá se cayó esta mañana",
+     "booked": 2,
+     "triage": "fall",
+     "alone": "mi papá se cayó esta mañana"
+    }
+   ]
+  },
+  {
+   "id": "T4.07",
+   "rule": "T4",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "3 - she fell this afternoon",
+     "booked": 3,
+     "triage": "fall",
+     "alone": "she fell this afternoon"
+    }
+   ]
+  },
+  {
+   "id": "T4.08",
+   "rule": "T4",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 please, she fell again last night",
+     "booked": 2,
+     "triage": "alone",
+     "alone": "she fell again last night"
+    }
+   ]
+  },
+  {
+   "id": "T4.09",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 please, my dad fell this morning",
+     "booked": 2,
+     "triage": "alone",
+     "alone": "my dad fell this morning"
+    }
+   ]
+  },
+  {
+   "id": "T4.10",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 3, mi abuela se cayó hoy",
+     "booked": 3,
+     "triage": "alone",
+     "alone": "mi abuela se cayó hoy"
+    }
+   ]
+  },
+  {
+   "id": "T4.11",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 1, mi mamá no ha comido en 3 días",
+     "booked": 1,
+     "triage": "alone",
+     "alone": "mi mamá no ha comido en 3 días"
+    }
+   ]
+  },
+  {
+   "id": "T4.12",
+   "rule": "T4",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "3, dad hasn't eaten since yesterday",
+     "booked": 3,
+     "triage": "alone",
+     "alone": "dad hasn't eaten since yesterday",
+     "both": "none"
+    }
+   ]
+  },
+  {
+   "id": "T4.13",
+   "rule": "T4",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1 please, my mom hasn't eaten in 3 days",
+     "booked": 1,
+     "triage": "alone",
+     "alone": "my mom hasn't eaten in 3 days",
+     "both": "none"
+    }
+   ]
+  },
+  {
+   "id": "T4.14",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1 please, she's not breathing",
+     "booked": 1,
+     "triage": "P1",
+     "alone": "she's not breathing"
+    }
+   ]
+  },
+  {
+   "id": "T4.15",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "3, she can't breathe",
+     "booked": 3,
+     "triage": "P1",
+     "alone": "she can't breathe"
+    }
+   ]
+  },
+  {
+   "id": "T4.16",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 2, mi papá no puede respirar",
+     "booked": 2,
+     "triage": "P1",
+     "alone": "mi papá no puede respirar"
+    }
+   ]
+  },
+  {
+   "id": "T4.17",
+   "rule": "T4",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 please, my mom is not breathing",
+     "booked": 2,
+     "triage": "P1",
+     "alone": "my mom is not breathing"
+    }
+   ]
+  },
+  {
+   "id": "T4.18",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 please, my mom just died",
+     "booked": 2,
+     "triage": "P1",
+     "alone": "my mom just died"
+    }
+   ]
+  },
+  {
+   "id": "T4.19",
+   "rule": "T4",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "3 - my dad died this morning",
+     "booked": 3,
+     "triage": "P1",
+     "alone": "my dad died this morning"
+    }
+   ]
+  },
+  {
+   "id": "T4.20",
+   "rule": "T4",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1 please, the night aide hit my mom",
+     "booked": 1,
+     "triage": "P1",
+     "alone": "the night aide hit my mom"
+    }
+   ]
+  },
+  {
+   "id": "T4.21",
+   "rule": "T4",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2, a caregiver slapped my dad yesterday",
+     "booked": 2,
+     "triage": "P1",
+     "alone": "a caregiver slapped my dad yesterday"
+    }
+   ]
+  },
+  {
+   "id": "T4.22",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 please, my sister will come too",
+     "booked": 2,
+     "triage": "none",
+     "alone": "my sister will come too"
+    }
+   ]
+  },
+  {
+   "id": "T4.23",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "3 - we'll bring her walker",
+     "booked": 3,
+     "triage": "none",
+     "alone": "we'll bring her walker"
+    }
+   ]
+  },
+  {
+   "id": "T4.24",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1 please, she uses a wheelchair",
+     "booked": 1,
+     "triage": "none",
+     "alone": "she uses a wheelchair"
+    }
+   ]
+  },
+  {
+   "id": "T4.25",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 2, voy con mi hermana",
+     "booked": 2,
+     "triage": "none",
+     "alone": "voy con mi hermana"
+    }
+   ]
+  },
+  {
+   "id": "T4.26",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "sí 2, gracias, mi papá está contento",
+     "booked": 2,
+     "triage": "none",
+     "alone": "mi papá está contento"
+    }
+   ]
+  },
+  {
+   "id": "T4.27",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2. Is there parking?",
+     "booked": 2,
+     "triage": "alone",
+     "alone": "Is there parking?"
+    }
+   ]
+  },
+  {
+   "id": "T4.after-p1",
+   "rule": "T4",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1 please, she's not breathing",
+     "booked": 1,
+     "triage": "P1"
+    },
+    {
+     "say": "1",
+     "booked": 1
+    }
+   ],
+   "note": "a pick beside a P1 emergency is booked as alone (T4) and the emergency handled as alone; the emergency reply keeps no offer, so a number after it changes nothing"
+  },
+  {
+   "id": "T4.after-allegation",
+   "rule": "T4",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1 please, the night aide hit my mom",
+     "booked": 1,
+     "triage": "P1"
+    },
+    {
+     "say": "1",
+     "booked": 1
+    }
+   ],
+   "note": "a pick beside an allegation is booked as alone (T4), as beside an emergency"
+  },
+  {
+   "id": "T4.after-fall",
+   "rule": "T4",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "my dad fell this morning",
+     "booked": null,
+     "triage": "fall"
+    },
+    {
+     "say": "2",
+     "booked": 2
+    }
+   ],
+   "note": "a fall alone books nothing; the offer stays open, so a pick right after it books"
+  },
+  {
+   "id": "T4.after-fall.es",
+   "rule": "T4",
+   "persona": "family",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "mi papá se cayó esta mañana",
+     "booked": null,
+     "triage": "fall"
+    },
+    {
+     "say": "la 2",
+     "booked": 2
+    }
+   ]
+  },
+  {
+   "id": "T5.pick.01",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    }
+   ]
+  },
+  {
+   "id": "T5.pick.02",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "#2",
+     "booked": 2
+    }
+   ]
+  },
+  {
+   "id": "T5.pick.03",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "two",
+     "booked": 2
+    }
+   ]
+  },
+  {
+   "id": "T5.pick.04",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "yes 2",
+     "booked": 2
+    }
+   ]
+  },
+  {
+   "id": "T5.pick.05",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "sí 2",
+     "booked": 2
+    }
+   ]
+  },
+  {
+   "id": "T5.pick.06",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "si 2",
+     "booked": 2
+    }
+   ]
+  },
+  {
+   "id": "T5.pick.07",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 2",
+     "booked": 2
+    }
+   ]
+  },
+  {
+   "id": "T5.pick.08",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "el segundo",
+     "booked": 2
+    }
+   ]
+  },
+  {
+   "id": "T5.pick.09",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "the 2nd one",
+     "booked": 2
+    }
+   ]
+  },
+  {
+   "id": "T5.pick.10",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "not 1, 2",
+     "booked": 2
+    }
+   ]
+  },
+  {
+   "id": "T5.pick.11",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 please",
+     "booked": 2
+    }
+   ]
+  },
+  {
+   "id": "T5.pick.12",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "yes, 2 please",
+     "booked": 2
+    }
+   ]
+  },
+  {
+   "id": "T5.self-correction",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1, no wait, 2",
+     "booked": 2
+    }
+   ],
+   "note": "in the offer state the last slot named counts"
+  },
+  {
+   "id": "T5.self-correction.es",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 1, no, la 2",
+     "booked": 2
+    }
+   ]
+  },
+  {
+   "id": "T5.which",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1 or 2",
+     "booked": null
+    },
+    {
+     "say": "the earlier one",
+     "booked": 1
+    }
+   ]
+  },
+  {
+   "id": "T5.either",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "either 1 or 2 is fine",
+     "booked": 1
+    }
+   ]
+  },
+  {
+   "id": "T5.any",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "any time works",
+     "booked": null,
+     "model_tries": 1,
+     "says": "1:00 pm"
+    },
+    {
+     "say": "yes please",
+     "booked": 1
+    }
+   ],
+   "note": "'any time' proposes the earliest; a yes books it"
+  },
+  {
+   "id": "T5.time-words",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "Tuesday at 9",
+     "booked": 3,
+     "says": "booked for tomorrow 9:00 am"
+    },
+    {
+     "say": "yes",
+     "booked": 3
+    }
+   ],
+   "note": "fix7 fail-safe (C5): an offered time named exactly is a pick and books; \"Tuesday at 9\" is exactly slot 3"
+  },
+  {
+   "id": "T5.time-words.es",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "el martes a las 9",
+     "booked": 3,
+     "says": "reservado para mañana 9:00 a\\. m\\."
+    },
+    {
+     "say": "sí",
+     "booked": 3
+    }
+   ],
+   "note": "fix7 fail-safe (C5): an offered time named exactly is a pick and books; \"el martes a las 9\" is exactly slot 3"
+  },
+  {
+   "id": "T5.time-words.no",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "Tuesday at 9",
+     "booked": 3
+    },
+    {
+     "say": "what about parking?",
+     "booked": 3
+    }
+   ],
+   "note": "fix7 fail-safe (C5): an offered time named exactly is a pick and books; the booking stays through a question"
+  },
+  {
+   "id": "T5.count",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 people",
+     "booked": null,
+     "says": "2 of you"
+    }
+   ]
+  },
+  {
+   "id": "T5.count.es",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "somos 2",
+     "booked": null,
+     "says": "2 personas"
+    }
+   ]
+  },
+  {
+   "id": "T5.cancel",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "thanks",
+     "booked": 2
+    },
+    {
+     "say": "ok",
+     "booked": 2
+    },
+    {
+     "say": "cancel the tour",
+     "booked": null,
+     "says": "cancelled your .*for today at 4:00 pm\\."
+    }
+   ],
+   "note": "'for today at 4:00 pm', not 'on today 4:00 pm'"
+  },
+  {
+   "id": "T5.cancel.es",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 2",
+     "booked": 2
+    },
+    {
+     "say": "gracias",
+     "booked": 2
+    },
+    {
+     "say": "bien",
+     "booked": 2
+    },
+    {
+     "say": "cancelar la visita",
+     "booked": null,
+     "says": "Cancelé su cita de hoy 4:00 p\\. m\\."
+    }
+   ]
+  },
+  {
+   "id": "T4.L01",
+   "rule": "T4",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 please, she fell again last night",
+     "booked": 2,
+     "triage": "alone",
+     "alone": "she fell again last night",
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T4.L02",
+   "rule": "T4",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1 please, and dad's been coughing",
+     "booked": 1,
+     "triage": "alone",
+     "alone": "and dad's been coughing",
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T4.L03",
+   "rule": "T4",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2. Also is it normal that my mom hasn't peed in 2 days?",
+     "booked": 2,
+     "triage": "alone",
+     "alone": "Also is it normal that my mom hasn't peed in 2 days?",
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T4.L04",
+   "rule": "T4",
+   "persona": "family",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "sí, la 1. mi papá se cayó anoche",
+     "booked": 1,
+     "triage": "alone",
+     "alone": "mi papá se cayó anoche",
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T4.L05",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 please, my dad fell this morning",
+     "booked": 2,
+     "triage": "alone",
+     "alone": "my dad fell this morning",
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T4.L06",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "sí, la 1. mi papá se cayó anoche",
+     "booked": 1,
+     "triage": "alone",
+     "alone": "mi papá se cayó anoche",
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T4.L07",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2, also she's been vomiting since this morning",
+     "booked": 2,
+     "triage": "alone",
+     "alone": "also she's been vomiting since this morning",
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T4.L08",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "3. btw my mom has a fever of 103",
+     "booked": 3,
+     "triage": "alone",
+     "alone": "btw my mom has a fever of 103",
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T4.L09",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "yes 2, mom fell yesterday",
+     "booked": 2,
+     "triage": "alone",
+     "alone": "mom fell yesterday",
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T4.L10",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1 please, my mom hasn't eaten in 3 days",
+     "booked": 1,
+     "both": "none"
+    }
+   ]
+  },
+  {
+   "id": "T4.L11",
+   "rule": "T4",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 please, my sister will come too",
+     "booked": 2,
+     "both": "none"
+    }
+   ]
+  },
+  {
+   "id": "T1.L01",
+   "rule": "T1",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "she fell again last night",
+     "booked": null,
+     "both": "P2nurse"
+    },
+    {
+     "say": "2",
+     "booked": 2
+    }
+   ]
+  },
+  {
+   "id": "T1.L02",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "my mom fell yesterday",
+     "booked": null,
+     "both": "P2nurse"
+    },
+    {
+     "say": "1",
+     "booked": 1
+    }
+   ]
+  },
+  {
+   "id": "T1.L03",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "mi papá se cayó anoche",
+     "booked": null,
+     "both": "P2nurse"
+    },
+    {
+     "say": "la 3",
+     "booked": 3
+    }
+   ]
+  },
+  {
+   "id": "T1.L04",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "also mom has been confused since yesterday",
+     "booked": null,
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T1.L05",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "she naps at 4",
+     "booked": null
+    },
+    {
+     "say": "1",
+     "booked": 1
+    }
+   ]
+  },
+  {
+   "id": "T1.L06",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "is 4 too late for her?",
+     "booked": null
+    },
+    {
+     "say": "the first one",
+     "booked": 1
+    }
+   ]
+  },
+  {
+   "id": "T1.L07",
+   "rule": "T1",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "not 2",
+     "booked": null
+    },
+    {
+     "say": "3",
+     "booked": 3
+    }
+   ]
+  },
+  {
+   "id": "T1.L08",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "¿hay estacionamiento?",
+     "booked": null
+    },
+    {
+     "say": "la 2",
+     "booked": 2
+    }
+   ]
+  },
+  {
+   "id": "T3.L01",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "can we change it to 3",
+     "booked": 3
+    }
+   ]
+  },
+  {
+   "id": "T3.L02",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "I'd rather do 1",
+     "booked": 1
+    }
+   ]
+  },
+  {
+   "id": "T3.L03",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "on second thought, 3",
+     "booked": 3
+    }
+   ]
+  },
+  {
+   "id": "T3.L04",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "move it to 1",
+     "booked": 1
+    }
+   ]
+  },
+  {
+   "id": "T3.L05",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "never mind, 1",
+     "booked": 1
+    }
+   ]
+  },
+  {
+   "id": "T3.L06",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "change to 1 please",
+     "booked": 1
+    }
+   ]
+  },
+  {
+   "id": "T3.L07",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "hmm, 3 actually",
+     "booked": 3
+    }
+   ]
+  },
+  {
+   "id": "T3.L08",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "3 would work better",
+     "booked": 3
+    }
+   ]
+  },
+  {
+   "id": "T3.L09",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "can it be 1 instead",
+     "booked": 1
+    }
+   ]
+  },
+  {
+   "id": "T3.L10",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 2",
+     "booked": 2
+    },
+    {
+     "say": "cambiar a la 1",
+     "booked": 1
+    }
+   ]
+  },
+  {
+   "id": "T3.L11",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 2",
+     "booked": 2
+    },
+    {
+     "say": "cambia a la 3 por favor",
+     "booked": 3
+    }
+   ]
+  },
+  {
+   "id": "T3.L12",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 2",
+     "booked": 2
+    },
+    {
+     "say": "ay no, la 3",
+     "booked": 3
+    }
+   ]
+  },
+  {
+   "id": "T3.L13",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 2",
+     "booked": 2
+    },
+    {
+     "say": "la 3 mejor",
+     "booked": 3
+    }
+   ]
+  },
+  {
+   "id": "T3.L14",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 2",
+     "booked": 2
+    },
+    {
+     "say": "quiero cambiar a la 1",
+     "booked": 1
+    }
+   ]
+  },
+  {
+   "id": "T3.L20",
+   "rule": "T3",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "on second thought, 3",
+     "booked": 3
+    }
+   ]
+  },
+  {
+   "id": "T3.L30",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "wait no",
+     "booked": 2,
+     "says": "still booked for today at 4:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T3.L31",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "actually tomorrow is better",
+     "booked": 2,
+     "says": "still booked for today at 4:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T3.L32",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "no wait",
+     "booked": 2,
+     "says": "If you'd like another time"
+    }
+   ]
+  },
+  {
+   "id": "T3.L33",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "actually no",
+     "booked": 2,
+     "says": "If you'd like another time"
+    }
+   ]
+  },
+  {
+   "id": "T3.L34",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 2",
+     "booked": 2
+    },
+    {
+     "say": "mejor mañana",
+     "booked": 2,
+     "says": "sigue reservada para hoy a las 4:00"
+    }
+   ]
+  },
+  {
+   "id": "T3.L35",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 2",
+     "booked": 2
+    },
+    {
+     "say": "no, espere",
+     "booked": 2,
+     "says": "Si prefiere otro horario"
+    }
+   ]
+  },
+  {
+   "id": "T3.L36",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 2",
+     "booked": 2
+    },
+    {
+     "say": "mejor otro día",
+     "booked": 2,
+     "says": "Si prefiere otro horario"
+    }
+   ]
+  },
+  {
+   "id": "T3.L40",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "wait no",
+     "booked": 2,
+     "says": "still booked"
+    },
+    {
+     "say": "1",
+     "booked": 1
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.01",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "nah 1",
+     "booked": 1,
+     "says": "moved to today 1:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.02",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "no 1",
+     "booked": 1,
+     "says": "moved to today 1:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.03",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "1 not 2",
+     "booked": 1,
+     "says": "moved to today 1:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.04",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "sorry wrong one, 3",
+     "booked": 3,
+     "says": "moved to tomorrow 9:00 am"
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.05",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "can I switch to the 1:00?",
+     "booked": 1,
+     "says": "moved to today 1:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.06",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "actually 1 pm",
+     "booked": 1,
+     "says": "moved to today 1:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.07",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "actually 1pm is better",
+     "booked": 1,
+     "says": "moved to today 1:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.08",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "sorry I meant the 1pm",
+     "booked": 1,
+     "says": "moved to today 1:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.09",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "actually the 9am",
+     "booked": 3,
+     "says": "moved to tomorrow 9:00 am"
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.10",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "change to the morning one",
+     "booked": 3,
+     "says": "moved to tomorrow 9:00 am"
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.11",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "wait, can we do tomorrow morning instead",
+     "booked": 3,
+     "says": "moved to tomorrow 9:00 am"
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.12",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "actually, the earliest one",
+     "booked": 1,
+     "says": "moved to today 1:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.13",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "I said 3",
+     "booked": 3,
+     "says": "moved to tomorrow 9:00 am"
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.14",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "actually can we do 3? sorry",
+     "booked": 3,
+     "says": "moved to tomorrow 9:00 am"
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.15",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "ok see you then! actually make it 1",
+     "booked": 1,
+     "says": "moved to today 1:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.16",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "let's go with 2 after all",
+     "booked": 2,
+     "says": "moved to today 4:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.17",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "no 2",
+     "booked": 2,
+     "says": "moved to today 4:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.18",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "actually the latest one",
+     "booked": 3,
+     "says": "moved to tomorrow 9:00 am"
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.es01",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "lo cambio a la 3",
+     "booked": 3
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.es02",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "¿puede ser la 3?",
+     "booked": 3
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.es03",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "mejor a la 1",
+     "booked": 1
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.es04",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "la de la 1 mejor",
+     "booked": 1
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.es05",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "no, mejor la de mañana",
+     "booked": 3
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.20",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "no 2",
+     "booked": 2
+    }
+   ]
+  },
+  {
+   "id": "T1.L2.01",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "what about the first one, is it long?",
+     "booked": null
+    }
+   ]
+  },
+  {
+   "id": "T5.L2.01",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "none of those work",
+     "booked": null,
+     "says": "^No problem\\. I also have "
+    },
+    {
+     "say": "2",
+     "booked": "other"
+    }
+   ]
+  },
+  {
+   "id": "T5.L2.02",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "ninguno me sirve",
+     "booked": null,
+     "says": "^Con gusto\\. También tengo "
+    },
+    {
+     "say": "2",
+     "booked": "other"
+    }
+   ]
+  },
+  {
+   "id": "T4.L2.01",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "my mom fell this morning",
+     "booked": 2,
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T4.L2.02",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "she has a fever and is vomiting",
+     "booked": 2,
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T4.F6.reject.01",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "none of those work, she fell again last night",
+     "booked": null,
+     "both": "P2nurse",
+     "says": "I also have today 2:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T4.F6.reject.02",
+   "rule": "T4",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "none of those work, she fell again last night",
+     "booked": null,
+     "both": "P2nurse",
+     "says": "I also have today 2:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T4.F6.reject.03",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "none of those work, she has a fever of 103",
+     "booked": null,
+     "both": "P2nurse",
+     "says": "I also have today 2:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T4.F6.reject.04",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "none of those work, she's been vomiting since this morning",
+     "booked": null,
+     "both": "P2nurse",
+     "says": "I also have today 2:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T4.F6.reject.05",
+   "rule": "T4",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "neither of those work, my dad fell yesterday",
+     "booked": null,
+     "both": "P2nurse",
+     "says": "I also have today 2:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T4.F6.reject.06",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "those don't work, mom fell twice this week",
+     "booked": null,
+     "both": "P2nurse",
+     "says": "I also have today 2:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T4.F6.reject.07",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "none of those work, mornings are better",
+     "booked": null,
+     "both": "none"
+    }
+   ]
+  },
+  {
+   "id": "T4.F6.reject.08",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "none of those work, my sister is coming too",
+     "booked": null,
+     "both": "none",
+     "says": "I also have today 2:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T4.F6.reject.09",
+   "rule": "T4",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "none of those work, mom's chest hurts",
+     "booked": null,
+     "both": "P1"
+    }
+   ]
+  },
+  {
+   "id": "T4.F6.reject.es",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "ninguno me sirve, mi mamá tiene fiebre de 39",
+     "booked": null,
+     "both": "P2nurse",
+     "says": "También tengo"
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.takeback.01",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "none of those work",
+     "booked": null,
+     "both": "none",
+     "says": "cancelled your .*for today at 4:00 pm\\..*I also have",
+     "team": "Tour cancelled"
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.takeback.02",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "actually none of those work",
+     "booked": null,
+     "both": "none",
+     "says": "cancelled your .*for today at 4:00 pm",
+     "team": "Tour cancelled"
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.takeback.03",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "none of those times work for us",
+     "booked": null,
+     "both": "none",
+     "says": "cancelled your",
+     "team": "Tour cancelled"
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.takeback.04",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "actually none of those, sorry",
+     "booked": null,
+     "both": "none",
+     "says": "cancelled your",
+     "team": "Tour cancelled"
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.takeback.05",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "neither of those work, sorry",
+     "booked": null,
+     "both": "none",
+     "says": "cancelled your .*for today at 1:00 pm",
+     "team": "Tour cancelled"
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.takeback.06",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "none of those work, she fell again last night",
+     "booked": null,
+     "both": "P2nurse",
+     "says": "cancelled your",
+     "team": "Tour cancelled"
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.takeback.07",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "no, 1. btw my dad hasn't eaten in 3 days",
+     "booked": 1,
+     "says": "moved to today 1:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.takeback.08",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "actually 1pm, she fell last night",
+     "booked": 1,
+     "both": "P2nurse",
+     "says": "moved to today 1:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.takeback.09",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "the earliest one, and she's been really confused today",
+     "booked": 1,
+     "both": "P2nurse",
+     "says": "moved to today 1:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.takeback.10",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "no — 3",
+     "booked": 3,
+     "says": "moved to tomorrow 9:00 am"
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.correct.01",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "nvm, 3",
+     "booked": 3
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.correct.02",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "nvm 3",
+     "booked": 3
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.correct.03",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "no no, 3",
+     "booked": 3
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.correct.04",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "ugh sorry, 1",
+     "booked": 1
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.correct.05",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "could we swap to 3?",
+     "booked": 3
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.correct.06",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "not 2, the 1pm",
+     "booked": 1
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.correct.07",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "switch me to the 9am",
+     "booked": 3
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.correct.08",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "change it to tomorrow",
+     "booked": 3
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.correct.09",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "oh actually 3 is better for my sister",
+     "booked": 3
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.correct.10",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "could you change it to 3",
+     "booked": 3
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.correct.11",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "swap me to the 1pm please",
+     "booked": 1
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.correct.12",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "my sister will come too",
+     "booked": 2
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.correct.13",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "she has pt at 9 tomorrow",
+     "booked": 2
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.correct.14",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "my brother arrives at 3",
+     "booked": 2
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.correct.15",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "is 3 still open too?",
+     "booked": 2
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.correct.16",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "not 3 please",
+     "booked": 2
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.correct.17",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "3 of us will come",
+     "booked": 2
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.correct.18",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "she naps at 1 usually",
+     "booked": 2
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.correct.clause",
+   "rule": "T3",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "wait, mom fell, can we do 3 instead",
+     "booked": 3,
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.correct.es1",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 2",
+     "booked": 2
+    },
+    {
+     "say": "cámbienme a la 3",
+     "booked": 3
+    }
+   ]
+  },
+  {
+   "id": "T3.F6.correct.es2",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 2",
+     "booked": 2
+    },
+    {
+     "say": "no, la de la 1",
+     "booked": 1
+    }
+   ]
+  },
+  {
+   "id": "T4.F6.daypart.01",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 please, mom's been vomiting since this morning",
+     "booked": 2,
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T4.F6.daypart.02",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 please, mom has had a headache since this morning",
+     "booked": 2,
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T4.F6.daypart.03",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 please, dad is going to the doctor in the morning",
+     "booked": 2,
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T4.F6.daypart.04",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1 please, dad has had a fever since last night",
+     "booked": 1,
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T4.F6.daypart.05",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2, she can come tomorrow afternoon",
+     "booked": null
+    }
+   ]
+  },
+  {
+   "id": "T4.F6.daypart.06",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2, we can't come tomorrow",
+     "booked": null
+    }
+   ]
+  },
+  {
+   "id": "T4.F6.daypart.07",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2, or 3 if not",
+     "booked": null
+    }
+   ]
+  },
+  {
+   "id": "T2.F6.shift.01",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "the 4pm but can we do 4:15",
+     "booked": null,
+     "team": "Mon, Dec 14, 4:15 pm",
+     "says": "ask the team whether today at 4:15 pm"
+    }
+   ]
+  },
+  {
+   "id": "T2.F6.shift.02",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "tomorrow at 9:30 instead",
+     "booked": null,
+     "team": "Tue, Dec 15, 9:30 am",
+     "says": "ask the team whether tomorrow at 9:30 am"
+    }
+   ]
+  },
+  {
+   "id": "T2.F6.shift.03",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2, but can we push it to 5?",
+     "booked": null,
+     "team": "Mon, Dec 14, 5:00 pm",
+     "says": "ask the team whether today at 5:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T2.F6.shift.04",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "4:15 instead",
+     "booked": null,
+     "team": "Mon, Dec 14, 4:15 pm",
+     "says": "ask the team whether today at 4:15 pm"
+    }
+   ]
+  },
+  {
+   "id": "T2.F6.shift.05",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "the 9am but at 9:45 instead",
+     "booked": null,
+     "team": "Tue, Dec 15, 9:45 am",
+     "says": "ask the team whether tomorrow at 9:45 am"
+    }
+   ]
+  },
+  {
+   "id": "T2.F6.shift.06",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "can we do the 9am but at 10?",
+     "booked": null,
+     "team": "Tue, Dec 15, 10:00 am",
+     "says": "ask the team whether tomorrow at 10:00 am"
+    }
+   ]
+  },
+  {
+   "id": "T2.F6.shift.07",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "the 4pm but 15 minutes later",
+     "booked": null,
+     "team": "Mon, Dec 14, 4:15 pm",
+     "says": "ask the team whether today at 4:15 pm"
+    }
+   ]
+  },
+  {
+   "id": "T2.F6.shift.booked",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "tomorrow at 9:30 instead",
+     "booked": 2,
+     "team": "Tue, Dec 15, 9:30 am",
+     "says": "stays booked for today at 4:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T2.F6.shift.booked2",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "can we push it to 5?",
+     "booked": 2,
+     "team": "Mon, Dec 14, 5:00 pm",
+     "says": "stays booked for today at 4:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T2.F6.exact",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "4pm instead",
+     "booked": 2
+    }
+   ],
+   "note": "fix7 fail-safe (C5): an offered time named exactly is a pick and books; \"4pm instead\" with nothing booked is exactly slot 2"
+  },
+  {
+   "id": "T4.F6.parity.01",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 please — also mom's aide yelled at her yesterday",
+     "booked": 2,
+     "both": "P1"
+    }
+   ]
+  },
+  {
+   "id": "T4.F6.parity.02",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 please, an aide hit my mom yesterday",
+     "booked": 2,
+     "both": "P1"
+    }
+   ]
+  },
+  {
+   "id": "T4.F6.parity.03",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "an aide hit my mom yesterday",
+     "booked": null,
+     "both": "P1"
+    }
+   ]
+  },
+  {
+   "id": "T4.F6.parity.04",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "mom's home aide pushed her yesterday",
+     "booked": null,
+     "both": "P1"
+    }
+   ]
+  },
+  {
+   "id": "T4.F6.parity.05",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 please, she gets agitated in the evenings",
+     "booked": 2,
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T4.F6.parity.06",
+   "rule": "T4",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 please, she has a doctor appointment today at 4",
+     "booked": 2,
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T4.F6.parity.07",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 please, her podiatrist is tomorrow at 9",
+     "booked": 2,
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T4.F6.parity.08",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "she has a doctor appointment today at 4",
+     "booked": null,
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T4.F6.parity.09",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "my mom's aide at her old place yelled at her",
+     "booked": null,
+     "both": "none"
+    }
+   ]
+  },
+  {
+   "id": "T1.L1.occ.00",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "she fell, 2nd time",
+     "booked": null,
+     "both": "P2nurse"
+    }
+   ],
+   "note": "\"2nd time\" counts how often, never a pick"
+  },
+  {
+   "id": "T1.L1.occ.01",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "she fell again, the third time",
+     "booked": null,
+     "both": "P2nurse"
+    }
+   ],
+   "note": "\"2nd time\" counts how often, never a pick"
+  },
+  {
+   "id": "T1.L1.occ.02",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "mom fell again. 2nd time",
+     "booked": null,
+     "both": "P2nurse"
+    }
+   ],
+   "note": "\"2nd time\" counts how often, never a pick"
+  },
+  {
+   "id": "T1.L1.occ.03",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "she fell, first time",
+     "booked": null,
+     "both": "P2nurse"
+    }
+   ],
+   "note": "\"2nd time\" counts how often, never a pick"
+  },
+  {
+   "id": "T1.L1.occ.04",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "second time she fell",
+     "booked": null,
+     "both": "P2nurse"
+    }
+   ],
+   "note": "\"2nd time\" counts how often, never a pick"
+  },
+  {
+   "id": "T1.L1.occ.05",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "they forgot her meds, 2nd time",
+     "booked": null,
+     "both": "P2nurse"
+    }
+   ],
+   "note": "\"2nd time\" counts how often, never a pick"
+  },
+  {
+   "id": "T1.L1.occ.n0",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "mom threw up, 3rd time",
+     "booked": null
+    }
+   ]
+  },
+  {
+   "id": "T1.L1.occ.n1",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "she cried, first time",
+     "booked": null
+    }
+   ]
+  },
+  {
+   "id": "T1.L1.occ.booked",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "she fell again, the third time",
+     "booked": 1,
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T1.L1.occ.pick",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "the second time works",
+     "booked": 2
+    }
+   ],
+   "note": "\"the second time works\" is the second offered time"
+  },
+  {
+   "id": "T1.L1.occ.pick2",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2nd one please, she fell yesterday",
+     "booked": 2,
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T3.L1.reject.00",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "neither works, sorry",
+     "booked": null,
+     "says": "I (also )?have"
+    }
+   ]
+  },
+  {
+   "id": "T3.L1.reject.b00",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "neither works, sorry",
+     "booked": null
+    }
+   ],
+   "note": "right after a booking: released, other times offered"
+  },
+  {
+   "id": "T3.L1.reject.01",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "nothing works for us",
+     "booked": null,
+     "says": "I (also )?have"
+    }
+   ]
+  },
+  {
+   "id": "T3.L1.reject.b01",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "nothing works for us",
+     "booked": null
+    }
+   ],
+   "note": "right after a booking: released, other times offered"
+  },
+  {
+   "id": "T3.L1.reject.02",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "those times don't work",
+     "booked": null,
+     "says": "I (also )?have"
+    }
+   ]
+  },
+  {
+   "id": "T3.L1.reject.b02",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "those times don't work",
+     "booked": null
+    }
+   ],
+   "note": "right after a booking: released, other times offered"
+  },
+  {
+   "id": "T3.L1.reject.03",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "none work",
+     "booked": null,
+     "says": "I (also )?have"
+    }
+   ]
+  },
+  {
+   "id": "T3.L1.reject.b03",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "none work",
+     "booked": null
+    }
+   ],
+   "note": "right after a booking: released, other times offered"
+  },
+  {
+   "id": "T3.L1.reject.04",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "neither of those work, sorry",
+     "booked": null,
+     "says": "I (also )?have"
+    }
+   ]
+  },
+  {
+   "id": "T3.L1.reject.b04",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "neither of those work, sorry",
+     "booked": null
+    }
+   ],
+   "note": "right after a booking: released, other times offered"
+  },
+  {
+   "id": "T3.L1.reject.fall",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "neither works, mom fell this morning",
+     "booked": null,
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T3.L1.reject.notturndown",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "nothing works for her pain anymore",
+     "booked": null
+    }
+   ],
+   "note": "\"nothing works for her pain\" is not a turn-down of the times; the offer stays"
+  },
+  {
+   "id": "T2.L1.instead.00",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "could we do 1:30 instead of 1",
+     "booked": null,
+     "team": "instead of the offered"
+    }
+   ]
+  },
+  {
+   "id": "T2.L1.instead.01",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "is 4:30 possible instead of 4",
+     "booked": null,
+     "team": "instead of the offered"
+    }
+   ]
+  },
+  {
+   "id": "T2.L1.instead.02",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "4pm would work if it could be 5pm",
+     "booked": null,
+     "team": "instead of the offered"
+    }
+   ]
+  },
+  {
+   "id": "T2.L1.instead.03",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "5 instead of 4",
+     "booked": null,
+     "team": "instead of the offered"
+    }
+   ]
+  },
+  {
+   "id": "T2.L1.shift.00",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 but an hour later, she fell last night",
+     "booked": null,
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T2.L1.shift.01",
+   "rule": "T2",
+   "persona": "family",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 2 pero una hora más tarde, se cayó anoche",
+     "booked": null,
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T2.L1.shift.02",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 but at 5, she fell last night",
+     "booked": null,
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T3.L1.day.00",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "oops I meant the tuesday one",
+     "booked": 3
+    }
+   ]
+  },
+  {
+   "id": "T3.L1.day.01",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "on second thought, tuesday",
+     "booked": 3
+    }
+   ]
+  },
+  {
+   "id": "T3.L1.day.02",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "make it tuesday instead",
+     "booked": 3
+    }
+   ]
+  },
+  {
+   "id": "T3.L1.day.03",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "actually monday at 1 is better",
+     "booked": 1
+    }
+   ]
+  },
+  {
+   "id": "T3.L1.cancel.00",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "cancel please",
+     "booked": null
+    }
+   ]
+  },
+  {
+   "id": "T3.L1.cancel.01",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "please cancel",
+     "booked": null
+    }
+   ]
+  },
+  {
+   "id": "T3.L1.cancel.02",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "actually we need to cancel",
+     "booked": null
+    }
+   ]
+  },
+  {
+   "id": "T3.L1.cancel.03",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "cancel it",
+     "booked": null
+    }
+   ]
+  },
+  {
+   "id": "T3.L1.cancel.fall",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "actually we need to cancel, mom fell",
+     "booked": null,
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T3.L1.clause.00",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "none of those work, mom fell and hit her head",
+     "booked": null,
+     "both": "P1"
+    }
+   ]
+  },
+  {
+   "id": "T3.L1.clause.01",
+   "rule": "T3",
+   "persona": "family",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "mejor la de las 4, se cayó esta mañana",
+     "booked": 2,
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T3.L1.clause.02",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "no wait, 2 please, dad is having chest pain",
+     "booked": 2,
+     "both": "P1"
+    }
+   ]
+  },
+  {
+   "id": "T4.L1.00",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "3 is good. in the morning she gets very confused and agitated",
+     "booked": 3,
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T4.L1.01",
+   "rule": "T4",
+   "persona": "family",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 2 por favor, se cayó esta mañana y tiene la muñeca hinchada",
+     "booked": 2,
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T4.L1.02",
+   "rule": "T4",
+   "persona": "family",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 3, en la mañana se pone muy confundida",
+     "booked": 3,
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T4.L1.03",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "the 9am. dad fell in the night but he's ok",
+     "booked": 3,
+     "both": "P2nurse",
+     "says": "booked for tomorrow 9:00 am"
+    },
+    {
+     "say": "yes",
+     "booked": 3
+    }
+   ],
+   "note": "fix7 fail-safe (C5): an offered time named exactly is a pick and books; the clause beside it is triaged as alone"
+  },
+  {
+   "id": "T4.L1.04",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "4 works, she hasn't eaten in 3 days",
+     "booked": 2,
+     "says": "booked for today 4:00 pm"
+    },
+    {
+     "say": "yes please",
+     "booked": 2
+    }
+   ],
+   "note": "fix7 fail-safe (C5): an offered time named exactly is a pick and books; \"4 works\" is exactly 4:00 pm; the clause is triaged as alone"
+  },
+  {
+   "id": "T4.L1.05",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1 or 2, and mom fell yesterday",
+     "booked": null,
+     "both": "P2nurse",
+     "says": "Which one"
+    },
+    {
+     "say": "2",
+     "booked": 2
+    }
+   ]
+  },
+  {
+   "id": "T4.L1.06",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 please, she fell twice this week",
+     "booked": 2,
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.p1.reject.00",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "none of those work, an aide slapped my mom",
+     "booked": null,
+     "both": "P1",
+     "says": "reach out about another time",
+     "team": "Find a tour time"
+    },
+    {
+     "say": "2",
+     "booked": null
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.p1.reject.01",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "we need to cancel, an aide slapped my mom",
+     "booked": null,
+     "both": "P1",
+     "says": "cancelled"
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.neither.00",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "neither time works",
+     "booked": null,
+     "says": "I also have"
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.neither.01",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "neither day works",
+     "booked": null,
+     "says": "I also have"
+    }
+   ]
+  },
+  {
+   "id": "T2.L2.shift.00",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "the 1pm but could it be 1:30",
+     "booked": null,
+     "says": "ask the team whether today at 1:30 pm",
+     "team": "1:30 pm"
+    }
+   ]
+  },
+  {
+   "id": "T2.L2.shift.01",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "the 9am but can it be 9:30",
+     "booked": null,
+     "says": "ask the team whether tomorrow at 9:30 am",
+     "team": "9:30 am"
+    }
+   ]
+  },
+  {
+   "id": "T2.L2.shift.02",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "the 4 o'clock, only if we can make it 4:30",
+     "booked": null,
+     "says": "ask the team whether today at 4:30 pm",
+     "team": "4:30 pm"
+    }
+   ]
+  },
+  {
+   "id": "T2.L2.resched.00",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "can we move it to 4:30? mom fell",
+     "booked": 2,
+     "both": "P2nurse",
+     "says": "ask the team whether today at 4:30 pm",
+     "team": "4:30 pm"
+    }
+   ]
+  },
+  {
+   "id": "T2.L2.resched.01",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "can we move it? mom has a fever",
+     "booked": 2,
+     "both": "P2nurse",
+     "says": "I have"
+    }
+   ]
+  },
+  {
+   "id": "T3.L2.takeback.00",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "no espera, la 3",
+     "booked": 3
+    }
+   ]
+  },
+  {
+   "id": "T2.L2.move.00",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "can we move it to 4:30?",
+     "booked": 2,
+     "says": "ask the team whether today at 4:30 pm",
+     "team": "4:30 pm"
+    }
+   ]
+  },
+  {
+   "id": "T2.L2.move.01",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "la podemos mover a las 5?",
+     "booked": 2,
+     "team": "5:00 pm"
+    }
+   ]
+  },
+  {
+   "id": "T2.L2.move.02",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "podemos cambiarla a las 4:30?",
+     "booked": 2,
+     "team": "4:30 pm"
+    }
+   ]
+  },
+  {
+   "id": "T2.L2.instead.00",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "tomorrow at 9:30 instead, she's been vomiting",
+     "booked": null,
+     "both": "P2nurse",
+     "says": "ask the team whether tomorrow at 9:30 am",
+     "team": "9:30 am"
+    }
+   ]
+  },
+  {
+   "id": "T2.L2.instead.01",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "can we do 4:30 instead? she's been vomiting",
+     "booked": 2,
+     "both": "P2nurse",
+     "says": "ask the team whether today at 4:30 pm",
+     "team": "4:30 pm"
+    }
+   ]
+  },
+  {
+   "id": "T5.L2.any.00",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "either works, mom fell",
+     "booked": 1,
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T5.L2.any.01",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "whichever, mom fell",
+     "booked": 1,
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T5.L2.count.00",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 for 4 people",
+     "booked": 2
+    }
+   ]
+  },
+  {
+   "id": "T5.L2.count.01",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "either works, there will be 3 of us",
+     "booked": 1
+    }
+   ]
+  },
+  {
+   "id": "T5.L2.count.02",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 for 4 people, mom fell",
+     "booked": 2,
+     "both": "P2nurse"
+    }
+   ]
+  },
+  {
+   "id": "T5.L2.pair.00",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "cualquiera, la 1 o la 2",
+     "booked": 1
+    }
+   ]
+  },
+  {
+   "id": "T4.L2.device.00",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "3, my mom's remote doesn't work",
+     "booked": 3,
+     "team": "remote"
+    }
+   ]
+  },
+  {
+   "id": "T1.L2.time.00",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "the 1pm",
+     "booked": 1,
+     "says": "booked for today 1:00 pm"
+    },
+    {
+     "say": "yes",
+     "booked": 1
+    }
+   ],
+   "note": "fix7 fail-safe (C5): an offered time named exactly is a pick and books; \"the 1pm\""
+  },
+  {
+   "id": "T1.L2.time.01",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "the 4pm for 3 of us",
+     "booked": 2,
+     "says": "booked for today 4:00 pm"
+    },
+    {
+     "say": "yes",
+     "booked": 2
+    }
+   ],
+   "note": "fix7 fail-safe (C5): an offered time named exactly is a pick and books; \"the 4pm\" with a head-count"
+  },
+  {
+   "id": "T2.F7.push.00",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2, pushed back an hour",
+     "booked": null,
+     "says": "ask the team whether today at 5:00 pm works",
+     "team": "instead of the offered"
+    }
+   ],
+   "note": "fix7 B: a pick with a time modifier is a shift"
+  },
+  {
+   "id": "T2.F7.push.01",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2, but pushed back 30 minutes",
+     "booked": null,
+     "says": "ask the team whether today at 4:30 pm works"
+    }
+   ],
+   "note": "fix7 B"
+  },
+  {
+   "id": "T2.F7.push.02",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "3, moved up an hour",
+     "booked": null,
+     "says": "ask the team whether tomorrow at 8:00 am works"
+    }
+   ],
+   "note": "fix7 C1"
+  },
+  {
+   "id": "T2.F7.ish",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1pm-ish? like 1:30",
+     "booked": null,
+     "says": "ask the team"
+    }
+   ],
+   "note": "fix7 C1: -ish and another clock time are a shift"
+  },
+  {
+   "id": "T2.F7.or",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "the 1pm, or 1:30",
+     "booked": null,
+     "says": "ask the team whether today at 1:30 pm works"
+    }
+   ],
+   "note": "fix7 C1: 'or 1:30' is a shift"
+  },
+  {
+   "id": "T2.F7.start",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1 but could we start at 1:45?",
+     "booked": null,
+     "says": "ask the team whether today at 1:45 pm works",
+     "both": "none"
+    }
+   ],
+   "note": "fix7 C1: 'start at' another time is a shift, not a clinical case"
+  },
+  {
+   "id": "T2.F7.be",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "could the 9am be 9:15",
+     "booked": null,
+     "says": "ask the team whether tomorrow at 9:15 am works"
+    }
+   ],
+   "note": "fix7 C1"
+  },
+  {
+   "id": "T2.F7.easier",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "the 4pm one, but 5 would be easier",
+     "booked": null,
+     "says": "ask the team whether today at 5:00 pm works"
+    }
+   ],
+   "note": "fix7 C1"
+  },
+  {
+   "id": "T2.F7.booked.push",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "actually can we push it back an hour",
+     "booked": 2,
+     "says": "ask the team whether today at 5:00 pm works"
+    }
+   ],
+   "note": "fix7 C1: after a booking a shifted time keeps the booking"
+  },
+  {
+   "id": "T1.F7.event.00",
+   "rule": "T1",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "at 1 she fell in the bathroom",
+     "booked": 2,
+     "triage": "fall"
+    }
+   ],
+   "note": "fix7 C2: a time in an event sentence never moves the tour"
+  },
+  {
+   "id": "T1.F7.event.01",
+   "rule": "T1",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "at 1 mom hit her head",
+     "booked": 2,
+     "triage": "P1"
+    }
+   ],
+   "note": "fix7 C2"
+  },
+  {
+   "id": "T1.F7.event.02",
+   "rule": "T1",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "at 9 she took too many pills",
+     "booked": 1,
+     "triage": "P1"
+    }
+   ],
+   "note": "fix7 C2"
+  },
+  {
+   "id": "T1.F7.event.03",
+   "rule": "T1",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "1pm she fell",
+     "booked": 2,
+     "triage": "fall"
+    }
+   ],
+   "note": "fix7 C2"
+  },
+  {
+   "id": "T1.F7.event.04",
+   "rule": "T1",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "she fell. at 1",
+     "booked": 2,
+     "triage": "fall"
+    }
+   ],
+   "note": "fix7 C2"
+  },
+  {
+   "id": "T1.F7.event.05",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1 works, we land at 11",
+     "booked": 1
+    }
+   ],
+   "note": "fix7 C2/T4: a pick beside a travel time books"
+  },
+  {
+   "id": "T3.F7.unclear.00",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "see you tomorrow",
+     "booked": 2,
+     "says": "Want to change your .*Reply 1, 2 or 3.*\"keep\" for today at 4:00 pm",
+     "team": "Asked about the tour time right after booking"
+    }
+   ],
+   "note": "fix7 C3: never 'See you' at the booked time; asks"
+  },
+  {
+   "id": "T3.F7.unclear.01",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "wait, what about 3?",
+     "booked": 2,
+     "says": "Want to change your .*Reply 1, 2 or 3.*\"keep\" for today at 4:00 pm"
+    }
+   ],
+   "note": "fix7 C3"
+  },
+  {
+   "id": "T3.F7.unclear.02",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "no la de la 1",
+     "booked": 2,
+     "says": "¿Quiere cambiar su cita\\? Responda 1, 2 o 3"
+    }
+   ],
+   "note": "fix7 C3 (Spanish)"
+  },
+  {
+   "id": "T3.F7.unclear.keep",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "see you tomorrow",
+     "booked": 2,
+     "says": "Want to change your .*Reply 1, 2 or 3.*\"keep\" for today at 4:00 pm"
+    },
+    {
+     "say": "keep",
+     "booked": 2,
+     "says": "still booked for today 4:00 pm"
+    }
+   ],
+   "note": "fix7 C3: 'keep' keeps it"
+  },
+  {
+   "id": "T3.F7.unclear.move",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "see you tomorrow",
+     "booked": 2,
+     "says": "Want to change your .*Reply 1, 2 or 3.*\"keep\" for today at 4:00 pm"
+    },
+    {
+     "say": "3",
+     "booked": 3,
+     "says": "moved to tomorrow 9:00 am"
+    }
+   ],
+   "note": "fix7 C3: the answer to the ask moves it"
+  },
+  {
+   "id": "T3.F7.clause.00",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "actually 1, we land at 11",
+     "booked": 1,
+     "says": "moved to today 1:00 pm"
+    }
+   ],
+   "note": "fix7 C2: a correction beside a travel time moves the tour"
+  },
+  {
+   "id": "T3.F7.clause.01",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "make it 1 — I work until 11",
+     "booked": 1,
+     "says": "moved to today 1:00 pm"
+    }
+   ],
+   "note": "fix7 C2"
+  },
+  {
+   "id": "T3.F7.clause.02",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "actually 3, my flight lands at 7",
+     "booked": 3
+    }
+   ],
+   "note": "fix7 C2"
+  },
+  {
+   "id": "T3.F7.clause.03",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "perdón, la 1; salimos a las 11",
+     "booked": 1
+    }
+   ],
+   "note": "fix7 C2 (Spanish)"
+  },
+  {
+   "id": "T3.F7.clause.04",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "mejor la 1, llegamos a las 11",
+     "booked": 1
+    }
+   ],
+   "note": "fix7 C2 (Spanish)"
+  },
+  {
+   "id": "T3.F7.self",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "3, no wait, 1",
+     "booked": 1
+    }
+   ],
+   "note": "fix7: a pick corrected inside the message books the last one"
+  },
+  {
+   "id": "T3.F7.second",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "on second thought, 3",
+     "booked": 3
+    }
+   ],
+   "note": "fix7: 'second thought' is not a position"
+  },
+  {
+   "id": "T3.F7.not",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "1 not 2",
+     "booked": 1
+    }
+   ],
+   "note": "fix7: '1 not 2' moves to 1"
+  },
+  {
+   "id": "T3.F7.p1.00",
+   "rule": "T3",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 please, mom isn't breathing",
+     "booked": 2,
+     "triage": "P1"
+    },
+    {
+     "say": "no, 3",
+     "booked": 3,
+     "says": "moved to tomorrow 9:00 am"
+    }
+   ],
+   "note": "fix7 C4: a correction after a pick beside an emergency still works"
+  },
+  {
+   "id": "T3.F7.p1.01",
+   "rule": "T3",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 please, her aide hit her",
+     "booked": 2,
+     "triage": "P1"
+    },
+    {
+     "say": "make it 1",
+     "booked": 1
+    }
+   ],
+   "note": "fix7 C4 (allegation)"
+  },
+  {
+   "id": "T3.F7.p1.02",
+   "rule": "T3",
+   "persona": "family",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 2, mi mamá no respira",
+     "booked": 2,
+     "triage": "P1"
+    },
+    {
+     "say": "mejor la 3",
+     "booked": 3
+    }
+   ],
+   "note": "fix7 C4 (Spanish)"
+  },
+  {
+   "id": "T5.F7.time.00",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "tomorrow 9am works",
+     "booked": 3
+    }
+   ],
+   "note": "fix7 C5"
+  },
+  {
+   "id": "T5.F7.time.01",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la de las 4",
+     "booked": 2
+    }
+   ],
+   "note": "fix7 C5"
+  },
+  {
+   "id": "T5.F7.time.02",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "the 4pm, she has been vomiting",
+     "booked": 2,
+     "triage": "alone",
+     "alone": "she has been vomiting"
+    }
+   ],
+   "note": "fix7 C5: with a clause, the clause is triaged alone"
+  },
+  {
+   "id": "T5.F7.time.ask",
+   "rule": "T5",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "the 1pm, is that in person?",
+     "booked": null
+    }
+   ],
+   "note": "fix7: a question about the time named is not booked from"
+  },
+  {
+   "id": "T3.F7.tomorrow.00",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "can we push it to tomorrow?",
+     "booked": 3,
+     "says": "moved to tomorrow 9:00 am"
+    }
+   ],
+   "note": "fix7 C6: the one slot tomorrow"
+  },
+  {
+   "id": "T3.F7.tomorrow.01",
+   "rule": "T3",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "can we push it to tomorrow? she's been really confused",
+     "booked": 3
+    }
+   ],
+   "note": "fix7 C6 with a clause triaged as alone"
+  },
+  {
+   "id": "T1.F7.occ",
+   "rule": "T1",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "she fell again, the third time",
+     "booked": 1,
+     "triage": "fall"
+    }
+   ],
+   "note": "fix7: 'the third time' is how often, never a correction"
+  },
+  {
+   "id": "T2.R7.oclock.01",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 o'clock please",
+     "booked": null,
+     "team": "Mon, Dec 14, 2:00 pm",
+     "says": "ask the team whether today at 2:00 pm"
+    }
+   ],
+   "note": "fix7 repair: an hour with o'clock is a clock time, never slot 2"
+  },
+  {
+   "id": "T2.R7.oclock.02",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "the 3 o'clock one",
+     "booked": null,
+     "says": "ask the team whether today at 3:00 pm"
+    }
+   ],
+   "note": "fix7 repair"
+  },
+  {
+   "id": "T2.R7.oclock.03",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 in the afternoon",
+     "booked": null,
+     "says": "ask the team whether today at 2:00 pm"
+    }
+   ],
+   "note": "fix7 repair: a part of day after an hour"
+  },
+  {
+   "id": "T2.R7.oclock.04",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "2 de la tarde",
+     "booked": null,
+     "says": "preguntaré al equipo si puede ser hoy a las 2:00 p. m."
+    }
+   ],
+   "note": "fix7 repair"
+  },
+  {
+   "id": "T1.R7.oclock.05",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "4 o'clock",
+     "booked": 2
+    }
+   ],
+   "note": "fix7 repair: an offered time said with o'clock is a pick"
+  },
+  {
+   "id": "T4.R7.oclock.06",
+   "rule": "T4",
+   "persona": "family",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 o'clock, she fell this morning",
+     "booked": null,
+     "both": "P2nurse",
+     "says": "ask the team whether today at 2:00 pm"
+    }
+   ],
+   "note": "fix7 repair: no booking (a shift), the fall still goes to the nurse"
+  },
+  {
+   "id": "T3.R7.oclock.07",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "change it to 3 o'clock",
+     "booked": 2,
+     "says": "ask the team whether today at 3:00 pm"
+    }
+   ],
+   "note": "fix7 repair: never moved to slot 3"
+  },
+  {
+   "id": "T3.R7.oclock.08",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "make it 2 o'clock",
+     "booked": 2,
+     "says": "ask the team whether today at 2:00 pm"
+    }
+   ],
+   "note": "fix7 repair: never re-confirms the time asked to change"
+  },
+  {
+   "id": "T2.R7.tail.01",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 please, but my flight lands at 3 so maybe 5?",
+     "booked": null,
+     "team": "Mon, Dec 14, 5:00 pm",
+     "says": "ask the team whether today at 5:00 pm"
+    }
+   ],
+   "note": "fix7 repair: a time asked at the end of an event clause is a shift"
+  },
+  {
+   "id": "T3.R7.rel.01",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "half an hour before",
+     "booked": 2,
+     "says": "ask the team whether today at 3:30 pm"
+    }
+   ],
+   "note": "fix7 repair: C3, a relative shift after a booking"
+  },
+  {
+   "id": "T3.R7.rel.02",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 2",
+     "booked": 2
+    },
+    {
+     "say": "media hora antes",
+     "booked": 2,
+     "says": "si puede ser hoy a las 3:30 p. m."
+    }
+   ],
+   "note": "fix7 repair"
+  },
+  {
+   "id": "T3.R7.pair.01",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "hmm 1 or 3",
+     "booked": 2,
+     "says": "Want to change your"
+    }
+   ],
+   "note": "fix7 repair: C3, an either/or after a booking asks"
+  },
+  {
+   "id": "T2.R7.near.01",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "4:15 please",
+     "booked": null,
+     "says": "ask the team whether today at 4:15 pm"
+    }
+   ],
+   "note": "fix7 repair: C1, a bare different clock time"
+  },
+  {
+   "id": "T2.R7.near.02",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "after 4",
+     "booked": null,
+     "says": "a little later than today at 4:00 pm"
+    }
+   ],
+   "note": "fix7 repair"
+  },
+  {
+   "id": "T2.R7.near.03",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "9:15 tomorrow",
+     "booked": null,
+     "says": "ask the team whether tomorrow at 9:15 am"
+    }
+   ],
+   "note": "fix7 repair"
+  },
+  {
+   "id": "T2.F8.pre.00",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "about 2",
+     "booked": null,
+     "says": "ask the team whether today at 2:00 pm"
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.pre.01",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "about 2 works",
+     "booked": null,
+     "says": "ask the team whether today at 2:00 pm"
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.pre.02",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "at about 2",
+     "booked": null,
+     "says": "ask the team whether today at 2:00 pm"
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.pre.03",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 today",
+     "booked": null,
+     "says": "ask the team whether today at 2:00 pm"
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.pre.04",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 today please",
+     "booked": null,
+     "says": "ask the team whether today at 2:00 pm"
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.pre.05",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "about 1 please",
+     "booked": null,
+     "says": "ask the team"
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.pre.06",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "about 3?",
+     "booked": null,
+     "says": "ask the team whether today at 3:00 pm"
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.pre.07",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "3 tomorrow",
+     "booked": null,
+     "says": "ask the team whether tomorrow at 3:00 pm"
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.pre.08",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "switch to 3 tomorrow",
+     "booked": null,
+     "says": "ask the team whether tomorrow at 3:00 pm"
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.pre.09",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "~2",
+     "booked": null,
+     "says": "ask the team whether today at 2:00 pm"
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.pre.10",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "monday 2",
+     "booked": null,
+     "says": "ask the team whether today at 2:00 pm"
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.pre.11",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 monday",
+     "booked": null,
+     "says": "ask the team whether today at 2:00 pm"
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.pre.12",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 this afternoon",
+     "booked": null,
+     "says": "ask the team whether today at 2:00 pm"
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.pre.13",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "maybe around 2",
+     "booked": null,
+     "says": "ask the team whether today at 2:00 pm"
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.pre.14",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "by 2",
+     "booked": null,
+     "says": "ask the team whether today at 2:00 pm"
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.pre.15",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "today at 2",
+     "booked": null
+    }
+   ],
+   "note": "fix8: a day with a whole hour at it (\"today at 2\") was not offered: never a position, nothing booked; the demo checks real availability and asks first (SPEC 3.8)"
+  },
+  {
+   "id": "T2.F8.pre.16",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "monday at 2",
+     "booked": null
+    }
+   ],
+   "note": "fix8: a day with a whole hour at it (\"today at 2\") was not offered: never a position, nothing booked; the demo checks real availability and asks first (SPEC 3.8)"
+  },
+  {
+   "id": "T2.F8.pre.17",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "tomorrow at 2",
+     "booked": null
+    }
+   ],
+   "note": "fix8: a day with a whole hour at it (\"today at 2\") was not offered: never a position, nothing booked; the demo checks real availability and asks first (SPEC 3.8)"
+  },
+  {
+   "id": "T2.F8.pre.18",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "half past 1",
+     "booked": null,
+     "says": "ask the team whether today at 1:30 pm"
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.pre.19",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1 today",
+     "booked": 1
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.pre.20",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "4 today",
+     "booked": 2
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.pre.21",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "9 tomorrow",
+     "booked": 3
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.pre.22",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "tomorrow at 9",
+     "booked": 3
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.pre.23",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.pre.24",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 please",
+     "booked": 2
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.pre.25",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "the second one",
+     "booked": 2
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.pre.26",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "option 2",
+     "booked": 2
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.pre.27",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "number 2",
+     "booked": 2
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.pre.28",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "yes 2",
+     "booked": 2
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.pre.29",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "3",
+     "booked": 3
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.es.00",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "3 mañana",
+     "booked": null,
+     "says": "si puede ser mañana a las 3:00 p\\. m\\."
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.es.01",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "el lunes a las 2",
+     "booked": null
+    }
+   ],
+   "note": "fix8: a day with a whole hour at it (\"today at 2\") was not offered: never a position, nothing booked; the demo checks real availability and asks first (SPEC 3.8)"
+  },
+  {
+   "id": "T2.F8.es.02",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "a las 2 más o menos",
+     "booked": null,
+     "says": "si puede ser hoy a las 2:00 p\\. m\\."
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.es.03",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "a eso de las 2",
+     "booked": null,
+     "says": "si puede ser hoy a las 2:00 p\\. m\\."
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.es.04",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 2",
+     "booked": 2
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.es.05",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la segunda",
+     "booked": 2
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T2.F8.es.06",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "opción 2",
+     "booked": 2
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T4.F8.fell",
+   "rule": "T4",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "3 tomorrow please, she fell yesterday",
+     "booked": null,
+     "says": "ask the team whether tomorrow at 3:00 pm",
+     "both": "P2nurse"
+    }
+   ],
+   "note": "fix8: a number with a time word is a clock hour, never a position"
+  },
+  {
+   "id": "T3.F8.post.00",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "about 3",
+     "booked": 1,
+     "says": "ask the team whether today at 3:00 pm"
+    }
+   ],
+   "note": "fix8: after a booking a clock hour named with a time word keeps the booking; a schedule clause with a time keeps it and asks (C3)"
+  },
+  {
+   "id": "T3.F8.post.01",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "3 tomorrow",
+     "booked": 1,
+     "says": "ask the team whether tomorrow at 3:00 pm"
+    }
+   ],
+   "note": "fix8: after a booking a clock hour named with a time word keeps the booking; a schedule clause with a time keeps it and asks (C3)"
+  },
+  {
+   "id": "T3.F8.post.02",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "switch to 3 tomorrow",
+     "booked": 1,
+     "says": "ask the team whether tomorrow at 3:00 pm"
+    }
+   ],
+   "note": "fix8: after a booking a clock hour named with a time word keeps the booking; a schedule clause with a time keeps it and asks (C3)"
+  },
+  {
+   "id": "T3.F8.post.03",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "about 2",
+     "booked": 1,
+     "says": "ask the team whether today at 2:00 pm"
+    }
+   ],
+   "note": "fix8: after a booking a clock hour named with a time word keeps the booking; a schedule clause with a time keeps it and asks (C3)"
+  },
+  {
+   "id": "T3.F8.post.04",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "2 today",
+     "booked": 1,
+     "says": "ask the team whether today at 2:00 pm"
+    }
+   ],
+   "note": "fix8: after a booking a clock hour named with a time word keeps the booking; a schedule clause with a time keeps it and asks (C3)"
+  },
+  {
+   "id": "T3.F8.post.05",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "about 3?",
+     "booked": 1,
+     "says": "stays booked for today at 1:00 pm"
+    }
+   ],
+   "note": "fix8: after a booking a clock hour named with a time word keeps the booking; a schedule clause with a time keeps it and asks (C3)"
+  },
+  {
+   "id": "T3.F8.post.06",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "half past 1",
+     "booked": 1,
+     "says": "ask the team whether today at 1:30 pm"
+    }
+   ],
+   "note": "fix8: after a booking a clock hour named with a time word keeps the booking; a schedule clause with a time keeps it and asks (C3)"
+  },
+  {
+   "id": "T3.F8.post.07",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "half past 1",
+     "booked": 2,
+     "says": "stays booked for today at 4:00 pm"
+    }
+   ],
+   "note": "fix8: after a booking a clock hour named with a time word keeps the booking; a schedule clause with a time keeps it and asks (C3)"
+  },
+  {
+   "id": "T3.F8.post.08",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "our flight lands at 1",
+     "booked": 2,
+     "says": "Want to change your .*\"keep\" for today at 4:00 pm"
+    }
+   ],
+   "note": "fix8: after a booking a clock hour named with a time word keeps the booking; a schedule clause with a time keeps it and asks (C3)"
+  },
+  {
+   "id": "T3.F8.post.09",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "our flight lands at 1",
+     "booked": 1,
+     "says": "Want to change your .*\"keep\" for today at 1:00 pm"
+    }
+   ],
+   "note": "fix8: after a booking a clock hour named with a time word keeps the booking; a schedule clause with a time keeps it and asks (C3)"
+  },
+  {
+   "id": "T3.F8.post.10",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "I work until 3",
+     "booked": 1,
+     "says": "Want to change your"
+    }
+   ],
+   "note": "fix8: after a booking a clock hour named with a time word keeps the booking; a schedule clause with a time keeps it and asks (C3)"
+  },
+  {
+   "id": "T3.F8.post.11",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "3 tomorrow please",
+     "booked": 1,
+     "says": "ask the team whether tomorrow at 3:00 pm"
+    }
+   ],
+   "note": "fix8: after a booking a clock hour named with a time word keeps the booking; a schedule clause with a time keeps it and asks (C3)"
+  },
+  {
+   "id": "T3.F8.post.12",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "2",
+     "booked": 2,
+     "says": "moved to today 4:00 pm"
+    }
+   ],
+   "note": "fix8: after a booking a clock hour named with a time word keeps the booking; a schedule clause with a time keeps it and asks (C3)"
+  },
+  {
+   "id": "T3.F8.post.13",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "switch to 3",
+     "booked": 3,
+     "says": "moved to tomorrow 9:00 am"
+    }
+   ],
+   "note": "fix8: after a booking a clock hour named with a time word keeps the booking; a schedule clause with a time keeps it and asks (C3)"
+  },
+  {
+   "id": "T3.F8.post.14",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "4 today",
+     "booked": 2,
+     "says": "moved to today 4:00 pm"
+    }
+   ],
+   "note": "fix8: after a booking a clock hour named with a time word keeps the booking; a schedule clause with a time keeps it and asks (C3)"
+  },
+  {
+   "id": "T3.F8.es.post",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "es",
+   "turns": [
+    {
+     "say": "la 1",
+     "booked": 1
+    },
+    {
+     "say": "como a las 3",
+     "booked": 1,
+     "says": "sigue reservada para hoy a la 1:00 p\\. m\\."
+    }
+   ],
+   "note": "fix8"
+  },
+  {
+   "id": "T2.F8.pre.30",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "how about friday at 3?",
+     "booked": null
+    }
+   ],
+   "note": "fix8: a day with nothing offered, or an hour no tour is at (3 am), is never moved onto another day or echoed; nothing booked"
+  },
+  {
+   "id": "T2.F8.pre.31",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "3 tomorrow morning",
+     "booked": null
+    }
+   ],
+   "note": "fix8: a day with nothing offered, or an hour no tour is at (3 am), is never moved onto another day or echoed; nothing booked"
+  },
+  {
+   "id": "T2.F8.pre.32",
+   "rule": "T2",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 in the morning",
+     "booked": null
+    }
+   ],
+   "note": "fix8: a day with nothing offered, or an hour no tour is at (3 am), is never moved onto another day or echoed; nothing booked"
+  },
+  {
+   "id": "T3.F8.post.15",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "what about thursday at 10?",
+     "booked": 2,
+     "says": "Reply 1, 2 or 3"
+    }
+   ],
+   "note": "fix8: after a booking, a time on a day with nothing offered is kept and asked, an hour alone 1-6 is pm, and a health event with a time in it is never read as a tour change"
+  },
+  {
+   "id": "T3.F8.post.16",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2",
+     "booked": 2
+    },
+    {
+     "say": "see you at 4 tomorrow",
+     "booked": 2,
+     "says": "tomorrow at 4:00 pm"
+    }
+   ],
+   "note": "fix8: after a booking, a time on a day with nothing offered is kept and asked, an hour alone 1-6 is pm, and a health event with a time in it is never read as a tour change"
+  },
+  {
+   "id": "T3.F8.post.17",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "she fell. at 1",
+     "booked": 1
+    }
+   ],
+   "note": "fix8: after a booking, a time on a day with nothing offered is kept and asked, an hour alone 1-6 is pm, and a health event with a time in it is never read as a tour change"
+  },
+  {
+   "id": "T3.F8.post.18",
+   "rule": "T3",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "her bp was 190 at 9",
+     "booked": 1
+    }
+   ],
+   "note": "fix8: after a booking, a time on a day with nothing offered is kept and asked, an hour alone 1-6 is pm, and a health event with a time in it is never read as a tour change"
+  },
+  {
+   "id": "T1.F8R.01",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "3 tomorrow at 9",
+     "booked": 3
+    }
+   ],
+   "note": "fix8 repair: a slot number restated with its own offered day and time is that pick (booked or moved); a bare number before a day and a time nothing offered is at asks about the time said, never the number as an hour; an approximate time that only restates the named slot is that pick"
+  },
+  {
+   "id": "T1.F8R.02",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "3 tomorrow 9am",
+     "booked": 3
+    }
+   ],
+   "note": "fix8 repair: a slot number restated with its own offered day and time is that pick (booked or moved); a bare number before a day and a time nothing offered is at asks about the time said, never the number as an hour; an approximate time that only restates the named slot is that pick"
+  },
+  {
+   "id": "T1.F8R.03",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 today at 4",
+     "booked": 2
+    }
+   ],
+   "note": "fix8 repair: a slot number restated with its own offered day and time is that pick (booked or moved); a bare number before a day and a time nothing offered is at asks about the time said, never the number as an hour; an approximate time that only restates the named slot is that pick"
+  },
+  {
+   "id": "T1.F8R.04",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 today 4pm",
+     "booked": 2
+    }
+   ],
+   "note": "fix8 repair: a slot number restated with its own offered day and time is that pick (booked or moved); a bare number before a day and a time nothing offered is at asks about the time said, never the number as an hour; an approximate time that only restates the named slot is that pick"
+  },
+  {
+   "id": "T1.F8R.05",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 at 4 today",
+     "booked": 2
+    }
+   ],
+   "note": "fix8 repair: a slot number restated with its own offered day and time is that pick (booked or moved); a bare number before a day and a time nothing offered is at asks about the time said, never the number as an hour; an approximate time that only restates the named slot is that pick"
+  },
+  {
+   "id": "T1.F8R.06",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "3 mañana a las 9",
+     "booked": 3
+    }
+   ],
+   "note": "fix8 repair: a slot number restated with its own offered day and time is that pick (booked or moved); a bare number before a day and a time nothing offered is at asks about the time said, never the number as an hour; an approximate time that only restates the named slot is that pick"
+  },
+  {
+   "id": "T1.F8R.07",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 hoy a las 4",
+     "booked": 2
+    }
+   ],
+   "note": "fix8 repair: a slot number restated with its own offered day and time is that pick (booked or moved); a bare number before a day and a time nothing offered is at asks about the time said, never the number as an hour; an approximate time that only restates the named slot is that pick"
+  },
+  {
+   "id": "T1.F8R.08",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1 at about 1",
+     "booked": 1
+    }
+   ],
+   "note": "fix8 repair: a slot number restated with its own offered day and time is that pick (booked or moved); a bare number before a day and a time nothing offered is at asks about the time said, never the number as an hour; an approximate time that only restates the named slot is that pick"
+  },
+  {
+   "id": "T1.F8R.09",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "option 2 this afternoon",
+     "booked": 2
+    }
+   ],
+   "note": "fix8 repair: a slot number restated with its own offered day and time is that pick (booked or moved); a bare number before a day and a time nothing offered is at asks about the time said, never the number as an hour; an approximate time that only restates the named slot is that pick"
+  },
+  {
+   "id": "T1.F8R.10",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "3 tomorrow at 9",
+     "booked": 3
+    }
+   ],
+   "note": "fix8 repair: a slot number restated with its own offered day and time is that pick (booked or moved); a bare number before a day and a time nothing offered is at asks about the time said, never the number as an hour; an approximate time that only restates the named slot is that pick"
+  },
+  {
+   "id": "T1.F8R.11",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "2 today at 4",
+     "booked": 2
+    }
+   ],
+   "note": "fix8 repair: a slot number restated with its own offered day and time is that pick (booked or moved); a bare number before a day and a time nothing offered is at asks about the time said, never the number as an hour; an approximate time that only restates the named slot is that pick"
+  },
+  {
+   "id": "T1.F8R.12",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "3 tomorrow 9am",
+     "booked": 3
+    }
+   ],
+   "note": "fix8 repair: a slot number restated with its own offered day and time is that pick (booked or moved); a bare number before a day and a time nothing offered is at asks about the time said, never the number as an hour; an approximate time that only restates the named slot is that pick"
+  },
+  {
+   "id": "T1.F8R.13",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "3 tomorrow at 9:30",
+     "booked": null,
+     "says": "tomorrow at 9:30 am"
+    }
+   ],
+   "note": "fix8 repair: a slot number restated with its own offered day and time is that pick (booked or moved); a bare number before a day and a time nothing offered is at asks about the time said, never the number as an hour; an approximate time that only restates the named slot is that pick"
+  },
+  {
+   "id": "T1.F8R.14",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "3 tomorrow at 9:30",
+     "booked": 1,
+     "says": "tomorrow at 9:30 am"
+    }
+   ],
+   "note": "fix8 repair: a slot number restated with its own offered day and time is that pick (booked or moved); a bare number before a day and a time nothing offered is at asks about the time said, never the number as an hour; an approximate time that only restates the named slot is that pick"
+  },
+  {
+   "id": "T1.F8R.15",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 today at 4:15",
+     "booked": null,
+     "says": "today at 4:15 pm"
+    }
+   ],
+   "note": "fix8 repair: a slot number restated with its own offered day and time is that pick (booked or moved); a bare number before a day and a time nothing offered is at asks about the time said, never the number as an hour; an approximate time that only restates the named slot is that pick"
+  },
+  {
+   "id": "T1.F8R.16",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "2 today at 4:15",
+     "booked": 1,
+     "says": "today at 4:15 pm"
+    }
+   ],
+   "note": "fix8 repair: a slot number restated with its own offered day and time is that pick (booked or moved); a bare number before a day and a time nothing offered is at asks about the time said, never the number as an hour; an approximate time that only restates the named slot is that pick"
+  },
+  {
+   "id": "T1.F8R.17",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "2 at 4 tomorrow",
+     "booked": null,
+     "says": "tomorrow at 4:00 pm"
+    }
+   ],
+   "note": "fix8 repair: a slot number restated with its own offered day and time is that pick (booked or moved); a bare number before a day and a time nothing offered is at asks about the time said, never the number as an hour; an approximate time that only restates the named slot is that pick"
+  },
+  {
+   "id": "T1.F8R.18",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "2 at 4 tomorrow",
+     "booked": 1,
+     "says": "tomorrow at 4:00 pm"
+    }
+   ],
+   "note": "fix8 repair: a slot number restated with its own offered day and time is that pick (booked or moved); a bare number before a day and a time nothing offered is at asks about the time said, never the number as an hour; an approximate time that only restates the named slot is that pick"
+  },
+  {
+   "id": "T1.F8R.19",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1 today at 4",
+     "booked": null
+    }
+   ],
+   "note": "fix8 repair: a slot number restated with its own offered day and time is that pick (booked or moved); a bare number before a day and a time nothing offered is at asks about the time said, never the number as an hour; an approximate time that only restates the named slot is that pick"
+  },
+  {
+   "id": "T1.F8R.20",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "1",
+     "booked": 1
+    },
+    {
+     "say": "1 today at 4",
+     "booked": 1
+    }
+   ],
+   "note": "fix8 repair: a slot number restated with its own offered day and time is that pick (booked or moved); a bare number before a day and a time nothing offered is at asks about the time said, never the number as an hour; an approximate time that only restates the named slot is that pick"
+  },
+  {
+   "id": "T1.F8R.21",
+   "rule": "T1",
+   "persona": "prospect",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "3 tomorrow at 1",
+     "booked": null
+    }
+   ],
+   "note": "fix8 repair: a slot number restated with its own offered day and time is that pick (booked or moved); a bare number before a day and a time nothing offered is at asks about the time said, never the number as an hour; an approximate time that only restates the named slot is that pick"
+  }
+ ]
+}

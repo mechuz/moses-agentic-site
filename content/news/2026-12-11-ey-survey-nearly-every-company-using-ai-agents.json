@@ -1,0 +1,13 @@
+{
+ "slug": "2026-12-11-ey-survey-nearly-every-company-using-ai-agents",
+ "title": "EY survey: nearly every company using AI agents reports a failure or near miss, and monitoring makes the difference",
+ "source": "Axios",
+ "source_url": "https://www.axios.com/2026/12/03/ey-ai-agents-governance-failures-survey",
+ "date": "2026-12-11",
+ "article_date": "2026-12-03",
+ "category_name": "Agents & tools",
+ "summary": "An EY survey of 1,754 senior leaders, shared with Axios on December 3, 2026, found that 41 percent of companies let AI agents make or approve material business decisions. EY says 99 percent of companies using agents had a failure or near miss. Companies that had monitoring and recovery systems in place reported more time or cost savings from their agents than those that did not.",
+ "why": "Before an agent acts on anything that matters, decide who reviews its work and how you undo a mistake.",
+ "status": "published",
+ "airtable_id": "recGLPi7Rg69xF9pf"
+}

@@ -189,7 +189,7 @@ section.tint { background: var(--soft) }
 .rolebox .rl { margin-top: 10px; color: var(--mute) }
 .rtiles { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin-top: 22px }
 .rt { border-radius: 14px; padding: 14px; background: var(--soft) }
-.rt b { display: block; font: 800 1.7rem/1 var(--font); color: var(--ink); letter-spacing: -.03em }
+.rt b { display: block; font: 800 clamp(1.15rem, 1.6vw, 1.7rem)/1 var(--font); white-space: nowrap; color: var(--ink); letter-spacing: -.03em }
 .rt span { display: block; margin-top: 8px; font-size: 13px; color: var(--mute); line-height: 1.35 }
 .rt.hot { background: #fdecec } .rt.hot b { color: #c2272d }
 .rt.vio { background: var(--lilac) } .rt.vio b { color: var(--violet) }
@@ -332,6 +332,7 @@ footer a { color: var(--ink) }
   .proof { grid-template-columns: repeat(2, minmax(0,1fr)) }
   .cycle { grid-template-columns: repeat(2, minmax(0,1fr)) }
   .mods, .gs, .rtiles { grid-template-columns: minmax(0,1fr) }
+  .rt b { font-size: 1.7rem }
   .rolebox, .plan { padding: 22px } .band { padding: 52px 22px; border-radius: 24px }
   .brand small { display: none } .nav .btn { padding: 11px 14px; font-size: 14px }
   footer .wrap { grid-template-columns: minmax(0,1fr) }
@@ -394,7 +395,7 @@ footer a { color: var(--ink) }
             <div class="s-stat"><i style="background:#eef2ff"><svg viewBox="0 0 16 16" fill="none" stroke="#2350ff" stroke-width="1.6"><path d="M2 5h12M2 8h8M2 11h5"/></svg></i><b>5</b><span>Front-door items</span></div>
             <div class="s-stat"><i style="background:#f3f1ff"><svg viewBox="0 0 16 16" fill="none" stroke="#7a5cff" stroke-width="1.8" stroke-linecap="round"><path d="M3 8.5l3 3 7-7"/></svg></i><b id="apn2">7</b><span>Approvals waiting</span></div>
             <div class="s-stat"><i style="background:#fdecec"><svg viewBox="0 0 16 16" fill="none" stroke="#e5484d" stroke-width="1.6"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 7h12"/></svg></i><b>2</b><span>Hearings clash on the 16th</span></div>
-            <div class="s-stat"><i style="background:#e4f6ee"><svg viewBox="0 0 16 16" fill="none" stroke="#12a46b" stroke-width="1.6"><path d="M2 6l6-3 6 3M3 6v6M13 6v6M6 6v6M10 6v6M2 13h12"/></svg></i><b>$1,360,000</b><span>Held in trust</span></div>
+            <div class="s-stat"><i style="background:#e4f6ee"><svg viewBox="0 0 16 16" fill="none" stroke="#12a46b" stroke-width="1.6"><path d="M2 6l6-3 6 3M3 6v6M13 6v6M6 6v6M10 6v6M2 13h12"/></svg></i><b>$913,000</b><span>Held in trust</span></div>
           </div>
           <div class="s-cols">
             <div class="s-card"><h4>Front door <em>View all →</em></h4><div class="inbox" id="inbox"></div></div>
@@ -407,9 +408,9 @@ footer a { color: var(--ink) }
             </div>
             <div class="s-card"><h4>Approvals <em id="apn3">7 waiting</em></h4>
               <div class="ap"><div><b>Client update · sale date</b><span>Drafted for D. Okafor</span></div><button type="button" data-ap tabindex="-1">Approve</button></div>
-              <div class="ap"><div><b>Invoice INV-1042 · $740,000</b><span>Settlement conference stage</span></div><button type="button" data-ap tabindex="-1">Approve</button></div>
-              <div class="ap"><div><b>Per diem coverage · Dec 16</b><span>Bill pay · $3,500</span></div><button type="button" data-ap tabindex="-1">Approve</button></div>
-              <div class="bill"><div><b>$945,000</b><span>Receivables</span></div><div class="bars" aria-hidden="true"><i style="height:38%"></i><i style="height:52%"></i><i style="height:46%"></i><i style="height:70%"></i><i style="height:100%"></i></div></div>
+              <div class="ap"><div><b>Invoice INV-1042 · $541,000</b><span>Settlement conference stage</span></div><button type="button" data-ap tabindex="-1">Approve</button></div>
+              <div class="ap"><div><b>Per diem coverage · Dec 16</b><span>Bill pay · $18,000</span></div><button type="button" data-ap tabindex="-1">Approve</button></div>
+              <div class="bill"><div><b>$770,000</b><span>Receivables</span></div><div class="bars" aria-hidden="true"><i style="height:38%"></i><i style="height:52%"></i><i style="height:46%"></i><i style="height:70%"></i><i style="height:100%"></i></div></div>
             </div>
           </div>
         </div>
@@ -675,13 +676,13 @@ var CONFIG = {
   /* role views */
   var ROLES = [
     { t: "The attorney", lede: "What needs a decision today: approvals, conflicts, clashes and the money that matters.", tiles: [["7", "drafts waiting for approval", "vio"], ["2", "hearings clash on the 16th", "hot"], ["1", "possible conflict to review", ""]],
-      list: [["Client update about a sale date", "Approve", "v"], ["Invoice INV-1042 · $740,000", "Approve", "v"], ["Trust reconciliation for November", "Review", "b"], ["Per diem coverage for the 16th", "Approve", "v"]] },
+      list: [["Client update about a sale date", "Approve", "v"], ["Invoice INV-1042 · $541,000", "Approve", "v"], ["Trust reconciliation for November", "Review", "b"], ["Per diem coverage for the 16th", "Approve", "v"]] },
     { t: "Paralegals", lede: "Court notices are matched to matters overnight, and every computed date waits to be checked.", tiles: [["4", "court notices read overnight", ""], ["8", "computed dates to check", "hot"], ["3", "file takeover tasks", ""]],
       list: [["Opposition to receiver motion due in 5 days", "Deadline", "r"], ["Answer due: check service papers", "Check", "b"], ["Notice of pendency expires in 55 days", "Watch", "b"], ["Pull docket and build timeline", "Task", "g"]] },
     { t: "Executive assistants", lede: "Every call, text, email and form in one queue, with consultations and callbacks tracked.", tiles: [["5", "front-door items open", ""], ["3", "urgent inquiries", "hot"], ["1", "consultation booked", ""]],
       list: [["Missed call: sale date in 9 days", "Urgent", "r"], ["Website case review: served 6 days ago", "Urgent", "r"], ["Opposing counsel asking about a conference", "Route", "b"], ["Client text about a sale notice", "Route", "b"]] },
-    { t: "Finance", lede: "Cash, receivables, bills and trust in one place, and nothing moves without the attorney's approval.", tiles: [["$945,000", "receivables outstanding", ""], ["$670,000", "overdue", "hot"], ["$1,360,000", "held in trust", "vio"]],
-      list: [["Office rent · $32,000", "To approve", "v"], ["Process server, from client cost advance", "To approve", "v"], ["INV-1041 · 10 days overdue · text reminder", "Scheduled", "b"], ["November three-way reconciliation", "Balanced", "g"]] }
+    { t: "Finance", lede: "Cash, receivables, bills and trust in one place, and nothing moves without the attorney's approval.", tiles: [["$1,770,000", "cash on hand", ""], ["$770,000", "receivables outstanding", "hot"], ["$913,000", "held in trust", "vio"]],
+      list: [["Office rent · $26,000", "To approve", "v"], ["Process server, from client cost advance", "To approve", "v"], ["INV-1041 · 10 days overdue · text reminder", "Scheduled", "b"], ["November three-way reconciliation", "Balanced", "g"]] }
   ];
   var pane = $("#pane");
   function role(i) {

@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BizziLaw by Moses Agentic</title>
+<meta name="description" content="BizziLaw connects a law office in one system: calls, texts, email, court notices, matters, calendar, approvals, billing, trust and a client portal. Try the live demo or download the desktop app.">
+<meta property="og:title" content="BizziLaw: your firm, fully connected">
+<meta property="og:description" content="Calls, texts, email, court notices, calendar, approvals, billing and trust in one system. Try the live demo, no sign-up.">
+<link rel="canonical" href="https://mosesagentic.com/bizzilaw/">
+<meta property="og:url" content="https://mosesagentic.com/bizzilaw/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://mosesagentic.com/bizzilaw/assets/tour-poster.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/png" href="app/icons/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+/* BizziLaw "Signal": white, cobalt to violet, aqua spark. Light by design. */
+:root {
+  --bg: #ffffff; --soft: #f6f7fb; --lilac: #f3f1ff; --ink: #0b1020; --text: #3b4256; --mute: #6b7287; --line: #e6e9f2; --line-2: #d5daea;
+  --cobalt: #2350ff; --cobalt-d: #1a3fd6; --violet: #7a5cff; --aqua: #22c3e6; --green: #12a46b; --red: #e5484d; --amber: #f59e0b;
+  --grad: linear-gradient(90deg, #2350ff 0%, #7a5cff 100%);
+  --shadow: 0 1px 2px rgba(16,24,64,.05), 0 12px 32px -14px rgba(16,24,64,.16);
+  --font: "Plus Jakarta Sans", "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+*, *::before, *::after { box-sizing: border-box }
+html { scroll-behavior: smooth; scroll-padding-top: 84px; background: var(--bg) }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 17px/1.6 var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -.005em }
+img, video, svg { max-width: 100%; display: block }
+h1, h2, h3 { margin: 0; color: var(--ink); font-weight: 800; text-wrap: balance }
+h1 { font-size: clamp(2.6rem, 6.4vw, 5.2rem); line-height: 1.02; letter-spacing: -.045em }
+h2 { font-size: clamp(2rem, 4.2vw, 3.2rem); line-height: 1.06; letter-spacing: -.035em }
+h3 { font-size: 1.15rem; line-height: 1.3; letter-spacing: -.015em; font-weight: 700 }
+p { margin: 0 }
+a { color: inherit }
+:focus-visible { outline: 3px solid rgba(35,80,255,.45); outline-offset: 3px; border-radius: 6px }
+.grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent }
+.wrap { max-width: 1240px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)) }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; font: 700 13px/1 var(--font); color: var(--cobalt); background: #eef2ff; padding: 8px 12px; border-radius: 999px }
+.lede { font-size: 1.18rem; color: var(--text) }
+.center { text-align: center }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; font: 700 15.5px/1 var(--font); padding: 16px 24px; border-radius: 999px; text-decoration: none; cursor: pointer; border: 1px solid transparent; transition: transform .15s, box-shadow .2s, background .2s }
+.btn.primary { background: var(--cobalt); color: #fff; box-shadow: 0 10px 24px -10px rgba(35,80,255,.7) }
+.btn.primary:hover { background: var(--cobalt-d); transform: translateY(-1px) }
+.btn.ghost { background: #fff; color: var(--ink); border-color: var(--line-2) }
+.btn.ghost:hover { border-color: var(--cobalt); color: var(--cobalt) }
+.btn.white { background: #fff; color: var(--cobalt) }
+.btn.white:hover { transform: translateY(-1px); box-shadow: 0 12px 30px -12px rgba(0,0,0,.35) }
+.btn.outline-w { background: transparent; color: #fff; border-color: rgba(255,255,255,.55) }
+.btn.outline-w:hover { background: rgba(255,255,255,.12) }
+.btn svg { width: 18px; height: 18px }
+
+/* launch banner + nav */
+.launch { background: var(--grad); color: #fff; text-align: center; font: 600 14px/1.4 var(--font); padding: 10px 16px }
+.launch a { color: #fff; font-weight: 800; margin-left: 8px; text-underline-offset: 3px }
+.nav { position: sticky; top: 0; z-index: 40; background: rgba(255,255,255,.86); backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid transparent; transition: border-color .2s }
+.nav.scrolled { border-bottom-color: var(--line) }
+.nav .wrap { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 72px }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none }
+.brand .logo { width: 36px; height: 36px }
+.brand b { display: block; font: 800 1.42rem/1 var(--font); color: var(--ink); letter-spacing: -.035em }
+.brand small { display: block; font: 700 9.5px/1 var(--font); letter-spacing: .16em; color: var(--mute); margin-top: 4px; text-transform: uppercase }
+.nav nav { display: flex; align-items: center; gap: 30px }
+.nav nav a.l { font: 600 15px var(--font); color: var(--ink); text-decoration: none }
+.nav nav a.l:hover { color: var(--cobalt) }
+.nav .btn { padding: 12px 18px; font-size: 14.5px }
+
+/* hero */
+.hero { position: relative; padding-block: 64px 40px; overflow: hidden }
+.hero .center { max-width: 920px; margin: 0 auto }
+.hero h1 { margin-top: 20px }
+.hero .lede { margin: 22px auto 0; max-width: 40em }
+.cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 32px }
+.fine { margin-top: 16px; font-size: 14px; color: var(--mute) }
+.fine i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); margin-right: 6px; box-shadow: 0 0 0 3px rgba(18,164,107,.18) }
+
+.stage { position: relative; margin-top: 56px; display: grid; grid-template-columns: 170px minmax(0,1fr) 170px; gap: 36px; align-items: center }
+.glow { position: absolute; inset: 8% 10% -6% 10%; background: radial-gradient(40% 50% at 30% 40%, rgba(35,80,255,.28), transparent 70%), radial-gradient(40% 55% at 70% 55%, rgba(122,92,255,.28), transparent 70%), radial-gradient(30% 40% at 50% 90%, rgba(34,195,230,.22), transparent 70%); filter: blur(30px); z-index: 0; pointer-events: none }
+.tiles { position: relative; z-index: 2; display: grid; gap: 44px }
+.tile { display: grid; justify-items: center; text-align: center; gap: 8px }
+.tile .ic { width: 64px; height: 64px; border-radius: 18px; background: #fff; display: grid; place-items: center; box-shadow: var(--shadow); border: 1px solid var(--line) }
+.tile .ic svg { width: 30px; height: 30px }
+.tile b { font: 700 15px/1.2 var(--font); color: var(--ink) }
+.tile span { font-size: 13px; color: var(--mute); line-height: 1.3 }
+#wires { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: visible }
+#wires path { fill: none; stroke: url(#wg); stroke-width: 1.6; opacity: .55 }
+#wires circle.dot { fill: #fff; stroke: var(--cobalt); stroke-width: 2 }
+#wires circle.spark { fill: var(--cobalt); filter: drop-shadow(0 0 4px rgba(35,80,255,.8)) }
+
+.devwrap { position: relative; z-index: 2; min-width: 0 }
+.device { width: 1000px; transform-origin: top left; transform: scale(var(--s, 1)); background: rgba(255,255,255,.72); border: 1px solid rgba(255,255,255,.9); border-radius: 22px; padding: 10px; box-shadow: 0 40px 90px -30px rgba(35,60,180,.45), 0 0 0 1px rgba(35,80,255,.08); backdrop-filter: blur(10px) }
+.screen { background: #fff; border-radius: 14px; border: 1px solid var(--line); display: grid; grid-template-columns: 168px minmax(0,1fr); overflow: hidden; font-size: 12.5px; line-height: 1.4; color: var(--text); height: 560px }
+.s-rail { border-right: 1px solid var(--line); padding: 14px 10px; display: grid; align-content: start; gap: 2px; background: #fcfcfe }
+.s-rail .lg { display: flex; align-items: center; gap: 7px; font-weight: 800; color: var(--ink); font-size: 14px; padding: 2px 8px 12px }
+.s-rail .lg svg { width: 20px; height: 20px }
+.s-rail a { display: flex; justify-content: space-between; align-items: center; padding: 7px 9px; border-radius: 8px; color: #3b4256; text-decoration: none; font-weight: 500 }
+.s-rail a.on { background: #eef2ff; color: var(--cobalt); font-weight: 700 }
+.s-rail a em { font-style: normal; font-size: 10.5px; font-weight: 700; color: #fff; background: var(--cobalt); border-radius: 999px; padding: 1px 6px }
+.s-rail .firm { margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 8px; font-size: 11px; color: var(--mute) }
+.s-rail .firm b { display: block; color: var(--ink); font-size: 11.5px }
+.s-main { padding: 14px 18px; min-width: 0; display: grid; grid-template-rows: auto auto auto 1fr; gap: 12px }
+.s-top { display: flex; justify-content: space-between; align-items: center; gap: 10px }
+.s-search { flex: 1; max-width: 340px; border: 1px solid var(--line); border-radius: 9px; padding: 7px 10px; color: var(--mute); background: var(--soft); font-size: 11.5px }
+.s-av { width: 26px; height: 26px; border-radius: 50%; background: var(--grad); color: #fff; display: grid; place-items: center; font-size: 10.5px; font-weight: 800 }
+.s-hello b { display: block; font-size: 19px; color: var(--ink); font-weight: 800; letter-spacing: -.02em }
+.s-hello span { color: var(--mute) }
+.s-stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px }
+.s-stat { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; grid-template-columns: 30px minmax(0,1fr); gap: 4px 10px; align-items: center }
+.s-stat i { grid-row: span 2; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center }
+.s-stat i svg { width: 16px; height: 16px }
+.s-stat b { font-size: 17px; color: var(--ink); font-weight: 800; line-height: 1 }
+.s-stat span { font-size: 11px; color: var(--mute) }
+.s-cols { display: grid; grid-template-columns: 1.05fr 1.2fr .95fr; gap: 10px; min-height: 0 }
+.s-card { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-width: 0; overflow: hidden; display: flex; flex-direction: column }
+.s-card h4 { margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--ink) }
+.s-card h4 em { font-style: normal; font-size: 10.5px; color: var(--cobalt); font-weight: 600 }
+.inbox { display: grid; gap: 2px; align-content: start; overflow: hidden }
+.msg { display: grid; grid-template-columns: 24px minmax(0,1fr) auto; gap: 8px; padding: 7px 4px; border-bottom: 1px solid #f0f2f8; align-items: start; animation: drop .6s ease }
+.msg i { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center }
+.msg i svg { width: 13px; height: 13px }
+.msg b { display: block; color: var(--ink); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.msg span { display: block; color: var(--mute); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.pri { font-size: 9.5px; font-weight: 800; letter-spacing: .04em; border-radius: 999px; padding: 2px 7px; white-space: nowrap }
+.pri.h { color: #c2272d; background: #fdecec } .pri.m { color: #9a5b00; background: #fff4e0 } .pri.l { color: #12805c; background: #e4f6ee }
+@keyframes drop { from { opacity: 0; transform: translateY(-8px) } to { opacity: 1; transform: none } }
+.pipe { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; flex: 1 }
+.pipe > div { background: var(--soft); border-radius: 9px; padding: 6px; display: grid; gap: 6px; align-content: start }
+.pipe h5 { margin: 0; font-size: 10px; color: var(--mute); display: flex; justify-content: space-between; gap: 4px; font-weight: 700 }
+.mc { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 7px; font-size: 10px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.mc b { display: block; color: var(--ink); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.mc u { text-decoration: none; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; background: var(--cobalt) }
+.ap { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid #f0f2f8 }
+.ap b { display: block; color: var(--ink); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.ap span { display: block; font-size: 10.5px; color: var(--mute) }
+.ap button { border: 0; background: var(--cobalt); color: #fff; font: 700 10.5px var(--font); border-radius: 999px; padding: 5px 10px; cursor: default }
+.ap button.done { background: #e4f6ee; color: #12805c }
+.bill { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 8px; display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: end }
+.bill b { font-size: 16px; color: var(--ink); font-weight: 800; display: block }
+.bill span { font-size: 10.5px; color: var(--mute) }
+.bars { display: flex; align-items: flex-end; gap: 5px; height: 42px; justify-content: flex-end }
+.bars i { width: 12px; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #7a5cff, #2350ff) }
+
+.benefits { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); margin-top: 64px; border-top: 1px solid var(--line) }
+.benefits div { display: grid; grid-template-columns: 40px minmax(0,1fr); gap: 4px 14px; padding: 26px 24px; border-right: 1px solid var(--line); align-items: center }
+.benefits div:last-child { border-right: 0 }
+.benefits svg { grid-row: span 2; width: 34px; height: 34px }
+.benefits b { color: var(--ink); font-size: 1.05rem }
+.benefits span { color: var(--mute); font-size: .95rem }
+
+/* sections */
+section.s { padding-block: 104px }
+section.tint { background: var(--soft) }
+.head { max-width: 760px; margin: 0 auto 52px; text-align: center }
+.head h2 { margin-top: 18px }
+.head p { margin-top: 16px; color: var(--mute); font-size: 1.08rem }
+
+/* proof */
+.proof { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 14px }
+.proof div { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 22px; box-shadow: var(--shadow) }
+.proof b { display: block; font: 800 2.4rem/1 var(--font); letter-spacing: -.04em }
+.proof span { display: block; margin-top: 10px; font-size: 14px; color: var(--mute); line-height: 1.4 }
+
+/* tour */
+.tour { background: #fff; border-radius: 26px; border: 1px solid var(--line); padding: 12px; box-shadow: 0 40px 90px -40px rgba(35,60,180,.4) }
+.tour video { width: 100%; aspect-ratio: 16/9; border-radius: 16px; background: #0b1020 }
+.track { height: 4px; background: var(--line); border-radius: 4px; margin-top: 18px; overflow: hidden }
+.track i { display: block; height: 100%; width: 0; background: var(--grad) }
+
+/* cycle */
+.cycle { position: relative; display: grid; grid-template-columns: repeat(10, minmax(0,1fr)); gap: 8px }
+.cycle::before { content: ""; position: absolute; left: 5%; right: 5%; top: 21px; height: 2px; background: var(--grad); opacity: .35 }
+.cycle div { position: relative; text-align: center; display: grid; justify-items: center; gap: 10px }
+.cycle b { width: 44px; height: 44px; border-radius: 50%; background: #fff; border: 2px solid var(--cobalt); color: var(--cobalt); display: grid; place-items: center; font: 800 14px var(--font) }
+.cycle div:nth-child(n+6) b { border-color: var(--violet); color: var(--violet) }
+.cycle span { font: 600 13.5px/1.3 var(--font); color: var(--ink) }
+
+/* roles */
+.seg { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 4px; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 5px; box-shadow: var(--shadow) }
+.seg button { font: 700 14.5px var(--font); color: var(--text); background: none; border: 0; border-radius: 999px; padding: 11px 18px; cursor: pointer }
+.seg button[aria-selected="true"] { background: var(--grad); color: #fff }
+.rolebox { margin-top: 28px; background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 30px; box-shadow: var(--shadow); display: grid; grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr); gap: 30px; align-items: start }
+.rolebox h3 { font-size: 1.6rem; letter-spacing: -.03em }
+.rolebox .rl { margin-top: 10px; color: var(--mute) }
+.rtiles { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin-top: 22px }
+.rt { border-radius: 14px; padding: 14px; background: var(--soft) }
+.rt b { display: block; font: 800 1.7rem/1 var(--font); color: var(--ink); letter-spacing: -.03em }
+.rt span { display: block; margin-top: 8px; font-size: 13px; color: var(--mute); line-height: 1.35 }
+.rt.hot { background: #fdecec } .rt.hot b { color: #c2272d }
+.rt.vio { background: var(--lilac) } .rt.vio b { color: var(--violet) }
+.rlist { border: 1px solid var(--line); border-radius: 16px; overflow: hidden }
+.rlist div { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--line); font-size: .96rem; color: var(--ink) }
+.rlist div:last-child { border-bottom: 0 }
+.pill { font: 700 12px var(--font); border-radius: 999px; padding: 6px 10px; white-space: nowrap }
+.pill.b { color: var(--cobalt); background: #eef2ff } .pill.v { color: var(--violet); background: var(--lilac) } .pill.r { color: #c2272d; background: #fdecec } .pill.g { color: #12805c; background: #e4f6ee }
+.sample { margin-top: 10px; font-size: 12.5px; color: var(--mute) }
+
+/* modules */
+.mods { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px }
+.mod { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 26px; display: grid; gap: 12px; align-content: start; transition: transform .2s, box-shadow .2s }
+.mod:hover { transform: translateY(-3px); box-shadow: 0 24px 50px -24px rgba(35,60,180,.35) }
+.mod .ic { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--grad); box-shadow: 0 10px 20px -10px rgba(35,80,255,.8) }
+.mod .ic svg { width: 24px; height: 24px; stroke: #fff; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.mod p { color: var(--mute); font-size: .97rem }
+
+/* safeguards */
+.gs { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 16px }
+.g { background: #fff; border-radius: 20px; padding: 26px; border: 1px solid var(--line); display: grid; gap: 10px; align-content: start }
+.g .ck { width: 40px; height: 40px; border-radius: 50%; background: #e4f6ee; display: grid; place-items: center }
+.g .ck svg { width: 20px; height: 20px; stroke: #12805c; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round }
+.g p { color: var(--mute); font-size: .96rem }
+
+/* desktop */
+.desk { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 56px; align-items: center }
+.desk .steps { display: grid; gap: 14px; margin-top: 28px }
+.desk .st { display: grid; grid-template-columns: 40px minmax(0,1fr); gap: 14px; align-items: start }
+.desk .st b { width: 40px; height: 40px; border-radius: 12px; background: #eef2ff; color: var(--cobalt); display: grid; place-items: center; font-weight: 800 }
+.desk .st h3 { font-size: 1.05rem } .desk .st p { color: var(--mute); font-size: .95rem; margin-top: 2px }
+.os { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px }
+.os span { font: 600 13px var(--font); color: var(--text); background: var(--soft); border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px }
+.appwin { position: relative; border-radius: 22px; background: #fff; border: 1px solid var(--line); box-shadow: 0 40px 90px -30px rgba(35,60,180,.45); overflow: hidden }
+.appwin .bar { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); background: #fbfbfe; font: 700 13px var(--font); color: var(--ink) }
+.appwin .bar i { width: 11px; height: 11px; border-radius: 50%; background: #e3e6ef } .appwin .bar i:nth-child(1) { background: #ff5f57 } .appwin .bar i:nth-child(2) { background: #febc2e } .appwin .bar i:nth-child(3) { background: #28c840 }
+.appwin .bar img { width: 18px; height: 18px; border-radius: 5px; margin-left: 8px }
+.appwin .body { padding: 26px; display: grid; justify-items: center; gap: 14px; text-align: center; background: radial-gradient(60% 80% at 50% 0%, rgba(35,80,255,.10), transparent 70%) }
+.appwin .body img { width: 112px; height: 112px; border-radius: 28px; box-shadow: 0 20px 40px -16px rgba(35,80,255,.6) }
+.appwin .body b { font: 800 1.5rem var(--font); color: var(--ink); letter-spacing: -.03em }
+.appwin .body span { color: var(--mute); font-size: .95rem }
+
+/* pricing */
+.plans { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.25fr); gap: 20px; align-items: stretch }
+.plan { background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 34px; display: grid; gap: 18px; align-content: start }
+.plan.main { position: relative; border: 2px solid transparent; background: linear-gradient(#fff, #fff) padding-box, var(--grad) border-box; box-shadow: 0 40px 90px -40px rgba(35,60,180,.5) }
+.plan h3 { font-size: 1.5rem; letter-spacing: -.03em }
+.plan .k { font: 800 12px var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--cobalt) }
+.badge { justify-self: start; display: inline-flex; align-items: center; gap: 6px; font: 800 12.5px var(--font); color: #fff; background: var(--grad); border-radius: 999px; padding: 7px 12px }
+.amt { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; font: 800 3.6rem/1 var(--font); color: var(--ink); letter-spacing: -.05em }
+.amt s { font-size: 1.7rem; font-weight: 700; color: var(--mute); text-decoration-color: var(--red); text-decoration-thickness: 3px; letter-spacing: -.02em }
+.amt small { font: 600 15px var(--font); color: var(--mute); letter-spacing: 0 }
+.promo-fine { font-weight: 600; color: var(--violet); font-size: .95rem }
+.plan ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px }
+.plan li { display: grid; grid-template-columns: 22px minmax(0,1fr); gap: 10px; color: var(--text) }
+.plan li::before { content: ""; width: 20px; height: 20px; margin-top: 3px; border-radius: 50%; background: #eef2ff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 3 6-7' fill='none' stroke='%232350ff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat }
+.plan .fine { margin: 0; font-size: 13.5px }
+.todo { font-size: 1rem; color: #9a5b00; background: #fff4e0; padding: 6px 10px; border-radius: 8px; letter-spacing: 0 }
+
+/* action buttons */
+.try { margin-top: 4px; display: inline-flex; align-items: center; gap: 6px; font: 700 14.5px var(--font); color: var(--cobalt); text-decoration: none }
+.try svg { width: 16px; height: 16px; transition: transform .2s } .try:hover svg { transform: translateX(3px) }
+.ctastrip { margin-top: 44px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: 22px 26px; box-shadow: var(--shadow) }
+.ctastrip b { display: block; color: var(--ink); font-size: 1.15rem; letter-spacing: -.015em } .ctastrip span { color: var(--mute); font-size: .95rem }
+.ctastrip .cta { margin: 0 }
+.float-cta { position: fixed; right: 22px; bottom: 22px; z-index: 50; display: inline-flex; align-items: center; gap: 8px; padding: 15px 22px; border-radius: 999px; background: var(--grad); color: #fff; font: 800 15px var(--font); text-decoration: none; box-shadow: 0 16px 36px -12px rgba(35,80,255,.75); opacity: 0; transform: translateY(16px); pointer-events: none; transition: opacity .25s, transform .25s }
+.float-cta.on { opacity: 1; transform: none; pointer-events: auto }
+.float-cta svg { width: 18px; height: 18px }
+.tour { position: relative }
+.vplay { position: absolute; inset: 12px; border: 0; border-radius: 16px; cursor: pointer; display: grid; place-content: center; justify-items: center; gap: 8px; color: #fff; background: radial-gradient(60% 60% at 50% 50%, rgba(11,16,32,.55), rgba(11,16,32,.72)); font-family: var(--font); text-shadow: 0 2px 10px rgba(0,0,0,.4) }
+.vplay span { width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; background: var(--grad); box-shadow: 0 0 0 10px rgba(255,255,255,.18), 0 20px 50px -10px rgba(35,80,255,.9); transition: transform .2s }
+.vplay:hover span { transform: scale(1.06) } .vplay svg { width: 40px; height: 40px; margin-left: 5px }
+.vplay b { font-size: 1.4rem; font-weight: 800; letter-spacing: -.02em; margin-top: 8px } .vplay small { font-size: .9rem; opacity: .85 }
+.vend { position: absolute; inset: 12px; border-radius: 16px; display: grid; place-content: center; justify-items: center; gap: 6px; text-align: center; padding: 20px; background: linear-gradient(135deg, rgba(35,80,255,.94), rgba(122,92,255,.94)); color: #fff }
+.vend[hidden], .vplay[hidden] { display: none } .vend .cta { margin-top: 16px; flex-wrap: nowrap } .vend .cta .btn { width: auto; padding: 13px 20px } .vend b { font-size: clamp(1.3rem, 3vw, 2rem); font-weight: 800; letter-spacing: -.03em } .vend .btn.primary { background: #fff; color: var(--cobalt) }
+.vbar { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 18px }
+.vbar svg { width: 18px; height: 18px }
+@media (max-width: 640px) { .float-cta { left: 16px; right: 16px; bottom: 14px; justify-content: center } .vplay span { width: 68px; height: 68px } .vplay svg { width: 30px; height: 30px } .vplay small { display: none } .ctastrip { padding: 20px } .vend { gap: 2px; padding: 12px } .vend b { font-size: 1.05rem } .vend .cta { margin-top: 10px; gap: 8px } .vend .cta .btn { padding: 10px 14px; font-size: 13.5px } .vplay b { font-size: 1.1rem } }
+
+.eyebrow .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(18,164,107,.2); animation: blink 1.6s ease-in-out infinite }
+@keyframes blink { 50% { opacity: .35 } }
+.btn svg { flex: none }
+.form { display: grid; gap: 12px; margin-top: 4px }
+.form label { display: grid; gap: 6px; font: 600 13.5px var(--font); color: var(--ink) }
+.form input, .form select { font: 500 15px var(--font); color: var(--ink); border: 1px solid var(--line-2); border-radius: 12px; padding: 12px 14px; background: #fff; width: 100% }
+.form input:focus, .form select:focus { outline: 3px solid rgba(35,80,255,.25); border-color: var(--cobalt) }
+.form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+.form .chk { display: grid; grid-template-columns: 18px 1fr; gap: 10px; font-weight: 500; color: var(--text); font-size: 13px; line-height: 1.45 }
+.form .chk input { width: 16px; height: 16px; margin-top: 2px; accent-color: var(--cobalt) }
+.form .btn { width: 100% } .form .err { color: var(--red); font-size: 13px; min-height: 1em }
+.modal.wide { width: min(540px, 100%); max-height: calc(100vh - 32px); overflow: auto }
+.done { text-align: center; display: grid; justify-items: center; gap: 10px; padding: 8px 0 }
+.done .ok { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--grad); color: #fff; box-shadow: 0 14px 30px -10px rgba(35,80,255,.7) }
+.done .ok svg { width: 30px; height: 30px }
+@media (max-width: 640px) { .form .two { grid-template-columns: 1fr } }
+
+/* faq */
+.faq { max-width: 860px; margin: 0 auto }
+details { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 22px; margin-bottom: 10px }
+summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 16px; font: 700 1.05rem/1.4 var(--font); color: var(--ink) }
+summary::-webkit-details-marker { display: none }
+summary::after { content: "+"; font: 600 1.4rem/1 var(--font); color: var(--cobalt) }
+details[open] summary::after { content: "–" }
+details p { margin-top: 10px; color: var(--mute) }
+
+/* final + footer */
+.final { padding-block: 40px 100px }
+.band { border-radius: 32px; background: var(--grad); color: #fff; padding: 72px 40px; text-align: center; position: relative; overflow: hidden }
+.band::before { content: ""; position: absolute; inset: -40%; background: radial-gradient(30% 30% at 20% 30%, rgba(34,195,230,.45), transparent 70%), radial-gradient(35% 35% at 85% 80%, rgba(255,255,255,.2), transparent 70%); pointer-events: none }
+.band > * { position: relative }
+.band h2 { color: #fff; max-width: 16em; margin: 0 auto }
+.band p { margin-top: 14px; color: rgba(255,255,255,.88); font-size: 1.1rem }
+.band .cta { margin-top: 30px }
+footer { border-top: 1px solid var(--line); padding-block: 40px; font-size: 14px; color: var(--mute) }
+footer .wrap { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 32px; align-items: start }
+footer img { height: 30px; width: auto }
+footer a { color: var(--ink) }
+
+/* modal */
+.scrim { position: fixed; inset: 0; background: rgba(11,16,32,.45); backdrop-filter: blur(4px); z-index: 80; display: grid; place-items: center; padding: 16px }
+.modal { background: #fff; border-radius: 22px; width: min(480px, 100%); padding: 28px; display: grid; gap: 14px; box-shadow: 0 40px 90px -30px rgba(11,16,32,.5) }
+.modal h3 { font-size: 1.4rem }
+.modal p { color: var(--mute) }
+.modal .x { justify-self: end; background: var(--soft); border: 0; border-radius: 999px; padding: 6px 12px; cursor: pointer; font: 600 13px var(--font); color: var(--text) }
+.copyrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.copyrow code { font: 600 15px var(--font); color: var(--cobalt); background: #eef2ff; border-radius: 10px; padding: 11px 14px }
+
+@media (max-width: 1100px) {
+  .stage { grid-template-columns: minmax(0,1fr) } .tiles, #wires { display: none }
+  .proof { grid-template-columns: repeat(3, minmax(0,1fr)) }
+  .cycle { grid-template-columns: repeat(5, minmax(0,1fr)); row-gap: 26px } .cycle::before { display: none }
+  .mods, .gs { grid-template-columns: repeat(2, minmax(0,1fr)) }
+  .rolebox, .desk, .plans { grid-template-columns: minmax(0,1fr) }
+  .nav nav a.l { display: none }
+}
+@media (max-width: 640px) {
+  body { font-size: 16px }
+  section.s { padding-block: 72px } .hero { padding-block: 40px 24px }
+  .benefits { grid-template-columns: minmax(0,1fr) } .benefits div { border-right: 0; border-bottom: 1px solid var(--line) }
+  .proof { grid-template-columns: repeat(2, minmax(0,1fr)) }
+  .cycle { grid-template-columns: repeat(2, minmax(0,1fr)) }
+  .mods, .gs, .rtiles { grid-template-columns: minmax(0,1fr) }
+  .rolebox, .plan { padding: 22px } .band { padding: 52px 22px; border-radius: 24px }
+  .brand small { display: none } .nav .btn { padding: 11px 14px; font-size: 14px }
+  footer .wrap { grid-template-columns: minmax(0,1fr) }
+  .cta .btn { width: 100% }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } *, *::before, *::after { animation: none !important; transition: none !important } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2350ff"/><stop offset="1" stop-color="#7a5cff"/></linearGradient>
+    <symbol id="logo" viewBox="0 0 40 40"><rect width="40" height="40" rx="11" fill="url(#lg)"/><g stroke="#fff" stroke-width="2.2" stroke-linecap="round"><line x1="20" y1="11.5" x2="12.5" y2="25.5"/><line x1="20" y1="11.5" x2="27.5" y2="25.5"/><line x1="12.5" y1="25.5" x2="27.5" y2="25.5"/></g><g fill="#fff"><circle cx="20" cy="11.5" r="4.4"/><circle cx="12.5" cy="25.5" r="4.4"/><circle cx="27.5" cy="25.5" r="4.4"/></g><g fill="#4a5cff"><circle cx="20" cy="11.5" r="1.7"/><circle cx="12.5" cy="25.5" r="1.7"/><circle cx="27.5" cy="25.5" r="1.7"/></g></symbol>
+  </defs>
+</svg>
+
+<div id="launch"></div>
+
+<div class="nav" id="nav"><div class="wrap">
+  <a class="brand" href="#top" aria-label="BizziLaw home"><svg class="logo" aria-hidden="true"><use href="#logo"/></svg><span><b>BizziLaw</b><small>by Moses Agentic</small></span></a>
+  <nav aria-label="Page">
+    <a class="l" href="#tour">Tour</a><a class="l" href="#platform">Platform</a><a class="l" href="#desktop">Desktop app</a><a class="l" href="#pricing">Pricing</a>
+    <a class="l" href="app/index.html">Live demo</a>
+    <a class="btn primary" href="#reserve" data-open="reserve"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2.5v3M13 2.5v3"/></svg> Reserve trial</a>
+  </nav>
+</div></div>
+
+<header class="hero" id="top"><div class="wrap">
+  <div class="center">
+    <span class="eyebrow"><span class="dot"></span> Opening February 1, 2027 · <b id="days"></b></span>
+    <h1>Your firm, <span class="grad">fully connected.</span></h1>
+    <p class="lede">Calls. Texts. Emails. Court notices. Calendars. Billing. All in one place, from the first call to the closing letter. And nothing reaches a client until the attorney approves it.</p>
+    <div class="cta">
+      <a class="btn primary" href="#reserve" data-open="reserve"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2.5v3M13 2.5v3"/></svg> Reserve your free trial</a>
+      <a class="btn ghost" href="app/index.html">Try the live demo <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5"/></svg></a>
+    </div>
+    <p class="fine"><i></i>Opens February 1, 2027 with a free 7-day trial. The live demo is open now: no sign-up, made-up cases, nothing is sent and no money moves. <a href="app/index.html?install=1">Download the desktop app</a> in Google Chrome.</p>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="glow"></div>
+    <svg id="wires" aria-hidden="true"><defs><linearGradient id="wg" x1="0" x2="1"><stop offset="0" stop-color="#2350ff"/><stop offset="1" stop-color="#7a5cff"/></linearGradient></defs></svg>
+    <div class="tiles" data-side="l">
+      <div class="tile"><div class="ic"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#2350ff"/><path d="M11 8.5h3l1.4 3.6-1.8 1.1a8 8 0 0 0 4.2 4.2l1.1-1.8 3.6 1.4v3a1 1 0 0 1-1 1A12.5 12.5 0 0 1 10 9.5a1 1 0 0 1 1-1z" fill="#fff"/></svg></div><b>Phone</b><span>Calls and voicemail</span></div>
+      <div class="tile"><div class="ic"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#4c6bff"/><rect x="8" y="10" width="16" height="12" rx="2" fill="#fff"/><path d="M8.8 11l7.2 5.5 7.2-5.5" stroke="#4c6bff" stroke-width="1.6" fill="none"/></svg></div><b>Email</b><span>Inbox sync</span></div>
+      <div class="tile"><div class="ic"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#12a46b"/><path d="M16 8.5c-4.4 0-8 2.9-8 6.5 0 2 1.1 3.8 2.9 5l-.7 3.5 3.6-2.2c.7.1 1.4.2 2.2.2 4.4 0 8-2.9 8-6.5s-3.6-6.5-8-6.5z" fill="#fff"/></svg></div><b>Texts</b><span>Client messages</span></div>
+    </div>
+    <div class="devwrap" id="devwrap" aria-label="BizziLaw Today screen for a sample firm">
+      <div class="device" id="device"><div class="screen">
+        <div class="s-rail">
+          <div class="lg"><svg aria-hidden="true"><use href="#logo"/></svg>BizziLaw</div>
+          <a class="on">Today</a><a>Front door <em>5</em></a><a>Matters</a><a>Calendar</a><a>Approvals <em id="apn">7</em></a><a>Invoices</a><a>Follow-ups</a><a>Bill pay</a><a>Trust account</a><a>Client portal</a>
+          <div class="firm"><b>Hale &amp; Associates</b>Sample firm · 4 users</div>
+        </div>
+        <div class="s-main">
+          <div class="s-top"><div class="s-search">Search clients, matters, invoices, index numbers</div><div class="s-av">JH</div></div>
+          <div class="s-hello"><b>Good morning, Jordan.</b><span>Here's what's happening at the firm today.</span></div>
+          <div class="s-stats">
+            <div class="s-stat"><i style="background:#eef2ff"><svg viewBox="0 0 16 16" fill="none" stroke="#2350ff" stroke-width="1.6"><path d="M2 5h12M2 8h8M2 11h5"/></svg></i><b>5</b><span>Front-door items</span></div>
+            <div class="s-stat"><i style="background:#f3f1ff"><svg viewBox="0 0 16 16" fill="none" stroke="#7a5cff" stroke-width="1.8" stroke-linecap="round"><path d="M3 8.5l3 3 7-7"/></svg></i><b id="apn2">7</b><span>Approvals waiting</span></div>
+            <div class="s-stat"><i style="background:#fdecec"><svg viewBox="0 0 16 16" fill="none" stroke="#e5484d" stroke-width="1.6"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 7h12"/></svg></i><b>2</b><span>Hearings clash on the 16th</span></div>
+            <div class="s-stat"><i style="background:#e4f6ee"><svg viewBox="0 0 16 16" fill="none" stroke="#12a46b" stroke-width="1.6"><path d="M2 6l6-3 6 3M3 6v6M13 6v6M6 6v6M10 6v6M2 13h12"/></svg></i><b>$1,360,000</b><span>Held in trust</span></div>
+          </div>
+          <div class="s-cols">
+            <div class="s-card"><h4>Front door <em>View all →</em></h4><div class="inbox" id="inbox"></div></div>
+            <div class="s-card"><h4>Matter pipeline <em>Board →</em></h4>
+              <div class="pipe">
+                <div><h5>Answer <span>3</span></h5><div class="mc"><b>Nguyen</b><u></u>LV-1024 · Due in 14 days</div><div class="mc"><b>Mensah</b><u style="background:#e5484d"></u>LV-1015 · Vacate default</div></div>
+                <div><h5>Conference <span>4</span></h5><div class="mc"><b>Okafor</b><u style="background:#7a5cff"></u>LV-1018 · Conf. 2 · Dec 16</div><div class="mc"><b>Brennan</b><u style="background:#7a5cff"></u>LV-1021 · Prelim · Kings</div><div class="mc"><b>Haddad</b><u></u>LV-1009 · Docs due</div></div>
+                <div><h5>Motions <span>2</span></h5><div class="mc"><b>Feld</b><u style="background:#f59e0b"></u>LV-1012 · Sale Dec 22</div><div class="mc"><b>Romano</b><u style="background:#12a46b"></u>LV-1006 · Opposition filed</div></div>
+              </div>
+            </div>
+            <div class="s-card"><h4>Approvals <em id="apn3">7 waiting</em></h4>
+              <div class="ap"><div><b>Client update · sale date</b><span>Drafted for D. Okafor</span></div><button type="button" data-ap tabindex="-1">Approve</button></div>
+              <div class="ap"><div><b>Invoice INV-1042 · $740,000</b><span>Settlement conference stage</span></div><button type="button" data-ap tabindex="-1">Approve</button></div>
+              <div class="ap"><div><b>Per diem coverage · Dec 16</b><span>Bill pay · $3,500</span></div><button type="button" data-ap tabindex="-1">Approve</button></div>
+              <div class="bill"><div><b>$945,000</b><span>Receivables</span></div><div class="bars" aria-hidden="true"><i style="height:38%"></i><i style="height:52%"></i><i style="height:46%"></i><i style="height:70%"></i><i style="height:100%"></i></div></div>
+            </div>
+          </div>
+        </div>
+      </div></div>
+    </div>
+    <div class="tiles" data-side="r">
+      <div class="tile"><div class="ic"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#7a5cff"/><path d="M9 13l7-4 7 4M10 13v7M22 13v7M14 13v7M18 13v7M8.5 21.5h15" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></div><b>Court notices</b><span>E-filing and dockets</span></div>
+      <div class="tile"><div class="ic"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#2350ff"/><rect x="8.5" y="10" width="15" height="13" rx="2" fill="#fff"/><path d="M8.5 14h15" stroke="#2350ff" stroke-width="1.6"/><text x="16" y="21.4" font-size="6.6" font-weight="800" text-anchor="middle" fill="#2350ff" font-family="Arial">16</text></svg></div><b>Calendar</b><span>Hearings and deadlines</span></div>
+      <div class="tile"><div class="ic"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#12a46b"/><path d="M19.5 11.5c-.7-1-2-1.6-3.5-1.6-2 0-3.4 1-3.4 2.6 0 3.6 7.2 2 7.2 5.8 0 1.6-1.6 2.8-3.8 2.8-1.6 0-3-.7-3.8-1.8M16 8v16" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div><b>Billing &amp; trust</b><span>Invoices, bills, ledgers</span></div>
+    </div>
+  </div>
+
+  <div class="benefits">
+    <div><svg viewBox="0 0 34 34" fill="none"><path d="M19 3L7 19h9l-2 12 13-17h-9z" fill="url(#lg)"/></svg><b>Hours back every week</b><span>Intake, reminders and follow-ups run themselves</span></div>
+    <div><svg viewBox="0 0 34 34" fill="none"><circle cx="12" cy="12" r="5" fill="url(#lg)"/><circle cx="23" cy="13" r="4" fill="#7a5cff" opacity=".7"/><path d="M3 28c1-5 4.5-8 9-8s8 3 9 8zM19 27c.6-3.6 2.6-6 5.5-6 3 0 5 2.4 5.5 6z" fill="url(#lg)"/></svg><b>Clients who stop chasing you</b><span>A portal with their case, dates and invoices</span></div>
+    <div><svg viewBox="0 0 34 34" fill="none"><rect x="4" y="18" width="6" height="12" rx="2" fill="#7a5cff" opacity=".6"/><rect x="14" y="11" width="6" height="19" rx="2" fill="#4c6bff" opacity=".8"/><rect x="24" y="4" width="6" height="26" rx="2" fill="url(#lg)"/></svg><b>A more profitable firm</b><span>Every hour billed, every invoice followed up</span></div>
+  </div>
+</div></header>
+
+<section class="s tint" id="tour"><div class="wrap">
+  <div class="head"><span class="eyebrow">30-second tour</span><h2>See the whole platform <span class="grad">in motion.</span></h2><p>A real capture of BizziLaw running a sample firm, narrated. Turn your sound on.</p></div>
+  <div class="tour" id="tourbox"><video id="v" controls playsinline preload="metadata" poster="assets/tour-poster.jpg"><source src="assets/bizzilaw-tour.mp4" type="video/mp4"></video><button type="button" class="vplay" id="vplay" aria-label="Play the tour in full screen"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><b>Watch the tour</b><small>Sound on · full screen</small></button><div class="vend" id="vend" hidden><b>Opens February 1. Start with a free 7-day trial.</b><div class="cta"><a class="btn primary" href="#reserve" data-open="reserve">Reserve your trial</a><a class="btn outline-w" href="app/index.html">Try it now</a><button type="button" class="btn outline-w" id="vreplay">Watch again</button></div></div></div><div class="vbar"><button type="button" class="btn ghost" id="vfull"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg> Watch full screen</button><a class="btn primary" href="app/index.html">Try it now <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5"/></svg></a></div>
+  <div class="track"><i id="fill"></i></div>
+  <div class="proof" style="margin-top:56px">
+    <div><b class="grad">1</b><span>front door for every call, text, email and form</span></div>
+    <div><b class="grad">10</b><span>stages from first call to closing letter</span></div>
+    <div><b class="grad">13</b><span>connected modules, one login</span></div>
+    <div><b class="grad">4</b><span>role views: attorney, staff, finance, client</span></div>
+    <div><b class="grad">0</b><span>messages sent without attorney approval</span></div>
+  </div>
+</div></section>
+
+<section class="s"><div class="wrap">
+  <div class="head"><span class="eyebrow">The case cycle</span><h2>Every matter, every stage, <span class="grad">one board.</span></h2><p>Dates, tasks, documents, calls and money travel with each case, so nothing lives in someone's memory.</p></div>
+  <div class="cycle">
+    <div><b>1</b><span>First contact</span></div><div><b>2</b><span>Conflict &amp; engagement</span></div><div><b>3</b><span>File takeover</span></div><div><b>4</b><span>Answer</span></div><div><b>5</b><span>Settlement conferences</span></div>
+    <div><b>6</b><span>Motions</span></div><div><b>7</b><span>Judgment &amp; sale</span></div><div><b>8</b><span>Appeal</span></div><div><b>9</b><span>Long haul</span></div><div><b>10</b><span>Closing</span></div>
+  </div>
+  <div class="ctastrip"><div><b>Walk a case through all ten stages.</b><span>Open the live demo. No sign-up, nothing to install.</span></div><div class="cta"><a class="btn primary" href="app/index.html">Try it now <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5"/></svg></a><a class="btn ghost" href="#reserve" data-open="reserve"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2.5v3M13 2.5v3"/></svg> Reserve your trial</a></div></div>
+</div></section>
+
+<section class="s tint" id="roles"><div class="wrap">
+  <div class="head"><span class="eyebrow">Built for the whole firm</span><h2>Each person sees <span class="grad">exactly their work.</span></h2><p>The attorney decides. Paralegals and assistants keep cases moving. Finance keeps the books clean.</p></div>
+  <div class="center"><div class="seg" role="tablist" aria-label="Role views">
+    <button role="tab" id="t-0" aria-selected="true" aria-controls="pane" data-r="0">Attorney</button><button role="tab" id="t-1" aria-selected="false" aria-controls="pane" data-r="1" tabindex="-1">Paralegal</button><button role="tab" id="t-2" aria-selected="false" aria-controls="pane" data-r="2" tabindex="-1">Executive assistant</button><button role="tab" id="t-3" aria-selected="false" aria-controls="pane" data-r="3" tabindex="-1">Finance</button>
+  </div></div>
+  <div class="rolebox" id="pane" role="tabpanel" aria-labelledby="t-0"></div>
+  <div class="ctastrip"><div><b>Sign in as the attorney, the staff or the client.</b><span>Every role view is live in the demo.</span></div><div class="cta"><a class="btn primary" href="app/index.html">Try it now <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5"/></svg></a><a class="btn ghost" href="#reserve" data-open="reserve"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2.5v3M13 2.5v3"/></svg> Reserve your trial</a></div></div>
+</div></section>
+
+<section class="s" id="platform"><div class="wrap">
+  <div class="head"><span class="eyebrow">The platform</span><h2>Thirteen modules. <span class="grad">One system.</span></h2><p>A call becomes an inquiry, an inquiry becomes a matter, and the matter carries its dates, approvals and money with it.</p></div>
+  <div class="mods">
+    <div class="mod"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/></svg></div><h3>Front door</h3><p>Calls, texts, emails, web forms and chat in one queue, sorted by urgency. A sale date next week rises to the top.</p><a class="try" href="app/index.html#frontdoor">Try it now <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5"/></svg></a></div>
+    <div class="mod"><div class="ic"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/></svg></div><h3>Front desk assistant</h3><p>Answers missed and after-hours calls, takes the details and a callback number, and never gives legal advice.</p><a class="try" href="app/index.html#frontdoor">Try it now <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5"/></svg></a></div>
+    <div class="mod"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div><h3>Conflict check</h3><p>Every new caller is checked against clients and matters before anyone discusses details.</p><a class="try" href="app/index.html#frontdoor">Try it now <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5"/></svg></a></div>
+    <div class="mod"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/></svg></div><h3>Matters</h3><p>A board of every case by stage, with timeline, tasks, documents, calls, time and money in each file.</p><a class="try" href="app/index.html#matters">Try it now <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5"/></svg></a></div>
+    <div class="mod"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div><h3>Calendar</h3><p>Hearings, deadlines and sale dates across every matter, with clash warnings and computed dates flagged until checked.</p><a class="try" href="app/index.html#calendar">Try it now <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5"/></svg></a></div>
+    <div class="mod"><div class="ic"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></div><h3>Approvals</h3><p>Client updates, letters, invoices and payments are drafted and queued. The attorney approves, edits or sends back.</p><a class="try" href="app/index.html#approvals">Try it now <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5"/></svg></a></div>
+    <div class="mod"><div class="ic"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg></div><h3>Billing &amp; follow-ups</h3><p>Invoices on your letterhead. Reminders respect consent and quiet hours, and stop the moment the client pays.</p><a class="try" href="app/index.html#invoices">Try it now <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5"/></svg></a></div>
+    <div class="mod"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 9l8-5 8 5M5 9v9M19 9v9M9 9v9M15 9v9M3 20h18"/></svg></div><h3>Trust &amp; bill pay</h3><p>Client trust ledgers that can't go below zero, monthly three-way reconciliation, and bills paid only on approval.</p><a class="try" href="app/index.html#trust">Try it now <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5"/></svg></a></div>
+    <div class="mod"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></div><h3>Client portal</h3><p>Clients see their case in plain words, the next court date, documents to upload, messages and invoices.</p><a class="try" href="app/index.html">Try it now <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5"/></svg></a></div>
+  </div>
+</div></section>
+
+<section class="s tint" id="safeguards"><div class="wrap">
+  <div class="head"><span class="eyebrow">Professional responsibility</span><h2>Powerful, and <span class="grad">built for lawyers.</span></h2><p>Automation does the legwork. The attorney keeps every decision, and the record shows who did what.</p></div>
+  <div class="gs">
+    <div class="g"><span class="ck"><svg viewBox="0 0 20 20"><path d="M5 10.5l3 3 7-7"/></svg></span><h3>Attorney approval</h3><p>Anything going to a client, a court or a bank waits for the attorney.</p></div>
+    <div class="g"><span class="ck"><svg viewBox="0 0 20 20"><path d="M5 10.5l3 3 7-7"/></svg></span><h3>No legal advice</h3><p>The assistant and portal share status and collect information. They never advise or predict outcomes.</p></div>
+    <div class="g"><span class="ck"><svg viewBox="0 0 20 20"><path d="M5 10.5l3 3 7-7"/></svg></span><h3>Your accounts</h3><p>Your firm's system runs on your own phone, file and email accounts. Your client data stays yours.</p></div>
+    <div class="g"><span class="ck"><svg viewBox="0 0 20 20"><path d="M5 10.5l3 3 7-7"/></svg></span><h3>Full audit trail</h3><p>Views, changes, approvals and payments are logged, and roles limit what each person can see.</p></div>
+  </div>
+  <div class="ctastrip"><div><b>See approvals and the audit trail for yourself.</b><span>Approve a letter, pay a bill, reconcile trust. All sample data.</span></div><div class="cta"><a class="btn primary" href="app/index.html">Try it now <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5"/></svg></a><a class="btn ghost" href="#reserve" data-open="reserve"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2.5v3M13 2.5v3"/></svg> Reserve your trial</a></div></div>
+</div></section>
+
+<section class="s" id="desktop"><div class="wrap desk">
+  <div>
+    <span class="eyebrow">Desktop app</span>
+    <h2 style="margin-top:18px">Download it. <span class="grad">Run your firm from it.</span></h2>
+    <p class="lede" style="margin-top:16px">BizziLaw downloads through Google Chrome in one click and opens in its own window, with its own icon, no browser tabs, and offline access to what's already loaded. Start with the live demo, right on your desktop.</p>
+    <div class="steps">
+      <div class="st"><b>1</b><div><h3>Open this page in Google Chrome</h3><p>The desktop app downloads through Chrome on Windows, Mac or Chromebook.</p></div></div>
+      <div class="st"><b>2</b><div><h3>Accept the disclosure, then Install</h3><p>Read and accept the <a href="disclosure.html">demo disclosure and license</a>. BizziLaw lands in your dock, taskbar or Start menu.</p></div></div>
+      <div class="st"><b>3</b><div><h3>It keeps itself current</h3><p>Updates arrive on their own the next time you open it.</p></div></div>
+    </div>
+    <div class="cta" style="justify-content:flex-start"><a class="btn primary" href="app/index.html?install=1"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10M6 9l4 4 4-4M4 16h12"/></svg> Download the desktop app</a></div>
+    <div class="os"><span>Google Chrome required</span><span>Windows</span><span>macOS</span><span>Chromebook</span></div>
+  </div>
+  <div class="appwin" aria-hidden="true">
+    <div class="bar"><i></i><i></i><i></i><img src="app/icons/icon-192.png" alt="">BizziLaw</div>
+    <div class="body"><img src="app/icons/icon-512.png" alt=""><b>BizziLaw</b><span>Install BizziLaw on this computer?</span><span class="btn primary" style="cursor:default">Install</span></div>
+  </div>
+</div></section>
+
+<section class="s tint" id="pricing"><div class="wrap">
+  <div class="head"><span class="eyebrow">Pricing</span><h2>Reserve now. <span class="grad">Start free on February 1.</span></h2><p>BizziLaw opens February 1, 2027. Reserve your spot and your firm starts with a free 7-day trial, then the introductory price. Play with the live demo until then.</p></div>
+  <div class="plans">
+    <div class="plan">
+      <span class="k">Live demo</span>
+      <h3>Free, no sign-up</h3>
+      <ul><li>Every module and every role view</li><li>Run a conflict check, open a matter, approve a letter, pay a bill</li><li>Sample firm and sample money only; reset it any time</li><li>Install it on your desktop</li></ul>
+      <a class="btn ghost" href="app/index.html">Open the live demo</a>
+    </div>
+    <div class="plan main">
+      <span class="badge" id="promo" hidden></span>
+      <h3>BizziLaw</h3>
+      <p class="amt" id="amt"></p>
+      <p class="promo-fine" id="promo-fine" hidden></p>
+      <ul><li><b>Free 7-day trial</b> starting February 1, 2027</li><li>The full platform for up to 3 users, set up for your firm</li><li>Front desk phone assistant included</li><li>Connected to your phones, files and calendar</li><li>Your contacts and open cases brought in</li><li>Desktop app for everyone at the firm</li><li>Ongoing management and support</li><li>Extra users $49 / month each</li></ul>
+      <a class="btn primary" href="#reserve" data-open="reserve"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2.5v3M13 2.5v3"/></svg> Reserve your free trial</a>
+      <p class="fine" style="text-align:center">No payment to reserve. We confirm by email before February 1.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="s" id="faq"><div class="wrap">
+  <div class="head"><span class="eyebrow">Questions</span><h2>What firms ask first.</h2></div>
+  <div class="faq">
+    <details><summary>Is the data in the demo real?</summary><p>No. The sample firm, its clients, cases and money are made up. Nothing you do in the demo sends a message or moves money, and Reset demo puts everything back.</p></details>
+    <details><summary>Do I need to sign up to try it?</summary><p>No. Open the live demo and use it as long as you like, in the browser or as the desktop app.</p></details>
+    <details><summary>When can my firm start?</summary><p>BizziLaw opens on February 1, 2027. Reserve your trial now and your firm gets a free 7-day trial from that date. Until then, the live demo is open to everyone.</p></details>
+    <details><summary>What does BizziLaw cost?</summary><p>After the free 7-day trial, the introductory price is $499 a month (regularly $699), for up to 3 users with the Front desk phone assistant included. Extra users are $49 a month each. Reserving is free.</p></details>
+    <details><summary>Who on my team would use it?</summary><p>Everyone, each with their own view. The attorney approves, paralegals and assistants run intake, dates and files, finance handles invoices, bills and trust, and clients use the portal.</p></details>
+    <details><summary>Does BizziLaw give legal advice or talk to clients on its own?</summary><p>No. It drafts, reminds and keeps records. The attorney approves what goes out and remains responsible for the firm's work and professional obligations.</p></details>
+    <details><summary>Is there a desktop app?</summary><p>Yes. BizziLaw downloads through Google Chrome on Windows, Mac and Chromebook and opens in its own window. Before installing, you read and accept the <a href="disclosure.html">demo disclosure and license</a>. The live demo itself works in any browser.</p></details>
+    <details><summary>What happens to our phone number, files and email?</summary><p>You keep them. BizziLaw connects to the accounts you already own, and we bring in your contacts and open cases during setup.</p></details>
+  </div>
+</div></section>
+
+<section class="final"><div class="wrap"><div class="band">
+  <h2>Run your firm like it's connected.</h2>
+  <p>Opens February 1, 2027. Reserve your free 7-day trial today.</p>
+  <div class="cta"><a class="btn white" href="#reserve" data-open="reserve"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2.5v3M13 2.5v3"/></svg> Reserve your free trial</a><a class="btn outline-w" href="app/index.html">Try the live demo</a></div>
+</div></div></section>
+
+<footer><div class="wrap">
+  <img src="assets/moses-agentic.png" alt="Moses Agentic">
+  <div>
+    <p>BizziLaw is software and services from Moses Agentic. Moses Agentic is not a law firm and does not provide legal advice. Attorneys who use BizziLaw remain responsible for their own professional obligations.</p>
+    <p style="margin-top:8px">© 2026 Moses Agentic. All rights reserved. <a href="disclosure.html">Demo disclosure and license</a> · Questions: <a href="mailto:service@mosesagentic.com">service@mosesagentic.com</a></p>
+  </div>
+</div></footer>
+
+<a class="float-cta" id="floatcta" href="#reserve" data-open="reserve"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2.5v3M13 2.5v3"/></svg> Reserve your free trial</a>
+<div id="layer"></div>
+
+<script>
+/* ---- Settings ---- */
+var CONFIG = {
+  price: "$699",        // list price; empty shows a "price to be set" marker
+  priceNote: "/ month",
+  promo: { price: "$499", label: "Introductory price · save $200/mo", fine: "Free 7-day trial from February 1, 2027. Then $499 a month introductory price." }, // set promo: null to end the launch offer
+  launchDate: "2027-02-01", // BizziLaw opens; reservations get a free trial from this date
+  trialDays: 7,
+  reserveEndpoint: "https://hooks.zapier.com/hooks/catch/27563206/F8OeOYaZIoRGQFA1/",  // Zapier "BizziLaw Trial Reservations" hook: saves to Airtable + emails an alert; empty = prefilled email instead
+  contact: "service@mosesagentic.com"
+};
+(function () {
+  "use strict";
+  var $ = function (s) { return document.querySelector(s); };
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var nav = $("#nav"); addEventListener("scroll", function () { nav.classList.toggle("scrolled", scrollY > 8); }, { passive: true });
+
+  /* scale the product screen to its column */
+  var dev = $("#device"), dw = $("#devwrap");
+  function fit() { var s = Math.min(1, dw.clientWidth / 1000); dev.style.setProperty("--s", s); dw.style.height = (dev.offsetHeight * s) + "px"; wires(); }
+
+  /* connector wires from channel tiles into the screen */
+  var svg = $("#wires"), stage = $("#stage");
+  function wires() {
+    [].slice.call(svg.querySelectorAll("path,circle")).forEach(function (n) { n.remove(); });
+    if (getComputedStyle(svg).display === "none") return;
+    var sr = stage.getBoundingClientRect(), dr = dw.getBoundingClientRect(), NS = "http://www.w3.org/2000/svg";
+    svg.setAttribute("viewBox", "0 0 " + sr.width + " " + sr.height); svg.setAttribute("width", sr.width); svg.setAttribute("height", sr.height);
+    document.querySelectorAll(".tiles").forEach(function (col) {
+      var left = col.dataset.side === "l";
+      col.querySelectorAll(".ic").forEach(function (ic, i) {
+        var r = ic.getBoundingClientRect();
+        var x1 = (left ? r.right : r.left) - sr.left, y1 = r.top + r.height / 2 - sr.top;
+        var x2 = (left ? dr.left + 2 : dr.right - 2) - sr.left, y2 = dr.top - sr.top + dr.height * (0.28 + i * 0.22);
+        var mx = (x1 + x2) / 2, d = "M" + x1 + "," + y1 + " C" + mx + "," + y1 + " " + mx + "," + y2 + " " + x2 + "," + y2;
+        var p = document.createElementNS(NS, "path"); p.setAttribute("d", d); svg.appendChild(p);
+        [[x1, y1], [x2, y2]].forEach(function (pt) { var c = document.createElementNS(NS, "circle"); c.setAttribute("class", "dot"); c.setAttribute("cx", pt[0]); c.setAttribute("cy", pt[1]); c.setAttribute("r", 4); svg.appendChild(c); });
+        if (!REDUCED) {
+          var s = document.createElementNS(NS, "circle"); s.setAttribute("class", "spark"); s.setAttribute("r", 3.2);
+          var a = document.createElementNS(NS, "animateMotion"); a.setAttribute("dur", (2.4 + i * 0.5) + "s"); a.setAttribute("repeatCount", "indefinite"); a.setAttribute("path", d); a.setAttribute("begin", (i * 0.7) + "s");
+          if (!left) { a.setAttribute("keyPoints", "1;0"); a.setAttribute("keyTimes", "0;1"); a.setAttribute("calcMode", "linear"); }
+          s.appendChild(a); svg.appendChild(s);
+        }
+      });
+    });
+  }
+  addEventListener("resize", fit); fit();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  addEventListener("load", fit);
+
+  /* live front-door inbox (sample firm) */
+  var IC = {
+    call: ['#eef2ff', '<path d="M4 2.5h2.2l1 2.6-1.3.8a6 6 0 0 0 3.2 3.2l.8-1.3 2.6 1v2.2a.8.8 0 0 1-.8.8A9.5 9.5 0 0 1 3.2 3.3a.8.8 0 0 1 .8-.8z" fill="#2350ff"/>'],
+    mail: ['#f3f1ff', '<rect x="2" y="3.5" width="10" height="7.5" rx="1.4" fill="none" stroke="#7a5cff" stroke-width="1.4"/><path d="M2.6 4.2L7 7.6l4.4-3.4" fill="none" stroke="#7a5cff" stroke-width="1.3"/>'],
+    text: ['#e4f6ee', '<path d="M7 2.5C4.2 2.5 2 4.3 2 6.5c0 1.2.7 2.3 1.8 3l-.4 2 2.2-1.3c.4.1.9.1 1.4.1 2.8 0 5-1.8 5-4s-2.2-3.8-5-3.8z" fill="#12a46b"/>'],
+    court: ['#fff4e0', '<path d="M2.5 5.5L7 3l4.5 2.5M3.5 5.5v4.5M10.5 5.5v4.5M6 5.5v4.5M8 5.5v4.5M2.5 11h9" stroke="#b86b00" stroke-width="1.3" fill="none" stroke-linecap="round"/>'],
+    web: ['#eef2ff', '<circle cx="7" cy="7" r="4.6" fill="none" stroke="#2350ff" stroke-width="1.3"/><path d="M2.6 7h8.8M7 2.4c1.4 1.4 1.4 7.8 0 9.2M7 2.4c-1.4 1.4-1.4 7.8 0 9.2" fill="none" stroke="#2350ff" stroke-width="1.1"/>']
+  };
+  var MSGS = [
+    ["call", "M. Feld · missed call", "Front desk took it · sale date Dec 22", "h", "High"],
+    ["web", "T. Nguyen · website", "Served with papers about 6 days ago", "h", "High"],
+    ["text", "S. Haddad · text", "Got a letter about the sale", "h", "High"],
+    ["mail", "K. Doyle · email", "Referral from an attorney", "m", "Medium"],
+    ["court", "NYSCEF · 4 notices", "Read and matched to matters", "l", "Done"],
+    ["call", "Pell & Hart LLP", "Opposing counsel · conference", "m", "Medium"],
+    ["mail", "A. Romano · consult", "Booked for Dec 15", "l", "Booked"]
+  ];
+  var inbox = $("#inbox"), mi = 0;
+  function msg(m) { var d = document.createElement("div"); d.className = "msg"; d.innerHTML = '<i style="background:' + IC[m[0]][0] + '"><svg viewBox="0 0 14 14">' + IC[m[0]][1] + "</svg></i><div><b>" + esc(m[1]) + "</b><span>" + esc(m[2]) + '</span></div><span class="pri ' + m[3] + '">' + esc(m[4]) + "</span>"; return d; }
+  for (var k = 0; k < 6; k++) inbox.appendChild(msg(MSGS[k])); mi = 6;
+  if (!REDUCED) setInterval(function () { inbox.insertBefore(msg(MSGS[mi++ % MSGS.length]), inbox.firstChild); while (inbox.children.length > 6) inbox.removeChild(inbox.lastChild); }, 2800);
+
+  /* approvals tick down, then reset */
+  var aps = [].slice.call(document.querySelectorAll("[data-ap]")), n = 7, ai = 0;
+  if (!REDUCED) setInterval(function () {
+    if (ai < aps.length) { aps[ai].textContent = "Approved"; aps[ai].classList.add("done"); ai++; n--; }
+    else { aps.forEach(function (b) { b.textContent = "Approve"; b.classList.remove("done"); }); ai = 0; n = 7; }
+    $("#apn").textContent = n; $("#apn2").textContent = n; $("#apn3").textContent = n + " waiting";
+  }, 3400);
+
+  /* video: full screen, play overlay, end screen with call to action */
+  var tv = document.getElementById("v"), vplay = document.getElementById("vplay"), vend = document.getElementById("vend");
+  function fullscreen() {
+    var el = tv;
+    try {
+      if (el.requestFullscreen) return el.requestFullscreen().catch(function () {});
+      if (el.webkitRequestFullscreen) return el.webkitRequestFullscreen();
+      if (el.webkitEnterFullscreen) return el.webkitEnterFullscreen();
+    } catch (e) {}
+  }
+  function playFull(fromStart) { vend.hidden = true; vplay.hidden = true; if (fromStart) tv.currentTime = 0; tv.muted = false; fullscreen(); var pr = tv.play(); if (pr && pr.catch) pr.catch(function () {}); }
+  vplay.addEventListener("click", function () { playFull(false); });
+  document.getElementById("vfull").addEventListener("click", function () { playFull(false); });
+  document.getElementById("vreplay").addEventListener("click", function () { playFull(true); });
+  tv.addEventListener("play", function () { vplay.hidden = true; vend.hidden = true; });
+  tv.addEventListener("ended", function () {
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
+    else if (tv.webkitExitFullscreen && tv.webkitDisplayingFullscreen) tv.webkitExitFullscreen();
+    vend.hidden = false;
+  });
+
+  /* floating "Try it now" once the hero buttons scroll away (hidden over the pricing and final bands) */
+  var fc = document.getElementById("floatcta"), heroCta = document.querySelector(".hero .cta"), hideOver = [document.getElementById("pricing"), document.querySelector(".final")];
+  function floatCheck() {
+    var past = heroCta.getBoundingClientRect().bottom < 0, over = hideOver.some(function (el) { var r = el.getBoundingClientRect(); return r.top < innerHeight - 80 && r.bottom > 80; });
+    fc.classList.toggle("on", past && !over);
+  }
+  addEventListener("scroll", floatCheck, { passive: true }); floatCheck();
+
+  /* tour progress bar */
+  var fill = $("#fill");
+  tv.addEventListener("timeupdate", function () { if (tv.duration) fill.style.width = (tv.currentTime / tv.duration * 100) + "%"; });
+
+  /* role views */
+  var ROLES = [
+    { t: "The attorney", lede: "What needs a decision today: approvals, conflicts, clashes and the money that matters.", tiles: [["7", "drafts waiting for approval", "vio"], ["2", "hearings clash on the 16th", "hot"], ["1", "possible conflict to review", ""]],
+      list: [["Client update about a sale date", "Approve", "v"], ["Invoice INV-1042 · $740,000", "Approve", "v"], ["Trust reconciliation for November", "Review", "b"], ["Per diem coverage for the 16th", "Approve", "v"]] },
+    { t: "Paralegals", lede: "Court notices are matched to matters overnight, and every computed date waits to be checked.", tiles: [["4", "court notices read overnight", ""], ["8", "computed dates to check", "hot"], ["3", "file takeover tasks", ""]],
+      list: [["Opposition to receiver motion due in 5 days", "Deadline", "r"], ["Answer due: check service papers", "Check", "b"], ["Notice of pendency expires in 55 days", "Watch", "b"], ["Pull docket and build timeline", "Task", "g"]] },
+    { t: "Executive assistants", lede: "Every call, text, email and form in one queue, with consultations and callbacks tracked.", tiles: [["5", "front-door items open", ""], ["3", "urgent inquiries", "hot"], ["1", "consultation booked", ""]],
+      list: [["Missed call: sale date in 9 days", "Urgent", "r"], ["Website case review: served 6 days ago", "Urgent", "r"], ["Opposing counsel asking about a conference", "Route", "b"], ["Client text about a sale notice", "Route", "b"]] },
+    { t: "Finance", lede: "Cash, receivables, bills and trust in one place, and nothing moves without the attorney's approval.", tiles: [["$945,000", "receivables outstanding", ""], ["$670,000", "overdue", "hot"], ["$1,360,000", "held in trust", "vio"]],
+      list: [["Office rent · $32,000", "To approve", "v"], ["Process server, from client cost advance", "To approve", "v"], ["INV-1041 · 10 days overdue · text reminder", "Scheduled", "b"], ["November three-way reconciliation", "Balanced", "g"]] }
+  ];
+  var pane = $("#pane");
+  function role(i) {
+    var r = ROLES[i];
+    pane.setAttribute("aria-labelledby", "t-" + i);
+    pane.innerHTML = "<div><h3>" + esc(r.t) + '</h3><p class="rl">' + esc(r.lede) + '</p><div class="rtiles">' + r.tiles.map(function (t) { return '<div class="rt ' + t[2] + '"><b>' + esc(t[0]) + "</b><span>" + esc(t[1]) + "</span></div>"; }).join("") + '</div></div><div><div class="rlist">' + r.list.map(function (l) { return "<div><span>" + esc(l[0]) + '</span><span class="pill ' + l[2] + '">' + esc(l[1]) + "</span></div>"; }).join("") + '</div><p class="sample">Sample firm data, as it appears in the platform.</p></div>';
+    [].forEach.call(document.querySelectorAll(".seg button"), function (b) { var on = +b.dataset.r === i; b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1; });
+  }
+  var seg = document.querySelector(".seg");
+  seg.addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) role(+b.dataset.r); });
+  seg.addEventListener("keydown", function (e) { var c = +document.activeElement.dataset.r, i; if (e.key === "ArrowRight" || e.key === "ArrowDown") i = (c + 1) % 4; else if (e.key === "ArrowLeft" || e.key === "ArrowUp") i = (c + 3) % 4; else return; e.preventDefault(); role(i); document.getElementById("t-" + i).focus(); });
+  role(0);
+
+  /* pricing + launch banner */
+  var P = CONFIG.promo;
+  $("#amt").innerHTML = !CONFIG.price ? '<span class="todo">Price to be set before launch</span>'
+    : P ? '<s aria-label="Regular price ' + esc(CONFIG.price) + '">' + esc(CONFIG.price) + "</s>" + esc(P.price) + " <small>" + esc(CONFIG.priceNote) + "</small>"
+    : esc(CONFIG.price) + " <small>" + esc(CONFIG.priceNote) + "</small>";
+  if (P && CONFIG.price) {
+    $("#promo").hidden = false; $("#promo").textContent = P.label;
+    $("#promo-fine").hidden = false; $("#promo-fine").textContent = P.fine;
+    $("#launch").innerHTML = '<div class="launch"><b>Opening February 1, 2027.</b> Free ' + CONFIG.trialDays + '-day trial, then ' + esc(P.price) + '/month introductory price.<a href="#reserve" data-open="reserve">Reserve your trial</a></div>';
+  }
+  var dl = Math.ceil((new Date(CONFIG.launchDate + "T00:00:00") - new Date()) / 864e5);
+  $("#days").textContent = dl > 1 ? dl + " days to go" : dl === 1 ? "1 day to go" : "now open";
+
+  /* reserve a free trial */
+  var layer = $("#layer"), RKEY = "bzl-reservation";
+  function close() { layer.innerHTML = ""; }
+  function doneView(name) {
+    return '<div class="done"><span class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><h3 id="mh">You\'re on the list' + (name ? ", " + esc(name.split(" ")[0]) : "") + '.</h3><p>Your free ' + CONFIG.trialDays + '-day trial is reserved for February 1, 2027. We\'ll email you before launch to set up your firm.</p><a class="btn ghost" href="app/index.html">Try the live demo meanwhile</a></div>';
+  }
+  function openReserve() {
+    var prior = null; try { prior = JSON.parse(localStorage.getItem(RKEY) || "null"); } catch (e) {}
+    var body = prior ? doneView(prior.name) :
+      '<h3 id="mh">Reserve your free trial</h3><p>BizziLaw opens February 1, 2027. Reserve now and your firm starts with a free ' + CONFIG.trialDays + '-day trial, then $499 a month. No payment to reserve.</p>' +
+      '<form class="form" id="rf" novalidate>' +
+      '<div class="two"><label>Full name<input name="name" autocomplete="name" required></label><label>Firm<input name="firm" autocomplete="organization" required></label></div>' +
+      '<div class="two"><label>Work email<input name="email" type="email" autocomplete="email" required></label><label>Phone (optional)<input name="phone" type="tel" autocomplete="tel"></label></div>' +
+      '<div class="two"><label>Your role<select name="role"><option>Attorney</option><option>Paralegal</option><option>Executive assistant</option><option>Finance</option><option>Other</option></select></label>' +
+      '<label>Attorneys at the firm<select name="size"><option>1</option><option>2 to 5</option><option>6 to 15</option><option>16 or more</option></select></label></div>' +
+      '<label class="chk"><input type="checkbox" name="ok" required><span>Email me about my reservation and the February 1 launch. I can opt out any time.</span></label>' +
+      '<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">' +
+      '<p class="err" id="rerr" aria-live="polite"></p><button class="btn primary" type="submit">Reserve my free trial</button></form>';
+    layer.innerHTML = '<div class="scrim" data-x="1"><div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="mh"><button type="button" class="x" data-x="1">Close</button>' + body + '</div></div>';
+    var f = document.getElementById("rf"); if (!f) return;
+    f.querySelector("input").focus();
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var d = {}; [].forEach.call(f.elements, function (el) { if (el.name) d[el.name] = el.type === "checkbox" ? el.checked : el.value.trim(); });
+      var err = document.getElementById("rerr");
+      if (!d.name || !d.firm) { err.textContent = "Please add your name and firm."; return; }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) { err.textContent = "Please enter a valid email."; return; }
+      if (!d.ok) { err.textContent = "Please tick the box so we can email you about your reservation."; return; }
+      d.launch = CONFIG.launchDate; d.trialDays = CONFIG.trialDays; d.at = new Date().toISOString(); d.page = location.href.split("#")[0];
+      var finish = function () { try { localStorage.setItem(RKEY, JSON.stringify({ name: d.name, at: d.at })); } catch (x) {} layer.querySelector(".modal").innerHTML = '<button type="button" class="x" data-x="1">Close</button>' + doneView(d.name); };
+      if (CONFIG.reserveEndpoint) {
+        f.querySelector("button[type=submit]").disabled = true;
+        var fd = new URLSearchParams(); Object.keys(d).forEach(function (k) { fd.append(k, String(d[k])); });
+        fetch(CONFIG.reserveEndpoint, { method: "POST", mode: "no-cors", body: fd }).then(finish, function () { err.textContent = "Couldn't send. Please try again, or email " + CONFIG.contact + "."; f.querySelector("button[type=submit]").disabled = false; });
+      } else {
+        var lines = ["Reserve my free BizziLaw trial (opens February 1, 2027)", "", "Name: " + d.name, "Firm: " + d.firm, "Email: " + d.email, "Phone: " + (d.phone || "-"), "Role: " + d.role, "Attorneys at the firm: " + d.size];
+        location.href = "mailto:" + CONFIG.contact + "?subject=" + encodeURIComponent("BizziLaw trial reservation: " + d.firm) + "&body=" + encodeURIComponent(lines.join("\n"));
+        finish();
+      }
+    });
+  }
+  document.addEventListener("click", function (e) {
+    if (e.target.dataset && e.target.dataset.x) { close(); return; }
+    var t = e.target.closest("[data-open='reserve']"); if (!t) return;
+    e.preventDefault(); openReserve();
+  });
+  if (location.hash === "#reserve") setTimeout(openReserve, 300);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+})();
+</script>
+</body>
+</html>

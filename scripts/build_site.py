@@ -23,7 +23,7 @@ BASE = "https://mosesagentic.com"
 
 HEAD = S.HEAD.replace('<link rel="stylesheet" href="/vendor/site-ticker.css">\n', "").replace(
     '\n<script src="/vendor/site-ticker.js" defer></script>', "") + (
-    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261214d">\n<script src="/vendor/site-pages.js?v=20261214d" defer></script>')
+    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261214e">\n<script src="/vendor/site-pages.js?v=20261214d" defer></script>')
 
 # ---------------------------------------------------------------------------------------------- the agents we list
 # (key, name, categories, one line, three points). Ownership's list, November 30, 2026.
@@ -238,13 +238,13 @@ def services():
     # The monthly plan's Stripe link is not made yet (Stripe needs signing in again), so it opens an email for now.
     web = plan("Web", "Website, built and managed",
                "",
-               ["Up to 25 pages", "Custom design for your brand", "Looks right on phones, tablets and computers",
-                "Contact and quote forms sent to your inbox", "Set up for search: page titles, descriptions and a sitemap",
-                "Hosting and a security certificate (SSL)", "Launched on your domain", "Updates, edits and support every month"],
+               ["Up to 25 pages", "Custom design for your brand", "Mobile-friendly on every screen",
+                "Contact and quote forms", "Set up for search (SEO basics)",
+                "Hosting and SSL security", "Launched on your domain", "Monthly updates and support"],
                [("24 months", 149, "24-month plan. Build and management included.", "7sY14m79x4n1gmv1uL0co06", "website-24"),
                 ("12 months", 199, "12-month plan. Build and management included.", "fZu3cufG3bPt1rB7T90co07", "website-12"),
                 ("Monthly", 249, "Month to month. Build and management included.", "mailto:welcome@mosesagentic.com?subject=Website%20monthly%20plan", "")],
-               "You own your domain name and your content")
+               "You own your domain and content")
     social = plan("Social", "Social media, run for you",
                   "We set up your pages, then schedule, publish and manage your posts every month.",
                   ["Up to 4 channels you choose", "2 posts a week on each channel", "You send the photos, videos and copy, or we refer you to trusted creators"],

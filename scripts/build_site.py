@@ -64,8 +64,8 @@ def hl(text):
 
 
 def hero(kicker, h1, sub, btns):
-    inner = ('<p class="ms-k">%s</p><h1 class="ms-h1">%s</h1><p class="ms-p">%s</p><div class="ms-btns">%s</div>'
-             % (E(kicker), hl(h1), E(sub), "".join(btns)))
+    inner = ('<p class="ms-k">%s</p><h1 class="ms-h1">%s</h1>%s<div class="ms-btns">%s</div>'
+             % (E(kicker), hl(h1), '<p class="ms-p">%s</p>' % E(sub) if sub else "", "".join(btns)))
     return S.hero(inner)
 
 
@@ -183,27 +183,27 @@ def marketplace():
 
 def sell():
     ways = ('<div class="cards two">'
-            '<article class="card big"><span class="tag">You build it</span><p class="pct">50 / 50</p><h3 class="pg-h3">You built the agent. We list and sell it.</h3>'
-            '<p>You keep 50% of what the Marketplace nets from your agent\'s sales.</p></article>'
-            '<article class="card big"><span class="tag">We build it with you</span><p class="pct">30 / 70</p><h3 class="pg-h3">You know the trade. We build the agent.</h3>'
+            '<article class="card big"><span class="tag">You build it</span><p class="pct">50 / 50</p>'
+            '<p>We list and sell your agent. You keep 50% of what the Marketplace nets from its sales.</p></article>'
+            '<article class="card big"><span class="tag">We build it with you</span><p class="pct">30 / 70</p>'
             '<p>We build the agent around your know-how and list it. You keep 30% of what the Marketplace nets from its sales.</p></article></div>')
     steps = ('<ol class="steps"><li><b>Submit</b><span>Send us the agent, its user manual, a full description book and its use cases.</span></li>'
              '<li><b>We test</b><span>We run it through our system for bugs, security issues and flaws, and check that it does what it says.</span></li>'
              '<li><b>We decide</b><span>We review the results and the use cases, then approve or decline the listing.</span></li>'
              '<li><b>Listed</b><span>Approved agents go on the Marketplace, priced from $99 to $599 a month.</span></li></ol>')
-    pay = ('<ol class="steps three"><li><b>Buyers pay Moses Agentic</b><span>Buyers subscribe and check out on the Marketplace.</span></li>'
+    pay = ('<ol class="steps two"><li><b>Buyers pay Moses Agentic</b><span>Buyers subscribe and check out on the Marketplace.</span></li>'
            '<li><b>We figure your share</b><span>Your share is taken from what we net after any bundle discount and payment processing fees.</span></li>'
-           '<li><b>Paid monthly</b><span>We pay out every seller once a month.</span></li></ol>')
+           '</ol>')
     extra = ('<label>Your agent<select name="built"><option>I have built an agent</option><option>I want Moses Agentic to build it with me</option></select></label>')
     body = (
-        hero("Marketplace · for sellers", "List your agent on the *Marketplace*",
+        hero("For sellers", "List your agent on the *Marketplace*",
              "You know your business and your trade. Turn that into an agent other enterprises subscribe to.",
              [btn("Apply to sell", "#contact", False, ""), btn("See the Marketplace", "/marketplace/", True)])
         + sec(head("Two ways to sell", "Build it yourself, or <em>build it with us.</em>") + ways)
-        + sec(head("Approval", "Every listing is <em>reviewed first.</em>", "Nothing is listed until it passes.") + steps, "soft")
+        + sec(head("Approval", "Every listing is <em>reviewed first.</em>") + steps, "soft")
         + sec(head("Getting paid", "One checkout. <em>One monthly payout.</em>") + pay
               + '<p class="note">In a bundle of three, each agent is sold at 15% off, and your share follows the price paid.</p>')
-        + form("Seller application", "Apply to sell.", "Tell us what your agent does and who it is for.", extra, "What does the agent do?", "Send application")
+        + form("Seller application", "Apply to sell.", "", extra, "What does the agent do?", "Send application")
     )
     page("/marketplace/sell/", "Sell your agent on the Marketplace | Moses Agentic",
          "List your business agent on the Moses Agentic Marketplace. Reviewed before listing, sold by subscription, paid out monthly.", body, "/marketplace/")
@@ -219,26 +219,20 @@ def services():
         ("agentic", '<svg viewBox="0 0 48 48"><rect x="10" y="14" width="28" height="22" rx="7"/><circle cx="19" cy="25" r="2.5"/><circle cx="29" cy="25" r="2.5"/><path d="M24 14V8M21 8h6M6 23v6M42 23v6"/></svg>',
          "Agentic", "Agents and digital executives that do real work in your business, run by us.", 149),
     ]
-    rows = [
-        ("Web", ["We design and build your website.", "We launch it on your domain.", "We host it, update it and manage it every month."]),
-        ("Social", ["We set up your pages and profiles.", "We schedule and publish your posts.", "We manage your pages every month."]),
-        ("Agentic", ["We build an agent around how your business works.", "We connect it to your tools and put it to work.", "We run it and watch it for you."]),
-    ]
     # Plans with prices and a Stripe checkout per term (Max, December 2, 2026: click and go straight to Stripe).
     SB = "https://buy.stripe.com/"
     def plan(tag, name, lead, items, terms, note=""):
         pills = "".join('<button type="button" role="radio" aria-checked="%s" data-price="%s" data-per="%s" data-link="%s" data-code="%s">%s</button>'
                         % ("true" if i == 0 else "false", pr, E(per, True), SB + lk, code, E(lb)) for i, (lb, pr, per, lk, code) in enumerate(terms))
         first = terms[0]
-        return ('<article class="card plan" id="plan-%s"><span class="tag lime">%s</span><h3 class="pg-h3">%s</h3><p>%s</p>%s'
+        return ('<article class="card plan" id="plan-%s"><h3 class="pg-h3">%s</h3>%s'
                 '<div class="terms" role="radiogroup" aria-label="Plan length">%s</div>'
                 '<p class="pp"><b>$%s</b> a month<small>%s</small></p>'
-                '<a class="ms-btn go" href="%s" data-cart="%s">Add to cart</a>'
-                '<a class="ms-btn ghost go2" href="#contact" data-ask="%s">Questions first? Talk to us</a></article>'
-                % (tag.lower(), E(tag), E(name), E(lead), ul(items + ([note] if note else [])), pills, first[1], E(first[2]), SB + first[3], first[4], E(name, True)))
+                '<a class="ms-btn go" href="%s" data-cart="%s">Add to cart</a></article>'
+                % (tag.lower(), E(name), ul(items + ([note] if note else [])), pills, first[1], E(first[2]), SB + first[3], first[4]))
     web = plan("Web", "Website, built and managed",
                "We design and build your website, launch it on your domain, then host, update and manage it every month.",
-               ["Build: designed and built for your business", "Deploy: launched on your domain", "Operate: hosting, updates and support"],
+               ["Designed and built for your business", "Launched on your domain", "Hosting, updates and support every month"],
                [("24 months", 149, "24-month plan. Build included.", "7sY14m79x4n1gmv1uL0co06", "website-24"),
                 ("12 months", 199, "12-month plan. Build included.", "fZu3cufG3bPt1rB7T90co07", "website-12"),
                 ("Monthly", 199, "Month to month, plus a one-time $1,999 build.", "bJe7sK0L9g5J6LVehx0co08", "website-m2m")],
@@ -249,16 +243,12 @@ def services():
                   [("24 months", 499, "24-month plan.", "5kQ8wO9hF7zdfir6P50co0d", "smm-24"),
                    ("12 months", 549, "12-month plan.", "6oUbJ0ctR6v99Y75L10co0e", "smm-12"),
                    ("Monthly", 599, "Month to month. Cancel any time.", "9B6eVc65t9Hl8U33CT0co0f", "smm-m2m")])
-    agentic = ('<article class="card plan" id="plan-agentic"><span class="tag lime">Agentic</span><h3 class="pg-h3">Agents and digital executives</h3>'
-               '<p>Ready-made agents for your industry, subscribed by the month, or a custom agent built around how your business works.</p>'
-               + ul(["Build: an agent shaped around your work", "Deploy: connected to the tools you use", "Operate: we run it and watch it for you"]) +
+    agentic = ('<article class="card plan" id="plan-agentic"><h3 class="pg-h3">Agents and digital executives</h3>'
+               + ul(["Ready-made agents for your industry, by the month", "Or a custom agent built around how your business works", "Connected to the tools you use, run and watched by us"]) +
                '<p class="pp"><b>From $149</b> a month<small>Ready-made agents on the Marketplace.</small></p>'
                '<a class="ms-btn go" href="/marketplace/">Browse agents</a>'
                '<a class="ms-btn ghost go2" href="#contact" data-ask="Custom agent">Custom agent? Get a quote</a></article>')
-    grid = '<div class="cards plans">' + web + social + agentic + '</div><p class="note">Add a plan and any agents to your cart, then check out securely with Stripe. Questions first? <a href="#contact" data-ask="">Talk to us</a>.</p>' + '<p class="note fine">Plans renew automatically each month at the price shown, for the term you choose, until you cancel. Cancel by emailing welcome@mosesagentic.com; it takes effect at the end of the period you have paid for. Taxes may apply. See the <a href="/terms/">Terms</a> and <a href="/disclosures/#subscriptions">Disclosures</a>.</p>'
-    three = ('<ol class="steps three"><li><b>Build</b><span>We make it: the website, the pages, the agent.</span></li>'
-             '<li><b>Deploy</b><span>We put it live in your business, connected to what you already use.</span></li>'
-             '<li><b>Operate</b><span>We keep running it month after month, so your team does not have to.</span></li></ol>')
+    grid = '<div class="cards plans">' + web + social + agentic + '</div><p class="note fine">Plans renew automatically each month at the price shown, for the term you choose, until you cancel. Cancel by emailing welcome@mosesagentic.com; it takes effect at the end of the period you have paid for. Taxes may apply. See the <a href="/terms/">Terms</a> and <a href="/disclosures/#subscriptions">Disclosures</a>.</p>'
     body = (
         S.hero('<h1 class="ms-h1 svc-h1">We build it, deploy it and <span class="ms-hl">operate it</span></h1>'
                + '<div class="svc3">' + "".join(
@@ -266,7 +256,7 @@ def services():
                    '<span class="svc-p">From <b>$%s</b> a month</span><span class="svc-go">See plans <span aria-hidden="true">&rarr;</span></span></a>'
                    % (k, ic, E(n), E(l), pr) for k, ic, n, l, pr in SVC3) + '</div>'
                + '<div class="ms-btns">' + btn("Talk to us", "#contact", True, "") + '</div>').replace('class="ms-hero"', 'class="ms-hero svc-top"', 1)
-        + sec(head("Plans and prices", "Choose <em>exactly what you need.</em>", "Pick a plan and check out. We start as soon as you subscribe.") + grid, "", "grid")
+        + sec(head("Plans and prices", "Choose <em>exactly what you need.</em>", "Check out securely with Stripe. We start as soon as you subscribe.") + grid, "", "grid")
         + form("Services quote", "Questions or a custom quote?", "Tell us what you need and we will come back within one business day.", interest="Services you want")
     )
     page("/services/", "Services: web, social and agentic, built, deployed and operated | Moses Agentic",
@@ -277,20 +267,17 @@ def services():
 # --------------------------------------------------------------------------------------------------------- academy
 def academy():
     cards = ('<div class="cards four">'
-             '<article class="card"><span class="tag">Start here</span><h3 class="pg-h3">Use AI</h3><p>Learn to use AI well in everyday work.</p></article>'
-             '<article class="card"><span class="tag">Build</span><h3 class="pg-h3">Build agents</h3><p>Learn to build, deploy and operate agents of your own.</p></article>'
-             '<article class="card"><span class="tag lime">Earn</span><h3 class="pg-h3">Sell what you build</h3><p>Agents you build can be listed on the Marketplace once they pass review.</p>%s</article>'
-             '<article class="card"><span class="tag">One on one</span><h3 class="pg-h3">Consulting</h3><p>Personal AI consulting for individuals.</p>%s</article></div>'
+             '<article class="card"><h3 class="pg-h3">Use AI</h3><p>Learn to use AI well in everyday work.</p></article>'
+             '<article class="card"><h3 class="pg-h3">Build agents</h3><p>Learn to build, deploy and operate agents of your own.</p></article>'
+             '<article class="card"><h3 class="pg-h3">Sell what you build</h3><p>Agents you build can be listed on the Marketplace once they pass review.</p>%s</article>'
+             '<article class="card"><h3 class="pg-h3">Consulting</h3><p>One on one, for individuals.</p>%s</article></div>'
              % ('<a class="ms-btn ghost" href="/marketplace/sell/">How selling works</a>', btn("Book consulting", "#contact", True, "Consulting")))
-    path = ('<ol class="steps"><li><b>Learn</b><span>How to use AI.</span></li><li><b>Build</b><span>Your first agent.</span></li>'
-            '<li><b>Deploy and operate</b><span>Put it to work and keep it running.</span></li><li><b>List it</b><span>Submit it to the Marketplace for review.</span></li></ol>')
     extra = '<label>I am interested in<select name="built"><option>Learning to use AI</option><option>Building agents</option><option>Consulting</option></select></label>'
     body = (
         hero("Academy · for individuals", "Learn AI. Build agents. *Sell what you build*",
-             "The Academy teaches people how to use AI and how to build, deploy and operate agents.",
+             "",
              [btn("Join the Academy", "#contact", False, ""), btn("Book consulting", "#contact", True, "Consulting")])
         + sec(head("What you get", "From first prompt to <em>your own agent.</em>") + cards)
-        + sec(head("The path", "Four steps, <em>one direction.</em>") + path, "soft")
         + form("Academy", "Join the Academy.", "Tell us where you are starting from and we will point you to the right first step.", extra, "What do you want to learn?", "Send")
     )
     page("/academy/", "Academy: learn AI and build agents | Moses Agentic",

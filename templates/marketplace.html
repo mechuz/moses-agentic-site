@@ -101,7 +101,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
 .bub::after{content:"";position:absolute;bottom:-6px;left:calc(var(--tl,50%) - 6px);width:12px;height:12px;background:var(--ink);transform:rotate(45deg)}
 .bub.pop{animation:pop .28s ease-out}@keyframes pop{from{transform:translateY(6px) scale(.92);opacity:0}}
 .cap b{color:var(--lime);font-weight:600;margin-right:6px}
-.sheet>.vis{position:sticky;top:0;z-index:3}.sheet .vis .x{z-index:4}
+.sheet>.vis{position:sticky;top:0;z-index:3}.sheet>.osv{display:block;width:100%;aspect-ratio:16/9;background:#0B2545;border-radius:14px;margin:6px 0 10px}.sheet .vis .x{z-index:4}
 .lane{position:relative;height:132px;overflow:hidden;background:linear-gradient(180deg,#F5F9FF,#fff);border-bottom:1px solid var(--line)}
 .lane svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .lane .lb{transition:none}
@@ -308,11 +308,11 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
   const R = (role, col, acc, does) => ({ role, col, acc, does });
   /* every agent speaks for itself.
      me = its introduction on the card; does = each team member's own words; d = what it handles; how = how it works with you;
-     steps = [who is talking, what they say] for "Watch us work" */
+     steps = [who is talking, what they say] (kept for reference; the Watch button is retired) */
   const HOW_I = ['I connect to the tools you already use: your email, your cloud storage and your systems.', 'I prepare everything as a draft. You review it, decide and send.', 'I learn your rules on style, tone and confidentiality, and get more consistent with every correction.', 'I never sign anything, move money or accept terms on your behalf.'];
   const HOW_WE = HOW_I.map(x => x.replace(/^I /, 'We ').replace(/ I /g, ' we '));
   const A = [
-    { n: 'BizziLaw', c: I, p: 499, per: 'for law firms', lv: 'Operating system', ind: ['Legal'], t: 'Executive', f: ['Operations', 'Finance', 'Compliance'], l: 'The whole law office on one platform: front desk, cases, deadlines, drafting, billing and a client portal.', prop: 'board',
+    { n: 'BizziLaw', c: I, p: 499, per: 'for law firms', lv: 'Operating system', site: 'https://bizzilaw.com/', vid: 'https://bizzilaw.com/assets/bizzilaw-tour.mp4', ind: ['Legal'], t: 'Executive', f: ['Operations', 'Finance', 'Compliance'], l: 'The whole law office on one platform: front desk, cases, deadlines, drafting, billing and a client portal.', prop: 'board',
       me: 'We are BizziLaw, the operating system for a law firm. One secure platform runs the office: we answer and sort every call, text and email, keep every matter moving by stage, turn court papers into deadlines and to-dos, prepare the drafts, keep trust and operating money apart, and give your clients a portal so they call less. The attorney approves everything before it goes out.',
       bots: [R('Front desk', B, 'env', 'I answer the main line and sort every call, text, email and website request. Urgent calls go straight to your staff, and new cases come with the court record already pulled.'),
         R('Docket keeper', S, 'clip', 'I turn notices and court dates into deadlines and to-dos. A notice of entry comes in, and the notice of appeal is on the list with its 30-day deadline.'),
@@ -321,15 +321,6 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
       d: ['A front desk for every call, text, email and website request, with a phone menu and an AI receptionist', 'Cases by stage, with matter types, matter IDs and the forms each step needs', 'A daily to-do list for everyone, with rules that create deadlines automatically', 'Court calendar and property records', 'Drafting from the record, with a citation check', 'Billing: trust and operating kept apart, bills to pay, payment plans', 'A client portal with the next court date, updates, documents and the balance', 'Ask anything, and speak an update right after court'],
       how: ['Everyone signs in with a password and two-step verification.', 'The attorney decides who sees money.', 'Every email and text the assistant drafts waits in an outbox for approval.', 'The firm\'s data stays in the firm\'s own accounts.', 'We never file, sign or send anything on our own.'],
       steps: [[0, 'A new case call came in. I took the details and found the case in the court records.'], [1, 'A notice of entry arrived. I added the 30-day appeal deadline and a to-do for the attorney.'], [2, 'The motion papers are drafted and every citation is checked. Ready for your read.'], [3, 'A client paid through the portal. Trust and operating are reconciled.'], [0, 'Done. Every matter is up to date.']] },
-    { n: 'The Deal Desk', c: I, p: 249, ind: [CRE, 'Residential real estate', 'Private equity and venture capital', 'Investment banking and M&A', 'Banking and lending', 'Accounting and finance'], t: 'Specialist', f: ['Finance', 'Acquisitions', 'Operations'], l: 'Research, underwriting, packages, outreach and closing, for any deal.',
-      me: 'We are the Deal Desk: four agents doing the work of eight roles behind every deal you work on, whether it is a real estate financing or acquisition, a private equity investment, an M&A transaction or a loan. We research the deal, underwrite it from the source documents, take it to the right lenders and investors, and keep it on schedule to closing. You keep every decision and every relationship.',
-      bots: [R('Researcher', S, 'mag', 'I learn the deal before anyone else does: the property or the company, public records and filings, the sponsor\'s or management team\'s background, and the market and competitors. I also research lenders and investors, what they fund and in what size, and find the right person at each one.'),
-        R('Underwriter', B, 'calc', 'I read the financial statements, rent rolls, operating statements and capital history, and recalculate trailing performance from the source documents. I size the debt or the valuation, build the model in Excel in your house style, and check every formula before you see it.'),
-        R('Outreach', I, 'env', 'I build your target list of lenders and investors from your own email history, your contact database and market research. I write the offering memorandum, the loan request or the investment memo, draft every first-contact email and follow-up, check for prior contact before each one, and record everyone\'s status and terms as replies come in.'),
-        R('Closer', B, 'stamp', 'I abstract term sheets, commitment letters, letters of intent, purchase agreements and loan documents, and put every offer\'s terms side by side. Then I send the diligence requests, keep the open-item list by responsible party, and track every deadline, deposit and the closing date.')],
-      d: ['Research on the property or company, the sponsor or management, the market, and the lenders and investors who fit', 'Underwriting, valuation and pro forma models in Excel, in your house style, with every formula checked', 'Term sheets, letters of intent, purchase agreements and loan documents abstracted: price, rate, term, fees, recourse, covenants, reserves and deadlines', 'Offering memorandums, loan requests, investment memos and lender- or investor-ready models, in PDF, Excel, Word and PowerPoint', 'Outreach to lenders and investors, with a status tracker that is always current', 'Diligence, deposits and closing tracked to the date', 'After closing: business plans, budget review and reporting'],
-      how: ['We connect to your email, your cloud storage and your contact database.', 'Every email is a draft. You review it and send it.', 'We never name one lender or investor to another, and never go back to one that passed without your approval.', 'We keep confidential financial statements out of shared folders.', 'Document abstraction is a summary, not legal review. Your counsel reviews before anyone signs.', 'We never sign, move money or accept terms.'],
-      steps: [[0, 'I\'m researching the company, its management and the investors who fit this deal.'], [1, 'I\'m rebuilding the numbers from the financial statements.'], [2, 'The investment memo is written. I\'m drafting emails to twelve investors for your review.'], [2, 'Three investors replied with terms. Their status is updated.'], [3, 'I put the three term sheets side by side and I\'m tracking the diligence deadline.'], [3, 'Done. The deal is on schedule to close.']] },
     { n: 'Healthcare SurveyPass', c: B, p: 149, ind: [HC], t: 'Specialist', f: ['Compliance', 'Operations'], l: 'A live daily mock survey for assisted living and memory care.', prop: 'board',
       me: 'I am SurveyPass, a live daily mock survey for assisted living and memory care. Every day your department heads walk the floor and check off their compliance items on their phones. By the afternoon you know who did their rounds, what is wrong and what is being fixed. When the surveyors arrive, the paper trail is already done.',
       bots: [R('SurveyPass', B, 'stamp', 'I run your daily mock survey.')],
@@ -370,12 +361,29 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
       d: ['I track census and occupancy every day, building by building.', 'I compare operating results to budget.', 'I watch staffing schedules and prepare payroll stats.', 'I follow up on billing and collections.', 'I prepare monthly reports for your owners and lenders.'],
       how: HOW_I,
       steps: [[0, 'I\'m updating census and occupancy for every building.'], [0, 'I\'m comparing this month\'s results to budget.'], [0, 'Overtime is up in one building. I flagged it with the payroll stats.'], [0, 'I\'m preparing the owner and lender reports.'], [0, 'Your reports are ready.']] },
-    { n: 'AbraKadabra Proposals', c: S, p: 249, ind: IND, t: 'Tool', f: ['Sales', 'Marketing'], l: 'From idea to proposal, with a full video presentation.', prop: 'paper', hat: true,
-      me: 'I am AbraKadabra. Tell me which business you want to win. I research it, write a branded proposal that shows the savings against hiring, design a website concept, and present it all in a narrated video. From idea to proposal, like magic.',
-      bots: [R('AbraKadabra', S, 'wand', 'I turn an idea into a proposal.')],
-      d: ['I research the business you are pitching.', 'I write a branded proposal, with the savings against hiring.', 'I design a website concept for them.', 'I produce a narrated video presentation.'],
-      how: HOW_I,
-      steps: [[0, 'I\'m researching the business you want to win.'], [0, 'I\'m writing your branded proposal and the savings against hiring.'], [0, 'I\'m designing their website concept.'], [0, 'I\'m recording the narrated video.'], [0, 'AbraKadabra. Your proposal is ready to send.']] },
+    { n: 'AbraKadabra Proposals', c: S, p: 249, ind: IND, t: 'Executive', f: ['Sales', 'Marketing', 'Finance', 'Acquisitions'], l: 'Proposals, pipeline and deals in one app, from idea to proposal with a full video presentation.', prop: 'paper', hat: true,
+      me: 'We are AbraKadabra: proposals, your pipeline and the Deal Desk in one app. Tell us which business you want to win. We research it, write a branded proposal that shows the savings against hiring, design a website concept and present it all in a narrated video. Then we keep every prospect, client and deal moving, from the first email to closing. You approve everything before it goes out.',
+      bots: [R('Researcher', S, 'mag', 'I learn the business you want to win before anyone else does: what it sells, who runs it, its website and its market. For a deal, I research the property or company, the sponsor and the lenders and investors who fit.'),
+        R('Proposal writer', B, 'wand', 'I write a branded proposal with the savings against hiring, design a website concept for the prospect and record a narrated video presentation. Every proposal takes comments and goes to a founder for approval before the client sees it.'),
+        R('Pipeline keeper', I, 'clip', 'I keep your Prospects and Clients trackers current from your lead tracker, flag the hot leads, run each new client\'s checklist from signed agreement to first payment and welcome email, and keep finance and billing in one place.'),
+        R('Deal desk', B, 'calc', 'I underwrite deals from the source documents, build lender and investor packages, keep your capital sources list, draft every outreach email for your review and track the document checklist and every deadline to closing.')],
+      d: ['Research on the business you want to win, and on any deal: the property or company, the sponsor, the market, and the lenders and investors who fit',
+        'A branded proposal with the savings against hiring',
+        'A website concept designed for the prospect',
+        'A narrated video presentation of the proposal',
+        'Comments and founder approval on every proposal, then a send-to-client email drafted for your review',
+        'Prospects and Clients trackers, kept live from your lead tracker, with hot leads and won deals on the pipeline',
+        'A new-client checklist: agreement signed, first payment received, welcome email sent',
+        'Finance and billing for every client',
+        'The Deal Desk: underwriting from the source documents, offering memorandums, loan requests and lender- or investor-ready packages',
+        'A capital sources list of lenders and investors, with outreach drafts and a status tracker that is always current',
+        'A deal process and document checklist, with diligence, deadlines and closing tracked to the date',
+        'Search anything, team chat and live updates',
+        'Ask by voice: press Speak and talk',
+        'Filters and newest-first or oldest-first sorting on every list',
+        'Works on phones and installs as an app'],
+      how: ['Everyone signs in with a passcode.', 'Every proposal and every email is a draft. A founder approves it, and you send it.', 'We never name one lender or investor to another, and never go back to one that passed without your approval.', 'Document abstraction is a summary, not legal review. Your counsel reviews before anyone signs.', 'We never sign, move money or accept terms.'],
+      steps: [[0, 'I\'m researching the business you want to win.'], [1, 'I\'m writing your branded proposal and the savings against hiring.'], [1, 'The website concept and the narrated video are ready for your approval.'], [2, 'They signed. I\'m running the new-client checklist.'], [3, 'I\'m underwriting their first deal and drafting the lender outreach.'], [3, 'Done. The deal is on schedule to close.']] },
     { n: 'Human Resources', c: B, p: 0, ind: IND, t: 'Executive', f: ['Human resources', 'Operations'], l: 'Hiring, onboarding and policies, handled.',
       me: 'We are your HR department: a recruiter, an onboarder and a policy keeper. We write your job posts, screen the applicants and schedule the interviews. We send the onboarding paperwork and track it until it\'s done, check timecards for overtime and missed punches, and keep your policies current.',
       bots: [R('Recruiter', B, 'id', 'I write your job posts, screen the applicants and schedule the interviews.'),
@@ -388,7 +396,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
   /* the Marketplace ladder (Max, December 3, 2026): operating systems at the top, then applications, workflows, agents and assistants */
   const LEVELS = ['Operating system', 'Application', 'Workflow', 'Agent'];
   const LVN = { 'Operating system': 'Operating systems', Application: 'Applications', Workflow: 'Workflows', Agent: 'Agents' };
-  const LV = { 'The Deal Desk': 'Workflow', 'Healthcare SurveyPass': 'Application', 'AbraKadabra Proposals': 'Application' };
+  const LV = { 'Healthcare SurveyPass': 'Application', 'AbraKadabra Proposals': 'Application' };
   A.forEach(a => { a.lv = a.lv || LV[a.n] || 'Agent'; });
   const isOS = a => a.lv === 'Operating system';
   /* disclosures shown in each product's details (see /disclosures/) */
@@ -403,8 +411,8 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
      Tasks and deal or real estate words point at the agents made for them; any other business gets the agents that work for every business. */
   const KW = [
     [['law', 'lawyer', 'attorney', 'legal', 'law firm', 'foreclosure', 'litigation', 'court', 'docket', 'paralegal'], ['BizziLaw']],
-    [['deal', 'financing', 'loan', 'lend', 'underwrit', 'private equity', 'venture', 'equity', 'm&a', 'merger', 'acquisition', 'investor', 'investment bank', 'capital', 'term sheet', 'closing', 'mortgage', 'bank', 'fund', 'family office', 'syndicat'], ['The Deal Desk']],
-    [['real estate', 'cre', 'commercial', 'property', 'properties', 'multifamily', 'apartment', 'landlord', 'off-market', 'developer', 'realtor', 'broker'], ['The Deal Desk', 'CRE Acquisitions Director', 'CRE Asset Manager']],
+    [['deal', 'financing', 'loan', 'lend', 'underwrit', 'private equity', 'venture', 'equity', 'm&a', 'merger', 'acquisition', 'investor', 'investment bank', 'capital', 'term sheet', 'closing', 'mortgage', 'bank', 'fund', 'family office', 'syndicat'], ['AbraKadabra Proposals']],
+    [['real estate', 'cre', 'commercial', 'property', 'properties', 'multifamily', 'apartment', 'landlord', 'off-market', 'developer', 'realtor', 'broker'], ['AbraKadabra Proposals', 'CRE Acquisitions Director', 'CRE Asset Manager']],
     [['asset manag', 'rent roll', 'covenant', 'portfolio', 'investor report'], ['CRE Asset Manager', 'Assisted Living Facility Asset Manager']],
     [['senior', 'assisted', 'memory care', 'nursing home', 'skilled nursing', 'alf', 'home care', 'elder', 'retirement'], ['Healthcare SurveyPass', 'Assisted Living Facility Asset Manager']],
     [['survey', 'compliance', 'inspection', 'citation', 'audit', 'checklist', 'qapi', 'regulat', 'deficienc'], ['Healthcare SurveyPass']],
@@ -709,15 +717,15 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
         .catch(() => { btn.disabled = false; err.textContent = 'That did not go through. Please try again, or email welcome@mosesagentic.com.'; err.hidden = false; }); });
     $('#sheet .bf input[name=name]').focus(); };
   /* Add to cart, then check out with Stripe (/vendor/cart.js; Max, December 2, 2026). Agents without a price open the request form. */
-  const CODE = { 'The Deal Desk': 'agent-dealdesk', 'Healthcare SurveyPass': 'agent-surveypass', 'Chief Marketing Officer': 'agent-cmo', 'Chief Financial Officer': 'agent-cfo', 'CRE Acquisitions Director': 'agent-acq', 'CRE Asset Manager': 'agent-cre', 'Assisted Living Facility Asset Manager': 'agent-senior' };
-  const buy = a => { if (isOS(a)) return ask(`Book a demo of ${a.n} (${a.lv.toLowerCase()}, $${a.p.toLocaleString('en-US')} a month ${a.per || ''}).`, `Demo: ${a.n}`); const k = a.p && CODE[a.n]; if (k && window.MACart) { close(); window.MACart.add(k); return; }
+  const CODE = { 'Healthcare SurveyPass': 'agent-surveypass', 'Chief Marketing Officer': 'agent-cmo', 'Chief Financial Officer': 'agent-cfo', 'CRE Acquisitions Director': 'agent-acq', 'CRE Asset Manager': 'agent-cre', 'Assisted Living Facility Asset Manager': 'agent-senior' };
+  const buy = a => { if (a.site) { window.open(a.site, '_blank', 'noopener'); return; } if (isOS(a)) return ask(`Book a demo of ${a.n} (${a.lv.toLowerCase()}, $${a.p.toLocaleString('en-US')} a month ${a.per || ''}).`, `Demo: ${a.n}`); const k = a.p && CODE[a.n]; if (k && window.MACart) { close(); window.MACart.add(k); return; }
     ask(a.p ? `Subscribe to ${a.n} for $${a.p} a month.` : `Tell us about ${a.n}.`, a.p ? `Subscribe: ${a.n}` : `Demo: ${a.n}`); };
   let wt = 0;
   const stop = () => { clearTimeout(wt); const sh = $('#sheet'); sh.classList.remove('run'); sh.querySelectorAll('.hot').forEach(x => x.classList.remove('hot')); speed(sh, 1); };
   const close = () => { stop(); $('#ov').hidden = true; const bb = $('#bub'); if (bb) bb.hidden = true; };
   const open = a => {
     const n = a.bots.length, team = n > 1;
-    $('#sheet').innerHTML = `<h2 class="nm big" id="dt">${esc(a.n)}</h2>${vis(a)}<p class="say big" style="--tx:${tail(a)}%"><span>${esc(a.me)}</span></p><button class="x" type="button" aria-label="Close">×</button>
+    $('#sheet').innerHTML = `<h2 class="nm big" id="dt">${esc(a.n)}</h2>${a.vid ? `<video class="osv" src="${esc(a.vid)}" controls playsinline preload="metadata"></video>` : vis(a)}<p class="say big" style="--tx:${tail(a)}%"><span>${esc(a.me)}</span></p><button class="x" type="button" aria-label="Close">×</button>
       <div class="sb"><p class="by">By Moses Agentic</p><div class="tg">${a.ind.length === IND.length ? '<span>Any industry</span>' : a.ind.map(x => `<span>${esc(x)}</span>`).join('')}${a.f.map(x => `<span>${esc(x)}</span>`).join('')}</div>
       <h3 class="sh">${team ? 'Meet the team. Tap any of us.' : 'What I do'}</h3>
       ${team ? `<ul class="ros">${a.bots.map((b, i) => `<li><button type="button" class="ri" data-r="${i}" style="--c:${b.col}"><i></i><span><b>${esc(b.role)}</b><small>${esc(b.does)}</small></span></button></li>`).join('')}</ul>` : `<ul>${a.d.map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ul>`}
@@ -725,9 +733,9 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
       ${team ? `<h3 class="sh">What we handle</h3><ul>${a.d.map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ul>` : ''}
       ${platSheet(a)}
       <h3 class="sh">How ${team ? 'we' : 'I'} work with you</h3><ul>${a.how.map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ul>
-      <div class="buy">${price(a)}<button class="btn gh" type="button" data-watch>${team ? 'Watch us work' : 'Watch me work'}</button><button class="btn gh" type="button" data-demo>Request a demo</button>${a.p && !isOS(a) ? '<button class="btn" type="button" data-sub>Add to cart</button>' : ''}</div>${disc(a)}</div>`;
+      <div class="buy">${price(a)}${a.site ? `<a class="btn" href="${esc(a.site)}" target="_blank" rel="noopener">Go to ${esc(a.site.replace(/^https?:\/\/(www\.)?|\/$/g, ''))}</a>` : '<button class="btn gh" type="button" data-demo>Request a demo</button>'}${a.p && !isOS(a) ? '<button class="btn" type="button" data-sub>Add to cart</button>' : ''}</div>${disc(a)}</div>`;
     $('#ov').hidden = false; $('#sheet .x').focus(); motion($('#sheet'));
-    const scn = $('#sheet .scn'); scn.setAttribute('viewBox', '0 -52 300 202'); $('#sheet .vis').insertAdjacentHTML('beforeend', '<div class="bub" id="bub" aria-live="polite" hidden></div>'); 
+    const scn = $('#sheet .scn'); if (scn) { scn.setAttribute('viewBox', '0 -52 300 202'); $('#sheet .vis').insertAdjacentHTML('beforeend', '<div class="bub" id="bub" aria-live="polite" hidden></div>'); } 
     const sh = $('#sheet'), mark = i => { sh.querySelectorAll('[data-bot]').forEach(g => g.classList.toggle('hot', +g.dataset.bot === i)); sh.querySelectorAll('.ri').forEach(r => r.classList.toggle('on', +r.dataset.r === i)); };
     /* a speech bubble over whichever agent is talking */
     const talk = (i, t) => { const v = sh.querySelector('.vis'), g = sh.querySelector(`[data-bot="${i}"]`), bb = $('#bub'); if (!g || !bb) return; bb.textContent = t; bb.hidden = false;
@@ -735,16 +743,12 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
       bb.style.left = left + 'px'; bb.style.setProperty('--tl', Math.max(14, Math.min(w - 14, cx - left)) + 'px'); bb.style.top = Math.max(6, gr.top - vr.top - bb.offsetHeight + 4) + 'px';
       bb.classList.remove('pop'); void bb.offsetWidth; bb.classList.add('pop'); };
     const pick = i => { stop(); mark(i); const t = team ? a.bots[i].does : a.me; talk(i, t.split(/(?<=\.)\s/)[0]); sh.querySelector('.demo').classList.add('show'); $('#cap').innerHTML = `<b>${esc(a.bots[i].role)}</b> ${esc(t)}`; $('#pg').style.width = '0'; };
-    wt = setTimeout(() => talk(0, team ? `Hi! We are the ${a.n.replace(/^The /, '')}. Tap any of us.` : 'Hi! Tap me, or press Watch me work.'), 450);
+    wt = setTimeout(() => talk(0, team ? `Hi! We are the ${a.n.replace(/^The /, '')}. Tap any of us.` : 'Hi! Tap me.'), 450);
     sh.onclick = e => {
       if (e.target.closest('.x')) return close();
       if (e.target.closest('[data-sub]')) return buy(a);
       if (e.target.closest('[data-demo]')) return ask(`Tell us about ${a.n}.`, `Demo: ${a.n}`);
       const g = e.target.closest('[data-bot]'), r = e.target.closest('.ri'); if (g || r) return pick(+(g || r).dataset[g ? 'bot' : 'r']);
-      if (e.target.closest('[data-watch]')) { stop(); const btn = e.target.closest('[data-watch]'); sh.classList.add('run'); speed(sh, 2.4); sh.querySelector('.demo').classList.add('show'); btn.textContent = 'Running...'; let i = 0;
-        const tick = () => { const [w, t] = a.steps[i]; mark(w); talk(w, t); $('#cap').innerHTML = `<b>${esc(a.bots[w].role)}</b> ${esc(t)}`; $('#pg').style.width = ((i + 1) / a.steps.length * 100) + '%'; i++;
-          wt = setTimeout(i < a.steps.length ? tick : () => { stop(); btn.textContent = team ? 'Watch us again' : 'Watch me again'; mark(-1); }, i < a.steps.length ? 2100 : 2400); };
-        tick(); }
     };
   };
   $('#grid').addEventListener('click', e => { if (e.target.closest('[data-build]')) { ask('Tell us what you do and what you need, and we will build it for you.', 'Build it for me'); return; }

@@ -11,7 +11,6 @@
   var CHECKOUT_API = "https://fmavsakerfzfgibusmmi.supabase.co/functions/v1/checkout";   /* Moses Supabase project (never Kirby) */
   var SB = "https://buy.stripe.com/";
   var C = {
-    "agent-dealdesk": ["The Deal Desk", 249, "7sYeVc79x4n1een4GX0co00", "agent"],
     "agent-surveypass": ["Healthcare SurveyPass", 149, "6oU28q79xaLpfir6P50co0b", "agent"],
     "agent-cmo": ["Chief Marketing Officer", 249, "eVq4gy2Th06L9Y73CT0co01", "agent"],
     "agent-cfo": ["Chief Financial Officer", 249, "aFaaEW51pf1F3zJ3CT0co02", "agent"],

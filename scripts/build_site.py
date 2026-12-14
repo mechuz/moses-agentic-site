@@ -30,14 +30,12 @@ HEAD = S.HEAD.replace('<link rel="stylesheet" href="/vendor/site-ticker.css">\n'
 AGENTS = [
     ("surveypass", "Healthcare SurveyPass", "healthcare", "A live daily mock survey for assisted living and memory care.",
      ["Daily department checklists on a phone, with a deadline", "Every finding gets a fix, an owner and a due date", "One-click surveyor binder for any date range"]),
-    ("dealdesk", "The Deal Desk", "cre", "Research, underwriting, lender packages, outreach and closing for commercial real estate.",
-     ["Underwriting rebuilt from the source documents", "Lender-ready packages and outreach", "Every lender's status, always current"]),
     ("cmo", "Chief Marketing Officer", "marketing", "Takes over marketing, from the back office to the executive level.",
      ["Strategy, budget and brand", "Campaigns, ad spend and results", "Social posts, email and lead lists"]),
     ("cfo", "Chief Financial Officer", "finance", "Takes over finance, from the back office to the executive level.",
      ["Forecasts, budgets and cash strategy", "Controls, reconciliations and approvals", "Payables, receivables, billing and payroll prep"]),
-    ("abk", "AbraKadabra Proposals", "marketing", "From idea to proposal, with a full video presentation.",
-     ["Researches the business", "Writes a branded proposal", "Designs a website concept and a narrated video"]),
+    ("abk", "AbraKadabra Proposals", "marketing cre", "Proposals, pipeline and deals in one app, from idea to proposal with a full video presentation.",
+     ["Branded proposal, website concept and narrated video", "Prospects, clients and billing in one pipeline", "The Deal Desk: underwriting, lender packages and closing"]),
     ("hr", "Human Resources", "finance", "Hiring, onboarding and policies, handled.",
      ["Job posts and interview prep", "Onboarding checklists and paperwork", "Policies kept current and easy to find"]),
     ("acq", "CRE Acquisitions Director", "cre", "Finds, screens and underwrites deals for you.",
@@ -50,7 +48,7 @@ AGENTS = [
 CATS = [("all", "All agents"), ("cre", "Commercial real estate"), ("healthcare", "Healthcare and senior living"),
         ("marketing", "Marketing and sales"), ("finance", "Finance and people")]
 BUNDLES = [
-    ("Commercial real estate", ["The Deal Desk", "CRE Acquisitions Director", "CRE Asset Manager"]),
+    ("Commercial real estate", ["AbraKadabra Proposals", "CRE Acquisitions Director", "CRE Asset Manager"]),
     ("Senior living", ["Healthcare SurveyPass", "Assisted Living Facility Asset Manager", "Chief Marketing Officer"]),
     ("Back office", ["Chief Financial Officer", "Human Resources", "Chief Marketing Officer"]),
 ]

@@ -273,33 +273,38 @@ def services():
     websites(web, fine)
 
 
-# Websites we have built, in a collage that scrolls behind the plans, which stay fixed in the middle of the screen
-# (Max, December 14, 2026). Client names, logos, phone numbers, addresses and people are blurred in the photos.
-WEB_SHOTS = ["woodmere-d", "chocham-m", "boulder-d", "bizzilaw-m", "powerrentals-d", "planetstella-m", "concierge-d",
-             "surveypass-m", "planetstella-d", "woodmere-m", "bizzilaw-d", "boulder-m", "chocham-d", "powerrentals-m",
-             "services-d", "concierge-m", "surveypass-d", "dadvshouse-m", "dadvshouse-d", "moses-m", "moses-d", "services-m"]
+# Websites page (Max, December 14, 2026): a tilted, moving wall of what we have built (websites, apps and
+# operating systems), a phone scrolling through BizziLaw, and the website plans in a strip at the bottom.
+# Client names, logos and contact details are removed from the client-site photos.
+WALL = [("Website", "woodmere-d"), ("Operating system", "d-bz-home"), ("App", "d-sp-dash"), ("Website", "boulder-d"),
+        ("Operating system", "d-bz-matters"), ("App", "d-fc-app"), ("Website", "d-bz-site"), ("Operating system", "d-bz-calendar"),
+        ("App", "d-sp-check"), ("Website", "moses-d"), ("Operating system", "d-bz-invoices"), ("App", "d-fc-site"),
+        ("Website", "services-d"), ("Operating system", "d-bz-approvals"), ("App", "d-sp-site"), ("Operating system", "d-bz-trust"),
+        ("App", "d-sp-act"), ("Operating system", "d-bz-frontdoor")]
 
 
 def websites(web, fine):
-    from PIL import Image
-    tiles = []
-    for i, k in enumerate(WEB_SHOTS):
-        src = os.path.join(PUB, "services", "websites", "img", k + ".webp")
-        w, h = Image.open(src).size
-        ph = k.endswith("-m")
-        tiles.append('<figure class="wsx-t%s">%s<img src="img/%s.webp" width="%d" height="%d" alt="A website we built, %s view"%s decoding="async"></figure>'
-                     % (" ph" if ph else "", "" if ph else '<i aria-hidden="true"></i>', k, w, h,
-                        "phone" if ph else "desktop", "" if i < 4 else ' loading="lazy"'))
+    cols = [[] for _ in range(5)]
+    for i, t in enumerate(WALL * 2):
+        cols[i % 5].append(t)
+    wall = "".join('<div class="wsc-col" style="--d:%ss;--o:%s%%">%s</div>' % (40 + i * 7, -i * 9, "".join(
+        '<figure><img src="img/%s.webp" alt="" loading="%s" decoding="async"><figcaption>%s</figcaption></figure>' % (k, "eager" if j < 3 else "lazy", lab)
+        for j, (lab, k) in enumerate(c * 2))) for i, c in enumerate(cols))
     card = web.replace('<h3 class="pg-h3">Website, built and managed</h3>', "", 1)
-    panel = ('<aside class="wsx-panel" id="wsx-panel" aria-labelledby="wsx-h"><button type="button" class="wsx-hide" aria-expanded="true" aria-controls="wsx-body">Hide plans</button>'
-             '<div id="wsx-body"><p class="pg-k">Websites</p><h1 class="wsx-h" id="wsx-h">Website, built and managed</h1>'
-             '<p class="wsx-sub">Every site behind this window is one we designed and built.</p>%s%s</div></aside>' % (card, fine))
+    panel = ('<aside class="wsx-panel strip" id="wsx-panel" aria-labelledby="wsx-h"><button type="button" class="wsx-hide" aria-expanded="true" aria-controls="wsx-body">Hide plans</button>'
+             '<div id="wsx-body"><p class="pg-k">Plans</p><h2 class="wsx-h" id="wsx-h">Website, built and managed</h2>%s%s</div></aside>' % (card, fine))
+    phone = ('<div class="wsc-ph" aria-hidden="true"><div class="wsc-scr"><img src="img/m-bz-home.webp" alt="" width="720" height="6646"></div><i></i></div>')
+    hero = ('<section class="wsc" aria-label="What we have built"><div class="wsc-wall" aria-hidden="true">%s</div><div class="wsc-shade"></div>'
+            '<div class="wsc-copy"><p class="wsc-k">Our work</p><h1>Everything we <em>build</em>, running.</h1>'
+            '<p>Websites, apps and operating systems, designed, built and run by us.</p>'
+            '<div class="wsc-tags"><span>Websites</span><span>Apps</span><span>Operating systems</span></div></div>%s</section>' % (wall, phone))
     js = ('<script>(function(){var p=document.getElementById("wsx-panel"),b=p.querySelector(".wsx-hide");'
-          'b.addEventListener("click",function(){var h=p.classList.toggle("min");b.textContent=h?"See plans":"Hide plans";b.setAttribute("aria-expanded",String(!h));});})();</script>')
-    body = '<div class="wsx" aria-label="Websites we have built">' + "".join(tiles) + '</div>' + panel
+          'b.addEventListener("click",function(){var h=p.classList.toggle("min");b.textContent=h?"See plans":"Hide plans";b.setAttribute("aria-expanded",String(!h));});'
+          'var im=document.querySelector(".wsc-scr img"),sc=document.querySelector(".wsc-scr"),t=0;'
+          'if(!matchMedia("(prefers-reduced-motion: reduce)").matches){(function f(){var m=im.offsetHeight-sc.offsetHeight;if(m>0){t+=.5;im.style.transform="translateY("+(-(t%m))+"px)";}requestAnimationFrame(f);})();}})();</script>')
     page("/services/websites/", "Websites we build and manage | Moses Agentic",
-         "Websites designed, built, launched on your domain and managed every month by Moses Agentic. See sites we have built and the plans.",
-         body + js + '<script src="/vendor/cart.js" defer></script>', "/services/")
+         "Websites designed, built, launched on your domain and managed every month by Moses Agentic. See what we have built and the plans.",
+         hero + panel + js + '<script src="/vendor/cart.js" defer></script>', "/services/")
 
 
 # --------------------------------------------------------------------------------------------------------- academy

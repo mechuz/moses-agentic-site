@@ -210,7 +210,7 @@ def sell():
 
 
 # -------------------------------------------------------------------------------------------------------- services
-PAGES = {"web": "/services/websites/", "social": "/services/social/"}
+PAGES = {"web": "/services/websites/", "social": "/services/social/", "agentic": "/services/agentic/"}
 
 
 def services():
@@ -259,7 +259,7 @@ def services():
     fine = '<p class="note fine">Plans renew automatically each month at the price shown, for the term you choose, until you cancel. Cancel by emailing welcome@mosesagentic.com; it takes effect at the end of the period you have paid for. Taxes may apply. See the <a href="/terms/">Terms</a> and <a href="/disclosures/#subscriptions">Disclosures</a>.</p>'
     dlg = lambda k, card: ('<dialog class="svc-dlg" id="dlg-%s" aria-label="%s plans"><button type="button" class="svc-x" aria-label="Close">&times;</button>%s%s</dialog>'
                            % (k, k.title(), card, fine))
-    dialogs = dlg("agentic", agentic)
+    dialogs = ""   # every service now opens its own page
     opener = ('<script>(function(){var d=document;d.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-dlg]");'
               'if(t){var g=d.getElementById(t.dataset.dlg);if(g&&g.showModal){g.showModal();}return;}'
               'var x=e.target.closest&&e.target.closest(".svc-x,.svc-dlg [data-cart],.svc-dlg a");if(x){var o=x.closest("dialog");if(o)o.close();}});'
@@ -270,7 +270,7 @@ def services():
                    ('<a class="svc" href="%s">' % PAGES[k] if k in PAGES else '<button type="button" class="svc" data-dlg="dlg-%s">' % k)
                    + '<span class="svc-ic" aria-hidden="true">%s</span><b>%s</b><span class="svc-l">%s</span>'
                    '<span class="svc-p">From <b>$%s</b> a month</span><span class="svc-go">%s <span aria-hidden="true">&rarr;</span></span>'
-                   % (ic, E(n), E(l), pr, {"web": "See our websites", "social": "See social media"}.get(k, "See plans"))
+                   % (ic, E(n), E(l), pr, {"web": "See our websites", "social": "See social media", "agentic": "See our agents"}.get(k, "See plans"))
                    + ('</a>' if k in PAGES else '</button>') for k, ic, n, l, pr in SVC3) + '</div>'
                ).replace('class="ms-hero"', 'class="ms-hero svc-top"', 1)
         + dialogs
@@ -280,6 +280,7 @@ def services():
          body + opener + '<script src="/vendor/cart.js" defer></script>', "/services/")
     websites(web, fine)
     socialpage(social, fine)
+    agenticpage(agentic, fine)
 
 
 # Websites page (Max, December 14, 2026): a tilted, moving wall of what we have built (websites, apps and
@@ -404,6 +405,38 @@ def socialpage(social, fine):
          hero + panel + '<script src="/vendor/cart.js" defer></script>', "/services/")
 
 
+# Agentic page (Max, December 14, 2026): the same layout, with snapshots of the agents and agent apps we built
+# (the Marketplace listings and their windows, BizziLaw, SurveyPass and Family Concierge) moving on the wall.
+AGENT_WALL = (["card-%d" % i for i in range(9)] + ["sheet-%d" % i for i in range(9)]
+              + ["../../websites/img/d-bz-home", "../../websites/img/d-sp-dash", "../../websites/img/d-fc-app", "../../websites/img/d-bz-matters",
+                 "../../websites/img/d-sp-check", "../../websites/img/d-bz-approvals"])
+
+
+def agenticpage(agentic, fine):
+    order = []
+    cards, sheets, apps = AGENT_WALL[:9], AGENT_WALL[9:18], AGENT_WALL[18:]
+    for i in range(9):
+        order += [cards[i], sheets[(i + 4) % 9]] + ([apps[i % len(apps)]] if i % 2 == 0 else [])
+    cols = [[] for _ in range(5)]
+    for i, k in enumerate(order):
+        cols[i % 5].append(k)
+    wall = "".join('<div class="wsc-col" style="--d:%ss;--o:%s%%">%s</div>' % (40 + i * 7, -i * 9, "".join(
+        '<figure><img src="img/%s.webp" alt="" decoding="async"></figure>' % k for k in c * 2)) for i, c in enumerate(cols))
+    phone = ('<div class="wsc-ph" aria-hidden="true"><div class="wsc-scr"><img src="img/m-fc-app.webp" alt="" width="720" height="4737"></div><i></i></div>')
+    hero = ('<section class="wsc" aria-label="Agents we built"><div class="wsc-wall" aria-hidden="true">%s</div><div class="wsc-shade"></div>'
+            '<div class="wsc-copy"><h1>Every agent, <em>running</em> for you.</h1></div>%s</section>' % (wall, phone))
+    card = agentic.replace('<h3 class="pg-h3">Agents and digital executives</h3>', "", 1)
+    panel = ('<section class="wsx-panel strip" id="wsx-panel" aria-labelledby="wsx-h">'
+             '<div id="wsx-body"><div class="wsx-l"><p class="pg-k">Plans</p><h2 class="wsx-h" id="wsx-h">Agents and digital executives</h2>'
+             '<p class="wsx-incl">Setup and management included in every plan.</p></div>%s%s</div></section>' % (card, fine))
+    js = ('<script>(function(){'
+          'var im=document.querySelector(".wsc-scr img"),sc=document.querySelector(".wsc-scr"),t=0;'
+          'if(!matchMedia("(prefers-reduced-motion: reduce)").matches){(function f(){var m=im.offsetHeight-sc.offsetHeight;if(m>0){t+=.5;im.style.transform="translateY("+(-(t%m))+"px)";}requestAnimationFrame(f);})();}})();</script>')
+    page("/services/agentic/", "Agents and digital executives, run for you | Moses Agentic",
+         "Moses Agentic builds and runs agents and digital executives for your business: ready-made from the Marketplace or custom, connected to your tools and watched by us.",
+         hero + panel + js + '<script src="/vendor/cart.js" defer></script>', "/services/")
+
+
 # --------------------------------------------------------------------------------------------------------- academy
 def academy():
     cards = ('<div class="cards four">'
@@ -436,7 +469,7 @@ def notfound():
 
 
 def sitemap():
-    urls = ["/", "/about/", "/marketplace/", "/marketplace/sell/", "/services/", "/services/websites/", "/services/social/", "/academy/", "/blog/", "/news/", "/newswire/", "/support/", "/privacy/", "/terms/", "/disclosures/"]
+    urls = ["/", "/about/", "/marketplace/", "/marketplace/sell/", "/services/", "/services/websites/", "/services/social/", "/services/agentic/", "/academy/", "/blog/", "/news/", "/newswire/", "/support/", "/privacy/", "/terms/", "/disclosures/"]
     for sect in ("blog", "news"):
         d = os.path.join(PUB, sect)
         for n in sorted(os.listdir(d)):

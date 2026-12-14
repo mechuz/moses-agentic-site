@@ -287,18 +287,24 @@ def websites(web, fine):
     cols = [[] for _ in range(5)]
     for i, t in enumerate(WALL * 2):
         cols[i % 5].append(t)
-    wall = "".join('<div class="wsc-col" style="--d:%ss;--o:%s%%">%s</div>' % (40 + i * 7, -i * 9, "".join(
-        '<figure><img src="img/%s.webp" alt="" loading="%s" decoding="async"><figcaption>%s</figcaption></figure>' % (k, "eager" if j < 3 else "lazy", lab)
-        for j, (lab, k) in enumerate(c * 2))) for i, c in enumerate(cols))
+    wall = "".join('<div class="wsc-col">%s</div>' % ("".join(
+        '<figure><img src="img/%s.webp" alt="" decoding="async"><figcaption>%s</figcaption></figure>' % (k, lab)
+        for j, (lab, k) in enumerate(c))) for i, c in enumerate(cols))
     card = web.replace('<h3 class="pg-h3">Website, built and managed</h3>', "", 1)
     panel = ('<section class="wsx-panel strip" id="wsx-panel" aria-labelledby="wsx-h">'
              '<div id="wsx-body"><p class="pg-k">Plans</p><h2 class="wsx-h" id="wsx-h">Website, built and managed</h2>%s%s</div></section>' % (card, fine))
     phone = ('<div class="wsc-ph" aria-hidden="true"><div class="wsc-scr"><img src="img/m-bz-home.webp" alt="" width="720" height="6646"></div><i></i></div>')
-    hero = ('<section class="wsc" aria-label="What we have built"><div class="wsc-wall" aria-hidden="true">%s</div><div class="wsc-shade"></div>'
+    hero = ('<div class="wsc-track"><section class="wsc" aria-label="What we have built"><div class="wsc-wall" aria-hidden="true">%s</div><div class="wsc-shade"></div>'
             '<div class="wsc-copy"><p class="wsc-k">Our work</p><h1>Everything we <em>build</em>, running.</h1>'
             '<p>Websites, apps and operating systems, designed, built and run by us.</p>'
-            '<div class="wsc-tags"><span>Websites</span><span>Apps</span><span>Operating systems</span></div></div>%s</section>' % (wall, phone))
+            '<div class="wsc-tags"><span>Websites</span><span>Apps</span><span>Operating systems</span></div><p class="wsc-hint">Scroll to see our work</p></div>%s</section></div>' % (wall, phone))
+    # scrolling the page moves the wall through every example (Max, December 14, 2026: "you cannot scroll down to see the examples")
     js = ('<script>(function(){'
+          'var cp=document.querySelector(".wsc-copy"),sh=document.querySelector(".wsc-shade"),ph=document.querySelector(".wsc-ph"),tr=document.querySelector(".wsc-track"),cols=[].slice.call(document.querySelectorAll(".wsc-col")),wl=document.querySelector(".wsc-wall"),tk=0;'
+          'function wall(){tk=0;var r=tr.getBoundingClientRect(),h=tr.offsetHeight-innerHeight+88,p=Math.min(1,Math.max(0,-r.top/Math.max(1,h)));'
+          'cols.forEach(function(c,i){var m=c.scrollHeight-wl.offsetHeight*.55;if(m<0)m=0;var y=i%2?-(1-p)*m:-p*m;c.style.transform="translateY("+y.toFixed(1)+"px)";});'
+          'var f=Math.min(1,p*7);cp.style.opacity=String(1-f);cp.style.transform="translateY(calc(-50% - "+(f*40).toFixed(1)+"px))";cp.style.pointerEvents=f>.9?"none":"";sh.style.opacity=String(1-.85*f);if(ph)ph.style.opacity=String(1-f);}'
+          'function req(){if(!tk){tk=1;requestAnimationFrame(wall);}}addEventListener("scroll",req,{passive:true});addEventListener("resize",req);addEventListener("load",req);wall();'
           'var im=document.querySelector(".wsc-scr img"),sc=document.querySelector(".wsc-scr"),t=0;'
           'if(!matchMedia("(prefers-reduced-motion: reduce)").matches){(function f(){var m=im.offsetHeight-sc.offsetHeight;if(m>0){t+=.5;im.style.transform="translateY("+(-(t%m))+"px)";}requestAnimationFrame(f);})();}})();</script>')
     page("/services/websites/", "Websites we build and manage | Moses Agentic",

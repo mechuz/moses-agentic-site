@@ -65,10 +65,10 @@ h1 em{font:italic 400 1.1em/1.1 "Instrument Serif",Georgia,serif;letter-spacing:
 
 /* Services: working mechanisms; the gears turn, faster on hover, fastest when pressed */
 .gear{animation:spin 10s linear infinite}
-.gear.g2,.gear.g3{animation-direction:reverse;animation-duration:5.2s}
-.gear.g3{animation-duration:3.9s}
-.b:hover .gear{animation-duration:2.6s}.b:hover .gear.g2{animation-duration:1.35s}.b:hover .gear.g3{animation-duration:1s}
-.b.go .gear{animation-duration:.8s}.b.go .gear.g2{animation-duration:.42s}.b.go .gear.g3{animation-duration:.31s}
+.gear.g2,.gear.g3{animation-direction:reverse;animation-duration:5s}
+.gear.g3{animation-duration:4.167s}
+.b:hover .gear{animation-duration:2.6s}.b:hover .gear.g2{animation-duration:1.3s}.b:hover .gear.g3{animation-duration:1.083s}
+.b.go .gear{animation-duration:.8s}.b.go .gear.g2{animation-duration:.4s}.b.go .gear.g3{animation-duration:.333s}
 @keyframes spin{to{transform:rotate(360deg)}}
 .spark{opacity:0;transform:scale(.3)}
 .b.go .spark{animation:burst .6s ease .2s}
@@ -159,7 +159,7 @@ html.seen .top,html.seen .mid,html.seen .ft{animation:none}
    because it only runs when the visitor points at the button; the idle loops above stay still in that case. */
 .b:hover svg{animation:twirl .9s cubic-bezier(.3,.7,.2,1)}
 @keyframes twirl{from{transform:perspective(700px) rotateY(0)}to{transform:perspective(700px) rotateY(360deg)}}
-@media(prefers-reduced-motion:reduce){.b:hover svg{animation:twirl .9s cubic-bezier(.3,.7,.2,1)!important}.b:hover .gear{animation:spin 2.6s linear infinite!important}.b:hover .gear.g2{animation:spin 1.35s linear infinite reverse!important}.b:hover .gear.g3{animation:spin 1s linear infinite reverse!important}.b:hover .bot{animation:nod 1.8s ease-in-out var(--d) infinite!important}.b:hover .ant{animation:ant 1.8s ease-in-out var(--d) infinite!important}}
+@media(prefers-reduced-motion:reduce){.b:hover svg{animation:twirl .9s cubic-bezier(.3,.7,.2,1)!important}.b:hover .gear{animation:spin 2.6s linear infinite!important}.b:hover .gear.g2{animation:spin 1.3s linear infinite reverse!important}.b:hover .gear.g3{animation:spin 1.083s linear infinite reverse!important}.b:hover .bot{animation:nod 1.8s ease-in-out var(--d) infinite!important}.b:hover .ant{animation:ant 1.8s ease-in-out var(--d) infinite!important}}
 .sheet .lead{margin:-4px 0 12px;color:#44546B}
 </style>
 
@@ -184,14 +184,14 @@ html.seen .top,html.seen .mid,html.seen .ft{animation:none}
 
       <a class="b" href="/services/">
         <svg viewBox="0 0 200 200" aria-hidden="true">
-          <g class="gear g1"><circle cx="78" cy="98" r="50" fill="none" stroke="#1F6FFF" stroke-width="13.799999999999999" stroke-dasharray="13.09 13.09"/><circle cx="78" cy="98" r="46" fill="#1F6FFF"/><circle cx="78" cy="98" r="16.56" fill="#fff"/></g>
-          <g class="gear g2"><circle cx="142" cy="62" r="28" fill="none" stroke="#D9F76B" stroke-width="8" stroke-dasharray="11.00 11.00"/><circle cx="142" cy="62" r="24" fill="#D9F76B"/><circle cx="142" cy="62" r="8.64" fill="#0B2545"/></g>
-          <g class="gear g3"><circle cx="138" cy="138" r="22" fill="none" stroke="#0B2545" stroke-width="8" stroke-dasharray="11.52 11.52"/><circle cx="138" cy="138" r="18" fill="#0B2545"/><circle cx="138" cy="138" r="6.4799999999999995" fill="#D9F76B"/></g>
+          <g class="gear g1"><circle cx="78.00" cy="98.00" r="51.50" fill="none"/><path d="M121.13 92.32L121.37 94.59L129.47 96.11L129.47 99.89L121.37 101.41L121.13 103.68L120.77 105.93L128.20 109.50L127.22 113.14L119.00 112.52L118.19 114.65L117.26 116.73L123.51 122.10L121.63 125.37L113.85 122.64L112.51 124.48L111.08 126.25L115.73 133.06L113.06 135.73L106.25 131.08L104.48 132.51L102.64 133.85L105.37 141.63L102.10 143.51L96.73 137.26L94.65 138.19L92.52 139.00L93.14 147.22L89.50 148.20L85.93 140.77L83.68 141.13L81.41 141.37L79.89 149.47L76.11 149.47L74.59 141.37L72.32 141.13L70.07 140.77L66.50 148.20L62.86 147.22L63.48 139.00L61.35 138.19L59.27 137.26L53.90 143.51L50.63 141.63L53.36 133.85L51.52 132.51L49.75 131.08L42.94 135.73L40.27 133.06L44.92 126.25L43.49 124.48L42.15 122.64L34.37 125.37L32.49 122.10L38.74 116.73L37.81 114.65L37.00 112.52L28.78 113.14L27.80 109.50L35.23 105.93L34.87 103.68L34.63 101.41L26.53 99.89L26.53 96.11L34.63 94.59L34.87 92.32L35.23 90.07L27.80 86.50L28.78 82.86L37.00 83.48L37.81 81.35L38.74 79.27L32.49 73.90L34.37 70.63L42.15 73.36L43.49 71.52L44.92 69.75L40.27 62.94L42.94 60.27L49.75 64.92L51.52 63.49L53.36 62.15L50.63 54.37L53.90 52.49L59.27 58.74L61.35 57.81L63.48 57.00L62.86 48.78L66.50 47.80L70.07 55.23L72.32 54.87L74.59 54.63L76.11 46.53L79.89 46.53L81.41 54.63L83.68 54.87L85.93 55.23L89.50 47.80L93.14 48.78L92.52 57.00L94.65 57.81L96.73 58.74L102.10 52.49L105.37 54.37L102.64 62.15L104.48 63.49L106.25 64.92L113.06 60.27L115.73 62.94L111.08 69.75L112.51 71.52L113.85 73.36L121.63 70.63L123.51 73.90L117.26 79.27L118.19 81.35L119.00 83.48L127.22 82.86L128.20 86.50L120.77 90.07Z" fill="#1F6FFF"/><circle cx="78" cy="98" r="17" fill="#fff"/></g>
+          <g class="gear g2"><circle cx="140.73" cy="62.65" r="27.50" fill="none"/><path d="M130.45 79.23L128.78 78.06L122.11 82.90L119.36 79.96L124.60 73.62L123.54 71.87L122.67 70.02L114.49 70.88L113.57 66.96L121.28 64.08L121.24 62.04L121.41 60.01L113.89 56.66L115.05 52.80L123.17 54.17L124.15 52.38L125.32 50.70L120.48 44.04L123.42 41.28L129.77 46.53L131.51 45.47L133.36 44.60L132.50 36.41L136.43 35.49L139.30 43.21L141.34 43.16L143.37 43.34L146.73 35.82L150.58 36.98L149.21 45.10L151.00 46.08L152.68 47.25L159.34 42.41L162.10 45.35L156.86 51.69L157.91 53.44L158.78 55.29L166.97 54.43L167.89 58.35L160.18 61.23L160.22 63.27L160.05 65.30L167.57 68.65L166.40 72.51L158.28 71.14L157.30 72.93L156.14 74.61L160.97 81.27L158.03 84.03L151.69 78.78L149.94 79.84L148.10 80.71L148.95 88.90L145.03 89.82L142.16 82.10L140.11 82.15L138.08 81.97L134.73 89.49L130.87 88.33L132.24 80.21Z" fill="#D9F76B"/><circle cx="140.73" cy="62.65" r="8.5" fill="#0B2545"/></g>
+          <g class="gear g3"><circle cx="134.57" cy="135.73" r="23.50" fill="none"/><path d="M119.17 133.95L119.52 132.04L112.43 127.87L114.14 124.11L121.94 126.75L123.16 125.24L124.56 123.89L121.28 116.35L124.87 114.32L129.62 121.04L131.50 120.54L133.43 120.27L135.20 112.24L139.31 112.71L139.20 120.94L141.02 121.63L142.74 122.55L148.89 117.10L151.93 119.89L147.01 126.48L148.07 128.12L148.92 129.87L157.11 129.07L157.93 133.12L150.07 135.56L149.97 137.51L149.63 139.42L156.72 143.59L155.00 147.34L147.21 144.70L145.99 146.22L144.58 147.56L147.87 155.11L144.27 157.13L139.52 150.42L137.64 150.92L135.71 151.19L133.94 159.22L129.84 158.75L129.94 150.52L128.13 149.82L126.41 148.91L120.25 154.36L117.21 151.57L122.13 144.98L121.07 143.34L120.22 141.59L112.04 142.39L111.22 138.34L119.07 135.90Z" fill="#0B2545"/><circle cx="134.57" cy="135.73" r="7" fill="#D9F76B"/></g>
           <g class="spark"><path d="M152 150l14 10M160 132h18M150 114l14-10" stroke="#1F6FFF" stroke-width="5" stroke-linecap="round"/></g>
           <rect x="40" y="178" width="120" height="6" rx="3" fill="#C9D6E8"/>
         </svg>
         Managed Services
-        <small class="cap">Customized agentic solutions for any enterprise</small>
+        <small class="cap">Websites, digital marketing and customized agentic solutions for any enterprise</small>
       </a>
 
 

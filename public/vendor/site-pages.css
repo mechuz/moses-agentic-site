@@ -305,3 +305,19 @@ body:has(.wsc) .wsc { flex: 1 1 auto; height: auto; min-height: 340px; }
 body:has(.wsc) .wsc-copy { top: 50%; }
 body:has(.wsc) .wsc h1 { font-size: clamp(2.4rem, min(8vw, 9.5svh), 8rem); }
 @media (max-height: 780px) and (min-width: 821px) { .wsc-ph { display: none; } .wsc-copy > p:not(.wsc-k) { margin-bottom: 1rem; } }
+/* December 14, 2026: the phone's frame is a thin bezel (its padding was sized from the page, not the phone) */
+.wsc-ph { padding: 9px; border-radius: 34px; } .wsc-scr { border-radius: 26px; } .wsc-ph i { top: 16px; height: 18px; width: 32%; }
+/* plans: build and management included, features in two columns */
+.wsx-incl { grid-column: 1; grid-row: 3; margin: 2px 0 0; font: 600 .92rem/1.35 var(--ms-f); color: #0B7A3E; }
+.wsx-panel.strip .plan ul { columns: 2; column-gap: 1.6rem; } .wsx-panel.strip .plan ul li { break-inside: avoid; }
+.wsx-panel.strip .wsx-h { grid-row: 2; }
+@media (max-width: 820px) { .wsx-incl { margin: 0 0 8px; } .wsx-panel.strip .plan ul { display: block; columns: 1; margin: 0 0 10px; font-size: .9rem; } }
+.wsx-panel.strip .wsx-l { grid-column: 1; grid-row: 1; align-self: center; display: grid; gap: 4px; }
+.wsx-panel.strip .wsx-l .pg-k, .wsx-panel.strip .wsx-l .wsx-h, .wsx-panel.strip .wsx-l .wsx-incl { grid-column: auto; grid-row: auto; margin: 0; }
+.wsx-panel.strip .card.plan { grid-row: 1; }
+.wsx-panel.strip #wsx-body { grid-template-columns: minmax(220px, .9fr) minmax(300px, 3fr); }
+.wsx-panel.strip .plan ul { display: grid; grid-template-columns: repeat(3, auto); columns: auto; gap: 3px 1.4rem; font-size: .8rem; }
+.wsx-panel.strip .plan ul li { margin: 0; }
+@media (max-width: 1100px) { .wsx-panel.strip .plan ul { grid-template-columns: repeat(2, auto); } }
+@media (max-width: 820px) { .wsx-panel.strip .plan ul { display: grid; grid-template-columns: 1fr; font-size: .9rem; } }
+body:has(.wsc) .wsc { min-height: 300px; }

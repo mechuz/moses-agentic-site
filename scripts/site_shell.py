@@ -42,7 +42,7 @@ TICKER = (
     '<script>document.documentElement.classList.add("has-ticker")</script>'
 )
 
-# the header: logo, the three verticals as a menu, Team (Max, December 14, 2026: the bottom menu moved up here,
+# the header: logo, the three verticals as a menu (the Team link was taken out on December 14, 2026) (Max, December 14, 2026: the bottom menu moved up here,
 # on every page). Styles for the menu and the footer: /vendor/chrome.css.
 MENU = [("/marketplace/", "Marketplace"), ("/services/", "Services"), ("/academy/", "Academy")]
 
@@ -57,7 +57,6 @@ def header(current=""):
         '<header class="top ms-top"><div class="ms-wrap">\n'
         '  <a class="ms-brand" href="/" aria-label="Moses Agentic home"><img src="/logo-full.png" alt="Moses Agentic" width="1088" height="216"></a>\n'
         '  ' + menu(current) + '\n'
-        '  <a class="ms-team" href="https://airtable.com/appzqMaRLQZQDcAMU" target="_blank" rel="noopener" title="Team prospect tracker" aria-label="Team prospect tracker">' + LOCK + '<span>Team</span></a>\n'
         '</div></header>'
     )
 

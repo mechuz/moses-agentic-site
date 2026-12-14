@@ -23,7 +23,7 @@ BASE = "https://mosesagentic.com"
 
 HEAD = S.HEAD.replace('<link rel="stylesheet" href="/vendor/site-ticker.css">\n', "").replace(
     '\n<script src="/vendor/site-ticker.js" defer></script>', "") + (
-    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261214c">\n<script src="/vendor/site-pages.js" defer></script>')
+    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261214d">\n<script src="/vendor/site-pages.js?v=20261214d" defer></script>')
 
 # ---------------------------------------------------------------------------------------------- the agents we list
 # (key, name, categories, one line, three points). Ownership's list, November 30, 2026.
@@ -222,20 +222,25 @@ def services():
     # Plans with prices and a Stripe checkout per term (Max, December 2, 2026: click and go straight to Stripe).
     SB = "https://buy.stripe.com/"
     def plan(tag, name, lead, items, terms, note=""):
-        pills = "".join('<button type="button" role="radio" aria-checked="%s" data-price="%s" data-per="%s" data-link="%s" data-code="%s">%s</button>'
-                        % ("true" if i == 0 else "false", pr, E(per, True), SB + lk, code, E(lb)) for i, (lb, pr, per, lk, code) in enumerate(terms))
+        url = lambda lk: lk if ":" in lk else SB + lk
+        pills = "".join('<button type="button" role="radio" aria-checked="%s" data-price="%s" data-per="%s" data-link="%s" data-code="%s"%s>%s</button>'
+                        % ("true" if i == 0 else "false", pr, E(per, True), url(lk), code, "" if code else ' data-btn="Request this plan"', E(lb)) for i, (lb, pr, per, lk, code) in enumerate(terms))
         first = terms[0]
         return ('<article class="card plan" id="plan-%s"><h3 class="pg-h3">%s</h3>%s'
                 '<div class="terms" role="radiogroup" aria-label="Plan length">%s</div>'
                 '<p class="pp"><b>$%s</b> a month<small>%s</small></p>'
                 '<a class="ms-btn go" href="%s" data-cart="%s">Add to cart</a></article>'
-                % (tag.lower(), E(name), ul(items + ([note] if note else [])), pills, first[1], E(first[2]), SB + first[3], first[4]))
+                % (tag.lower(), E(name), ul(items + ([note] if note else [])), pills, first[1], E(first[2]), url(first[3]), first[4]))
+    # Max, December 14, 2026: build and management included in every plan; up to 25 pages; $149 / $199 / $249.
+    # The monthly plan's Stripe link is not made yet (Stripe needs signing in again), so it opens an email for now.
     web = plan("Web", "Website, built and managed",
-               "We design and build your website, launch it on your domain, then host, update and manage it every month.",
-               ["Designed and built for your business", "Launched on your domain", "Hosting, updates and support every month"],
-               [("24 months", 149, "24-month plan. Build included.", "7sY14m79x4n1gmv1uL0co06", "website-24"),
-                ("12 months", 199, "12-month plan. Build included.", "fZu3cufG3bPt1rB7T90co07", "website-12"),
-                ("Monthly", 199, "Month to month, plus a one-time $1,999 build.", "bJe7sK0L9g5J6LVehx0co08", "website-m2m")],
+               "",
+               ["Up to 25 pages", "Custom design for your brand", "Looks right on phones, tablets and computers",
+                "Contact and quote forms sent to your inbox", "Set up for search: page titles, descriptions and a sitemap",
+                "Hosting and a security certificate (SSL)", "Launched on your domain", "Updates, edits and support every month"],
+               [("24 months", 149, "24-month plan. Build and management included.", "7sY14m79x4n1gmv1uL0co06", "website-24"),
+                ("12 months", 199, "12-month plan. Build and management included.", "fZu3cufG3bPt1rB7T90co07", "website-12"),
+                ("Monthly", 249, "Month to month. Build and management included.", "mailto:welcome@mosesagentic.com?subject=Website%20monthly%20plan", "")],
                "You own your domain name and your content")
     social = plan("Social", "Social media, run for you",
                   "We set up your pages, then schedule, publish and manage your posts every month.",
@@ -292,11 +297,10 @@ def websites(web, fine):
         for j, (lab, k) in enumerate(c * 2))) for i, c in enumerate(cols))
     card = web.replace('<h3 class="pg-h3">Website, built and managed</h3>', "", 1)
     panel = ('<section class="wsx-panel strip" id="wsx-panel" aria-labelledby="wsx-h">'
-             '<div id="wsx-body"><p class="pg-k">Plans</p><h2 class="wsx-h" id="wsx-h">Website, built and managed</h2>%s%s</div></section>' % (card, fine))
+             '<div id="wsx-body"><div class="wsx-l"><p class="pg-k">Plans</p><h2 class="wsx-h" id="wsx-h">Website, built and managed</h2><p class="wsx-incl">Build and management included in every plan. No separate build fee.</p></div>%s%s</div></section>' % (card, fine))
     phone = ('<div class="wsc-ph" aria-hidden="true"><div class="wsc-scr"><img src="img/m-bz-home.webp" alt="" width="720" height="6646"></div><i></i></div>')
     hero = ('<section class="wsc" aria-label="What we have built"><div class="wsc-wall" aria-hidden="true">%s</div><div class="wsc-shade"></div>'
-            '<div class="wsc-copy"><p class="wsc-k">Our work</p><h1>Everything we <em>build</em>, running.</h1>'
-            '<p>Websites, designed, built and run by us.</p></div>%s</section>' % (wall, phone))
+            '<div class="wsc-copy"><h1>Everything we <em>build</em>, running for you.</h1></div>%s</section>' % (wall, phone))
     # one screen: the wall runs on its own, the plans and the footer sit under it (Max, December 14, 2026)
     js = ('<script>(function(){'
           'var im=document.querySelector(".wsc-scr img"),sc=document.querySelector(".wsc-scr"),t=0;'

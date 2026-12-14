@@ -23,7 +23,7 @@ BASE = "https://mosesagentic.com"
 
 HEAD = S.HEAD.replace('<link rel="stylesheet" href="/vendor/site-ticker.css">\n', "").replace(
     '\n<script src="/vendor/site-ticker.js" defer></script>', "") + (
-    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261214g">\n<script src="/vendor/site-pages.js?v=20261214d" defer></script>')
+    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261214h">\n<script src="/vendor/site-pages.js?v=20261214d" defer></script>')
 
 # ---------------------------------------------------------------------------------------------- the agents we list
 # (key, name, categories, one line, three points). Ownership's list, November 30, 2026.
@@ -218,7 +218,7 @@ def services():
         ("web", '<svg viewBox="0 0 48 48"><rect x="6" y="9" width="36" height="26" rx="5"/><path d="M6 16h36"/><path d="M18 41h12M24 35v6"/></svg>',
          "Website", "Designed, built, launched on your domain and managed every month.", 149),
         ("social", '<svg viewBox="0 0 48 48"><circle cx="14" cy="24" r="5"/><circle cx="34" cy="13" r="5"/><circle cx="34" cy="35" r="5"/><path d="m18.5 21.5 11-6M18.5 26.5l11 6"/></svg>',
-         "Social media", "Your pages set up, your posts scheduled and published, managed every month.", 499),
+         "Social media", "Your pages set up, your posts scheduled and published, managed every month.", None),
         ("agentic", '<svg viewBox="0 0 48 48"><rect x="10" y="14" width="28" height="22" rx="7"/><circle cx="19" cy="25" r="2.5"/><circle cx="29" cy="25" r="2.5"/><path d="M24 14V8M21 8h6M6 23v6M42 23v6"/></svg>',
          "Agentic", "Agents and digital executives that do real work in your business, run by us.", 149),
     ]
@@ -245,12 +245,13 @@ def services():
                 ("12 months", 199, "12-month plan. Build and management included.", "fZu3cufG3bPt1rB7T90co07", "website-12"),
                 ("Monthly", 249, "Month to month. Build and management included.", "mailto:welcome@mosesagentic.com?subject=Website%20monthly%20plan", "")],
                "You own your domain and content")
-    social = plan("Social", "Social media, run for you",
-                  "We set up your pages, then schedule, publish and manage your posts every month.",
-                  ["Up to 4 channels you choose", "2 posts a week on each channel", "You send the photos, videos and copy, or we refer you to trusted creators"],
-                  [("24 months", 499, "24-month plan.", "5kQ8wO9hF7zdfir6P50co0d", "smm-24"),
-                   ("12 months", 549, "12-month plan.", "6oUbJ0ctR6v99Y75L10co0e", "smm-12"),
-                   ("Monthly", 599, "Month to month. Cancel any time.", "9B6eVc65t9Hl8U33CT0co0f", "smm-m2m")])
+    # Social media is priced by quote (Max, December 14, 2026): it depends on how many platforms a business uses.
+    # The person writes to us themselves (an email they send); nothing goes out to them automatically.
+    social = ('<article class="card plan" id="plan-social"><h3 class="pg-h3">Social media, run for you</h3>'
+              + ul(["Any platforms you use: Instagram, Facebook, TikTok, X, LinkedIn, YouTube and more", "A posting schedule set with you",
+                    "You send the photos, videos and copy, or we refer you to trusted creators"]) +
+              '<p class="pp"><b>Custom quote</b><small>Priced by how many platforms you use and how often you post.</small></p>'
+              '<a class="ms-btn go" href="mailto:welcome@mosesagentic.com?subject=Social%20media%20quote&amp;body=Hi%2C%20I%20would%20like%20a%20quote%20for%20social%20media%20management.%0D%0A%0D%0ABusiness%20name%3A%0D%0AWebsite%3A%0D%0APlatforms%20%28for%20example%20Instagram%2C%20Facebook%2C%20TikTok%2C%20LinkedIn%2C%20X%2C%20YouTube%29%3A%0D%0AHow%20often%20you%20would%20like%20us%20to%20post%3A%0D%0ABest%20phone%20number%3A">Request a quote</a></article>')
     agentic = ('<article class="card plan" id="plan-agentic"><h3 class="pg-h3">Agents and digital executives</h3>'
                + ul(["Ready-made agents for your industry, by the month", "Or a custom agent built around how your business works", "Connected to the tools you use, run and watched by us"]) +
                '<p class="pp"><b>From $149</b> a month<small>Ready-made agents on the Marketplace.</small></p>'
@@ -269,8 +270,8 @@ def services():
                + '<div class="svc3">' + "".join(
                    ('<a class="svc" href="%s">' % PAGES[k] if k in PAGES else '<button type="button" class="svc" data-dlg="dlg-%s">' % k)
                    + '<span class="svc-ic" aria-hidden="true">%s</span><b>%s</b><span class="svc-l">%s</span>'
-                   '<span class="svc-p">From <b>$%s</b> a month</span><span class="svc-go">%s <span aria-hidden="true">&rarr;</span></span>'
-                   % (ic, E(n), E(l), pr, {"web": "See our websites", "social": "See social media", "agentic": "See our agents"}.get(k, "See plans"))
+                   '<span class="svc-p">%s</span><span class="svc-go">%s <span aria-hidden="true">&rarr;</span></span>'
+                   % (ic, E(n), E(l), ("From <b>$%s</b> a month" % pr) if pr else "<b>Custom quote</b>", {"web": "See our websites", "social": "See social media", "agentic": "See our agents"}.get(k, "See plans"))
                    + ('</a>' if k in PAGES else '</button>') for k, ic, n, l, pr in SVC3) + '</div>'
                ).replace('class="ms-hero"', 'class="ms-hero svc-top"', 1)
         + dialogs
@@ -407,7 +408,7 @@ def socialpage(social, fine):
     card = social.replace('<h3 class="pg-h3">Social media, run for you</h3>', "", 1)
     panel = ('<section class="wsx-panel strip" id="wsx-panel" aria-labelledby="wsx-h">'
              '<div id="wsx-body"><div class="wsx-l"><p class="pg-k">Plans</p><h2 class="wsx-h" id="wsx-h">Social media, run for you</h2>'
-             '<p class="wsx-incl">For one low monthly subscription.</p></div>%s%s</div></section>' % (card, fine))
+             '<p class="wsx-incl">One monthly subscription, quoted for your platforms.</p></div>%s%s</div></section>' % (card, fine))
     page("/services/social/", "Social media we run for you | Moses Agentic",
          "Moses Agentic sets up and runs your social media: Instagram, Facebook, TikTok, X, LinkedIn, YouTube and more, posted and tracked every month.",
          hero + panel + '<script src="/vendor/cart.js" defer></script>', "/services/")

@@ -20,9 +20,6 @@
     "agent-senior": ["Senior Housing Asset Manager", 249, "14A5kC8dBdXBeen0qH0co05", "agent"],
     "website-24": ["Website, built and managed (24 months)", 149, "7sY14m79x4n1gmv1uL0co06", "website"],
     "website-12": ["Website, built and managed (12 months)", 199, "fZu3cufG3bPt1rB7T90co07", "website"],
-    "smm-24": ["Social media, run for you (24 months)", 499, "5kQ8wO9hF7zdfir6P50co0d", "smm"],
-    "smm-12": ["Social media, run for you (12 months)", 549, "6oUbJ0ctR6v99Y75L10co0e", "smm"],
-    "smm-m2m": ["Social media, run for you (monthly)", 599, "9B6eVc65t9Hl8U33CT0co0f", "smm"]
   };
   var KEY = "ma-cart-v1", items = [];
   try { items = JSON.parse(localStorage.getItem(KEY) || "[]").filter(function (c) { return C[c]; }); } catch (e) { items = []; }

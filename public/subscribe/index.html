@@ -195,18 +195,7 @@ html:not(.v2) .co-fx { display: none; }
     </div>
 
     <h3>Social media management &amp; distribution</h3>
-    <div>
-      <label class="svc off" data-svc="smm"><input type="checkbox"><b>Social media, run for you</b><span class="price"></span>
-        <p>Pick your channels and how often we post. You send the photos, videos and copy; we post, schedule and manage.</p>
-        <span class="olab">Channels: pick at least 3. Up to 4 are included; each one after that is +$50/mo.</span>
-        <span class="opts" id="chs" role="group" aria-label="Channels"><label class="opt"><input type="checkbox" class="ch" value="fb" checked><span>Facebook</span></label><label class="opt"><input type="checkbox" class="ch" value="ig" checked><span>Instagram</span></label><label class="opt"><input type="checkbox" class="ch" value="gbp" checked><span>Google Business Profile</span></label><label class="opt"><input type="checkbox" class="ch" value="gads" checked><span>Google Ads</span></label><label class="opt"><input type="checkbox" class="ch" value="li"><span>LinkedIn</span></label><label class="opt"><input type="checkbox" class="ch" value="tt"><span>TikTok</span></label><label class="opt"><input type="checkbox" class="ch" value="yt"><span>YouTube</span></label><label class="opt"><input type="checkbox" class="ch" value="x"><span>X</span></label><label class="opt"><input type="checkbox" class="ch" value="pin"><span>Pinterest</span></label><label class="opt"><input type="checkbox" class="ch" value="th"><span>Threads</span></label></span>
-        <span class="olab warn" id="chmsg" role="status"></span>
-        <span class="olab">How often we post on each channel</span>
-        <span class="opts" role="radiogroup" aria-label="Posting frequency"><label class="opt"><input type="radio" name="f-smm" value="1"><span>Starter · 1 a week · <i data-fp="1"></i></span></label><label class="opt"><input type="radio" name="f-smm" value="2" checked><span>Standard · 2 a week · <i data-fp="2"></i> · Recommended</span></label><label class="opt"><input type="radio" name="f-smm" value="3"><span>Plus · 3 a week · <i data-fp="3"></i></span></label><label class="opt"><input type="radio" name="f-smm" value="5"><span>Pro · 5 a week · <i data-fp="5"></i></span></label><label class="opt"><input type="radio" name="f-smm" value="7"><span>Daily · 7 a week · <i data-fp="7"></i></span></label></span>
-        <span class="olab">Plan length</span>
-        <span class="opts" role="radiogroup" aria-label="Social media plan length"><label class="opt"><input type="radio" name="t-smm" value="24" checked><span>24 months</span></label><label class="opt"><input type="radio" name="t-smm" value="12"><span>12 months · +$50/mo</span></label><label class="opt"><input type="radio" name="t-smm" value="m2m"><span>Month to month · +$100/mo</span></label>
-        <span class="num">Other platforms not listed (+$50/mo each) <input type="number" id="xplat" min="0" max="10" value="0" aria-label="Other platforms not listed"></span></span></label>
-    </div>
+    <p class="quote-note">Priced by quote, by how many platforms you use and how often you post. <a href="mailto:welcome@mosesagentic.com?subject=Social%20media%20quote">Email us for a quote</a>.</p>
 
     <h3>Digital C-suite, per month</h3>
     <div id="agents"></div>
@@ -433,6 +422,8 @@ html:not(.v2) .co-fx { display: none; }
   }
   pcodes.forEach(function (code) {
     var raw = code.trim(); code = raw.toLowerCase(); if (!code) return;
+    /* social media is by quote now (December 14, 2026): old links that pre-select it are skipped */
+    if (/^(smm|xplat|smmch)/.test(code)) return;
     var xp = code.match(/^xplat-(\d{1,2})$/);
     if (xp) { $("#xplat").value = Math.max(0, Math.min(10, +xp[1])); $('.svc[data-svc="smm"] input[type=checkbox]').checked = true; return; }
     var fqc = code.match(/^smm-f([12357])$/);
@@ -458,7 +449,7 @@ html:not(.v2) .co-fx { display: none; }
       return;
     }
     var m = code.match(/^(website|smm)-(24|12|m2m)$/);
-    if (m) { var row = $('.svc[data-svc="' + m[1] + '"]'); row.querySelector("input[type=checkbox]").checked = true; var r = row.querySelector('input[type=radio][value="' + m[2] + '"]'); if (r) r.checked = true; return; }
+    if (m) { var row = $('.svc[data-svc="' + m[1] + '"]'); if (!row) return; row.querySelector("input[type=checkbox]").checked = true; var r = row.querySelector('input[type=radio][value="' + m[2] + '"]'); if (r) r.checked = true; return; }
     var a = $('.svc[data-svc="' + code + '"]'); if (a) a.querySelector("input[type=checkbox]").checked = true;
   });
   /* only these agents are offered for now (Max, November 23, 2026); others stay reachable from proposals that pre-select them */

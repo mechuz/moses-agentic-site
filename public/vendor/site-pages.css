@@ -466,3 +466,10 @@ body:has(.wsc) .wsc { min-height: 190px; } @media (min-width: 821px) and (max-he
   .wsc .wsc-ph { display: block; top: 26px; bottom: 26px; height: auto; width: auto; max-width: 290px; aspect-ratio: 280 / 580; right: clamp(24px, 7vw, 120px); transform: rotate(-4deg); }
 }
 @media (min-width: 821px) and (max-height: 560px) { .wsc .wsc-ph { display: none; } }
+/* the Websites / Social media / Agentic switch sits in its own slim bar under the header, off the showcase (December 14, 2026) */
+nav.wsc-tabs { position: static; translate: none; z-index: auto; display: flex; justify-content: center; gap: clamp(.4rem, 2vw, 1.6rem); margin: 0; padding: 8px 16px; border: 0; border-bottom: 1px solid #E3EAF4; border-radius: 0; background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+nav.wsc-tabs a { color: #0B2545; padding: .45rem 1.1rem; font: 600 .95rem/1 var(--ms-f); border-radius: 999px; }
+nav.wsc-tabs a:hover { background: #EEF4FF; }
+nav.wsc-tabs a[aria-current="page"] { background: #0B2545; color: #fff; }
+@media (max-width: 820px) { nav.wsc-tabs { gap: .3rem; padding: 6px 8px; } nav.wsc-tabs a { padding: .4rem .75rem; font-size: .85rem; } }
+@media (min-width: 821px) { .wsc .wsc-ph { min-height: 0; overflow: hidden; } .wsc .wsc-ph .wsc-scr { height: 100%; min-height: 0; } } @media (min-width: 821px) and (max-height: 700px) { #wsx-panel.strip #plan-agentic .go2 { margin-top: 5px; padding-top: .45rem; padding-bottom: .45rem; } #wsx-panel.strip .ms-btn.go { margin-top: 8px; padding-top: .65rem; padding-bottom: .65rem; } }

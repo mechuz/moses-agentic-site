@@ -251,7 +251,7 @@ def services():
     fine = '<p class="note fine">Plans renew automatically each month at the price shown, for the term you choose, until you cancel. Cancel by emailing welcome@mosesagentic.com; it takes effect at the end of the period you have paid for. Taxes may apply. See the <a href="/terms/">Terms</a> and <a href="/disclosures/#subscriptions">Disclosures</a>.</p>'
     dlg = lambda k, card: ('<dialog class="svc-dlg" id="dlg-%s" aria-label="%s plans"><button type="button" class="svc-x" aria-label="Close">&times;</button>%s%s</dialog>'
                            % (k, k.title(), card, fine))
-    dialogs = dlg("web", web) + dlg("social", social) + dlg("agentic", agentic)
+    dialogs = dlg("social", social) + dlg("agentic", agentic)
     opener = ('<script>(function(){var d=document;d.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-dlg]");'
               'if(t){var g=d.getElementById(t.dataset.dlg);if(g&&g.showModal){g.showModal();}return;}'
               'var x=e.target.closest&&e.target.closest(".svc-x,.svc-dlg [data-cart],.svc-dlg a");if(x){var o=x.closest("dialog");if(o)o.close();}});'
@@ -259,15 +259,47 @@ def services():
     body = (
         S.hero('<h1 class="ms-h1 svc-h1">We build it, deploy it and <span class="ms-hl">operate it</span></h1>'
                + '<div class="svc3">' + "".join(
-                   '<button type="button" class="svc" data-dlg="dlg-%s"><span class="svc-ic" aria-hidden="true">%s</span><b>%s</b><span class="svc-l">%s</span>'
-                   '<span class="svc-p">From <b>$%s</b> a month</span><span class="svc-go">See plans <span aria-hidden="true">&rarr;</span></span></button>'
-                   % (k, ic, E(n), E(l), pr) for k, ic, n, l, pr in SVC3) + '</div>'
+                   ('<a class="svc" href="/services/websites/">' if k == "web" else '<button type="button" class="svc" data-dlg="dlg-%s">' % k)
+                   + '<span class="svc-ic" aria-hidden="true">%s</span><b>%s</b><span class="svc-l">%s</span>'
+                   '<span class="svc-p">From <b>$%s</b> a month</span><span class="svc-go">%s <span aria-hidden="true">&rarr;</span></span>'
+                   % (ic, E(n), E(l), pr, "See our websites" if k == "web" else "See plans")
+                   + ('</a>' if k == "web" else '</button>') for k, ic, n, l, pr in SVC3) + '</div>'
                ).replace('class="ms-hero"', 'class="ms-hero svc-top"', 1)
         + dialogs
     )
     page("/services/", "Services: web, social and agentic, built, deployed and operated | Moses Agentic",
          "Moses Agentic builds, deploys and operates websites, social media and business agents. Take one stage or all three.",
          body + opener + '<script src="/vendor/cart.js" defer></script>', "/services/")
+    websites(web, fine)
+
+
+# Websites we have built, in a collage that scrolls behind the plans, which stay fixed in the middle of the screen
+# (Max, December 14, 2026). Client names, logos, phone numbers, addresses and people are blurred in the photos.
+WEB_SHOTS = ["woodmere-d", "chocham-m", "boulder-d", "bizzilaw-m", "powerrentals-d", "planetstella-m", "concierge-d",
+             "surveypass-m", "planetstella-d", "woodmere-m", "bizzilaw-d", "boulder-m", "chocham-d", "powerrentals-m",
+             "services-d", "concierge-m", "surveypass-d", "dadvshouse-m", "dadvshouse-d", "moses-m", "moses-d", "services-m"]
+
+
+def websites(web, fine):
+    from PIL import Image
+    tiles = []
+    for i, k in enumerate(WEB_SHOTS):
+        src = os.path.join(PUB, "services", "websites", "img", k + ".webp")
+        w, h = Image.open(src).size
+        ph = k.endswith("-m")
+        tiles.append('<figure class="wsx-t%s">%s<img src="img/%s.webp" width="%d" height="%d" alt="A website we built, %s view"%s decoding="async"></figure>'
+                     % (" ph" if ph else "", "" if ph else '<i aria-hidden="true"></i>', k, w, h,
+                        "phone" if ph else "desktop", "" if i < 4 else ' loading="lazy"'))
+    card = web.replace('<h3 class="pg-h3">Website, built and managed</h3>', "", 1)
+    panel = ('<aside class="wsx-panel" id="wsx-panel" aria-labelledby="wsx-h"><button type="button" class="wsx-hide" aria-expanded="true" aria-controls="wsx-body">Hide plans</button>'
+             '<div id="wsx-body"><p class="pg-k">Websites</p><h1 class="wsx-h" id="wsx-h">Website, built and managed</h1>'
+             '<p class="wsx-sub">Every site behind this window is one we designed and built.</p>%s%s</div></aside>' % (card, fine))
+    js = ('<script>(function(){var p=document.getElementById("wsx-panel"),b=p.querySelector(".wsx-hide");'
+          'b.addEventListener("click",function(){var h=p.classList.toggle("min");b.textContent=h?"See plans":"Hide plans";b.setAttribute("aria-expanded",String(!h));});})();</script>')
+    body = '<div class="wsx" aria-label="Websites we have built">' + "".join(tiles) + '</div>' + panel
+    page("/services/websites/", "Websites we build and manage | Moses Agentic",
+         "Websites designed, built, launched on your domain and managed every month by Moses Agentic. See sites we have built and the plans.",
+         body + js + '<script src="/vendor/cart.js" defer></script>', "/services/")
 
 
 # --------------------------------------------------------------------------------------------------------- academy
@@ -302,7 +334,7 @@ def notfound():
 
 
 def sitemap():
-    urls = ["/", "/about/", "/marketplace/", "/marketplace/sell/", "/services/", "/academy/", "/blog/", "/news/", "/newswire/", "/support/", "/privacy/", "/terms/", "/disclosures/"]
+    urls = ["/", "/about/", "/marketplace/", "/marketplace/sell/", "/services/", "/services/websites/", "/academy/", "/blog/", "/news/", "/newswire/", "/support/", "/privacy/", "/terms/", "/disclosures/"]
     for sect in ("blog", "news"):
         d = os.path.join(PUB, sect)
         for n in sorted(os.listdir(d)):

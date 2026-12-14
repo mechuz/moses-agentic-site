@@ -22,7 +22,7 @@ HEAD = (
     '<link rel="stylesheet" href="/vendor/site-header.css">\n'
     '<link rel="stylesheet" href="/vendor/site-shell.css">\n'
     '<link rel="stylesheet" href="/vendor/site-ticker.css">\n'
-    '<link rel="stylesheet" href="/vendor/chrome.css?v=20261214q">\n'
+    '<link rel="stylesheet" href="/vendor/chrome.css?v=20261214r">\n'
     '<script src="/vendor/site-shell.js" defer></script>\n'
     '<script src="/vendor/site-ticker.js" defer></script>\n'
     '<script src="/vendor/consent.js" defer></script>\n'

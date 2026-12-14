@@ -73,7 +73,7 @@
       var b = e.target.closest("button"); if (!b) return;
       $$("button", g).forEach(function (x) { x.setAttribute("aria-checked", String(x === b)); });
       var c = g.closest(".plan"), pp = $(".pp", c), go = $(".go", c);
-      $("b", pp).textContent = "$" + b.dataset.price; $("small", pp).textContent = b.dataset.per; go.href = b.dataset.link; if (b.dataset.code) go.dataset.cart = b.dataset.code; else go.removeAttribute("data-cart"); go.textContent = b.dataset.btn || "Add to cart";
+      $("b", pp).textContent = "$" + b.dataset.price; $("small", pp).textContent = b.dataset.per; go.href = b.dataset.link; if (b.dataset.code) go.dataset.cart = b.dataset.code; else go.removeAttribute("data-cart"); go.textContent = b.dataset.btn || "Add to cart"; if (b.dataset.code) go.removeAttribute("data-quote"); else go.setAttribute("data-quote", "");
     });
   });
 })();

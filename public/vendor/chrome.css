@@ -33,3 +33,21 @@ footer.ft { padding-left: max(2vw, 16px); padding-right: max(2vw, 16px); }
 @media (max-width: 860px) { .ms-book { width: 40px; padding: 0; justify-content: center; margin-inline-start: .5rem; } .ms-book span { display: none; } }
 @media (max-width: 400px) { .ms-book { width: 36px; height: 36px; margin-inline-start: .35rem; } }
 @media (max-width: 1000px) { .ms-book { width: 40px; padding: 0; justify-content: center; margin-inline-start: .6rem; } .ms-book span { display: none; } }
+/* phones: the menu, Book a call and the cart always fit on one line (December 14, 2026) */
+@media (max-width: 560px) {
+  .ms-top .ms-wrap { gap: .5rem; padding-left: 14px; padding-right: 14px; }
+  .ms-menu { gap: .75rem; min-width: 0; } .ms-menu a { font-size: .88rem; padding-left: 0; padding-right: 0; }
+  .ms-top .ms-book { width: 36px; height: 36px; margin-inline-start: .25rem; } .ms-top .ms-book svg { width: 17px; height: 17px; }
+  .ms-top .mac-hb { width: 36px; height: 36px; margin-inline-start: .35rem; }
+}
+@media (max-width: 400px) {
+  .ms-top .ms-wrap { gap: .35rem; padding-left: 10px; padding-right: 10px; }
+  .ms-menu { gap: .5rem; } .ms-menu a { font-size: .8rem; }
+  .ms-top .mac-hb { margin-inline-start: .3rem; }
+}
+/* phones: no stray divider at the start of a wrapped footer line; the links sit in a neat centred list */
+@media (max-width: 700px) {
+  footer.ft { gap: .35rem 1.1rem; padding-top: 18px; }
+  footer.ft > * + *::before { display: none; }
+  footer.ft > span:last-child, footer.ft > a[href^="mailto:"] { flex-basis: 100%; text-align: center; }
+}

@@ -5,7 +5,7 @@ Behaviour: /vendor/site-shell.js. The checkout page uses HEADER (no ticker) with
 
 Ownership, November 20, 2026: "No page on the site should look different from the front page."
 
-Site structure (ownership, November 30, 2026): three verticals, Marketplace, Services and Academy. The bottom menu
+Site structure (ownership, November 30, 2026): three verticals, Marketplace, Services and Academy. The header menu
 has exactly those three; the pages themselves are built by scripts/build_site.py.
 """
 
@@ -22,6 +22,7 @@ HEAD = (
     '<link rel="stylesheet" href="/vendor/site-header.css">\n'
     '<link rel="stylesheet" href="/vendor/site-shell.css">\n'
     '<link rel="stylesheet" href="/vendor/site-ticker.css">\n'
+    '<link rel="stylesheet" href="/vendor/chrome.css">\n'
     '<script src="/vendor/site-shell.js" defer></script>\n'
     '<script src="/vendor/site-ticker.js" defer></script>\n'
     '<script src="/vendor/consent.js" defer></script>'
@@ -40,13 +41,27 @@ TICKER = (
     '<script>document.documentElement.classList.add("has-ticker")</script>'
 )
 
-# the header (logo, EN and globe, Team)
-HEADER = (
-    '<header class="top ms-top"><div class="ms-wrap">\n'
-    '  <a class="ms-brand" href="/" aria-label="Moses Agentic home"><img src="/logo-full.png" alt="Moses Agentic" width="1088" height="216"></a>\n'
-    '  <a class="ms-team" href="https://airtable.com/appzqMaRLQZQDcAMU" target="_blank" rel="noopener" title="Team prospect tracker" aria-label="Team prospect tracker">' + LOCK + '<span>Team</span></a>\n'
-    '</div></header>'
-)
+# the header: logo, the three verticals as a menu, Team (Max, December 14, 2026: the bottom menu moved up here,
+# on every page). Styles for the menu and the footer: /vendor/chrome.css.
+MENU = [("/marketplace/", "Marketplace"), ("/services/", "Services"), ("/academy/", "Academy")]
+
+
+def menu(current=""):
+    return ('<nav class="ms-menu" aria-label="Sections">' + "".join(
+        '<a href="%s"%s>%s</a>' % (h, ' aria-current="page"' if current and current.startswith(h) else "", n) for h, n in MENU) + '</nav>')
+
+
+def header(current=""):
+    return (
+        '<header class="top ms-top"><div class="ms-wrap">\n'
+        '  <a class="ms-brand" href="/" aria-label="Moses Agentic home"><img src="/logo-full.png" alt="Moses Agentic" width="1088" height="216"></a>\n'
+        '  ' + menu(current) + '\n'
+        '  <a class="ms-team" href="https://airtable.com/appzqMaRLQZQDcAMU" target="_blank" rel="noopener" title="Team prospect tracker" aria-label="Team prospect tracker">' + LOCK + '<span>Team</span></a>\n'
+        '</div></header>'
+    )
+
+
+HEADER = header()
 
 # the first thing in <body> on the content pages
 TOP = TICKER + "\n" + HEADER
@@ -75,30 +90,19 @@ DOCK_ITEMS = [("/marketplace/", "mk", "Marketplace"), ("/services/", "ms", "Serv
 
 
 def dock(current=""):
-    return ('<nav class="v2dock" id="v2dock" aria-label="Sections">'
-            + "".join('<a href="%s"%s><span class="v2ic" aria-hidden="true">%s</span>%s</a>'
-                      % (href, ' aria-current="page"' if href == current else "", IC[ic], label) for href, ic, label in DOCK_ITEMS)
-            + '</nav>')
+    """The bottom menu is retired (December 14, 2026): its three links are in the header. Kept so callers still work."""
+    return ""
 
 
 DOCK = dock()
 
 
 def footer(year):
-    return (
-        '<footer class="ms-foot">\n'
-        '  <div class="ms-wrap ms-links"><a href="/marketplace/">Marketplace</a><a href="/marketplace/sell/">Sell an agent</a><a href="/services/">Services</a>'
-        '<a href="/academy/">Academy</a><a href="/blog/">Insights</a><a href="/news/">Technology news</a><a href="/newswire/">Tech Newswire</a>'
-        '<a href="https://www.facebook.com/mosesagentic" target="_blank" rel="noopener">Facebook</a></div>\n'
-        '  <div class="ms-wrap ms-base">\n'
-        '    <div class="ms-name">Moses Agentic</div>\n'
-        '    <p class="ms-locs">' + PIN + '<b>Based in New York</b> '
-        '<span>· <a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a></span></p>\n'
-        '    <small>Agents, services and education for real businesses. <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · '
-        '<a href="/terms/">Terms</a> · <a href="/privacy/#cookies" data-cookie-settings>Cookie settings</a> · <a href="/disclosures/">Disclosures</a> · <a href="/disclosures/#privacy-choices">Your privacy choices</a> · © %d Moses Agentic LLC</small>\n'
-        '  </div>\n'
-        '</footer>' % year
-    )
+    """The front page's footer, exactly (December 14, 2026: every page matches the front page)."""
+    return ('<footer class="ft"><a href="/about/">About us</a><a href="/marketplace/sell/">Partner with us</a><a href="/academy/">Academy</a><a href="/support/">Support</a>'
+            '<a href="/privacy/">Privacy</a><a href="/privacy/#cookies" data-cookie-settings>Cookie settings</a><a href="/disclosures/">Disclosures</a>'
+            '<a href="/disclosures/#privacy-choices">Your privacy choices</a><a href="/terms/">Terms</a><a href="/abrakadabra/" rel="nofollow">Team</a>'
+            '<a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a><span>&copy; %d Moses Agentic LLC</span></footer>' % year)
 
 
 def values(year):

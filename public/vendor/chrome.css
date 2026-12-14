@@ -1,0 +1,21 @@
+/* Moses Agentic: the header menu and the footer on every page (December 14, 2026).
+   Header: logo, Marketplace · Services · Academy, Team (the bottom menu moved up here).
+   Footer: exactly the front page's. Self-contained, so pages with their own styles can load it too. */
+header.ms-top { background: #FFFFFF; color: #0B2545; }
+header.ms-top a { color: inherit; opacity: 1; margin: 0; letter-spacing: normal; }
+.ms-menu { display: flex; align-items: center; gap: clamp(.8rem, 2.4vw, 2rem); margin-inline-start: auto; }
+.ms-menu a { color: #0B2545; text-decoration: none; font: 600 1rem/1.2 Outfit, system-ui, sans-serif; padding: .45rem .2rem; border-bottom: 2px solid transparent; }
+header.ms-top .ms-menu a:hover, header.ms-top .ms-menu a[aria-current="page"] { color: #1F6FFF; border-bottom-color: #1F6FFF; }
+.ms-menu ~ .ms-langs, .ms-menu + .ms-team { margin-inline-start: clamp(.8rem, 2vw, 1.6rem); }
+.ms-menu ~ .ms-langs + .ms-team { margin-inline-start: .6rem; }
+@media (max-width: 860px) { .ms-menu { gap: .8rem; } .ms-menu a { font-size: .92rem; } .ms-menu + .ms-team, .ms-menu ~ .ms-langs { margin-inline-start: .6rem; } }
+@media (max-width: 480px) { .ms-top:has(.ms-menu) .ms-brand img { content: url(/logo-mark.svg); width: 34px; height: 33px; } .ms-menu { gap: .9rem; } .ms-menu a { font-size: .9rem; } .ms-menu ~ .ms-langs { display: none; } }
+@media (max-width: 400px) { .ms-menu + .ms-team, .ms-menu ~ .ms-team { display: none; } }
+/* footer */
+footer.ft { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem 1.4rem; max-width: none; margin: 0; border: 0; background: transparent;
+  padding: 14px max(5vw, 16px) calc(14px + env(safe-area-inset-bottom, 0px)); font: 400 .9rem/1.5 Outfit, system-ui, sans-serif; letter-spacing: normal; color: #44546B; }
+footer.ft a { color: #44546B; text-decoration: none; font-weight: 400; } footer.ft a:hover { color: #1F6FFF; } footer.ft a:first-child { color: #0B2545; font-weight: 600; }
+footer.ft span { color: #44546B; }
+/* the footer sits at the very bottom, with no room kept for the old bottom menu */
+body:has(> footer.ft) { padding-bottom: 0; min-height: 100svh; display: flex; flex-direction: column; }
+body:has(> footer.ft) > main { flex: 1 0 auto; }

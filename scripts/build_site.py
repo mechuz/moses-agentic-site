@@ -103,17 +103,6 @@ def form(lead, title, sub, extra="", interest="What are you interested in?", but
         "soft", "contact")
 
 
-def topnav(current):
-    """The header with the three verticals as a menu, and the front page's footer (Max, December 14, 2026, on the Websites page)."""
-    links = "".join('<a href="%s"%s>%s</a>' % (h, ' aria-current="page"' if h == current else "", n) for h, n in (("/marketplace/", "Marketplace"), ("/services/", "Services"), ("/academy/", "Academy")))
-    head = S.HEADER.replace('<a class="ms-team"', '<nav class="ms-menu" aria-label="Sections">%s</nav><a class="ms-team"' % links, 1)
-    foot = ('<footer class="ft"><a href="/about/">About us</a><a href="/marketplace/sell/">Partner with us</a><a href="/academy/">Academy</a><a href="/support/">Support</a>'
-            '<a href="/privacy/">Privacy</a><a href="/privacy/#cookies" data-cookie-settings>Cookie settings</a><a href="/disclosures/">Disclosures</a>'
-            '<a href="/disclosures/#privacy-choices">Your privacy choices</a><a href="/terms/">Terms</a><a href="/abrakadabra/" rel="nofollow">Team</a>'
-            '<a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a><span>&copy; %d Moses Agentic LLC</span></footer>' % YEAR)
-    return head, foot
-
-
 def page(path, title, desc, body, current="", menu=False):
     url = BASE + path
     out = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
@@ -123,7 +112,7 @@ def page(path, title, desc, body, current="", menu=False):
            '<meta property="og:site_name" content="Moses Agentic">\n<meta property="og:title" content="%s">\n'
            '<meta property="og:description" content="%s">\n<meta property="og:url" content="%s">\n'
            '<meta property="og:image" content="%s/og.png">\n<meta name="theme-color" content="#0B2545">\n%s\n</head>\n<body>\n%s\n<main>\n%s\n</main>\n%s\n%s\n</body>\n</html>\n'
-           % (E(title), E(desc, True), url, E(title, True), E(desc, True), url, BASE, HEAD, *((topnav(current)[0], body, topnav(current)[1], '') if menu else (S.HEADER, body, S.footer(YEAR), S.dock(current)))))
+           % (E(title), E(desc, True), url, E(title, True), E(desc, True), url, BASE, HEAD, S.header(current), body, S.footer(YEAR), ''))
     d = os.path.join(PUB, path.strip("/"))
     os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
@@ -164,7 +153,7 @@ def about():
            '<meta property="og:site_name" content="Moses Agentic">\n<meta property="og:title" content="%s">\n'
            '<meta property="og:description" content="%s">\n<meta property="og:url" content="%s/about/">\n'
            '<meta property="og:image" content="%s/og.png">\n<meta name="theme-color" content="#FFFFFF">\n'
-           '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n</head>\n<body>\n%s\n</body>\n</html>\n'
+           '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n<link rel="stylesheet" href="/vendor/site-header.css">\n<link rel="stylesheet" href="/vendor/chrome.css">\n</head>\n<body>\n%s\n</body>\n</html>\n'
            % (E(title), E(desc, True), BASE, E(title, True), E(desc, True), BASE, BASE, inner))
     d = os.path.join(PUB, "about"); os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
@@ -185,7 +174,7 @@ def marketplace():
            '<meta property="og:site_name" content="Moses Agentic">\n<meta property="og:title" content="%s">\n'
            '<meta property="og:description" content="%s">\n<meta property="og:url" content="%s/marketplace/">\n'
            '<meta property="og:image" content="%s/og.png">\n<meta name="theme-color" content="#FFFFFF">\n'
-           '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n<script src="/vendor/cart.js" defer></script>\n</head>\n<body>\n%s\n</body>\n</html>\n'
+           '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n<script src="/vendor/cart.js" defer></script>\n<link rel="stylesheet" href="/vendor/site-header.css">\n<link rel="stylesheet" href="/vendor/chrome.css">\n</head>\n<body>\n%s\n</body>\n</html>\n'
            % (E(title), E(desc, True), BASE, E(title, True), E(desc, True), BASE, BASE, inner))
     d = os.path.join(PUB, "marketplace"); os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
@@ -314,7 +303,7 @@ def websites(web, fine):
           'if(!matchMedia("(prefers-reduced-motion: reduce)").matches){(function f(){var m=im.offsetHeight-sc.offsetHeight;if(m>0){t+=.5;im.style.transform="translateY("+(-(t%m))+"px)";}requestAnimationFrame(f);})();}})();</script>')
     page("/services/websites/", "Websites we build and manage | Moses Agentic",
          "Websites designed, built, launched on your domain and managed every month by Moses Agentic. See what we have built and the plans.",
-         hero + panel + js + '<script src="/vendor/cart.js" defer></script>', "/services/", menu=True)
+         hero + panel + js + '<script src="/vendor/cart.js" defer></script>', "/services/")
 
 
 # --------------------------------------------------------------------------------------------------------- academy

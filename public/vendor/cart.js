@@ -82,7 +82,7 @@
     hb.setAttribute("aria-label", items.length ? "Open your cart, " + items.length + (items.length === 1 ? " item" : " items") : "Open your cart, empty");
     fab.innerHTML = bag + "Cart <b>" + items.length + "</b>";
     var ls = ov.querySelector(".mac-ls"), ft = ov.querySelector(".mac-ft");
-    if (!items.length) { ls.innerHTML = '<li class="mac-em">Your cart is empty.</li>'; ft.innerHTML = '<a class="mac-more" href="/marketplace/">Browse agents</a>'; return; }
+    if (!items.length) { ls.innerHTML = '<li class="mac-em">Your cart is empty.</li>'; ft.innerHTML = '<a class="mac-more" href="/">Start shopping</a>'; return; }
     var m = 0, one = 0, cmo = items.indexOf("agent-cmo") > -1;
     ls.innerHTML = items.map(function (c) { var x = C[c];
       /* the Chief Marketing Officer includes the website: no website charge and no build fee (same rule as /subscribe) */
@@ -96,7 +96,7 @@
       + (one ? '<p class="mac-nt">Due today also includes the one-time ' + fmt(one) + " build.</p>" : "")
       + '<button class="mac-go" type="button">Check out</button><p class="mac-nt">' + note + '</p>'
       + '<p class="mac-nt mac-fine">Subscriptions renew automatically each month at the price shown until you cancel. Cancel any time by emailing welcome@mosesagentic.com; it takes effect at the end of the period you have paid for. Taxes may apply. By checking out you agree to our <a href="/terms/">Terms</a>. <a href="/disclosures/#subscriptions">Disclosures</a></p>'
-      + '<a class="mac-more" href="/marketplace/">Keep shopping</a>';
+      + '<a class="mac-more" href="/">Keep shopping</a>';
   }
   function open() { render(); ov.hidden = false; document.documentElement.classList.add("mac-lock"); ov.querySelector(".mac-x").focus(); }
   function close() { ov.hidden = true; document.documentElement.classList.remove("mac-lock"); }

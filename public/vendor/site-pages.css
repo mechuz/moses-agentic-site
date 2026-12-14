@@ -181,3 +181,18 @@
   .svc-top .ms-k { margin-bottom: .5rem; }
   .svc-h1 { font-size: 2rem; margin-bottom: 1rem; }
 }
+/* Services tiles, much larger (Max, December 14, 2026) */
+@media (min-width: 761px) {
+  .ms-hero.svc-top { padding-top: calc(88px + clamp(1.2rem, 3vw, 2.4rem)); }
+  .svc3 { max-width: 1320px; gap: clamp(1rem, 2.2vw, 2rem); }
+  .svc { min-height: clamp(380px, 52vh, 520px); padding: clamp(1.8rem, 3vw, 2.8rem); gap: .9rem; border-radius: 28px; }
+  .svc-ic { width: 84px; height: 84px; border-radius: 22px; }
+  .svc-ic svg { width: 48px; height: 48px; }
+  .svc > b { font-size: clamp(2.1rem, 3.4vw, 3rem); }
+  .svc-l { font-size: clamp(1.1rem, 1.4vw, 1.3rem); }
+  .svc-p { font-size: 1.15rem; }
+  .svc-p b { font-size: clamp(1.6rem, 2.2vw, 2rem); }
+  .svc-go { font-size: 1.1rem; padding: .7rem 1.3rem; }
+  .svc:hover, .svc:focus-visible { transform: translateY(-6px) scale(1.015); }
+}
+.ms-hero.svc-top .ms-in { max-width: min(1320px, 100% - 2rem); width: 100%; }

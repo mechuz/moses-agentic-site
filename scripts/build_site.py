@@ -260,15 +260,13 @@ def services():
              '<li><b>Deploy</b><span>We put it live in your business, connected to what you already use.</span></li>'
              '<li><b>Operate</b><span>We keep running it month after month, so your team does not have to.</span></li></ol>')
     body = (
-        S.hero('<p class="ms-k">Services · done for you</p><h1 class="ms-h1 svc-h1">Our services</h1>'
+        S.hero('<h1 class="ms-h1 svc-h1">We build it, deploy it and <span class="ms-hl">operate it</span></h1>'
                + '<div class="svc3">' + "".join(
                    '<a class="svc" href="#plan-%s"><span class="svc-ic" aria-hidden="true">%s</span><b>%s</b><span class="svc-l">%s</span>'
                    '<span class="svc-p">From <b>$%s</b> a month</span><span class="svc-go">See plans <span aria-hidden="true">&rarr;</span></span></a>'
                    % (k, ic, E(n), E(l), pr) for k, ic, n, l, pr in SVC3) + '</div>'
-               + '<p class="ms-p svc-sub">We build it, deploy it and operate it. Take one, two or all three.</p>'
                + '<div class="ms-btns">' + btn("Talk to us", "#contact", True, "") + '</div>').replace('class="ms-hero"', 'class="ms-hero svc-top"', 1)
         + sec(head("Plans and prices", "Choose <em>exactly what you need.</em>", "Pick a plan and check out. We start as soon as you subscribe.") + grid, "", "grid")
-        + sec(head("The stages", "Build. Deploy. <em>Operate.</em>") + three, "soft")
         + form("Services quote", "Questions or a custom quote?", "Tell us what you need and we will come back within one business day.", interest="Services you want")
     )
     page("/services/", "Services: web, social and agentic, built, deployed and operated | Moses Agentic",

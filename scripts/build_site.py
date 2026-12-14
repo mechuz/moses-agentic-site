@@ -288,7 +288,7 @@ def websites(web, fine):
     for i, t in enumerate(WALL * 2):
         cols[i % 5].append(t)
     wall = "".join('<div class="wsc-col" style="--d:%ss;--o:%s%%">%s</div>' % (40 + i * 7, -i * 9, "".join(
-        '<figure><img src="img/%s.webp" alt="" decoding="async"><figcaption>%s</figcaption></figure>' % (k, lab)
+        '<figure><img src="img/%s.webp" alt="" decoding="async"></figure>' % k
         for j, (lab, k) in enumerate(c * 2))) for i, c in enumerate(cols))
     card = web.replace('<h3 class="pg-h3">Website, built and managed</h3>', "", 1)
     panel = ('<section class="wsx-panel strip" id="wsx-panel" aria-labelledby="wsx-h">'
@@ -296,14 +296,13 @@ def websites(web, fine):
     phone = ('<div class="wsc-ph" aria-hidden="true"><div class="wsc-scr"><img src="img/m-bz-home.webp" alt="" width="720" height="6646"></div><i></i></div>')
     hero = ('<section class="wsc" aria-label="What we have built"><div class="wsc-wall" aria-hidden="true">%s</div><div class="wsc-shade"></div>'
             '<div class="wsc-copy"><p class="wsc-k">Our work</p><h1>Everything we <em>build</em>, running.</h1>'
-            '<p>Websites, apps and operating systems, designed, built and run by us.</p>'
-            '<div class="wsc-tags"><span>Websites</span><span>Apps</span><span>Operating systems</span></div></div>%s</section>' % (wall, phone))
+            '<p>Websites, designed, built and run by us.</p></div>%s</section>' % (wall, phone))
     # one screen: the wall runs on its own, the plans and the footer sit under it (Max, December 14, 2026)
     js = ('<script>(function(){'
           'var im=document.querySelector(".wsc-scr img"),sc=document.querySelector(".wsc-scr"),t=0;'
           'if(!matchMedia("(prefers-reduced-motion: reduce)").matches){(function f(){var m=im.offsetHeight-sc.offsetHeight;if(m>0){t+=.5;im.style.transform="translateY("+(-(t%m))+"px)";}requestAnimationFrame(f);})();}})();</script>')
     page("/services/websites/", "Websites we build and manage | Moses Agentic",
-         "Websites designed, built, launched on your domain and managed every month by Moses Agentic. See what we have built and the plans.",
+         "Websites designed, built, launched on your domain and run every month by Moses Agentic. See websites we have built and the plans.",
          hero + panel + js + '<script src="/vendor/cart.js" defer></script>', "/services/")
 
 

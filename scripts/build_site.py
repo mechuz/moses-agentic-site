@@ -23,7 +23,7 @@ BASE = "https://mosesagentic.com"
 
 HEAD = S.HEAD.replace('<link rel="stylesheet" href="/vendor/site-ticker.css">\n', "").replace(
     '\n<script src="/vendor/site-ticker.js" defer></script>', "") + (
-    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261214k">\n<script src="/vendor/site-pages.js?v=20261214d" defer></script>')
+    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261214l">\n<script src="/vendor/site-pages.js?v=20261214d" defer></script>')
 
 # ---------------------------------------------------------------------------------------------- the agents we list
 # (key, name, categories, one line, three points). Ownership's list, November 30, 2026.
@@ -220,7 +220,7 @@ def services():
         ("social", '<svg viewBox="0 0 48 48"><circle cx="14" cy="24" r="5"/><circle cx="34" cy="13" r="5"/><circle cx="34" cy="35" r="5"/><path d="m18.5 21.5 11-6M18.5 26.5l11 6"/></svg>',
          "Social media", "Your pages set up, your posts scheduled and published, managed every month.", None),
         ("agentic", '<svg viewBox="0 0 48 48"><rect x="10" y="14" width="28" height="22" rx="7"/><circle cx="19" cy="25" r="2.5"/><circle cx="29" cy="25" r="2.5"/><path d="M24 14V8M21 8h6M6 23v6M42 23v6"/></svg>',
-         "Agentic", "Agents and digital executives that do real work in your business, run by us.", 149),
+         "Agentic", "Agents and digital executives that do real work in your business, run by us.", None),
     ]
     # Plans with prices and a Stripe checkout per term (Max, December 2, 2026: click and go straight to Stripe).
     SB = "https://buy.stripe.com/"
@@ -254,13 +254,14 @@ def services():
                     "Campaigns adjusted and managed to reach the right audience", "You send the photos, videos and copy, or we refer you to trusted creators"]) +
               '<p class="pp"><b>Custom quote</b><small>Priced by how many platforms you use and how often you post.</small></p>'
               '<a class="ms-btn go" href="mailto:welcome@mosesagentic.com?subject=Social%20media%20quote&amp;body=Hi%2C%20I%20would%20like%20a%20quote%20for%20social%20media%20management.%0D%0A%0D%0ABusiness%20name%3A%0D%0AWebsite%3A%0D%0APlatforms%20%28for%20example%20Instagram%2C%20Facebook%2C%20TikTok%2C%20LinkedIn%2C%20X%2C%20YouTube%29%3A%0D%0AHow%20often%20you%20would%20like%20us%20to%20post%3A%0D%0ABest%20phone%20number%3A">Request a quote</a></article>')
+    # Managed agents are tailored to each client and priced by quote (Max, December 14, 2026). Ready-made agents keep their prices on the Marketplace.
     agentic = ('<article class="card plan" id="plan-agentic"><h3 class="pg-h3">Agents and digital executives</h3>'
-               + ul(["Ready-made agents for your industry, by the month", "Or a custom agent built around how your business works",
+               + ul(["Agents and digital executives built around how your business works", "Or ready-made agents for your industry",
                      "Connected to the tools you already use", "Set up to learn your rules and how you work", "Run and watched by us every day",
                      "Everything prepared as a draft for your approval"]) +
-               '<p class="pp"><b>From $149</b> a month<small>Ready-made agents on the Marketplace.</small></p>'
-               '<a class="ms-btn go" href="/marketplace/">Browse agents</a>'
-               '<a class="ms-btn ghost go2" href="mailto:welcome@mosesagentic.com?subject=Custom%20agent">Custom agent? Email us</a></article>')
+               '<p class="pp"><b>Custom quote</b><small>Tailored to your business: priced by what the agents handle and the tools they connect to.</small></p>'
+               '<a class="ms-btn go" href="mailto:welcome@mosesagentic.com?subject=Agents%20quote&amp;body=Hi,%20I%20would%20like%20a%20quote%20for%20agents%20or%20digital%20executives.%0D%0A%0D%0ABusiness%20name%3A%0D%0AWebsite%3A%0D%0AWhat%20you%20would%20like%20the%20agents%20to%20handle%3A%0D%0ATools%20you%20use%20today%3A%0D%0ABest%20phone%20number%3A">Request a quote</a>'
+               '<a class="ms-btn ghost go2" href="/marketplace/">Browse ready-made agents</a></article>')
     fine = '<p class="note fine">Plans renew automatically each month at the price shown, for the term you choose, until you cancel. Cancel by emailing welcome@mosesagentic.com; it takes effect at the end of the period you have paid for. Taxes may apply. See the <a href="/terms/">Terms</a> and <a href="/disclosures/#subscriptions">Disclosures</a>.</p>'
     dlg = lambda k, card: ('<dialog class="svc-dlg" id="dlg-%s" aria-label="%s plans"><button type="button" class="svc-x" aria-label="Close">&times;</button>%s%s</dialog>'
                            % (k, k.title(), card, fine))
@@ -298,6 +299,15 @@ WALL = [("Website", "woodmere-d"), ("Operating system", "d-bz-home"), ("App", "d
         ("App", "d-sp-act"), ("Operating system", "d-bz-frontdoor")]
 
 
+SVC_TABS = [("/services/websites/", "Websites"), ("/services/social/", "Social media"), ("/services/agentic/", "Agentic")]
+
+
+def svc_tabs(cur):
+    """Links between the three service pages (Max, December 14, 2026)."""
+    return ('<nav class="wsc-tabs" aria-label="Managed services">' + "".join(
+        '<a href="%s"%s>%s</a>' % (h, ' aria-current="page"' if h == cur else "", n) for h, n in SVC_TABS) + '</nav>')
+
+
 def websites(web, fine):
     cols = [[] for _ in range(5)]
     for i, t in enumerate(WALL * 2):
@@ -310,7 +320,7 @@ def websites(web, fine):
              '<div id="wsx-body"><div class="wsx-l"><h2 class="wsx-h" id="wsx-h">Website, built and managed</h2><p class="wsx-incl">For one low monthly subscription.</p></div>%s%s</div></section>' % (card, fine))
     phone = ('<div class="wsc-ph" aria-hidden="true"><div class="wsc-scr"><img src="img/m-bz-home.webp" alt="" width="720" height="6646"></div><i></i></div>')
     hero = ('<section class="wsc" aria-label="What we have built"><div class="wsc-wall" aria-hidden="true">%s</div><div class="wsc-shade"></div>'
-            '<div class="wsc-copy"><h1>Everything we <em>build</em>, running for you.</h1></div>%s</section>' % (wall, phone))
+            '%s<div class="wsc-copy"><h1>Everything we <em>build</em>, running for you.</h1></div>%s</section>' % (wall, svc_tabs("/services/websites/"), phone))
     # one screen: the wall runs on its own, the plans and the footer sit under it (Max, December 14, 2026)
     js = ('<script>(function(){'
           'var im=document.querySelector(".wsc-scr img"),sc=document.querySelector(".wsc-scr"),t=0;'
@@ -408,7 +418,7 @@ def socialpage(social, fine):
     phone = ('<div class="wsc-ph" aria-hidden="true"><div class="wsc-scr sp-scr"><div class="sp-hd"><b>Your channels</b><small>Posted for you · sample</small></div>'
              '<ul class="pf-feed">%s%s</ul></div><i></i></div>' % (feed, feed))
     hero = ('<section class="wsc wsc-social" aria-label="Social media we run"><div class="wsc-wall" aria-hidden="true">%s</div><div class="wsc-shade"></div>'
-            '<div class="wsc-copy"><h1>Every channel, <em>running</em> for you.</h1></div>%s</section>' % (wall, phone))
+            '%s<div class="wsc-copy"><h1>Every channel, <em>running</em> for you.</h1></div>%s</section>' % (wall, svc_tabs("/services/social/"), phone))
     card = social.replace('<h3 class="pg-h3">Social media, run for you</h3>', "", 1).replace('<p class="pp">', '<p class="wsx-plans">Pricing</p><p class="pp">', 1).replace('<ul>', '<p class="wsx-lab">What&rsquo;s included</p><ul>', 1)
     panel = ('<section class="wsx-panel strip" id="wsx-panel" aria-labelledby="wsx-h">'
              '<div id="wsx-body"><div class="wsx-l"><h2 class="wsx-h" id="wsx-h">Social media, run for you</h2>'
@@ -437,11 +447,11 @@ def agenticpage(agentic, fine):
         '<figure><img src="img/%s.webp" alt="" decoding="async"></figure>' % k for k in c * 2)) for i, c in enumerate(cols))
     phone = ('<div class="wsc-ph" aria-hidden="true"><div class="wsc-scr"><img src="img/m-fc-app.webp" alt="" width="720" height="4737"></div><i></i></div>')
     hero = ('<section class="wsc" aria-label="Agents we built"><div class="wsc-wall" aria-hidden="true">%s</div><div class="wsc-shade"></div>'
-            '<div class="wsc-copy"><h1>Every agent, <em>running</em> for you.</h1></div>%s</section>' % (wall, phone))
+            '%s<div class="wsc-copy"><h1>Every agent, <em>running</em> for you.</h1></div>%s</section>' % (wall, svc_tabs("/services/agentic/"), phone))
     card = agentic.replace('<h3 class="pg-h3">Agents and digital executives</h3>', "", 1).replace('<p class="pp">', '<p class="wsx-plans">Pricing</p><p class="pp">', 1).replace('<ul>', '<p class="wsx-lab">What&rsquo;s included</p><ul>', 1)
     panel = ('<section class="wsx-panel strip" id="wsx-panel" aria-labelledby="wsx-h">'
              '<div id="wsx-body"><div class="wsx-l"><h2 class="wsx-h" id="wsx-h">Agents and digital executives</h2>'
-             '<p class="wsx-incl">For one low monthly subscription.</p></div>%s%s</div></section>' % (card, fine))
+             '<p class="wsx-incl">One monthly subscription, quoted for your business.</p></div>%s%s</div></section>' % (card, fine))
     js = ('<script>(function(){'
           'var im=document.querySelector(".wsc-scr img"),sc=document.querySelector(".wsc-scr"),t=0;'
           'if(!matchMedia("(prefers-reduced-motion: reduce)").matches){(function f(){var m=im.offsetHeight-sc.offsetHeight;if(m>0){t+=.5;im.style.transform="translateY("+(-(t%m))+"px)";}requestAnimationFrame(f);})();}})();</script>')

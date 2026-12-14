@@ -23,7 +23,7 @@ BASE = "https://mosesagentic.com"
 
 HEAD = S.HEAD.replace('<link rel="stylesheet" href="/vendor/site-ticker.css">\n', "").replace(
     '\n<script src="/vendor/site-ticker.js" defer></script>', "") + (
-    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261214e">\n<script src="/vendor/site-pages.js?v=20261214d" defer></script>')
+    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261214f">\n<script src="/vendor/site-pages.js?v=20261214d" defer></script>')
 
 # ---------------------------------------------------------------------------------------------- the agents we list
 # (key, name, categories, one line, three points). Ownership's list, November 30, 2026.
@@ -302,7 +302,7 @@ def websites(web, fine):
         for j, (lab, k) in enumerate(c * 2))) for i, c in enumerate(cols))
     card = web.replace('<h3 class="pg-h3">Website, built and managed</h3>', "", 1)
     panel = ('<section class="wsx-panel strip" id="wsx-panel" aria-labelledby="wsx-h">'
-             '<div id="wsx-body"><div class="wsx-l"><p class="pg-k">Plans</p><h2 class="wsx-h" id="wsx-h">Website, built and managed</h2><p class="wsx-incl">Build and management included in every plan. No separate build fee.</p></div>%s%s</div></section>' % (card, fine))
+             '<div id="wsx-body"><div class="wsx-l"><p class="pg-k">Plans</p><h2 class="wsx-h" id="wsx-h">Website, built and managed</h2><p class="wsx-incl">For one low monthly subscription.</p></div>%s%s</div></section>' % (card, fine))
     phone = ('<div class="wsc-ph" aria-hidden="true"><div class="wsc-scr"><img src="img/m-bz-home.webp" alt="" width="720" height="6646"></div><i></i></div>')
     hero = ('<section class="wsc" aria-label="What we have built"><div class="wsc-wall" aria-hidden="true">%s</div><div class="wsc-shade"></div>'
             '<div class="wsc-copy"><h1>Everything we <em>build</em>, running for you.</h1></div>%s</section>' % (wall, phone))
@@ -399,7 +399,7 @@ def socialpage(social, fine):
     card = social.replace('<h3 class="pg-h3">Social media, run for you</h3>', "", 1)
     panel = ('<section class="wsx-panel strip" id="wsx-panel" aria-labelledby="wsx-h">'
              '<div id="wsx-body"><div class="wsx-l"><p class="pg-k">Plans</p><h2 class="wsx-h" id="wsx-h">Social media, run for you</h2>'
-             '<p class="wsx-incl">Setup and management included in every plan.</p></div>%s%s</div></section>' % (card, fine))
+             '<p class="wsx-incl">For one low monthly subscription.</p></div>%s%s</div></section>' % (card, fine))
     page("/services/social/", "Social media we run for you | Moses Agentic",
          "Moses Agentic sets up and runs your social media: Instagram, Facebook, TikTok, X, LinkedIn, YouTube and more, posted and tracked every month.",
          hero + panel + '<script src="/vendor/cart.js" defer></script>', "/services/")
@@ -428,7 +428,7 @@ def agenticpage(agentic, fine):
     card = agentic.replace('<h3 class="pg-h3">Agents and digital executives</h3>', "", 1)
     panel = ('<section class="wsx-panel strip" id="wsx-panel" aria-labelledby="wsx-h">'
              '<div id="wsx-body"><div class="wsx-l"><p class="pg-k">Plans</p><h2 class="wsx-h" id="wsx-h">Agents and digital executives</h2>'
-             '<p class="wsx-incl">Setup and management included in every plan.</p></div>%s%s</div></section>' % (card, fine))
+             '<p class="wsx-incl">For one low monthly subscription.</p></div>%s%s</div></section>' % (card, fine))
     js = ('<script>(function(){'
           'var im=document.querySelector(".wsc-scr img"),sc=document.querySelector(".wsc-scr"),t=0;'
           'if(!matchMedia("(prefers-reduced-motion: reduce)").matches){(function f(){var m=im.offsetHeight-sc.offsetHeight;if(m>0){t+=.5;im.style.transform="translateY("+(-(t%m))+"px)";}requestAnimationFrame(f);})();}})();</script>')

@@ -23,7 +23,7 @@ BASE = "https://mosesagentic.com"
 
 HEAD = S.HEAD.replace('<link rel="stylesheet" href="/vendor/site-ticker.css">\n', "").replace(
     '\n<script src="/vendor/site-ticker.js" defer></script>', "") + (
-    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261214n">\n<script src="/vendor/site-pages.js?v=20261214d" defer></script>')
+    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261214o">\n<script src="/vendor/site-pages.js?v=20261214d" defer></script>')
 
 # ---------------------------------------------------------------------------------------------- the agents we list
 # (key, name, categories, one line, three points). Ownership's list, November 30, 2026.
@@ -253,14 +253,14 @@ def services():
                     "Posts planned, published and managed for you", "Analytics on your reach, followers and engagement",
                     "Campaigns adjusted and managed to reach the right audience", "You send the photos, videos and copy, or we refer you to trusted creators"]) +
               '<p class="pp"><b>Custom quote</b><small>Priced by how many platforms you use and how often you post.</small></p>'
-              '<a class="ms-btn go" href="mailto:welcome@mosesagentic.com?subject=Social%20media%20quote&amp;body=Hi%2C%20I%20would%20like%20a%20quote%20for%20social%20media%20management.%0D%0A%0D%0ABusiness%20name%3A%0D%0AWebsite%3A%0D%0APlatforms%20%28for%20example%20Instagram%2C%20Facebook%2C%20TikTok%2C%20LinkedIn%2C%20X%2C%20YouTube%29%3A%0D%0AHow%20often%20you%20would%20like%20us%20to%20post%3A%0D%0ABest%20phone%20number%3A">Request a quote</a></article>')
+              '<a class="ms-btn go" data-quote href="mailto:welcome@mosesagentic.com?subject=Social%20media%20quote&amp;body=Hi%2C%20I%20would%20like%20a%20quote%20for%20social%20media%20management.%0D%0A%0D%0ABusiness%20name%3A%0D%0AWebsite%3A%0D%0APlatforms%20%28for%20example%20Instagram%2C%20Facebook%2C%20TikTok%2C%20LinkedIn%2C%20X%2C%20YouTube%29%3A%0D%0AHow%20often%20you%20would%20like%20us%20to%20post%3A%0D%0ABest%20phone%20number%3A">Request a quote</a></article>')
     # Managed agents are tailored to each client and priced by quote (Max, December 14, 2026). Ready-made agents keep their prices on the Marketplace.
     agentic = ('<article class="card plan" id="plan-agentic"><h3 class="pg-h3">Agents and digital executives</h3>'
                + ul(["Agents and digital executives built around how your business works", "Or ready-made agents for your industry",
                      "Connected to the tools you already use", "Set up to learn your rules and how you work", "Run and watched by us every day",
                      "Everything prepared as a draft for your approval"]) +
                '<p class="pp"><b>Custom quote</b><small>Tailored to your business: priced by what the agents handle and the tools they connect to.</small></p>'
-               '<a class="ms-btn go" href="mailto:welcome@mosesagentic.com?subject=Agents%20quote&amp;body=Hi,%20I%20would%20like%20a%20quote%20for%20agents%20or%20digital%20executives.%0D%0A%0D%0ABusiness%20name%3A%0D%0AWebsite%3A%0D%0AWhat%20you%20would%20like%20the%20agents%20to%20handle%3A%0D%0ATools%20you%20use%20today%3A%0D%0ABest%20phone%20number%3A">Request a quote</a>'
+               '<a class="ms-btn go" data-quote href="mailto:welcome@mosesagentic.com?subject=Agents%20quote&amp;body=Hi,%20I%20would%20like%20a%20quote%20for%20agents%20or%20digital%20executives.%0D%0A%0D%0ABusiness%20name%3A%0D%0AWebsite%3A%0D%0AWhat%20you%20would%20like%20the%20agents%20to%20handle%3A%0D%0ATools%20you%20use%20today%3A%0D%0ABest%20phone%20number%3A">Request a quote</a>'
                '<a class="ms-btn ghost go2" href="/marketplace/">Browse ready-made agents</a></article>')
     fine = '<p class="note fine">Plans renew automatically each month at the price shown, for the term you choose, until you cancel. Cancel by emailing welcome@mosesagentic.com; it takes effect at the end of the period you have paid for. Taxes may apply. See the <a href="/terms/">Terms</a> and <a href="/disclosures/#subscriptions">Disclosures</a>.</p>'
     dlg = lambda k, card: ('<dialog class="svc-dlg" id="dlg-%s" aria-label="%s plans"><button type="button" class="svc-x" aria-label="Close">&times;</button>%s%s</dialog>'
@@ -369,6 +369,28 @@ def _dash(k, title, period, stats, chart, col):
                chart))
 
 
+def quote_dialog(lead, title, ask, hint):
+    """Request a quote opens this form on the page (December 14, 2026: a mail link does nothing on computers with no
+    email program set up). It posts to the same lead endpoint as the site's other request forms."""
+    return ('<dialog class="svc-dlg qdlg" id="quote" aria-labelledby="quote-h"><button type="button" class="svc-x" aria-label="Close">&times;</button>'
+            '<h2 class="qd-h" id="quote-h">%s</h2><p class="qd-p">Tell us a little about your business and we will send you a quote.</p>'
+            '<form data-lead="%s" novalidate>'
+            '<label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>'
+            '<div class="two"><label>Name<input name="name" autocomplete="name" required></label>'
+            '<label>Business<input name="company" autocomplete="organization"></label></div>'
+            '<div class="two"><label>Email<input name="email" type="email" autocomplete="email"></label>'
+            '<label>Phone<input name="phone" type="tel" autocomplete="tel"></label></div>'
+            '<label>%s<input name="interest" placeholder="%s"></label>'
+            '<label>Anything else we should know?<textarea name="message" rows="3"></textarea></label>'
+            '<p class="err" role="alert" hidden></p>'
+            '<button class="ms-btn" type="submit">Request a quote</button>'
+            '<p class="qd-or">Or email <a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a></p></form></dialog>'
+            '<script>(function(){var d=document.getElementById("quote");document.addEventListener("click",function(e){'
+            'var b=e.target.closest&&e.target.closest("[data-quote]");if(b&&d&&d.showModal){e.preventDefault();d.showModal();var n=d.querySelector("input[name=name]");if(n)n.focus();return;}'
+            'if(e.target.closest&&e.target.closest("#quote .svc-x"))d.close();});if(d)d.addEventListener("click",function(e){if(e.target===d)d.close();});})();</script>'
+            % (E(title), E(lead, True), E(ask), E(hint, True)))
+
+
 def socialpage(social, fine):
     dashes = [
         _dash("googleanalytics", "Google Analytics", "Last 28 days", [("Users", "12.4K", "+18%"), ("Sessions", "18.9K", "+12%"), ("Engagement", "61%", "+4%")],
@@ -425,7 +447,7 @@ def socialpage(social, fine):
              '<p class="wsx-incl">One monthly subscription, quoted for your platforms.</p></div>%s%s</div></section>' % (card, fine))
     page("/services/social/", "Social media we run for you | Moses Agentic",
          "Moses Agentic sets up and runs your social media: Instagram, Facebook, TikTok, X, LinkedIn, YouTube and more, posted and tracked every month.",
-         hero + panel + '<script src="/vendor/cart.js" defer></script>', "/services/")
+         hero + panel + quote_dialog("Social media quote", "Get a social media quote", "Which platforms do you use?", "For example Instagram, Facebook, TikTok, LinkedIn") + '<script src="/vendor/cart.js" defer></script>', "/services/")
 
 
 # Agentic page (Max, December 14, 2026): the same layout, with snapshots of the agents and agent apps we built
@@ -457,7 +479,7 @@ def agenticpage(agentic, fine):
           'if(!matchMedia("(prefers-reduced-motion: reduce)").matches){(function f(){var m=im.offsetHeight-sc.offsetHeight;if(m>0){t+=.5;im.style.transform="translateY("+(-(t%m))+"px)";}requestAnimationFrame(f);})();}})();</script>')
     page("/services/agentic/", "Agents and digital executives, run for you | Moses Agentic",
          "Moses Agentic builds and runs agents and digital executives for your business: ready-made from the Marketplace or custom, connected to your tools and watched by us.",
-         hero + panel + js + '<script src="/vendor/cart.js" defer></script>', "/services/")
+         hero + panel + quote_dialog("Agents quote", "Get a quote for agents", "What should the agents handle?", "For example intake calls, bookkeeping, proposals") + js + '<script src="/vendor/cart.js" defer></script>', "/services/")
 
 
 # --------------------------------------------------------------------------------------------------------- academy

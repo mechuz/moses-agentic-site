@@ -255,7 +255,7 @@ def services():
                + ul(["Ready-made agents for your industry, by the month", "Or a custom agent built around how your business works", "Connected to the tools you use, run and watched by us"]) +
                '<p class="pp"><b>From $149</b> a month<small>Ready-made agents on the Marketplace.</small></p>'
                '<a class="ms-btn go" href="/marketplace/">Browse agents</a>'
-               '<a class="ms-btn ghost go2" href="mailto:welcome@mosesagentic.com?subject=Custom%20agent">Custom agent? Email us for a quote</a></article>')
+               '<a class="ms-btn ghost go2" href="mailto:welcome@mosesagentic.com?subject=Custom%20agent">Custom agent? Email us</a></article>')
     fine = '<p class="note fine">Plans renew automatically each month at the price shown, for the term you choose, until you cancel. Cancel by emailing welcome@mosesagentic.com; it takes effect at the end of the period you have paid for. Taxes may apply. See the <a href="/terms/">Terms</a> and <a href="/disclosures/#subscriptions">Disclosures</a>.</p>'
     dlg = lambda k, card: ('<dialog class="svc-dlg" id="dlg-%s" aria-label="%s plans"><button type="button" class="svc-x" aria-label="Close">&times;</button>%s%s</dialog>'
                            % (k, k.title(), card, fine))
@@ -384,16 +384,24 @@ def socialpage(social, fine):
         cols[i % 5].append(t)
     wall = "".join('<div class="wsc-col" style="--d:%ss;--o:%s%%">%s</div>' % (40 + i * 7, -i * 9, "".join('<figure class="sx">%s</figure>' % t for t in c * 2))
                    for i, c in enumerate(cols))
-    # the phone: this week's posts, scheduled across the channels
-    week = [("instagram", "#E4405F", "Mon 9:00 AM", "New menu photos, carousel"), ("linkedin", "#0A66C2", "Mon 11:30 AM", "Hiring post for the front desk"),
-            ("facebook", "#0866FF", "Tue 12:00 PM", "Weekend event announcement"), ("tiktok", "#000000", "Tue 6:00 PM", "Behind-the-scenes video, 30 sec"),
-            ("x", "#000000", "Wed 10:00 AM", "Industry news with our take"), ("youtube", "#FF0000", "Wed 4:00 PM", "How-to video, 4 min"),
-            ("instagram", "#E4405F", "Thu 9:00 AM", "Customer story, reel"), ("google", "#4285F4", "Thu 2:00 PM", "Holiday hours update"),
-            ("pinterest", "#BD081C", "Fri 11:00 AM", "Gift guide pins"), ("facebook", "#0866FF", "Fri 5:00 PM", "Weekend special")]
-    feed = "".join('<li><span class="fi" style="background:%s">%s</span><div><b>%s</b><small>%s</small></div><i>Scheduled</i></li>'
-                   % (c, _icon(k), E(t), E(w)) for k, c, w, t in week)
-    phone = ('<div class="wsc-ph" aria-hidden="true"><div class="wsc-scr sp-scr"><div class="sp-hd"><b>This week</b><small>10 posts on 8 channels · sample</small></div>'
-             '<ul class="sp-feed">%s%s</ul></div><i></i></div>' % (feed, feed))
+    # the phone: a feed of posts across the channels (Max, December 14, 2026: Instagram photos, Facebook, X, TikTok, YouTube)
+    def head(k, col, name, when):
+        return ('<div class="pf-h"><span class="fi" style="background:%s">%s</span><div><b>%s</b><small>%s</small></div></div>'
+                % (col, _icon(k, "#111" if col == "#FFFC00" else "#fff"), E(name), E(when)))
+    heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.3C1 7.9 3.6 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.4 0 6 3.4 4.5 7.2C19.5 16.4 12 21 12 21z"/></svg>'
+    play = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>'
+    posts = [
+        '<li class="pf ig">%s<img src="img/cafe.webp" alt="" loading="lazy"><div class="pf-a">%s<span>1,284 likes</span></div><p><b>yourbrand</b> New menu, starting this weekend.</p></li>' % (head("instagram", "#E4405F", "Instagram", "2 hours ago"), heart),
+        '<li class="pf fb">%s<p>We are open late this Friday. Come by and see the new space.</p><img src="img/lobby.webp" alt="" loading="lazy"><div class="pf-a"><span>Like · 236</span><span>Comment · 18</span><span>Share · 9</span></div></li>' % head("facebook", "#0866FF", "Facebook", "Yesterday"),
+        '<li class="pf x">%s<p>Three things every owner should check before signing a lease. A short thread.</p><div class="pf-a"><span>Reposts 42</span><span>Likes 318</span><span>Views 12.4K</span></div></li>' % head("x", "#000000", "X", "5 hours ago"),
+        '<li class="pf tt">%s<div class="pf-v" style="background-image:url(img/store.webp)"><span class="pl">%s</span><span class="tag">0:28</span></div><div class="pf-a"><span>46.2K views</span><span>3.1K likes</span></div></li>' % (head("tiktok", "#000000", "TikTok", "Today"), play),
+        '<li class="pf yt">%s<div class="pf-v wide" style="background-image:url(img/office.webp)"><span class="pl red">%s</span><span class="tag">4:12</span></div><p><b>How we plan a month of content</b></p><div class="pf-a"><span>8.9K views</span><span>2 days ago</span></div></li>' % (head("youtube", "#FF0000", "YouTube", "Channel"), play),
+        '<li class="pf ig">%s<img src="img/tower.webp" alt="" loading="lazy"><div class="pf-a">%s<span>962 likes</span></div><p><b>yourbrand</b> Our new location is open.</p></li>' % (head("instagram", "#E4405F", "Instagram", "3 days ago"), heart),
+        '<li class="pf li">%s<p>We are hiring a front desk lead. Know someone great?</p><img src="img/desk.webp" alt="" loading="lazy"><div class="pf-a"><span>148 reactions</span><span>21 comments</span></div></li>' % head("linkedin", "#0A66C2", "LinkedIn", "1 day ago"),
+    ]
+    feed = "".join(posts)
+    phone = ('<div class="wsc-ph" aria-hidden="true"><div class="wsc-scr sp-scr"><div class="sp-hd"><b>Your channels</b><small>Posted for you · sample</small></div>'
+             '<ul class="pf-feed">%s%s</ul></div><i></i></div>' % (feed, feed))
     hero = ('<section class="wsc wsc-social" aria-label="Social media we run"><div class="wsc-wall" aria-hidden="true">%s</div><div class="wsc-shade"></div>'
             '<div class="wsc-copy"><h1>Every channel, <em>running</em> for you.</h1></div>%s</section>' % (wall, phone))
     card = social.replace('<h3 class="pg-h3">Social media, run for you</h3>', "", 1)

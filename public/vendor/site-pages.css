@@ -376,3 +376,20 @@ body:has(.wsc) .wsc { min-height: 240px; }
 @media (min-width: 1101px) { .wsx-panel.strip .plan ul li { white-space: normal; } .wsx-panel.strip .plan ul { font-size: .78rem; column-gap: 1.1rem; } .wsx-panel.strip .pp b { min-width: 3.3ch; } }
 /* a thin line between the plan's title and its features (December 14, 2026) */
 @media (min-width: 821px) { .wsx-panel.strip .wsx-l { align-self: stretch; align-content: center; padding-right: 1.4rem; border-right: 1px solid #E3EAF4; } .wsx-incl { color: #44546B; font-weight: 500; } }
+/* social page phone: a feed of posts across the channels */
+.pf-feed { list-style: none; margin: 0; padding: 8px; display: grid; gap: 8px; animation: spFeed 48s linear infinite; }
+.pf { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 14px -10px rgba(11,37,69,.5); font-family: var(--ms-f); color: #0B2545; }
+.pf-h { display: flex; align-items: center; gap: 8px; padding: 8px 9px; } .pf-h b { display: block; font: 600 .72rem/1.2 var(--ms-f); } .pf-h small { color: #5B6B82; font-size: .6rem; }
+.pf-h .fi { width: 24px; height: 24px; border-radius: 7px; } .pf-h .fi svg { width: 13px; height: 13px; }
+.pf img { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; }
+.pf.fb img, .pf.li img { aspect-ratio: 16 / 10; }
+.pf p { margin: 0; padding: 7px 9px; font: 400 .68rem/1.35 var(--ms-f); } .pf p b { font-weight: 600; }
+.pf-a { display: flex; align-items: center; gap: 10px; padding: 6px 9px; color: #5B6B82; font: 500 .6rem var(--ms-f); border-top: 1px solid #EEF2F7; }
+.pf-a svg { width: 14px; height: 14px; fill: #E4405F; }
+.pf-v { position: relative; aspect-ratio: 9 / 13; background: #111 center / cover; }
+.pf-v.wide { aspect-ratio: 16 / 9; }
+.pf-v .pl { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgba(0,0,0,.55); }
+.pf-v .pl.red { width: 46px; height: 32px; border-radius: 9px; background: #FF0000; }
+.pf-v .pl svg { width: 20px; height: 20px; fill: #fff; } .pf-v .tag { position: absolute; right: 6px; bottom: 6px; padding: 2px 5px; border-radius: 4px; background: rgba(0,0,0,.7); color: #fff; font: 600 .55rem var(--ms-f); }
+@media (prefers-reduced-motion: reduce) { .pf-feed { animation: none; } }
+@media (min-width: 1101px) { .wsx-panel.strip #plan-agentic { grid-template-columns: minmax(0, 1fr) 310px 180px; } .wsx-panel.strip #plan-agentic .go2 { padding: .55rem .6rem; font-size: .8rem; justify-self: stretch; text-align: center; } }

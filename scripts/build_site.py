@@ -23,7 +23,7 @@ BASE = "https://mosesagentic.com"
 
 HEAD = S.HEAD.replace('<link rel="stylesheet" href="/vendor/site-ticker.css">\n', "").replace(
     '\n<script src="/vendor/site-ticker.js" defer></script>', "") + (
-    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261214j">\n<script src="/vendor/site-pages.js?v=20261214d" defer></script>')
+    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261214k">\n<script src="/vendor/site-pages.js?v=20261214d" defer></script>')
 
 # ---------------------------------------------------------------------------------------------- the agents we list
 # (key, name, categories, one line, three points). Ownership's list, November 30, 2026.
@@ -239,8 +239,9 @@ def services():
     web = plan("Web", "Website, built and managed",
                "",
                ["Up to 25 pages", "Custom design for your brand", "Mobile-friendly on every screen",
-                "Contact and quote forms", "Set up for search (SEO basics)",
-                "Hosting and SSL security", "Launched on your domain", "Monthly updates and support"],
+                "Contact and quote forms", "Booking and scheduling links", "Photo galleries and maps",
+                "Set up for search (SEO basics)", "Google Analytics set up", "Hosting and SSL security",
+                "Launched on your domain", "Monthly updates and support"],
                [("24 months", 149, "24-month plan. Build and management included.", "7sY14m79x4n1gmv1uL0co06", "website-24"),
                 ("12 months", 199, "12-month plan. Build and management included.", "fZu3cufG3bPt1rB7T90co07", "website-12"),
                 ("Monthly", 249, "Month to month. Build and management included.", "mailto:welcome@mosesagentic.com?subject=Website%20monthly%20plan", "")],
@@ -248,12 +249,15 @@ def services():
     # Social media is priced by quote (Max, December 14, 2026): it depends on how many platforms a business uses.
     # The person writes to us themselves (an email they send); nothing goes out to them automatically.
     social = ('<article class="card plan" id="plan-social"><h3 class="pg-h3">Social media, run for you</h3>'
-              + ul(["Any platforms you use: Instagram, Facebook, TikTok, X, LinkedIn, YouTube and more", "A posting schedule set with you",
-                    "You send the photos, videos and copy, or we refer you to trusted creators"]) +
+              + ul(["Setup and configuration of your social media accounts", "Google Business Profile, Meta Business, YouTube and every other platform you use",
+                    "Posts planned, published and managed for you", "Analytics on your reach, followers and engagement",
+                    "Campaigns adjusted and managed to reach the right audience", "You send the photos, videos and copy, or we refer you to trusted creators"]) +
               '<p class="pp"><b>Custom quote</b><small>Priced by how many platforms you use and how often you post.</small></p>'
               '<a class="ms-btn go" href="mailto:welcome@mosesagentic.com?subject=Social%20media%20quote&amp;body=Hi%2C%20I%20would%20like%20a%20quote%20for%20social%20media%20management.%0D%0A%0D%0ABusiness%20name%3A%0D%0AWebsite%3A%0D%0APlatforms%20%28for%20example%20Instagram%2C%20Facebook%2C%20TikTok%2C%20LinkedIn%2C%20X%2C%20YouTube%29%3A%0D%0AHow%20often%20you%20would%20like%20us%20to%20post%3A%0D%0ABest%20phone%20number%3A">Request a quote</a></article>')
     agentic = ('<article class="card plan" id="plan-agentic"><h3 class="pg-h3">Agents and digital executives</h3>'
-               + ul(["Ready-made agents for your industry, by the month", "Or a custom agent built around how your business works", "Connected to the tools you use, run and watched by us"]) +
+               + ul(["Ready-made agents for your industry, by the month", "Or a custom agent built around how your business works",
+                     "Connected to the tools you already use", "Set up to learn your rules and how you work", "Run and watched by us every day",
+                     "Everything prepared as a draft for your approval"]) +
                '<p class="pp"><b>From $149</b> a month<small>Ready-made agents on the Marketplace.</small></p>'
                '<a class="ms-btn go" href="/marketplace/">Browse agents</a>'
                '<a class="ms-btn ghost go2" href="mailto:welcome@mosesagentic.com?subject=Custom%20agent">Custom agent? Email us</a></article>')

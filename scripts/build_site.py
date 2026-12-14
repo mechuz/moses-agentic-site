@@ -103,7 +103,18 @@ def form(lead, title, sub, extra="", interest="What are you interested in?", but
         "soft", "contact")
 
 
-def page(path, title, desc, body, current=""):
+def topnav(current):
+    """The header with the three verticals as a menu, and the front page's footer (Max, December 14, 2026, on the Websites page)."""
+    links = "".join('<a href="%s"%s>%s</a>' % (h, ' aria-current="page"' if h == current else "", n) for h, n in (("/marketplace/", "Marketplace"), ("/services/", "Services"), ("/academy/", "Academy")))
+    head = S.HEADER.replace('<a class="ms-team"', '<nav class="ms-menu" aria-label="Sections">%s</nav><a class="ms-team"' % links, 1)
+    foot = ('<footer class="ft"><a href="/about/">About us</a><a href="/marketplace/sell/">Partner with us</a><a href="/academy/">Academy</a><a href="/support/">Support</a>'
+            '<a href="/privacy/">Privacy</a><a href="/privacy/#cookies" data-cookie-settings>Cookie settings</a><a href="/disclosures/">Disclosures</a>'
+            '<a href="/disclosures/#privacy-choices">Your privacy choices</a><a href="/terms/">Terms</a><a href="/abrakadabra/" rel="nofollow">Team</a>'
+            '<a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a><span>&copy; %d Moses Agentic LLC</span></footer>' % YEAR)
+    return head, foot
+
+
+def page(path, title, desc, body, current="", menu=False):
     url = BASE + path
     out = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
            '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
@@ -112,7 +123,7 @@ def page(path, title, desc, body, current=""):
            '<meta property="og:site_name" content="Moses Agentic">\n<meta property="og:title" content="%s">\n'
            '<meta property="og:description" content="%s">\n<meta property="og:url" content="%s">\n'
            '<meta property="og:image" content="%s/og.png">\n<meta name="theme-color" content="#0B2545">\n%s\n</head>\n<body>\n%s\n<main>\n%s\n</main>\n%s\n%s\n</body>\n</html>\n'
-           % (E(title), E(desc, True), url, E(title, True), E(desc, True), url, BASE, HEAD, S.HEADER, body, S.footer(YEAR), S.dock(current)))
+           % (E(title), E(desc, True), url, E(title, True), E(desc, True), url, BASE, HEAD, *((topnav(current)[0], body, topnav(current)[1], '') if menu else (S.HEADER, body, S.footer(YEAR), S.dock(current)))))
     d = os.path.join(PUB, path.strip("/"))
     os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
@@ -291,20 +302,19 @@ def websites(web, fine):
         '<figure><img src="img/%s.webp" alt="" loading="%s" decoding="async"><figcaption>%s</figcaption></figure>' % (k, "eager" if j < 3 else "lazy", lab)
         for j, (lab, k) in enumerate(c * 2))) for i, c in enumerate(cols))
     card = web.replace('<h3 class="pg-h3">Website, built and managed</h3>', "", 1)
-    panel = ('<aside class="wsx-panel strip" id="wsx-panel" aria-labelledby="wsx-h"><button type="button" class="wsx-hide" aria-expanded="true" aria-controls="wsx-body">Hide plans</button>'
-             '<div id="wsx-body"><p class="pg-k">Plans</p><h2 class="wsx-h" id="wsx-h">Website, built and managed</h2>%s%s</div></aside>' % (card, fine))
+    panel = ('<section class="wsx-panel strip" id="wsx-panel" aria-labelledby="wsx-h">'
+             '<div id="wsx-body"><p class="pg-k">Plans</p><h2 class="wsx-h" id="wsx-h">Website, built and managed</h2>%s%s</div></section>' % (card, fine))
     phone = ('<div class="wsc-ph" aria-hidden="true"><div class="wsc-scr"><img src="img/m-bz-home.webp" alt="" width="720" height="6646"></div><i></i></div>')
     hero = ('<section class="wsc" aria-label="What we have built"><div class="wsc-wall" aria-hidden="true">%s</div><div class="wsc-shade"></div>'
             '<div class="wsc-copy"><p class="wsc-k">Our work</p><h1>Everything we <em>build</em>, running.</h1>'
             '<p>Websites, apps and operating systems, designed, built and run by us.</p>'
             '<div class="wsc-tags"><span>Websites</span><span>Apps</span><span>Operating systems</span></div></div>%s</section>' % (wall, phone))
-    js = ('<script>(function(){var p=document.getElementById("wsx-panel"),b=p.querySelector(".wsx-hide");'
-          'b.addEventListener("click",function(){var h=p.classList.toggle("min");b.textContent=h?"See plans":"Hide plans";b.setAttribute("aria-expanded",String(!h));});'
+    js = ('<script>(function(){'
           'var im=document.querySelector(".wsc-scr img"),sc=document.querySelector(".wsc-scr"),t=0;'
           'if(!matchMedia("(prefers-reduced-motion: reduce)").matches){(function f(){var m=im.offsetHeight-sc.offsetHeight;if(m>0){t+=.5;im.style.transform="translateY("+(-(t%m))+"px)";}requestAnimationFrame(f);})();}})();</script>')
     page("/services/websites/", "Websites we build and manage | Moses Agentic",
          "Websites designed, built, launched on your domain and managed every month by Moses Agentic. See what we have built and the plans.",
-         hero + panel + js + '<script src="/vendor/cart.js" defer></script>', "/services/")
+         hero + panel + js + '<script src="/vendor/cart.js" defer></script>', "/services/", menu=True)
 
 
 # --------------------------------------------------------------------------------------------------------- academy

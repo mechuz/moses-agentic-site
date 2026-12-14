@@ -277,3 +277,19 @@ a.svc { text-align: left; }
 .wsc-ph { top: 4%; width: min(20vw, calc((100svh - 440px) * .48), 280px); }
 @media (max-width: 820px) { .wsc-ph { display: none; } .wsc-copy { top: 26%; right: 20px; } .wsc h1 { font-size: clamp(2.8rem, 13vw, 4.2rem); } }
 @media (max-width: 820px) { .wsc-tags { display: none; } .wsc-copy { top: 22%; } }
+/* Websites page, December 14, 2026 (later): the three verticals as a menu in the header, plans flush under the
+   showcase, and the front page's footer */
+.ms-menu { display: flex; gap: clamp(.8rem, 2.4vw, 2rem); margin-inline-start: auto; }
+.ms-menu a { color: var(--ms-ink); text-decoration: none; font: 600 1rem var(--ms-f); padding: .45rem .2rem; border-bottom: 2px solid transparent; }
+.ms-menu a:hover, .ms-menu a[aria-current="page"] { color: var(--ms-blue); border-bottom-color: var(--ms-blue); }
+.ms-menu + .ms-team { margin-inline-start: clamp(.8rem, 2vw, 1.6rem); }
+@media (max-width: 860px) { .ms-menu { gap: .8rem; } .ms-menu a { font-size: .92rem; } .ms-menu + .ms-team { margin-inline-start: .6rem; } }
+@media (max-width: 420px) { .ms-menu { gap: .55rem; } .ms-menu a { font-size: .82rem; } }
+.wsc { height: calc(100svh - 88px - 150px); min-height: 460px; }
+.wsx-panel.strip { position: relative; inset: auto; z-index: 3; bottom: auto; background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; border: 0; border-bottom: 1px solid var(--ms-line); padding: 20px clamp(16px, 3vw, 40px) 14px; }
+.ft { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem 1.4rem; padding: 18px max(5vw, 16px) calc(18px + env(safe-area-inset-bottom, 0px)); font: 400 .9rem var(--ms-f); color: #44546B; }
+.ft a { color: #44546B; text-decoration: none; } .ft a:hover { color: var(--ms-blue); } .ft a:first-child { color: var(--ms-ink); font-weight: 600; }
+@media (max-width: 820px) { .wsc { height: 62svh; min-height: 420px; } .wsc-copy { top: 44%; } }
+@media (max-width: 480px) { .ms-menu ~ * { flex: none; } .ms-top:has(.ms-menu) .ms-brand img { content: url(/logo-mark.svg); width: 34px; height: 33px; }
+  .ms-menu { gap: .9rem; } .ms-menu a { font-size: .9rem; } }
+@media (max-width: 400px) { .ms-menu + .ms-team { display: none; } }

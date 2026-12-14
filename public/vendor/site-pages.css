@@ -293,3 +293,8 @@ a.svc { text-align: left; }
 @media (max-width: 480px) { .ms-menu ~ * { flex: none; } .ms-top:has(.ms-menu) .ms-brand img { content: url(/logo-mark.svg); width: 34px; height: 33px; }
   .ms-menu { gap: .9rem; } .ms-menu a { font-size: .9rem; } }
 @media (max-width: 400px) { .ms-menu + .ms-team { display: none; } }
+/* pages with the front page's footer: no room kept for the bottom menu, footer pinned to the very bottom, as on the front page */
+body:has(> footer.ft) { padding-bottom: 0; min-height: 100svh; display: flex; flex-direction: column; }
+body:has(> footer.ft) > main { flex: 1 0 auto; }
+footer.ft { padding: 14px max(5vw, 16px) calc(14px + env(safe-area-inset-bottom, 0px)); }
+footer.ft { font: 400 .9rem/1.5 Outfit, system-ui, sans-serif; letter-spacing: normal; } .wsx-panel.strip { border-bottom: 0; }

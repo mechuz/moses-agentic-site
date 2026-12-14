@@ -334,7 +334,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
   const HOW_I = ['I connect to the tools you already use: your email, your cloud storage and your systems.', 'I prepare everything as a draft. You review it, decide and send.', 'I learn your rules on style, tone and confidentiality, and get more consistent with every correction.', 'I never sign anything, move money or accept terms on your behalf.'];
   const HOW_WE = HOW_I.map(x => x.replace(/^I /, 'We ').replace(/ I /g, ' we '));
   const A = [
-    { n: 'BizziLaw', c: I, p: 1200, per: 'for law firms', lv: 'Operating system', ind: ['Legal'], t: 'Executive', f: ['Operations', 'Finance', 'Compliance'], l: 'The whole law office on one platform: front desk, cases, deadlines, drafting, billing and a client portal.', prop: 'board',
+    { n: 'BizziLaw', c: I, p: 499, per: 'for law firms', lv: 'Operating system', ind: ['Legal'], t: 'Executive', f: ['Operations', 'Finance', 'Compliance'], l: 'The whole law office on one platform: front desk, cases, deadlines, drafting, billing and a client portal.', prop: 'board',
       me: 'We are BizziLaw, the operating system for a law firm. One secure platform runs the office: we answer and sort every call, text and email, keep every matter moving by stage, turn court papers into deadlines and to-dos, prepare the drafts, keep trust and operating money apart, and give your clients a portal so they call less. The attorney approves everything before it goes out.',
       bots: [R('Front desk', B, 'env', 'I answer the main line and sort every call, text, email and website request. Urgent calls go straight to your staff, and new cases come with the court record already pulled.'),
         R('Docket keeper', S, 'clip', 'I turn notices and court dates into deadlines and to-dos. A notice of entry comes in, and the notice of appeal is on the list with its 30-day deadline.'),
@@ -392,7 +392,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
       d: ['I track census and occupancy every day, building by building.', 'I compare operating results to budget.', 'I watch staffing schedules and prepare payroll stats.', 'I follow up on billing and collections.', 'I prepare monthly reports for your owners and lenders.'],
       how: HOW_I,
       steps: [[0, 'I\'m updating census and occupancy for every building.'], [0, 'I\'m comparing this month\'s results to budget.'], [0, 'Overtime is up in one building. I flagged it with the payroll stats.'], [0, 'I\'m preparing the owner and lender reports.'], [0, 'Your reports are ready.']] },
-    { n: 'AbraKadabra Proposals', c: S, p: 59, ind: IND, t: 'Tool', f: ['Sales', 'Marketing'], l: 'From idea to proposal, with a full video presentation.', prop: 'paper', hat: true,
+    { n: 'AbraKadabra Proposals', c: S, p: 249, ind: IND, t: 'Tool', f: ['Sales', 'Marketing'], l: 'From idea to proposal, with a full video presentation.', prop: 'paper', hat: true,
       me: 'I am AbraKadabra. Tell me which business you want to win. I research it, write a branded proposal that shows the savings against hiring, design a website concept, and present it all in a narrated video. From idea to proposal, like magic.',
       bots: [R('AbraKadabra', S, 'wand', 'I turn an idea into a proposal.')],
       d: ['I research the business you are pitching.', 'I write a branded proposal, with the savings against hiring.', 'I design a website concept for them.', 'I produce a narrated video presentation.'],
@@ -731,7 +731,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
         .catch(() => { btn.disabled = false; err.textContent = 'That did not go through. Please try again, or email welcome@mosesagentic.com.'; err.hidden = false; }); });
     $('#sheet .bf input[name=name]').focus(); };
   /* Add to cart, then check out with Stripe (/vendor/cart.js; Max, December 2, 2026). Agents without a price open the request form. */
-  const CODE = { 'The Deal Desk': 'agent-dealdesk', 'Healthcare SurveyPass': 'agent-surveypass', 'Chief Marketing Officer': 'agent-cmo', 'Chief Financial Officer': 'agent-cfo', 'CRE Acquisitions Director': 'agent-acq', 'CRE Asset Manager': 'agent-cre', 'Assisted Living Facility Asset Manager': 'agent-senior', 'AbraKadabra Proposals': 'agent-abk' };
+  const CODE = { 'The Deal Desk': 'agent-dealdesk', 'Healthcare SurveyPass': 'agent-surveypass', 'Chief Marketing Officer': 'agent-cmo', 'Chief Financial Officer': 'agent-cfo', 'CRE Acquisitions Director': 'agent-acq', 'CRE Asset Manager': 'agent-cre', 'Assisted Living Facility Asset Manager': 'agent-senior' };
   const buy = a => { if (isOS(a)) return ask(`Book a demo of ${a.n} (${a.lv.toLowerCase()}, $${a.p.toLocaleString('en-US')} a month ${a.per || ''}).`, `Demo: ${a.n}`); const k = a.p && CODE[a.n]; if (k && window.MACart) { close(); window.MACart.add(k); return; }
     ask(a.p ? `Subscribe to ${a.n} for $${a.p} a month.` : `Tell us about ${a.n}.`, a.p ? `Subscribe: ${a.n}` : `Demo: ${a.n}`); };
   let wt = 0;

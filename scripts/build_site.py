@@ -23,7 +23,7 @@ BASE = "https://mosesagentic.com"
 
 HEAD = S.HEAD.replace('<link rel="stylesheet" href="/vendor/site-ticker.css">\n', "").replace(
     '\n<script src="/vendor/site-ticker.js" defer></script>', "") + (
-    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261214o">\n<script src="/vendor/site-pages.js?v=20261214d" defer></script>')
+    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261214p">\n<script src="/vendor/site-pages.js?v=20261214d" defer></script>')
 
 # ---------------------------------------------------------------------------------------------- the agents we list
 # (key, name, categories, one line, three points). Ownership's list, November 30, 2026.
@@ -153,7 +153,7 @@ def about():
            '<meta property="og:site_name" content="Moses Agentic">\n<meta property="og:title" content="%s">\n'
            '<meta property="og:description" content="%s">\n<meta property="og:url" content="%s/about/">\n'
            '<meta property="og:image" content="%s/og.png">\n<meta name="theme-color" content="#FFFFFF">\n'
-           '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n<link rel="stylesheet" href="/vendor/site-header.css">\n<link rel="stylesheet" href="/vendor/chrome.css">\n</head>\n<body>\n%s\n</body>\n</html>\n'
+           '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n<link rel="stylesheet" href="/vendor/site-header.css">\n<link rel="stylesheet" href="/vendor/chrome.css?v=20261214p">\n</head>\n<body>\n%s\n</body>\n</html>\n'
            % (E(title), E(desc, True), BASE, E(title, True), E(desc, True), BASE, BASE, inner))
     d = os.path.join(PUB, "about"); os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
@@ -174,7 +174,7 @@ def marketplace():
            '<meta property="og:site_name" content="Moses Agentic">\n<meta property="og:title" content="%s">\n'
            '<meta property="og:description" content="%s">\n<meta property="og:url" content="%s/marketplace/">\n'
            '<meta property="og:image" content="%s/og.png">\n<meta name="theme-color" content="#FFFFFF">\n'
-           '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n<script src="/vendor/cart.js" defer></script>\n<link rel="stylesheet" href="/vendor/site-header.css">\n<link rel="stylesheet" href="/vendor/chrome.css">\n</head>\n<body>\n%s\n</body>\n</html>\n'
+           '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n<script src="/vendor/cart.js" defer></script>\n<link rel="stylesheet" href="/vendor/site-header.css">\n<link rel="stylesheet" href="/vendor/chrome.css?v=20261214p">\n</head>\n<body>\n%s\n</body>\n</html>\n'
            % (E(title), E(desc, True), BASE, E(title, True), E(desc, True), BASE, BASE, inner))
     d = os.path.join(PUB, "marketplace"); os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
@@ -384,6 +384,7 @@ def quote_dialog(lead, title, ask, hint):
             '<label>Anything else we should know?<textarea name="message" rows="3"></textarea></label>'
             '<p class="err" role="alert" hidden></p>'
             '<button class="ms-btn" type="submit">Request a quote</button>'
+            '<a class="ms-btn ghost qd-book" href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener">Book a call to discuss your project</a>'
             '<p class="qd-or">Or email <a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a></p></form></dialog>'
             '<script>(function(){var d=document.getElementById("quote");document.addEventListener("click",function(e){'
             'var b=e.target.closest&&e.target.closest("[data-quote]");if(b&&d&&d.showModal){e.preventDefault();d.showModal();var n=d.querySelector("input[name=name]");if(n)n.focus();return;}'

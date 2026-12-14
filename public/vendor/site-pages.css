@@ -488,3 +488,4 @@ nav.wsc-tabs { background: #EEF4FF; border-bottom: 1px solid #D6E4FB; padding: 9
 nav.wsc-tabs a { background: #fff; color: #1F6FFF; border: 1px solid #C9DAF7; box-shadow: 0 2px 6px -4px rgba(31,111,255,.4); }
 nav.wsc-tabs a:hover { background: #fff; border-color: #1F6FFF; }
 nav.wsc-tabs a[aria-current="page"] { background: #1F6FFF; color: #fff; border-color: #1F6FFF; }
+.qdlg .qd-book { justify-content: center; text-align: center; }

@@ -22,7 +22,7 @@ HEAD = (
     '<link rel="stylesheet" href="/vendor/site-header.css">\n'
     '<link rel="stylesheet" href="/vendor/site-shell.css">\n'
     '<link rel="stylesheet" href="/vendor/site-ticker.css">\n'
-    '<link rel="stylesheet" href="/vendor/chrome.css">\n'
+    '<link rel="stylesheet" href="/vendor/chrome.css?v=20261214p">\n'
     '<script src="/vendor/site-shell.js" defer></script>\n'
     '<script src="/vendor/site-ticker.js" defer></script>\n'
     '<script src="/vendor/consent.js" defer></script>\n'
@@ -42,6 +42,9 @@ TICKER = (
     '<script>document.documentElement.classList.add("has-ticker")</script>'
 )
 
+BOOK = "https://calendar.app.google/SziK8xiAre7NxCrR6"   # the Moses Agentic booking page (Google Calendar; Fireflies joins the call)
+BOOK_LINK = '<a class="ms-book" href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener" title="Book a call with us to discuss your project"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Book a call</span></a>'
+
 # the header: logo, the three verticals as a menu (the Team link was taken out on December 14, 2026) (Max, December 14, 2026: the bottom menu moved up here,
 # on every page). Styles for the menu and the footer: /vendor/chrome.css.
 MENU = [("/marketplace/", "Marketplace"), ("/services/", "Services"), ("/academy/", "Academy")]
@@ -56,7 +59,7 @@ def header(current=""):
     return (
         '<header class="top ms-top"><div class="ms-wrap">\n'
         '  <a class="ms-brand" href="/" aria-label="Moses Agentic home"><img src="/logo-full.png" alt="Moses Agentic" width="1088" height="216"></a>\n'
-        '  ' + menu(current) + '\n'
+        '  ' + menu(current) + BOOK_LINK + '\n'
         '</div></header>'
     )
 

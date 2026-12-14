@@ -210,6 +210,9 @@ def sell():
 
 
 # -------------------------------------------------------------------------------------------------------- services
+PAGES = {"web": "/services/websites/", "social": "/services/social/"}
+
+
 def services():
     SVC3 = [
         ("web", '<svg viewBox="0 0 48 48"><rect x="6" y="9" width="36" height="26" rx="5"/><path d="M6 16h36"/><path d="M18 41h12M24 35v6"/></svg>',
@@ -256,7 +259,7 @@ def services():
     fine = '<p class="note fine">Plans renew automatically each month at the price shown, for the term you choose, until you cancel. Cancel by emailing welcome@mosesagentic.com; it takes effect at the end of the period you have paid for. Taxes may apply. See the <a href="/terms/">Terms</a> and <a href="/disclosures/#subscriptions">Disclosures</a>.</p>'
     dlg = lambda k, card: ('<dialog class="svc-dlg" id="dlg-%s" aria-label="%s plans"><button type="button" class="svc-x" aria-label="Close">&times;</button>%s%s</dialog>'
                            % (k, k.title(), card, fine))
-    dialogs = dlg("social", social) + dlg("agentic", agentic)
+    dialogs = dlg("agentic", agentic)
     opener = ('<script>(function(){var d=document;d.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-dlg]");'
               'if(t){var g=d.getElementById(t.dataset.dlg);if(g&&g.showModal){g.showModal();}return;}'
               'var x=e.target.closest&&e.target.closest(".svc-x,.svc-dlg [data-cart],.svc-dlg a");if(x){var o=x.closest("dialog");if(o)o.close();}});'
@@ -264,11 +267,11 @@ def services():
     body = (
         S.hero('<h1 class="ms-h1 svc-h1">We build it, deploy it and <span class="ms-hl">operate it</span></h1>'
                + '<div class="svc3">' + "".join(
-                   ('<a class="svc" href="/services/websites/">' if k == "web" else '<button type="button" class="svc" data-dlg="dlg-%s">' % k)
+                   ('<a class="svc" href="%s">' % PAGES[k] if k in PAGES else '<button type="button" class="svc" data-dlg="dlg-%s">' % k)
                    + '<span class="svc-ic" aria-hidden="true">%s</span><b>%s</b><span class="svc-l">%s</span>'
                    '<span class="svc-p">From <b>$%s</b> a month</span><span class="svc-go">%s <span aria-hidden="true">&rarr;</span></span>'
-                   % (ic, E(n), E(l), pr, "See our websites" if k == "web" else "See plans")
-                   + ('</a>' if k == "web" else '</button>') for k, ic, n, l, pr in SVC3) + '</div>'
+                   % (ic, E(n), E(l), pr, {"web": "See our websites", "social": "See social media"}.get(k, "See plans"))
+                   + ('</a>' if k in PAGES else '</button>') for k, ic, n, l, pr in SVC3) + '</div>'
                ).replace('class="ms-hero"', 'class="ms-hero svc-top"', 1)
         + dialogs
     )
@@ -276,6 +279,7 @@ def services():
          "Moses Agentic builds, deploys and operates websites, social media and business agents. Take one stage or all three.",
          body + opener + '<script src="/vendor/cart.js" defer></script>', "/services/")
     websites(web, fine)
+    socialpage(social, fine)
 
 
 # Websites page (Max, December 14, 2026): a tilted, moving wall of what we have built (websites, apps and
@@ -310,6 +314,96 @@ def websites(web, fine):
          hero + panel + js + '<script src="/vendor/cart.js" defer></script>', "/services/")
 
 
+# Social media page (Max, December 14, 2026): the Websites page's layout, with the platforms' logos and
+# analytics dashboards moving on the wall. The dashboards are our own illustrations with sample numbers, marked
+# "Sample data"; they are not screenshots of anyone's account. Logos: Simple Icons (CC0), each platform's own mark.
+SOCIAL = [("instagram", "Instagram", "#E4405F"), ("facebook", "Facebook", "#0866FF"), ("tiktok", "TikTok", "#000000"),
+          ("x", "X", "#000000"), ("linkedin", "LinkedIn", "#0A66C2"), ("youtube", "YouTube", "#FF0000"),
+          ("pinterest", "Pinterest", "#BD081C"), ("threads", "Threads", "#000000"), ("snapchat", "Snapchat", "#FFFC00"),
+          ("google", "Google Business Profile", "#4285F4"), ("whatsapp", "WhatsApp", "#25D366"), ("reddit", "Reddit", "#FF4500"),
+          ("bluesky", "Bluesky", "#0285FF"), ("meta", "Meta", "#0467DF"), ("googleanalytics", "Google Analytics", "#E37400")]
+
+
+def _icon(k, fill="#fff"):
+    import json
+    d = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "social_icons.json")))[k]
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="%s" d="%s"/></svg>' % (fill, d)
+
+
+def _line(vals, w=260, h=70, col="#1F6FFF"):
+    lo, hi = min(vals), max(vals); n = len(vals) - 1
+    pts = ["%.1f,%.1f" % (i * w / n, h - 6 - (v - lo) / ((hi - lo) or 1) * (h - 12)) for i, v in enumerate(vals)]
+    return ('<svg class="sd-ch" viewBox="0 0 %d %d" preserveAspectRatio="none" aria-hidden="true"><path d="M%s L%d,%d L0,%d Z" fill="%s" opacity=".12"/>'
+            '<polyline points="%s" fill="none" stroke="%s" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg>'
+            % (w, h, " L".join(pts), w, h, h, col, " ".join(pts), col))
+
+
+def _bars(vals, w=260, h=70, col="#1F6FFF"):
+    hi = max(vals); bw = w / len(vals)
+    return ('<svg class="sd-ch" viewBox="0 0 %d %d" preserveAspectRatio="none" aria-hidden="true">%s</svg>'
+            % (w, h, "".join('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="2" fill="%s" opacity="%s"/>'
+                             % (i * bw + 2, h - v / hi * (h - 4), bw - 4, v / hi * (h - 4), col, ".55" if i < len(vals) - 1 else "1") for i, v in enumerate(vals))))
+
+
+def _dash(k, title, period, stats, chart, col):
+    return ('<div class="sd"><div class="sd-hd"><span class="sd-ic" style="background:%s">%s</span><b>%s</b><small>%s</small></div>'
+            '<div class="sd-st">%s</div>%s<span class="sd-s">Sample data</span></div>'
+            % (col, _icon(k, "#111" if col == "#FFFC00" else "#fff"), E(title), E(period),
+               "".join('<div><span>%s</span><b>%s</b><i class="%s">%s</i></div>' % (E(a), E(b), "dn" if c.startswith("-") else "up", E(c)) for a, b, c in stats),
+               chart))
+
+
+def socialpage(social, fine):
+    dashes = [
+        _dash("googleanalytics", "Google Analytics", "Last 28 days", [("Users", "12.4K", "+18%"), ("Sessions", "18.9K", "+12%"), ("Engagement", "61%", "+4%")],
+              _line([30, 34, 31, 38, 42, 40, 47, 52, 49, 58, 61, 66], col="#E37400"), "#E37400"),
+        _dash("meta", "Meta Business Suite", "Facebook and Instagram, 30 days", [("Reach", "48.2K", "+23%"), ("Interactions", "3.1K", "+9%"), ("Followers", "+412", "+6%")],
+              _bars([12, 15, 11, 18, 21, 17, 24, 27, 22, 30], col="#0467DF"), "#0467DF"),
+        _dash("linkedin", "LinkedIn Page", "Last 30 days", [("Impressions", "22.7K", "+31%"), ("Followers", "+186", "+8%"), ("Engagement", "5.4%", "+1.1%")],
+              _line([20, 22, 25, 23, 29, 33, 31, 37, 41, 44], col="#0A66C2"), "#0A66C2"),
+        _dash("x", "X", "Last 28 days", [("Impressions", "31.5K", "+14%"), ("Engagements", "1.9K", "+7%"), ("Profile visits", "740", "+11%")],
+              _bars([9, 11, 8, 13, 15, 12, 16, 19, 17, 21], col="#111111"), "#000000"),
+        _dash("tiktok", "TikTok", "Last 28 days", [("Video views", "96.3K", "+42%"), ("Likes", "8.8K", "+27%"), ("Followers", "+1.2K", "+19%")],
+              _line([10, 14, 12, 21, 26, 24, 35, 41, 38, 52], col="#FE2C55"), "#000000"),
+        _dash("youtube", "YouTube", "Last 28 days", [("Views", "14.1K", "+16%"), ("Watch time", "620 h", "+12%"), ("Subscribers", "+238", "+9%")],
+              _bars([7, 9, 8, 10, 12, 11, 14, 13, 16, 18], col="#FF0000"), "#FF0000"),
+        _dash("instagram", "Instagram", "Last 30 days", [("Reach", "27.9K", "+21%"), ("Profile visits", "2.4K", "+13%"), ("Saves", "530", "+17%")],
+              _line([15, 17, 16, 20, 19, 24, 27, 26, 31, 34], col="#E4405F"), "#E4405F"),
+        _dash("google", "Google Business Profile", "Last 30 days", [("Searches", "5.6K", "+10%"), ("Calls", "142", "+8%"), ("Directions", "318", "+12%")],
+              _bars([8, 9, 11, 10, 12, 13, 12, 15, 14, 16], col="#4285F4"), "#4285F4"),
+    ]
+    logos = ['<div class="sl" style="background:%s"><span>%s</span><b style="color:%s">%s</b></div>'
+             % (c, _icon(k, "#111" if c == "#FFFC00" else "#fff"), "#111" if c == "#FFFC00" else "#fff", E(n)) for k, n, c in SOCIAL]
+    tiles = []
+    for i in range(max(len(dashes), len(logos))):
+        if i < len(dashes): tiles.append(dashes[i])
+        if i < len(logos): tiles.append(logos[i])
+    cols = [[] for _ in range(5)]
+    for i, t in enumerate(tiles * 2):
+        cols[i % 5].append(t)
+    wall = "".join('<div class="wsc-col" style="--d:%ss;--o:%s%%">%s</div>' % (40 + i * 7, -i * 9, "".join('<figure class="sx">%s</figure>' % t for t in c * 2))
+                   for i, c in enumerate(cols))
+    # the phone: this week's posts, scheduled across the channels
+    week = [("instagram", "#E4405F", "Mon 9:00 AM", "New menu photos, carousel"), ("linkedin", "#0A66C2", "Mon 11:30 AM", "Hiring post for the front desk"),
+            ("facebook", "#0866FF", "Tue 12:00 PM", "Weekend event announcement"), ("tiktok", "#000000", "Tue 6:00 PM", "Behind-the-scenes video, 30 sec"),
+            ("x", "#000000", "Wed 10:00 AM", "Industry news with our take"), ("youtube", "#FF0000", "Wed 4:00 PM", "How-to video, 4 min"),
+            ("instagram", "#E4405F", "Thu 9:00 AM", "Customer story, reel"), ("google", "#4285F4", "Thu 2:00 PM", "Holiday hours update"),
+            ("pinterest", "#BD081C", "Fri 11:00 AM", "Gift guide pins"), ("facebook", "#0866FF", "Fri 5:00 PM", "Weekend special")]
+    feed = "".join('<li><span class="fi" style="background:%s">%s</span><div><b>%s</b><small>%s</small></div><i>Scheduled</i></li>'
+                   % (c, _icon(k), E(t), E(w)) for k, c, w, t in week)
+    phone = ('<div class="wsc-ph" aria-hidden="true"><div class="wsc-scr sp-scr"><div class="sp-hd"><b>This week</b><small>10 posts on 8 channels · sample</small></div>'
+             '<ul class="sp-feed">%s%s</ul></div><i></i></div>' % (feed, feed))
+    hero = ('<section class="wsc wsc-social" aria-label="Social media we run"><div class="wsc-wall" aria-hidden="true">%s</div><div class="wsc-shade"></div>'
+            '<div class="wsc-copy"><h1>Every channel, <em>running</em> for you.</h1></div>%s</section>' % (wall, phone))
+    card = social.replace('<h3 class="pg-h3">Social media, run for you</h3>', "", 1)
+    panel = ('<section class="wsx-panel strip" id="wsx-panel" aria-labelledby="wsx-h">'
+             '<div id="wsx-body"><div class="wsx-l"><p class="pg-k">Plans</p><h2 class="wsx-h" id="wsx-h">Social media, run for you</h2>'
+             '<p class="wsx-incl">Setup and management included in every plan.</p></div>%s%s</div></section>' % (card, fine))
+    page("/services/social/", "Social media we run for you | Moses Agentic",
+         "Moses Agentic sets up and runs your social media: Instagram, Facebook, TikTok, X, LinkedIn, YouTube and more, posted and tracked every month.",
+         hero + panel + '<script src="/vendor/cart.js" defer></script>', "/services/")
+
+
 # --------------------------------------------------------------------------------------------------------- academy
 def academy():
     cards = ('<div class="cards four">'
@@ -342,7 +436,7 @@ def notfound():
 
 
 def sitemap():
-    urls = ["/", "/about/", "/marketplace/", "/marketplace/sell/", "/services/", "/services/websites/", "/academy/", "/blog/", "/news/", "/newswire/", "/support/", "/privacy/", "/terms/", "/disclosures/"]
+    urls = ["/", "/about/", "/marketplace/", "/marketplace/sell/", "/services/", "/services/websites/", "/services/social/", "/academy/", "/blog/", "/news/", "/newswire/", "/support/", "/privacy/", "/terms/", "/disclosures/"]
     for sect in ("blog", "news"):
         d = os.path.join(PUB, sect)
         for n in sorted(os.listdir(d)):

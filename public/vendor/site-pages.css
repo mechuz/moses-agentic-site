@@ -301,3 +301,7 @@ body:has(.wsc) > main { display: flex; flex-direction: column; }
 body:has(.wsc) .wsc { flex: 1 1 auto; height: auto; min-height: 340px; }
 @media (max-width: 820px) { body:has(.wsc) .wsc { min-height: 56svh; } }
 @media (prefers-reduced-motion: reduce) { .wsc-col { animation: none; } }
+/* shorter laptop screens: the headline scales with the screen height so it always fits */
+body:has(.wsc) .wsc-copy { top: 50%; }
+body:has(.wsc) .wsc h1 { font-size: clamp(2.4rem, min(8vw, 9.5svh), 8rem); }
+@media (max-height: 780px) and (min-width: 821px) { .wsc-ph { display: none; } .wsc-copy > p:not(.wsc-k) { margin-bottom: 1rem; } }

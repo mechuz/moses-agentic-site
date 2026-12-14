@@ -461,3 +461,8 @@ body:has(.wsc) .wsc { min-height: 190px; } @media (min-width: 821px) and (max-he
 .wsc-tabs a[aria-current="page"] { background: #D9F76B; color: #0B2545; }
 @media (max-width: 820px) { .wsc-tabs { left: 50%; translate: -50% 0; top: 14px; } .wsc-tabs a { padding: .45rem .8rem; font-size: .82rem; } }
 #wsx-panel.strip #plan-agentic .go2, #wsx-panel.strip #plan-agentic .go { font-size: 1rem; }
+/* the phone fits inside the showcase banner at any height (December 14, 2026) */
+@media (min-width: 821px) {
+  .wsc .wsc-ph { display: block; top: 26px; bottom: 26px; height: auto; width: auto; max-width: 290px; aspect-ratio: 280 / 580; right: clamp(24px, 7vw, 120px); transform: rotate(-4deg); }
+}
+@media (min-width: 821px) and (max-height: 560px) { .wsc .wsc-ph { display: none; } }

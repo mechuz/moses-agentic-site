@@ -294,3 +294,10 @@ a.svc { text-align: left; }
 @media (max-width: 820px) { .wsc-track { height: 300vh; } }
 .wsc-copy, .wsc-shade, .wsc-ph { transition: opacity .2s linear; }
 @media (max-width: 820px) { .wsc-wall { grid-template-columns: repeat(3, 1fr); inset: -20% -45%; gap: 16px; } .wsc-col { gap: 16px; } .wsc-col:nth-child(n+4) { display: none; } .wsc-track .wsc-copy { top: 40%; } }
+/* one screen again (December 14, 2026): the wall runs on its own, plans and footer below it, nothing to scroll on a laptop */
+.wsc-col { animation: wscUp var(--d) linear infinite; translate: 0 var(--o); }
+.wsc-col:nth-child(2n) { animation-direction: reverse; }
+body:has(.wsc) > main { display: flex; flex-direction: column; }
+body:has(.wsc) .wsc { flex: 1 1 auto; height: auto; min-height: 340px; }
+@media (max-width: 820px) { body:has(.wsc) .wsc { min-height: 56svh; } }
+@media (prefers-reduced-motion: reduce) { .wsc-col { animation: none; } }

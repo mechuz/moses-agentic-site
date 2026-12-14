@@ -19,3 +19,9 @@ footer.ft span { color: #44546B; }
 /* the footer sits at the very bottom, with no room kept for the old bottom menu */
 body:has(> footer.ft) { padding-bottom: 0; min-height: 100svh; display: flex; flex-direction: column; }
 body:has(> footer.ft) > main { flex: 1 0 auto; }
+/* room for the cart at the top right on small phones */
+@media (max-width: 400px) { .ms-top .ms-wrap { padding: 0 12px; gap: .4rem; } .ms-menu { gap: .55rem; } .ms-menu a { font-size: .82rem; } .ms-top:has(.ms-menu) .ms-brand img { width: 30px; height: 29px; } }
+/* a thin dividing line between the footer links (December 14, 2026) */
+footer.ft { gap: .3rem 0; }
+footer.ft > * + *::before { content: ""; display: inline-block; width: 1px; height: .9em; margin: 0 .55rem; background: #C9D6E8; vertical-align: -.1em; }
+footer.ft { padding-left: max(2vw, 16px); padding-right: max(2vw, 16px); }

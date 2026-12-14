@@ -8,6 +8,7 @@
    Pages call window.MACart.add(code). Buttons with data-cart="<code>" add themselves. */
 (function () {
   "use strict";
+  if (window.MACart) return;   /* loaded twice on a page: keep the first */
   var CHECKOUT_API = "https://fmavsakerfzfgibusmmi.supabase.co/functions/v1/checkout";   /* Moses Supabase project (never Kirby) */
   var SB = "https://buy.stripe.com/";
   var C = {
@@ -46,6 +47,13 @@
     + ".mac-go{display:flex;align-items:center;justify-content:center;min-height:54px;border:0;border-radius:999px;background:#1F6FFF;color:#fff;font:600 1.05rem Outfit,system-ui,sans-serif;cursor:pointer;text-decoration:none}.mac-go:hover{background:#0B2545}.mac-go[disabled]{opacity:.5;cursor:default}"
     + ".mac-more{text-align:center;color:#1F6FFF;font-weight:600;text-decoration:none;padding:6px}"
     + ".mac-toast{position:fixed;left:50%;bottom:calc(var(--mac-b,22px) + 70px);transform:translateX(-50%);z-index:61;background:#0B2545;color:#fff;padding:10px 18px;border-radius:999px;font:500 .95rem Outfit,system-ui,sans-serif}.mac-toast[hidden]{display:none}"
+    + ".mac-hb{display:inline-flex;align-items:center;gap:7px;flex:none;height:40px;margin-inline-start:.7rem;padding:0 14px 0 12px;border:1px solid #C9D6E8;border-radius:999px;background:#fff;color:#0B2545;font:600 .9rem Outfit,system-ui,sans-serif;cursor:pointer;position:relative}"
+    + ".mac-hb:hover{border-color:#1F6FFF;color:#1F6FFF}.mac-hb svg{width:20px;height:20px}"
+    + ".mac-hb b{display:grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#1F6FFF;color:#fff;font:700 .72rem/1 Outfit,system-ui,sans-serif}.mac-hb b[hidden]{display:none}"
+    + ".mac-hb.bump{animation:macb .45s cubic-bezier(.2,.8,.2,1)}"
+    + ".top>.mac-hb{margin-inline-start:auto}"
+    + "@media(max-width:860px){.mac-hb{width:40px;padding:0;justify-content:center;margin-inline-start:.5rem}.mac-hb span{display:none}.mac-hb b{position:absolute;top:-6px;right:-6px}}"
+    + "@media(max-width:400px){.mac-hb{width:36px;height:36px;margin-inline-start:.35rem}}"
     + "html.mac-lock,html.mac-lock body{overflow:hidden}"
     + "@media(prefers-reduced-motion:reduce){.mac-fab.bump{animation:none}}";
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
@@ -54,8 +62,15 @@
   var fab = document.createElement("button"); fab.type = "button"; fab.className = "mac-fab"; fab.setAttribute("aria-label", "Open your cart");
   var ov = document.createElement("div"); ov.className = "mac-ov"; ov.hidden = true;
   ov.innerHTML = '<div class="mac-pn" role="dialog" aria-modal="true" aria-labelledby="mac-t"><div class="mac-hd"><h2 id="mac-t">Your cart</h2><button class="mac-x" type="button" aria-label="Close">×</button></div><ul class="mac-ls"></ul><div class="mac-ft"></div></div>';
+  /* the cart in the header, top right, on every page that has the site header (December 14, 2026); the floating button is only for pages without one */
+  var hb = document.createElement("button"); hb.type = "button"; hb.className = "mac-hb"; hb.setAttribute("aria-label", "Open your cart");
   var toast = document.createElement("div"); toast.className = "mac-toast"; toast.hidden = true; toast.setAttribute("role", "status");
-  function mount() { document.body.appendChild(fab); document.body.appendChild(ov); document.body.appendChild(toast); place(); render(); }
+  var head = null;
+  function mount() {
+    head = document.querySelector(".ms-top .ms-wrap") || document.querySelector("body .top");
+    if (head) head.appendChild(hb);
+    document.body.appendChild(fab); document.body.appendChild(ov); document.body.appendChild(toast); place(); render();
+  }
 
   /* keep the cart button above the bottom menu, if the page has one */
   function place() { var d = document.querySelector(".v2dock"); var h = d && getComputedStyle(d).display !== "none" ? d.getBoundingClientRect().height : 0; document.documentElement.style.setProperty("--mac-b", (h + 18) + "px"); }
@@ -63,7 +78,9 @@
 
   function agents() { return items.filter(function (c) { return C[c][3] === "agent"; }).length; }
   function render() {
-    fab.hidden = !items.length;
+    fab.hidden = !items.length || !!head;
+    hb.innerHTML = bag + "<span>Cart</span><b" + (items.length ? "" : " hidden") + ">" + items.length + "</b>";
+    hb.setAttribute("aria-label", items.length ? "Open your cart, " + items.length + (items.length === 1 ? " item" : " items") : "Open your cart, empty");
     fab.innerHTML = bag + "Cart <b>" + items.length + "</b>";
     var ls = ov.querySelector(".mac-ls"), ft = ov.querySelector(".mac-ft");
     if (!items.length) { ls.innerHTML = '<li class="mac-em">Your cart is empty.</li>'; ft.innerHTML = '<a class="mac-more" href="/marketplace/">Browse agents</a>'; return; }
@@ -94,7 +111,7 @@
     if (kind !== "agent") items = items.filter(function (c) { return C[c][3] !== kind; });
     var had = items.indexOf(code) > -1;
     if (!had) items.push(code);
-    save(); render(); fab.classList.remove("bump"); void fab.offsetWidth; fab.classList.add("bump");
+    save(); render(); [fab, hb].forEach(function (x) { x.classList.remove("bump"); void x.offsetWidth; x.classList.add("bump"); });
     if (!quiet) { if (had) say("Already in your cart"); open(); }
     return true;
   }
@@ -114,7 +131,7 @@
     location.href = "/subscribe/?p=" + items.join(",");
   }
 
-  fab.addEventListener("click", open);
+  fab.addEventListener("click", open); hb.addEventListener("click", open);
   ov.addEventListener("click", function (e) {
     if (e.target === ov || e.target.closest(".mac-x")) return close();
     var rm = e.target.closest("[data-rm]"); if (rm) { items = items.filter(function (c) { return c !== rm.dataset.rm; }); save(); render(); return; }

@@ -247,21 +247,27 @@ def services():
                + ul(["Ready-made agents for your industry, by the month", "Or a custom agent built around how your business works", "Connected to the tools you use, run and watched by us"]) +
                '<p class="pp"><b>From $149</b> a month<small>Ready-made agents on the Marketplace.</small></p>'
                '<a class="ms-btn go" href="/marketplace/">Browse agents</a>'
-               '<a class="ms-btn ghost go2" href="#contact" data-ask="Custom agent">Custom agent? Get a quote</a></article>')
-    grid = '<div class="cards plans">' + web + social + agentic + '</div><p class="note fine">Plans renew automatically each month at the price shown, for the term you choose, until you cancel. Cancel by emailing welcome@mosesagentic.com; it takes effect at the end of the period you have paid for. Taxes may apply. See the <a href="/terms/">Terms</a> and <a href="/disclosures/#subscriptions">Disclosures</a>.</p>'
+               '<a class="ms-btn ghost go2" href="mailto:welcome@mosesagentic.com?subject=Custom%20agent">Custom agent? Email us for a quote</a></article>')
+    fine = '<p class="note fine">Plans renew automatically each month at the price shown, for the term you choose, until you cancel. Cancel by emailing welcome@mosesagentic.com; it takes effect at the end of the period you have paid for. Taxes may apply. See the <a href="/terms/">Terms</a> and <a href="/disclosures/#subscriptions">Disclosures</a>.</p>'
+    dlg = lambda k, card: ('<dialog class="svc-dlg" id="dlg-%s" aria-label="%s plans"><button type="button" class="svc-x" aria-label="Close">&times;</button>%s%s</dialog>'
+                           % (k, k.title(), card, fine))
+    dialogs = dlg("web", web) + dlg("social", social) + dlg("agentic", agentic)
+    opener = ('<script>(function(){var d=document;d.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-dlg]");'
+              'if(t){var g=d.getElementById(t.dataset.dlg);if(g&&g.showModal){g.showModal();}return;}'
+              'var x=e.target.closest&&e.target.closest(".svc-x,.svc-dlg [data-cart],.svc-dlg a");if(x){var o=x.closest("dialog");if(o)o.close();}});'
+              'd.querySelectorAll(".svc-dlg").forEach(function(g){g.addEventListener("click",function(e){if(e.target===g)g.close();});});})();</script>')
     body = (
         S.hero('<h1 class="ms-h1 svc-h1">We build it, deploy it and <span class="ms-hl">operate it</span></h1>'
                + '<div class="svc3">' + "".join(
-                   '<a class="svc" href="#plan-%s"><span class="svc-ic" aria-hidden="true">%s</span><b>%s</b><span class="svc-l">%s</span>'
-                   '<span class="svc-p">From <b>$%s</b> a month</span><span class="svc-go">See plans <span aria-hidden="true">&rarr;</span></span></a>'
+                   '<button type="button" class="svc" data-dlg="dlg-%s"><span class="svc-ic" aria-hidden="true">%s</span><b>%s</b><span class="svc-l">%s</span>'
+                   '<span class="svc-p">From <b>$%s</b> a month</span><span class="svc-go">See plans <span aria-hidden="true">&rarr;</span></span></button>'
                    % (k, ic, E(n), E(l), pr) for k, ic, n, l, pr in SVC3) + '</div>'
-               + '<div class="ms-btns">' + btn("Talk to us", "#contact", True, "") + '</div>').replace('class="ms-hero"', 'class="ms-hero svc-top"', 1)
-        + sec(head("Plans and prices", "Choose <em>exactly what you need.</em>", "Check out securely with Stripe. We start as soon as you subscribe.") + grid, "", "grid")
-        + form("Services quote", "Questions or a custom quote?", "Tell us what you need and we will come back within one business day.", interest="Services you want")
+               ).replace('class="ms-hero"', 'class="ms-hero svc-top"', 1)
+        + dialogs
     )
     page("/services/", "Services: web, social and agentic, built, deployed and operated | Moses Agentic",
          "Moses Agentic builds, deploys and operates websites, social media and business agents. Take one stage or all three.",
-         body + '<script src="/vendor/cart.js" defer></script>', "/services/")
+         body + opener + '<script src="/vendor/cart.js" defer></script>', "/services/")
 
 
 # --------------------------------------------------------------------------------------------------------- academy

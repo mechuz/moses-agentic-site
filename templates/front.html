@@ -187,9 +187,8 @@ html.seen .top,html.seen .mid,html.seen .ft{animation:none}
   const $ = x => document.querySelector(x), esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const A = [
     { n: 'CRE Acquisitions Director', c: '#4DB8FF', p: 249, l: 'Finds, screens and underwrites deals for you.', g: 0 },
-    { n: 'CRE Asset Manager', c: '#1F6FFF', p: 249, l: 'Tracks every property and loan, so you review instead of compile.', g: 0 },
+    { n: 'CRE / Senior Housing Asset Manager', c: '#1F6FFF', p: 249, l: 'Tracks every commercial and senior housing property and loan, so you review instead of compile.', g: 0 },
     { n: 'Healthcare SurveyPass', c: '#1F6FFF', p: 149, l: 'A live daily mock survey for assisted living and memory care.', g: 0 },
-    { n: 'Assisted Living Facility Asset Manager', c: '#0B2545', p: 249, l: 'Runs your senior housing portfolio\'s numbers, occupancy and reporting.', g: 0 },
     { n: 'Chief Marketing Officer', c: '#1F6FFF', p: 249, l: 'Takes over marketing, from the back office to the executive level.', g: 1 },
     { n: 'Chief Financial Officer', c: '#0B2545', p: 249, l: 'Takes over finance, from the back office to the executive level.', g: 1 },
     { n: 'AbraKadabra Proposals', c: '#4DB8FF', p: 249, l: 'Proposals, pipeline and deals in one app, from idea to proposal with a full video presentation.', g: 1 },
@@ -199,11 +198,11 @@ html.seen .top,html.seen .mid,html.seen .ft{animation:none}
      Tasks and deal or real estate words point at the agents made for them; any other business gets the agents that work for every business. */
   const KW = [
     [['deal', 'financing', 'loan', 'lend', 'underwrit', 'private equity', 'venture', 'equity', 'm&a', 'merger', 'acquisition', 'investor', 'investment bank', 'capital', 'term sheet', 'closing', 'mortgage', 'bank', 'fund', 'family office', 'syndicat'], ['AbraKadabra Proposals']],
-    [['real estate', 'cre', 'commercial', 'property', 'properties', 'multifamily', 'apartment', 'landlord', 'off-market', 'developer', 'realtor', 'broker'], ['AbraKadabra Proposals', 'CRE Acquisitions Director', 'CRE Asset Manager']],
-    [['asset manag', 'rent roll', 'covenant', 'portfolio', 'investor report'], ['CRE Asset Manager', 'Assisted Living Facility Asset Manager']],
-    [['senior', 'assisted', 'memory care', 'nursing home', 'skilled nursing', 'alf', 'home care', 'elder', 'retirement'], ['Healthcare SurveyPass', 'Assisted Living Facility Asset Manager']],
+    [['real estate', 'cre', 'commercial', 'property', 'properties', 'multifamily', 'apartment', 'landlord', 'off-market', 'developer', 'realtor', 'broker'], ['AbraKadabra Proposals', 'CRE Acquisitions Director', 'CRE / Senior Housing Asset Manager']],
+    [['asset manag', 'rent roll', 'covenant', 'portfolio', 'investor report'], ['CRE / Senior Housing Asset Manager']],
+    [['senior', 'assisted', 'memory care', 'nursing home', 'skilled nursing', 'alf', 'home care', 'elder', 'retirement'], ['Healthcare SurveyPass', 'CRE / Senior Housing Asset Manager']],
     [['survey', 'compliance', 'inspection', 'citation', 'audit', 'checklist', 'qapi', 'regulat', 'deficienc'], ['Healthcare SurveyPass']],
-    [['census', 'occupancy'], ['Assisted Living Facility Asset Manager']],
+    [['census', 'occupancy'], ['CRE / Senior Housing Asset Manager']],
     [['marketing', 'advertis', 'ads', 'social', 'instagram', 'facebook', 'tiktok', 'linkedin', 'post', 'seo', 'leads', 'brand', 'campaign', 'content', 'newsletter', 'website', 'promot', 'customers'], ['Chief Marketing Officer']],
     [['finance', 'financial', 'accounting', 'accountant', 'bookkeep', 'books', 'cash', 'invoice', 'billing', 'bill', 'payroll', 'budget', 'p&l', 'tax', 'expense', 'collection', 'payable', 'receivable', 'forecast', 'cfo'], ['Chief Financial Officer']],
     [['proposal', 'pitch', 'bid', 'rfp', 'quote', 'estimate', 'presentation', 'sales', 'win client', 'prospect'], ['AbraKadabra Proposals']],

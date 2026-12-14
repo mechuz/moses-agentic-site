@@ -40,16 +40,14 @@ AGENTS = [
      ["Job posts and interview prep", "Onboarding checklists and paperwork", "Policies kept current and easy to find"]),
     ("acq", "CRE Acquisitions Director", "cre", "Finds, screens and underwrites deals for you.",
      ["Sources and screens new opportunities", "First-pass underwriting and offers", "Due-diligence checklists to closing"]),
-    ("cream", "CRE Asset Manager", "cre", "Tracks every property and loan, so you review instead of compile.",
-     ["Collects operating statements and rent rolls", "Compares results to budget and loan covenants", "Drafts the investor report for your review"]),
-    ("alf", "Assisted Living Facility Asset Manager", "healthcare cre", "Runs your senior housing portfolio's numbers, occupancy and reporting.",
-     ["Census and occupancy tracked", "Operating results against budget", "Reports ready for owners and lenders"]),
+    ("assetmgr", "CRE / Senior Housing Asset Manager", "cre healthcare", "Tracks every commercial and senior housing property and loan, so you review instead of compile.",
+     ["Collects operating statements, rent rolls and census", "Compares results to budget and loan covenants", "Drafts owner, lender and investor reports"]),
 ]
 CATS = [("all", "All agents"), ("cre", "Commercial real estate"), ("healthcare", "Healthcare and senior living"),
         ("marketing", "Marketing and sales"), ("finance", "Finance and people")]
 BUNDLES = [
-    ("Commercial real estate", ["AbraKadabra Proposals", "CRE Acquisitions Director", "CRE Asset Manager"]),
-    ("Senior living", ["Healthcare SurveyPass", "Assisted Living Facility Asset Manager", "Chief Marketing Officer"]),
+    ("Commercial real estate", ["AbraKadabra Proposals", "CRE Acquisitions Director", "CRE / Senior Housing Asset Manager"]),
+    ("Senior living", ["Healthcare SurveyPass", "CRE / Senior Housing Asset Manager", "Chief Marketing Officer"]),
     ("Back office", ["Chief Financial Officer", "Human Resources", "Chief Marketing Officer"]),
 ]
 

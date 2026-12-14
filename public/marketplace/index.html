@@ -373,18 +373,12 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
       d: ['I source new opportunities every day.', 'I screen each one against your criteria and set aside what doesn\'t fit.', 'I build the first-pass underwriting on the deals that do.', 'I draft the offer and the letter of intent for your review.', 'I run the due-diligence checklist through closing.'],
       how: HOW_I,
       steps: [[0, 'I\'m scanning today\'s new listings and off-market leads.'], [0, 'Three of them fit your buy box. I set the rest aside.'], [0, 'I underwrote the best one. The numbers work.'], [0, 'I drafted the letter of intent for your review.'], [0, 'The deal is ready for your decision.']] },
-    { n: 'CRE Asset Manager', c: B, p: 249, ind: [CRE], t: 'Specialist', f: ['Asset management', 'Finance'], l: 'Tracks every property and loan, so you review instead of compile.', prop: 'tower',
-      me: 'I am your asset manager. An asset manager can spend most of the week compiling reports and chasing numbers. I do that part. I collect the operating statements and rent rolls, compare the results to budget and your loan covenants, flag early warning signs, and draft the investor report, so you review and decide instead of compile.',
-      bots: [R('Asset manager', B, 'bars', 'I track every property and loan.')],
-      d: ['I collect operating statements and rent rolls from every property.', 'I compare results to budget and to your loan covenants.', 'I flag early warning signs before they become problems.', 'I track occupancy and leases.', 'I draft the investor report for your review.'],
+    { n: 'CRE / Senior Housing Asset Manager', c: B, p: 249, ind: [CRE, HC], t: 'Specialist', f: ['Asset management', 'Finance'], l: 'Tracks every commercial and senior housing property and loan, so you review instead of compile.', prop: 'tower',
+      me: 'I am your asset manager for commercial real estate and senior housing. An asset manager can spend most of the week compiling reports and chasing numbers. I do that part. I collect the operating statements, rent rolls and census, compare the results to budget and your loan covenants, flag early warning signs, and draft the owner, lender and investor reports, so you review and decide instead of compile.',
+      bots: [R('Asset manager', B, 'bars', 'I track every commercial and senior housing property and loan.')],
+      d: ['I collect operating statements, rent rolls and census from every property.', 'I compare results to budget and to your loan covenants.', 'I flag early warning signs before they become problems.', 'I track occupancy, leases and census, building by building.', 'I watch staffing schedules and payroll, and follow up on billing and collections.', 'I draft the owner, lender and investor reports for your review.'],
       how: HOW_I,
-      steps: [[0, 'I\'m collecting this month\'s operating statements and rent rolls.'], [0, 'I\'m comparing the results to budget and your loan covenants.'], [0, 'One property\'s debt coverage is slipping. I flagged it early.'], [0, 'I\'m drafting the investor report.'], [0, 'Your report is ready to review.']] },
-    { n: 'Assisted Living Facility Asset Manager', c: I, p: 249, ind: [HC, CRE], t: 'Specialist', f: ['Asset management', 'Finance'], l: 'Runs your senior housing portfolio\'s numbers, occupancy and reporting.', prop: 'house',
-      me: 'I am your senior housing asset manager. I track census and occupancy every day, building by building. I compare operating results to budget, watch staffing and payroll, follow up on billing and collections, and prepare the reports your owners and lenders expect.',
-      bots: [R('Asset manager', I, 'clip', 'I run your senior housing portfolio\'s numbers.')],
-      d: ['I track census and occupancy every day, building by building.', 'I compare operating results to budget.', 'I watch staffing schedules and prepare payroll stats.', 'I follow up on billing and collections.', 'I prepare monthly reports for your owners and lenders.'],
-      how: HOW_I,
-      steps: [[0, 'I\'m updating census and occupancy for every building.'], [0, 'I\'m comparing this month\'s results to budget.'], [0, 'Overtime is up in one building. I flagged it with the payroll stats.'], [0, 'I\'m preparing the owner and lender reports.'], [0, 'Your reports are ready.']] },
+      steps: [[0, 'I\'m collecting this month\'s operating statements, rent rolls and census.'], [0, 'I\'m comparing the results to budget and your loan covenants.'], [0, 'One property\'s debt coverage is slipping. I flagged it early.'], [0, 'I\'m drafting the owner, lender and investor reports.'], [0, 'Your reports are ready to review.']] },
     { n: 'AbraKadabra Proposals', c: S, p: 249, ind: IND, t: 'Executive', f: ['Sales', 'Marketing', 'Finance', 'Acquisitions'], l: 'Proposals, pipeline and deals in one app, from idea to proposal with a full video presentation.', prop: 'paper', hat: true,
       me: 'We are AbraKadabra: proposals, your pipeline and the Deal Desk in one app. Tell us which business you want to win. We research it, write a branded proposal that shows the savings against hiring, design a website concept and present it all in a narrated video. Then we keep every prospect, client and deal moving, from the first email to closing. You approve everything before it goes out.',
       bots: [R('Researcher', S, 'mag', 'I learn the business you want to win before anyone else does: what it sells, who runs it, its website and its market. For a deal, I research the property or company, the sponsor and the lenders and investors who fit.'),
@@ -436,11 +430,11 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
   const KW = [
     [['law', 'lawyer', 'attorney', 'legal', 'law firm', 'foreclosure', 'litigation', 'court', 'docket', 'paralegal'], ['BizziLaw']],
     [['deal', 'financing', 'loan', 'lend', 'underwrit', 'private equity', 'venture', 'equity', 'm&a', 'merger', 'acquisition', 'investor', 'investment bank', 'capital', 'term sheet', 'closing', 'mortgage', 'bank', 'fund', 'family office', 'syndicat'], ['AbraKadabra Proposals']],
-    [['real estate', 'cre', 'commercial', 'property', 'properties', 'multifamily', 'apartment', 'landlord', 'off-market', 'developer', 'realtor', 'broker'], ['AbraKadabra Proposals', 'CRE Acquisitions Director', 'CRE Asset Manager']],
-    [['asset manag', 'rent roll', 'covenant', 'portfolio', 'investor report'], ['CRE Asset Manager', 'Assisted Living Facility Asset Manager']],
-    [['senior', 'assisted', 'memory care', 'nursing home', 'skilled nursing', 'alf', 'home care', 'elder', 'retirement'], ['Healthcare SurveyPass', 'Assisted Living Facility Asset Manager']],
+    [['real estate', 'cre', 'commercial', 'property', 'properties', 'multifamily', 'apartment', 'landlord', 'off-market', 'developer', 'realtor', 'broker'], ['AbraKadabra Proposals', 'CRE Acquisitions Director', 'CRE / Senior Housing Asset Manager']],
+    [['asset manag', 'rent roll', 'covenant', 'portfolio', 'investor report'], ['CRE / Senior Housing Asset Manager']],
+    [['senior', 'assisted', 'memory care', 'nursing home', 'skilled nursing', 'alf', 'home care', 'elder', 'retirement'], ['Healthcare SurveyPass', 'CRE / Senior Housing Asset Manager']],
     [['survey', 'compliance', 'inspection', 'citation', 'audit', 'checklist', 'qapi', 'regulat', 'deficienc'], ['Healthcare SurveyPass']],
-    [['census', 'occupancy'], ['Assisted Living Facility Asset Manager']],
+    [['census', 'occupancy'], ['CRE / Senior Housing Asset Manager']],
     [['marketing', 'advertis', 'ads', 'social', 'instagram', 'facebook', 'tiktok', 'linkedin', 'post', 'seo', 'leads', 'brand', 'campaign', 'content', 'newsletter', 'website', 'promot', 'customers'], ['Chief Marketing Officer']],
     [['finance', 'financial', 'accounting', 'accountant', 'bookkeep', 'books', 'cash', 'invoice', 'billing', 'bill', 'payroll', 'budget', 'p&l', 'tax', 'expense', 'collection', 'payable', 'receivable', 'forecast', 'cfo'], ['Chief Financial Officer']],
     [['proposal', 'pitch', 'bid', 'rfp', 'quote', 'estimate', 'presentation', 'sales', 'win client', 'prospect'], ['AbraKadabra Proposals']],
@@ -741,7 +735,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
         .catch(() => { btn.disabled = false; err.textContent = 'That did not go through. Please try again, or email welcome@mosesagentic.com.'; err.hidden = false; }); });
     $('#sheet .bf input[name=name]').focus(); };
   /* Add to cart, then check out with Stripe (/vendor/cart.js; Max, December 2, 2026). Agents without a price open the request form. */
-  const CODE = { 'Healthcare SurveyPass': 'agent-surveypass', 'Chief Marketing Officer': 'agent-cmo', 'Chief Financial Officer': 'agent-cfo', 'CRE Acquisitions Director': 'agent-acq', 'CRE Asset Manager': 'agent-cre', 'Assisted Living Facility Asset Manager': 'agent-senior' };
+  const CODE = { 'Healthcare SurveyPass': 'agent-surveypass', 'Chief Marketing Officer': 'agent-cmo', 'Chief Financial Officer': 'agent-cfo', 'CRE Acquisitions Director': 'agent-acq', 'CRE / Senior Housing Asset Manager': 'agent-cre' };
   const buy = a => { if (a.site) { window.open(a.site, '_blank', 'noopener'); return; } if (isOS(a)) return ask(`Book a demo of ${a.n} (${a.lv.toLowerCase()}, $${a.p.toLocaleString('en-US')} a month ${a.per || ''}).`, `Demo: ${a.n}`); const k = a.p && CODE[a.n]; if (k && window.MACart) { close(); window.MACart.add(k); return; }
     ask(a.p ? `Subscribe to ${a.n} for $${a.p} a month.` : `Tell us about ${a.n}.`, a.p ? `Subscribe: ${a.n}` : `Demo: ${a.n}`); };
   let wt = 0;

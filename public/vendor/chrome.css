@@ -32,3 +32,4 @@ footer.ft { padding-left: max(2vw, 16px); padding-right: max(2vw, 16px); }
 .top > .ms-book.fp { margin-inline-start: auto; } .top > .ms-book.fp + .mac-hb { margin-inline-start: .6rem; }
 @media (max-width: 860px) { .ms-book { width: 40px; padding: 0; justify-content: center; margin-inline-start: .5rem; } .ms-book span { display: none; } }
 @media (max-width: 400px) { .ms-book { width: 36px; height: 36px; margin-inline-start: .35rem; } }
+@media (max-width: 1000px) { .ms-book { width: 40px; padding: 0; justify-content: center; margin-inline-start: .6rem; } .ms-book span { display: none; } }

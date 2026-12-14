@@ -23,7 +23,7 @@ BASE = "https://mosesagentic.com"
 
 HEAD = S.HEAD.replace('<link rel="stylesheet" href="/vendor/site-ticker.css">\n', "").replace(
     '\n<script src="/vendor/site-ticker.js" defer></script>', "") + (
-    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261214i">\n<script src="/vendor/site-pages.js?v=20261214d" defer></script>')
+    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261214j">\n<script src="/vendor/site-pages.js?v=20261214d" defer></script>')
 
 # ---------------------------------------------------------------------------------------------- the agents we list
 # (key, name, categories, one line, three points). Ownership's list, November 30, 2026.
@@ -301,7 +301,7 @@ def websites(web, fine):
     wall = "".join('<div class="wsc-col" style="--d:%ss;--o:%s%%">%s</div>' % (40 + i * 7, -i * 9, "".join(
         '<figure><img src="img/%s.webp" alt="" decoding="async"></figure>' % k
         for j, (lab, k) in enumerate(c * 2))) for i, c in enumerate(cols))
-    card = web.replace('<h3 class="pg-h3">Website, built and managed</h3>', "", 1).replace('<div class="terms"', '<p class="wsx-plans">Plans</p><div class="terms"', 1)
+    card = web.replace('<h3 class="pg-h3">Website, built and managed</h3>', "", 1).replace('<div class="terms"', '<p class="wsx-plans">Select your plan</p><div class="terms"', 1).replace('<ul>', '<p class="wsx-lab">What&rsquo;s included</p><ul>', 1)
     panel = ('<section class="wsx-panel strip" id="wsx-panel" aria-labelledby="wsx-h">'
              '<div id="wsx-body"><div class="wsx-l"><h2 class="wsx-h" id="wsx-h">Website, built and managed</h2><p class="wsx-incl">For one low monthly subscription.</p></div>%s%s</div></section>' % (card, fine))
     phone = ('<div class="wsc-ph" aria-hidden="true"><div class="wsc-scr"><img src="img/m-bz-home.webp" alt="" width="720" height="6646"></div><i></i></div>')
@@ -405,7 +405,7 @@ def socialpage(social, fine):
              '<ul class="pf-feed">%s%s</ul></div><i></i></div>' % (feed, feed))
     hero = ('<section class="wsc wsc-social" aria-label="Social media we run"><div class="wsc-wall" aria-hidden="true">%s</div><div class="wsc-shade"></div>'
             '<div class="wsc-copy"><h1>Every channel, <em>running</em> for you.</h1></div>%s</section>' % (wall, phone))
-    card = social.replace('<h3 class="pg-h3">Social media, run for you</h3>', "", 1).replace('<p class="pp">', '<p class="wsx-plans">Plans</p><p class="pp">', 1)
+    card = social.replace('<h3 class="pg-h3">Social media, run for you</h3>', "", 1).replace('<p class="pp">', '<p class="wsx-plans">Pricing</p><p class="pp">', 1).replace('<ul>', '<p class="wsx-lab">What&rsquo;s included</p><ul>', 1)
     panel = ('<section class="wsx-panel strip" id="wsx-panel" aria-labelledby="wsx-h">'
              '<div id="wsx-body"><div class="wsx-l"><h2 class="wsx-h" id="wsx-h">Social media, run for you</h2>'
              '<p class="wsx-incl">One monthly subscription, quoted for your platforms.</p></div>%s%s</div></section>' % (card, fine))
@@ -434,7 +434,7 @@ def agenticpage(agentic, fine):
     phone = ('<div class="wsc-ph" aria-hidden="true"><div class="wsc-scr"><img src="img/m-fc-app.webp" alt="" width="720" height="4737"></div><i></i></div>')
     hero = ('<section class="wsc" aria-label="Agents we built"><div class="wsc-wall" aria-hidden="true">%s</div><div class="wsc-shade"></div>'
             '<div class="wsc-copy"><h1>Every agent, <em>running</em> for you.</h1></div>%s</section>' % (wall, phone))
-    card = agentic.replace('<h3 class="pg-h3">Agents and digital executives</h3>', "", 1).replace('<p class="pp">', '<p class="wsx-plans">Plans</p><p class="pp">', 1)
+    card = agentic.replace('<h3 class="pg-h3">Agents and digital executives</h3>', "", 1).replace('<p class="pp">', '<p class="wsx-plans">Pricing</p><p class="pp">', 1).replace('<ul>', '<p class="wsx-lab">What&rsquo;s included</p><ul>', 1)
     panel = ('<section class="wsx-panel strip" id="wsx-panel" aria-labelledby="wsx-h">'
              '<div id="wsx-body"><div class="wsx-l"><h2 class="wsx-h" id="wsx-h">Agents and digital executives</h2>'
              '<p class="wsx-incl">For one low monthly subscription.</p></div>%s%s</div></section>' % (card, fine))

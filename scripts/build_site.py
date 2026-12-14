@@ -211,6 +211,14 @@ def sell():
 
 # -------------------------------------------------------------------------------------------------------- services
 def services():
+    SVC3 = [
+        ("web", '<svg viewBox="0 0 48 48"><rect x="6" y="9" width="36" height="26" rx="5"/><path d="M6 16h36"/><path d="M18 41h12M24 35v6"/></svg>',
+         "Website", "Designed, built, launched on your domain and managed every month.", 149),
+        ("social", '<svg viewBox="0 0 48 48"><circle cx="14" cy="24" r="5"/><circle cx="34" cy="13" r="5"/><circle cx="34" cy="35" r="5"/><path d="m18.5 21.5 11-6M18.5 26.5l11 6"/></svg>',
+         "Social media", "Your pages set up, your posts scheduled and published, managed every month.", 499),
+        ("agentic", '<svg viewBox="0 0 48 48"><rect x="10" y="14" width="28" height="22" rx="7"/><circle cx="19" cy="25" r="2.5"/><circle cx="29" cy="25" r="2.5"/><path d="M24 14V8M21 8h6M6 23v6M42 23v6"/></svg>',
+         "Agentic", "Agents and digital executives that do real work in your business, run by us.", 149),
+    ]
     rows = [
         ("Web", ["We design and build your website.", "We launch it on your domain.", "We host it, update it and manage it every month."]),
         ("Social", ["We set up your pages and profiles.", "We schedule and publish your posts.", "We manage your pages every month."]),
@@ -222,12 +230,12 @@ def services():
         pills = "".join('<button type="button" role="radio" aria-checked="%s" data-price="%s" data-per="%s" data-link="%s" data-code="%s">%s</button>'
                         % ("true" if i == 0 else "false", pr, E(per, True), SB + lk, code, E(lb)) for i, (lb, pr, per, lk, code) in enumerate(terms))
         first = terms[0]
-        return ('<article class="card plan"><span class="tag lime">%s</span><h3 class="pg-h3">%s</h3><p>%s</p>%s'
+        return ('<article class="card plan" id="plan-%s"><span class="tag lime">%s</span><h3 class="pg-h3">%s</h3><p>%s</p>%s'
                 '<div class="terms" role="radiogroup" aria-label="Plan length">%s</div>'
                 '<p class="pp"><b>$%s</b> a month<small>%s</small></p>'
                 '<a class="ms-btn go" href="%s" data-cart="%s">Add to cart</a>'
                 '<a class="ms-btn ghost go2" href="#contact" data-ask="%s">Questions first? Talk to us</a></article>'
-                % (E(tag), E(name), E(lead), ul(items + ([note] if note else [])), pills, first[1], E(first[2]), SB + first[3], first[4], E(name, True)))
+                % (tag.lower(), E(tag), E(name), E(lead), ul(items + ([note] if note else [])), pills, first[1], E(first[2]), SB + first[3], first[4], E(name, True)))
     web = plan("Web", "Website, built and managed",
                "We design and build your website, launch it on your domain, then host, update and manage it every month.",
                ["Build: designed and built for your business", "Deploy: launched on your domain", "Operate: hosting, updates and support"],
@@ -241,10 +249,10 @@ def services():
                   [("24 months", 499, "24-month plan.", "5kQ8wO9hF7zdfir6P50co0d", "smm-24"),
                    ("12 months", 549, "12-month plan.", "6oUbJ0ctR6v99Y75L10co0e", "smm-12"),
                    ("Monthly", 599, "Month to month. Cancel any time.", "9B6eVc65t9Hl8U33CT0co0f", "smm-m2m")])
-    agentic = ('<article class="card plan"><span class="tag lime">Agentic</span><h3 class="pg-h3">Agents and digital executives</h3>'
+    agentic = ('<article class="card plan" id="plan-agentic"><span class="tag lime">Agentic</span><h3 class="pg-h3">Agents and digital executives</h3>'
                '<p>Ready-made agents for your industry, subscribed by the month, or a custom agent built around how your business works.</p>'
                + ul(["Build: an agent shaped around your work", "Deploy: connected to the tools you use", "Operate: we run it and watch it for you"]) +
-               '<p class="pp"><b>From $59</b> a month<small>Ready-made agents on the Marketplace.</small></p>'
+               '<p class="pp"><b>From $149</b> a month<small>Ready-made agents on the Marketplace.</small></p>'
                '<a class="ms-btn go" href="/marketplace/">Browse agents</a>'
                '<a class="ms-btn ghost go2" href="#contact" data-ask="Custom agent">Custom agent? Get a quote</a></article>')
     grid = '<div class="cards plans">' + web + social + agentic + '</div><p class="note">Add a plan and any agents to your cart, then check out securely with Stripe. Questions first? <a href="#contact" data-ask="">Talk to us</a>.</p>' + '<p class="note fine">Plans renew automatically each month at the price shown, for the term you choose, until you cancel. Cancel by emailing welcome@mosesagentic.com; it takes effect at the end of the period you have paid for. Taxes may apply. See the <a href="/terms/">Terms</a> and <a href="/disclosures/#subscriptions">Disclosures</a>.</p>'
@@ -252,9 +260,13 @@ def services():
              '<li><b>Deploy</b><span>We put it live in your business, connected to what you already use.</span></li>'
              '<li><b>Operate</b><span>We keep running it month after month, so your team does not have to.</span></li></ol>')
     body = (
-        hero("Services · done for you", "We build it, deploy it and *operate it*",
-             "Web, social and agentic. Take one stage, two, or all three.",
-             [btn("See plans and prices", "#grid"), btn("Talk to us", "#contact", True, "")])
+        S.hero('<p class="ms-k">Services · done for you</p><h1 class="ms-h1 svc-h1">Our services</h1>'
+               + '<div class="svc3">' + "".join(
+                   '<a class="svc" href="#plan-%s"><span class="svc-ic" aria-hidden="true">%s</span><b>%s</b><span class="svc-l">%s</span>'
+                   '<span class="svc-p">From <b>$%s</b> a month</span><span class="svc-go">See plans <span aria-hidden="true">&rarr;</span></span></a>'
+                   % (k, ic, E(n), E(l), pr) for k, ic, n, l, pr in SVC3) + '</div>'
+               + '<p class="ms-p svc-sub">We build it, deploy it and operate it. Take one, two or all three.</p>'
+               + '<div class="ms-btns">' + btn("Talk to us", "#contact", True, "") + '</div>').replace('class="ms-hero"', 'class="ms-hero svc-top"', 1)
         + sec(head("Plans and prices", "Choose <em>exactly what you need.</em>", "Pick a plan and check out. We start as soon as you subscribe.") + grid, "", "grid")
         + sec(head("The stages", "Build. Deploy. <em>Operate.</em>") + three, "soft")
         + form("Services quote", "Questions or a custom quote?", "Tell us what you need and we will come back within one business day.", interest="Services you want")

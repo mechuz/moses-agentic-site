@@ -149,3 +149,35 @@
 .plan .fine { margin: .8rem 0 0; font-size: .92rem; }
 @media (max-width: 980px) { .cards.plans { grid-template-columns: 1fr; } }
 .note.fine { font-size: .82rem; line-height: 1.5; }
+
+/* Services page: the three services, large and clickable, first thing on the page (Max, December 14, 2026) */
+.ms-hero.svc-top { padding-bottom: clamp(1.8rem, 4vw, 3rem); }
+.svc-h1 { margin-bottom: clamp(1.2rem, 3vw, 2rem); }
+.svc3 { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(.8rem, 2vw, 1.4rem); max-width: 1080px; margin: 0 auto; text-align: left; }
+.svc { display: flex; flex-direction: column; gap: .55rem; padding: clamp(1.2rem, 2.4vw, 1.9rem); border: 1px solid var(--ms-line); border-radius: 22px; background: #fff; color: var(--ms-ink); text-decoration: none; box-shadow: 0 18px 40px -28px rgba(11,37,69,.45); transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+.svc:hover, .svc:focus-visible { transform: translateY(-3px); border-color: var(--ms-blue); box-shadow: 0 24px 48px -26px rgba(31,111,255,.45); }
+.svc:focus-visible { outline: 3px solid var(--ms-blue); outline-offset: 3px; }
+.svc-ic { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: var(--ms-pill); }
+.svc-ic svg { width: 32px; height: 32px; fill: none; stroke: var(--ms-blue); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.svc > b { font: 600 clamp(1.5rem, 2.4vw, 2rem)/1.1 var(--ms-f); letter-spacing: -.025em; }
+.svc-l { color: var(--ms-mut); font: 400 1.02rem/1.45 var(--ms-f); }
+.svc-p { margin-top: auto; padding-top: .4rem; font: 400 1rem var(--ms-f); color: var(--ms-mut); }
+.svc-p b { font-weight: 600; font-size: 1.35rem; color: var(--ms-ink); }
+.svc-go { align-self: flex-start; font: 600 .95rem var(--ms-f); background: var(--ms-lime); border-radius: 999px; padding: .45rem .9rem; }
+.svc-sub { margin-top: clamp(1.2rem, 3vw, 1.8rem); }
+@media (max-width: 760px) {
+  .svc3 { grid-template-columns: 1fr; gap: .7rem; }
+  .svc { display: grid; grid-template-columns: 48px 1fr; column-gap: .9rem; row-gap: .25rem; padding: 1rem 1.1rem; border-radius: 18px; }
+  .svc-ic { grid-row: span 2; width: 48px; height: 48px; border-radius: 14px; }
+  .svc-ic svg { width: 28px; height: 28px; }
+  .svc > b { font-size: 1.35rem; align-self: end; }
+  .svc-l { display: none; }
+  .svc-p { margin: 0; padding: 0; }
+  .svc-p b { font-size: 1.1rem; }
+  .svc-go { display: none; }
+}
+@media (max-width: 760px) {
+  .ms-hero.svc-top { padding-top: calc(72px + 1.1rem); }
+  .svc-top .ms-k { margin-bottom: .5rem; }
+  .svc-h1 { font-size: 2rem; margin-bottom: 1rem; }
+}

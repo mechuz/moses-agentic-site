@@ -51,3 +51,5 @@ footer.ft { padding-left: max(2vw, 16px); padding-right: max(2vw, 16px); }
   footer.ft > * + *::before { display: none; }
   footer.ft > span:last-child, footer.ft > a[href^="mailto:"] { flex-basis: 100%; text-align: center; }
 }
+/* the header keeps its white background at every scroll position, so it stays readable over dark sections (December 15, 2026) */
+html .ms-top, html:not(.ms-scrolled) .ms-top { background: #FFFFFF; border-bottom-color: #E3EAF4; }

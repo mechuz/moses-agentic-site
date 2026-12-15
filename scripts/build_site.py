@@ -153,7 +153,7 @@ def about():
            '<meta property="og:site_name" content="Moses Agentic">\n<meta property="og:title" content="%s">\n'
            '<meta property="og:description" content="%s">\n<meta property="og:url" content="%s/about/">\n'
            '<meta property="og:image" content="%s/og.png">\n<meta name="theme-color" content="#FFFFFF">\n'
-           '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n<link rel="stylesheet" href="/vendor/site-header.css">\n<link rel="stylesheet" href="/vendor/chrome.css?v=20261214r">\n</head>\n<body>\n%s\n</body>\n</html>\n'
+           '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n<link rel="stylesheet" href="/vendor/site-header.css">\n<link rel="stylesheet" href="/vendor/chrome.css?v=20261215a">\n</head>\n<body>\n%s\n</body>\n</html>\n'
            % (E(title), E(desc, True), BASE, E(title, True), E(desc, True), BASE, BASE, inner))
     d = os.path.join(PUB, "about"); os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
@@ -174,7 +174,7 @@ def marketplace():
            '<meta property="og:site_name" content="Moses Agentic">\n<meta property="og:title" content="%s">\n'
            '<meta property="og:description" content="%s">\n<meta property="og:url" content="%s/marketplace/">\n'
            '<meta property="og:image" content="%s/og.png">\n<meta name="theme-color" content="#FFFFFF">\n'
-           '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n<script src="/vendor/cart.js?v=20261214m" defer></script>\n<link rel="stylesheet" href="/vendor/site-header.css">\n<link rel="stylesheet" href="/vendor/chrome.css?v=20261214r">\n</head>\n<body>\n%s\n</body>\n</html>\n'
+           '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n<script src="/vendor/cart.js?v=20261214m" defer></script>\n<link rel="stylesheet" href="/vendor/site-header.css">\n<link rel="stylesheet" href="/vendor/chrome.css?v=20261215a">\n</head>\n<body>\n%s\n</body>\n</html>\n'
            % (E(title), E(desc, True), BASE, E(title, True), E(desc, True), BASE, BASE, inner))
     d = os.path.join(PUB, "marketplace"); os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:

@@ -12,12 +12,12 @@ import site_shell as S
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 PUB = os.path.join(ROOT, "public")
 YEAR = 2026
-LINK = '<link rel="stylesheet" href="/vendor/chrome.css?v=20261214r">'
+LINK = '<link rel="stylesheet" href="/vendor/chrome.css?v=20261215a">'
 CSS = ('<link rel="stylesheet" href="/vendor/site-header.css">\n' + LINK)
 
 
 def link(s, full=False):
-    if "/vendor/chrome.css?v=20261214r" in s:
+    if "/vendor/chrome.css?v=20261215a" in s:
         return s
     if "/vendor/site-ticker.css" in s:
         return re.sub(r'(<link rel="stylesheet" href="/vendor/site-ticker.css">)', r'\1\n' + LINK, s, 1)

@@ -236,7 +236,7 @@ def services():
                 % (tag.lower(), E(name), ul(items + ([note] if note else [])), pills, first[1], E(first[2]), url(first[3]), first[4]))
     # Max, December 14, 2026: build and management included in every plan; up to 25 pages; $149 / $199 / $249.
     # The monthly plan's Stripe link is not made yet (Stripe needs signing in again), so it opens an email for now.
-    web = plan("Web", "Website, built and managed",
+    web = plan("Web", "Websites, built and managed",
                "",
                ["Up to 25 pages", "Custom design for your brand", "Mobile-friendly on every screen",
                 "Contact and quote forms", "Booking and scheduling links", "Photo galleries and maps",
@@ -315,9 +315,9 @@ def websites(web, fine):
     wall = "".join('<div class="wsc-col" style="--d:%ss;--o:%s%%">%s</div>' % (40 + i * 7, -i * 9, "".join(
         '<figure><img src="img/%s.webp" alt="" decoding="async"></figure>' % k
         for j, (lab, k) in enumerate(c * 2))) for i, c in enumerate(cols))
-    card = web.replace('<h3 class="pg-h3">Website, built and managed</h3>', "", 1).replace('<div class="terms"', '<p class="wsx-plans">Select your plan</p><div class="terms"', 1).replace('<ul>', '<p class="wsx-lab">What&rsquo;s included</p><ul>', 1)
+    card = web.replace('<h3 class="pg-h3">Websites, built and managed</h3>', "", 1).replace('<div class="terms"', '<p class="wsx-plans">Select your plan</p><div class="terms"', 1).replace('<ul>', '<p class="wsx-lab">What&rsquo;s included</p><ul>', 1)
     panel = ('<section class="wsx-panel strip" id="wsx-panel" aria-labelledby="wsx-h">'
-             '<div id="wsx-body"><div class="wsx-l"><h2 class="wsx-h" id="wsx-h">Website, built and managed</h2><p class="wsx-incl">For one low monthly subscription.</p><p class="wsx-bundle">Bundle with our other services for better pricing. <a href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener">Book a call with us</a></p></div>%s%s</div></section>' % (card, fine))
+             '<div id="wsx-body"><div class="wsx-l"><h2 class="wsx-h" id="wsx-h">Websites, built and managed</h2><p class="wsx-incl">For one low monthly subscription.</p><p class="wsx-bundle">Bundle with our other services for better pricing. <a href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener">Book a call with us</a></p></div>%s%s</div></section>' % (card, fine))
     phone = ('<div class="wsc-ph" aria-hidden="true"><div class="wsc-scr"><img src="img/m-bz-home.webp" alt="" width="720" height="6646"></div><i></i></div>')
     hero = (svc_tabs("/services/websites/") + '<section class="wsc" aria-label="What we have built"><div class="wsc-wall" aria-hidden="true">%s</div><div class="wsc-shade"></div>'
             '<div class="wsc-copy"><h1>Everything we <em>build</em>, running for you.</h1></div>%s</section>' % (wall, phone))

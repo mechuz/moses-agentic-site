@@ -922,3 +922,29 @@ html:not(.js) .df{display:none}
 .vr-sc small{font-size:11px;font-weight:600;opacity:.8}
 .vr-sc-low{background:#FDECEC;color:#8E1B21}
 .rv-p1 .pill-bad{background:#D93A40;color:#fff}
+
+/* ---------- get the app (index.html #get-app) and install.html ---------- */
+.platforms li>span a{color:var(--ember-text);font-weight:600}
+.getapp{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(40px,5vw,80px);align-items:center}
+.getapp .h-xl{font-size:clamp(2.5rem,1.3rem + 3.2vw,3.75rem)}
+.getapp .lede{max-width:560px}
+.getapp-list{display:grid;gap:14px;margin-top:32px}
+.getapp-list li{position:relative;padding-left:22px;font-size:17px;line-height:1.5;color:rgba(255,255,255,.66)}
+.getapp-list li::before{content:"";position:absolute;left:2px;top:.62em;width:7px;height:7px;border-radius:50%;background:var(--ember)}
+.getapp-list b{color:#fff;font-weight:600}
+.getapp .cta-row{margin-top:36px}
+.getapp-shot{margin:0;min-width:0}
+.app-win{border-radius:14px;overflow:hidden;background:#F5F5F7;box-shadow:0 50px 100px -40px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.1)}
+.app-win-bar{display:flex;align-items:center;gap:8px;height:32px;padding:0 0 0 12px;background:#F5F5F7;color:#111318;font-size:12.5px;font-weight:600;letter-spacing:-.01em;border-bottom:1px solid rgba(17,19,24,.06)}
+.app-win-bar img{width:16px;height:16px;border-radius:4px}
+.app-win-wc{margin-left:auto;display:flex;height:100%}
+.app-win-wc svg{width:46px;height:100%;padding:11px 18px;fill:none;stroke:#3B3F4A;stroke-width:1}
+.app-win-shot{display:block;width:100%;height:auto}
+.getapp-cap{font-size:14px;color:rgba(255,255,255,.55);margin-top:16px;text-align:center}
+@media (max-width:1099px){.getapp{grid-template-columns:1fr}.getapp-shot{max-width:820px}}
+@media (max-width:733px){.app-win{border-radius:10px}.app-win-bar{height:26px;font-size:11px}.app-win-wc svg{width:36px;padding:8px 13px}}
+.inst-you{display:inline-flex;align-items:center;height:24px;padding:0 10px;margin-left:10px;border-radius:999px;background:var(--night);color:var(--ember-2);font-size:13px;font-weight:600;letter-spacing:0;vertical-align:middle}
+.doc-row.is-you{position:relative}
+.inst-shots{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:20px;align-items:end;margin-top:clamp(40px,5vw,64px)}
+.inst-shots img{display:block;width:100%;height:auto;border-radius:18px;box-shadow:0 30px 60px -30px rgba(10,14,26,.45),0 0 0 1px var(--line)}
+@media (max-width:733px){.inst-shots{grid-template-columns:1fr}.inst-shots img+img{max-width:280px;margin:0 auto}}

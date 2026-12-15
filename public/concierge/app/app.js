@@ -61,6 +61,8 @@
     info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
     doc: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
     users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+    download: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+    window: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M6.5 6.5h.01M9 6.5h.01"/>',
   });
   const chIcon = { sms: 'sms', voice: 'phone', app: 'app', chat: 'chat', email: 'email', staff: 'user' };
   const SITE = 'https://mosesagentic.com';
@@ -1267,6 +1269,7 @@
           ${k === 'p1' ? `<div class="nm-note">${ic('lock')}<span><b>Always on.</b> Emergencies reach you on every channel so a fall or a missing ${esc(term)} is never missed while you are on the on-call ladder. Your administrator decides who is on call.</span></div>` : ''}`).join('')}
         </div></div>
       <div class="grid" data-s="gap-16px-align-content-start">
+        ${appCard()}
         <div class="card"><div class="card-h"><h3>Where they go</h3></div><div class="rows" data-s="margin-top-6px">
           <div class="row"><span class="ch app">${ic('bell')}</span><span class="t"><b>Push</b><span>This device · Family Concierge app</span></span></div>
           <div class="row"><span class="ch sms">${ic('sms')}</span><span class="t"><b>SMS</b><span>${esc(u.phone)}</span></span></div>
@@ -1274,6 +1277,22 @@
           <p class="hint" data-s="padding-0-20px-16px">To change your number or email, ask your administrator. Texts include STOP to opt out, except severity 5 emergency pages.</p></div>
         <div class="card pad"><b data-s="display-block-margin-bottom-4px">Check it works</b><p class="hint" data-s="margin-0-0-12px">Sends a sample notification to the channels you have on for new cases.</p><button class="btn ghost sm" data-act="ntest">${ic('bell')} Send a test</button></div>
       </div></div>`;
+  }
+
+  /** Settings > Notifications: install this console as an app, and its desktop alerts (browsers only; the native apps have push). */
+  function appCard() {
+    if (isNative()) return '';
+    const st = installState();
+    const iSub = st === 'app' ? 'You’re using the installed app.' : st === 'installed' ? 'Installed. Open it from your Dock, taskbar or app launcher.' : 'Its own window, a count on its icon, and shortcuts. The same console.';
+    const iCtl = st === 'app' || st === 'installed' ? `<span class="tag ok">${ic('check')}Installed</span>` : `<button class="btn ghost sm" data-act="install">${ic('download')}${st === 'prompt' ? 'Install' : 'How to install'}</button>`;
+    const perm = canAlert() ? Notification.permission : 'unsupported'; const on = alertsOn();
+    const aSub = perm === 'unsupported' ? 'This browser can’t show alerts outside the page.' : perm === 'denied' ? 'Blocked for this site. Allow notifications in the browser’s site settings, then turn them on here.'
+      : on ? 'On: severity 5 emergencies and callers waiting for a person, when the console isn’t the window in front. Sample data: no one else is alerted.' : 'Severity 5 emergencies and callers waiting for a person, even with the console in the background.';
+    const aCtl = perm === 'unsupported' ? '<span class="tag">Not available</span>' : perm === 'denied' ? `<span class="tag warn">${ic('lock')}Blocked</span>`
+      : on ? `<button class="btn ghost sm" data-act="alerttest">Send a sample</button><button class="btn ghost sm" data-act="alertsoff" aria-label="Turn off desktop alerts">Turn off</button>` : `<button class="btn ghost sm" data-act="alertson" aria-label="Turn on desktop alerts">${ic('bell')}Turn on</button>`;
+    return `<div class="card app-card"><div class="card-h"><h3>This device</h3>${on ? `<span class="meta"><span class="tag ok">${ic('check')}Alerts on</span></span>` : ''}</div><div class="rows" data-s="margin-top-6px">
+      <div class="set-row app-row"><span class="ch app">${ic('download')}</span><span class="t"><b>Install the app</b><span>${iSub}</span></span><span class="app-acts">${iCtl}</span></div>
+      <div class="set-row app-row"><span class="ch p1">${ic('bell')}</span><span class="t"><b>Desktop alerts</b><span>${aSub}</span></span><span class="app-acts">${aCtl}</span></div></div></div>`;
   }
 
   /* Account + deletion requests (App Store 5.1.1(v) / Google Play account deletion). */
@@ -1332,6 +1351,7 @@
         <button class="row" data-act="family"><span class="ch app">${ic('app')}</span><span class="t"><b>Family app preview</b></span><span class="r">${ic('arrow')}</span></button>
         <button class="row" data-act="theme"><span class="ch email">${ic('moon')}</span><span class="t"><b>Appearance</b></span><span class="r">${ic('arrow')}</span></button></div></div>
       <div class="card" data-s="margin-top-16px"><div class="rows">${row('#/settings/account', 'Account', 'user', esc(me().name) + ' · ' + esc(me().email))}${row('#/settings/notifications', 'Notifications', 'bell')}
+        ${!isNative() && ['prompt', 'manual'].includes(installState()) ? `<button class="row" data-act="install"><span class="ch app">${ic('download')}</span><span class="t"><b>Install app</b><span>Its own window, a count on its icon, and alerts</span></span><span class="r">${ic('arrow')}</span></button>` : ''}
         ${extLink(LINKS.privacy, 'Privacy policy', 'doc')}${extLink(LINKS.terms, 'Terms of service', 'doc')}${extLink(LINKS.about, 'About Family Concierge', 'info')}</div></div>`;
   };
 
@@ -2116,6 +2136,12 @@
       case 'reset': ui.sim = null; buildSim(); ui.undoPack = null; resetForFacility(); store.reset(); toast('Demo data reset', store.fac().name, 'ok'); break;
       case 'print': window.print(); break;
       case 'theme': { const r = document.documentElement; const cur = r.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); r.dataset.theme = cur === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('evenline-theme', r.dataset.theme); } catch (er) { /* ignore */ } break; }
+      /* Installed app (Chrome/Edge) and desktop alerts: see pwa below */
+      case 'install': if (pwa.prompt) pwaPrompt(); else openInstall(); break;
+      case 'installgo': pwaPrompt(); break;
+      case 'alertson': alertsEnable(); break;
+      case 'alertsoff': alertsSet(false); toast('Desktop alerts are off', 'Severity 5 emergencies still show here in the console', 'ok'); pwaRefresh(); break;
+      case 'alerttest': alertSample(); break;
       case 'facmenu': facMenu(el); break;
       case 'go': closeMenu(); location.hash = v; break;
       case 'pickfac': { closeMenu(true); if (v === store.db.current) break; store.db.current = v; resetForFacility();
@@ -2313,10 +2339,179 @@
   if (NARROW.addEventListener) NARROW.addEventListener('change', placeToasts);
   store.on(rerender);
 
+  /* ================================================================== Installed app (Chrome, Edge) and desktop alerts
+     The console installs as its own app (manifest.webmanifest: own window, window controls overlay, shortcuts). The install
+     prompt is captured and only shown from a click (sidebar, Settings > Notifications, More, or the install sheet that
+     /concierge/app/?install=1 opens); browsers without a prompt (Safari, Firefox, iPhone) get short steps instead.
+     The app icon's badge counts conversations waiting for a person plus open severity 5 cases in the building on screen.
+     Desktop alerts are opt-in: a new severity 5 case or a new hand-off anywhere in the portfolio shows a notification
+     while the console is not the window in front; clicking it focuses the app on that record (sw.js notificationclick).
+     None of this runs in the iOS/Android apps (html.ev-native): they have their own icon and push. */
+  const pwa = { prompt: null, installed: false, known: null, db: null };
+  const isNative = () => document.documentElement.classList.contains('ev-native');
+  const APP_MODES = ['window-controls-overlay', 'standalone', 'minimal-ui'];
+  const inApp = () => navigator.standalone === true || APP_MODES.some((m) => matchMedia('(display-mode: ' + m + ')').matches);
+  /** 'app' (running installed), 'installed' (installed from this tab), 'prompt' (one click away), 'manual' (steps). */
+  const installState = () => inApp() ? 'app' : pwa.installed ? 'installed' : pwa.prompt ? 'prompt' : 'manual';
+  function browserKind() {
+    const ua = navigator.userAgent || '';
+    if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+    if (/Firefox\/|FxiOS/.test(ua)) return 'firefox';
+    if (/Edg\//.test(ua)) return 'edge';
+    if (/Chrome\/|Chromium\//.test(ua)) return /Android/.test(ua) ? 'android' : 'chrome';
+    if (/Safari\//.test(ua) && /Macintosh/.test(ua)) return 'safari';
+    return 'other';
+  }
+  const INSTALL_STEPS = {
+    chrome: ['Chrome', ['Click the install icon at the right end of the address bar.', 'Or open the ⋮ menu, then Cast, save and share › Install Family Concierge.', 'Already installed? Choose Open in app in the address bar.']],
+    edge: ['Edge', ['Click App available at the right end of the address bar.', 'Or open the ⋯ menu, then Apps › Install Family Concierge.', 'Already installed? Choose Open in app in the address bar.']],
+    android: ['Chrome on Android', ['Open the ⋮ menu.', 'Choose Add to Home screen, then Install.']],
+    ios: ['iPhone and iPad', ['Tap Share, the square with an arrow.', 'Choose Add to Home Screen, then Add.']],
+    safari: ['Safari on Mac', ['In the menu bar, choose File › Add to Dock.', 'Choose Add. Safari 17 or later, on macOS Sonoma or later.']],
+    firefox: ['Firefox', ['Firefox doesn’t install web apps.', 'Open this page in Chrome or Edge to install it, or keep using it here. It’s the same console.']],
+    other: ['Your browser', ['Open this page in Chrome or Edge.', 'Choose Install in the address bar or the browser menu.']],
+  };
+  function installSheet() {
+    const st = installState(); const [bname, steps] = INSTALL_STEPS[browserKind()];
+    const touch = matchMedia('(pointer: coarse)').matches;
+    const what = [['window', touch ? 'On your home screen' : 'Its own window', touch ? 'Opens full screen from its own icon, apart from your browser tabs.' : 'Opens from your Dock, taskbar, Start menu or launcher, apart from your browser tabs.'],
+      ['bell', 'A count on the icon', 'Callers waiting for a person plus open severity 5 emergencies.'],
+      ['alert', touch ? 'Alerts, if you want them' : 'Desktop alerts, if you want them', 'A severity 5 emergency or a caller asking for a person, even with the app in the background.'],
+      ['grid', 'Shortcuts', (touch ? 'Touch and hold' : 'Right-click') + ' the icon for Today, The Line, Cases, Tours, Admissions and the family app.']];
+    const status = st === 'app' ? `<p class="note ok-note inst-box" role="status">${ic('check')}<span><b>You’re in the app.</b> Family Concierge is installed on this device.</span></p>`
+      : st === 'installed' ? `<p class="note ok-note inst-box" role="status">${ic('check')}<span><b>Installed.</b> Open Family Concierge from your Dock, taskbar or app launcher.</span></p>`
+      : st === 'prompt' ? '' : `<div class="inst-box"><b>Install from ${esc(bname)}</b><ol class="inst-steps">${steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>`;
+    return `<div class="drawer sheet inst-sheet" role="dialog" aria-modal="true" aria-labelledby="in-t"><div class="drawer-h"><img class="inst-ic" src="/concierge/assets/icon-192.png" alt=""><div data-s="flex-1"><span class="tag">Chrome · Edge · Safari</span><h3 id="in-t">Install Family Concierge</h3></div><button class="btn ghost icon sm" data-act="close" aria-label="Close">${ic('x')}</button></div>
+      <div class="drawer-b"><ul class="inst-list">${what.map(([i, b, s]) => `<li><span class="ch email">${ic(i)}</span><span><b>${esc(b)}</b><span>${esc(s)}</span></span></li>`).join('')}</ul>
+        ${status}
+        <p class="hint inst-foot">The same console as this tab, with the same sample data on this device. <a href="/concierge/install.html" target="_blank" rel="noopener">Install help for every browser ${ic('ext')}</a></p></div>
+      <div class="drawer-f"><button class="btn ghost" type="button" data-act="close">${st === 'prompt' ? 'Not now' : 'Close'}</button>${st === 'prompt' ? `<button class="btn primary" type="button" data-act="installgo" data-s="margin-left-auto">${ic('download')} Install</button>` : ''}</div></div>`;
+  }
+  const installOpen = () => !!$('#drawer.inst-sheet');
+  function openInstall() { closeDrawer(true); openDrawer(installSheet()); const b = $('#drawer [data-act="installgo"]'); if (b) b.focus({ preventScroll: true }); }
+  function refreshInstallSheet() {
+    const old = $('#drawer.inst-sheet'); if (!old) return; const had = old.contains(document.activeElement);
+    const tmp = document.createElement('div'); tmp.innerHTML = installSheet(); const nd = tmp.firstElementChild; nd.id = 'drawer'; nd.tabIndex = -1; nd.classList.add('noanim');
+    old.replaceWith(nd); placeToasts(); if (had) ($('[data-act="installgo"]', nd) || nd).focus({ preventScroll: true });
+  }
+  function pwaPrompt() {
+    const p = pwa.prompt; if (!p) { openInstall(); return; }
+    pwa.prompt = null; // a captured prompt works once
+    Promise.resolve(p.prompt()).then(() => p.userChoice).then((ch) => {
+      if (ch && ch.outcome === 'accepted') { if (installOpen()) closeDrawer(); }
+      else toast('Not installed', 'Install any time from the sidebar or Settings › Notifications', null);
+      pwaRefresh();
+    }).catch(() => { pwaRefresh(); if (!installOpen()) openInstall(); });
+  }
+  /** Shows or hides the install control and redraws what depends on install or alert state. */
+  function pwaRefresh() {
+    const b = $('#sideinstall'); if (b) b.hidden = isNative() || installState() === 'app' || installState() === 'installed';
+    if (installOpen()) refreshInstallSheet();
+    if (ui.route === 'more' || (ui.route === 'settings' && ui.param === 'notifications')) rerender();
+  }
+
+  /* Badge: waiting conversations + open severity 5 cases in the building on screen (the sidebar's numbers). */
+  const sev5Open = (c) => open(c) && Number(c.priority) === 1;
+  let lastBadge = -1;
+  function syncBadge() {
+    if (!('setAppBadge' in navigator) || isNative()) return;
+    const d = store.d(); if (!d) return;
+    const n = d.convos.filter((c) => c.status === 'waiting').length + d.cases.filter(sev5Open).length;
+    if (n === lastBadge) return; lastBadge = n;
+    const p = n > 0 ? navigator.setAppBadge(n) : navigator.clearAppBadge ? navigator.clearAppBadge() : navigator.setAppBadge(0);
+    if (p && p.catch) p.catch(() => { lastBadge = -1; });
+  }
+
+  /* Desktop alerts. The browser asks for permission only from the Turn on button; the choice is kept per browser. */
+  const ALERTS_KEY = 'evenline-desktop-alerts';
+  const canAlert = () => 'Notification' in window && !isNative();
+  const alertsWanted = () => { try { return localStorage.getItem(ALERTS_KEY) === '1'; } catch (e) { return false; } };
+  const alertsOn = () => canAlert() && Notification.permission === 'granted' && alertsWanted();
+  function alertsSet(on) { try { if (on) localStorage.setItem(ALERTS_KEY, '1'); else localStorage.removeItem(ALERTS_KEY); } catch (e) { /* private mode */ } }
+  function alertsEnable() {
+    if (!canAlert()) { toast('This browser can’t show desktop alerts', 'Install the app in Chrome or Edge, or keep the console open', null); return; }
+    if (Notification.permission === 'denied') { toast('Alerts are blocked for this site', 'Allow notifications in the browser’s site settings, then turn them on here', null); pwaRefresh(); return; }
+    const done = (perm) => {
+      if (perm === 'granted') { alertsSet(true); toast('Desktop alerts are on', 'Severity 5 emergencies and callers waiting for a person. Sample data: no one else is alerted.', 'ok', { action: { label: 'Send a sample', act: 'alerttest' } }); }
+      else if (perm === 'denied') toast('Alerts are blocked for this site', 'Allow notifications in the browser’s site settings, then turn them on here', null);
+      pwaRefresh();
+    };
+    if (Notification.permission === 'granted') { done('granted'); return; }
+    try { const r = Notification.requestPermission(done); if (r && r.then) r.then(done, () => done(Notification.permission)); } catch (e) { done(Notification.permission); }
+  }
+  const SAMPLE_NOTE = 'Sample data: a demo alert on this device only. Nobody was paged or alerted.';
+  function showAlert(title, body, hash, tag) {
+    const url = new URL('/concierge/app/' + hash, location.origin).href;
+    const opts = { body: body + '\n' + SAMPLE_NOTE, tag, icon: '/concierge/assets/icon-192.png', data: { url } };
+    const viaPage = () => { const n = new Notification(title, opts); n.addEventListener('click', () => { try { window.focus(); } catch (e) { /* ignore */ } location.hash = hash; n.close(); }); };
+    const reg = 'serviceWorker' in navigator ? navigator.serviceWorker.getRegistration('/concierge/app/').catch(() => null) : Promise.resolve(null);
+    return reg.then((r) => (r && r.showNotification ? r.showNotification(title, opts) : viaPage())).catch(() => { try { viaPage(); } catch (e) { /* not allowed here */ } });
+  }
+  function alertSample() {
+    if (!alertsOn()) { alertsEnable(); return; }
+    const d = store.d(); const f = store.fac(); const c = d.cases.filter(sev5Open).sort((a, b) => b.opened - a.opened)[0];
+    showAlert('Sample · Severity 5 Emergency' + (c ? ' · case #' + c.id : '') + ' · ' + f.name, c ? 'New emergency case for ' + store.deptName(c.dept) + '. Open Family Concierge to respond.' : 'This is how an emergency case would look.',
+      c ? '#/cases/' + c.id + '?fac=' + f.id : '#/cases?fac=' + f.id, 'fc-sample');
+    toast('Sample alert sent', 'Click it to come back to this case', 'ok');
+  }
+  /** Everything that can raise an alert, across the portfolio: open severity 5 cases and conversations waiting for a person. */
+  function alertable() {
+    const out = new Map(); const db = store.db;
+    db.facilities.forEach((f) => { const d = db.data[f.id]; if (!d) return;
+      d.cases.forEach((c) => { if (sev5Open(c)) out.set('c' + c.id, ['case', f, c]); });
+      d.convos.forEach((c) => { if (c.status === 'waiting') out.set('w' + c.id, ['wait', f, c]); }); });
+    return out;
+  }
+  function checkAlerts() {
+    const cur = alertable(); const prev = pwa.known; const fresh = pwa.db !== store.db; pwa.known = cur; pwa.db = store.db;
+    if (!prev || fresh || !alertsOn() || (document.hasFocus() && !document.hidden)) return; // a reset or a new session starts quiet
+    const add = [...cur.entries()].filter(([k]) => !prev.has(k)).map(([, v]) => v); if (!add.length) return;
+    const cases = add.filter((x) => x[0] === 'case'); const waits = add.filter((x) => x[0] === 'wait');
+    cases.slice(0, 3).forEach(([, f, c]) => showAlert('Severity 5 Emergency · case #' + c.id + ' · ' + f.name, 'New emergency case for ' + store.deptName(c.dept, f) + '. Open Family Concierge to respond.', '#/cases/' + c.id + '?fac=' + f.id, 'fc-case-' + c.id));
+    if (waits.length) { const [, f, c] = waits[0]; showAlert(waits.length === 1 ? 'Waiting for a person · ' + f.name : waits.length + ' conversations waiting for a person', 'A caller asked for a person by ' + chanName(c.channel) + '. Open Family Concierge to pick it up.', '#/line/' + encodeURIComponent(c.id) + '?fac=' + f.id, 'fc-wait'); }
+  }
+
+  /* Window controls overlay and standalone windows: the title bar takes the console's own background (light or dark). */
+  function syncThemeColor() {
+    if (!inApp() || isNative()) return; const m = $('meta[name="theme-color"]'); if (!m) return;
+    const r = document.documentElement; const dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    m.setAttribute('content', dark ? '#07090F' : '#F5F5F7');
+  }
+  /** Opens a URL inside the app (launch_handler focus-existing, a notification click): only this app's own pages.
+   *  A launch that carries only the start_url (the Dock, taskbar or launcher icon clicked while the app is open) just
+   *  brings the window forward: it never moves the person off the screen they are on or drops what they typed.
+   *  The Today shortcut carries its own address (#/today?via=shortcut), so it still goes to Today. */
+  function openAppUrl(href, fromLaunch) {
+    let u; try { u = new URL(href, location.href); } catch (e) { return; }
+    if (u.origin !== location.origin || !u.pathname.startsWith('/concierge/app/')) return;
+    try { window.focus(); } catch (e) { /* ignore */ }
+    if (fromLaunch && u.searchParams.get('install') !== '1' && ['', '#', '#/', '#/today'].includes(u.hash)) return;
+    const h = u.hash && u.hash.length > 2 ? u.hash : '#/today'; if (h !== location.hash) location.hash = h;
+    if (u.searchParams.get('install') === '1' && !isNative()) setTimeout(() => (inApp() ? toast('You’re in the app', 'Family Concierge is already installed on this device', 'ok') : openInstall()), 0);
+  }
+  function pwaInit() {
+    if (isNative()) return;
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); pwa.prompt = e; pwaRefresh(); }); // never shown on its own
+    window.addEventListener('appinstalled', () => {
+      pwa.installed = true; pwa.prompt = null; if (installOpen()) closeDrawer();
+      toast('Family Concierge is installed', 'Open it from your Dock, taskbar or app launcher: the same console, in its own window', 'ok'); pwaRefresh();
+    });
+    APP_MODES.forEach((m) => { const q = matchMedia('(display-mode: ' + m + ')'); if (q.addEventListener) q.addEventListener('change', () => { syncThemeColor(); pwaRefresh(); }); });
+    const cs = matchMedia('(prefers-color-scheme: dark)'); if (cs.addEventListener) cs.addEventListener('change', syncThemeColor);
+    new MutationObserver(syncThemeColor).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    if (window.launchQueue && typeof window.launchQueue.setConsumer === 'function') window.launchQueue.setConsumer((p) => { if (p && p.targetURL) openAppUrl(p.targetURL, true); });
+    if ('serviceWorker' in navigator) { navigator.serviceWorker.addEventListener('message', (e) => { const m = e.data; if (m && m.type === 'fc-open' && m.url) openAppUrl(m.url); }); if (navigator.serviceWorker.startMessages) navigator.serviceWorker.startMessages(); }
+    store.on(() => { syncBadge(); checkAlerts(); });
+    syncBadge(); checkAlerts(); syncThemeColor(); pwaRefresh();
+    // /concierge/app/?install=1 (the site's Install buttons): the sheet with the Install button or this browser's steps.
+    if (/[?&]install=1(&|$)/.test(location.search)) { history.replaceState(null, '', location.pathname + location.hash); openAppUrl(location.pathname + '?install=1' + location.hash); }
+  }
+
   // boot
   try { const th = localStorage.getItem('evenline-theme'); if (th) document.documentElement.dataset.theme = th; } catch (e) { /* ignore */ }
   { let ts = 'std'; try { ts = localStorage.getItem('evenline-text') || 'std'; } catch (e) { /* ignore */ } document.documentElement.dataset.text = TEXT_SIZES.some(([k]) => k === ts) ? ts : 'std'; }
   render();
+  pwaInit();
   setInterval(() => { $$('[data-sla]').forEach((el) => { const c = store.d().cases.find((x) => String(x.id) === el.dataset.sla); if (c) el.outerHTML = sla(c); }); }, 30000);
   setTimeout(() => { ambient(); setInterval(ambient, 55000); }, 18000);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/concierge/app/sw.js').catch(() => {});

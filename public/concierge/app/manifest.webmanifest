@@ -1,21 +1,36 @@
 {
   "name": "Family Concierge",
   "short_name": "Family Concierge",
-  "description": "The line that never sleeps. 24/7 AI concierge and operations platform for senior care.",
+  "description": "The 24/7 concierge line and operations console for senior care: The Line, cases, admissions, tours and the family app, in its own window.",
   "id": "/concierge/app/",
   "start_url": "/concierge/app/#/today",
   "scope": "/concierge/app/",
+  "lang": "en-US",
+  "dir": "ltr",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "launch_handler": { "client_mode": "focus-existing" },
   "background_color": "#0A0E1A",
   "theme_color": "#0A0E1A",
+  "categories": ["business", "medical", "productivity"],
   "icons": [
-    { "src": "/concierge/assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/concierge/assets/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "/concierge/assets/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+    { "src": "/concierge/assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/concierge/assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/concierge/assets/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/concierge/assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/concierge/assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "screenshots": [
+    { "src": "/concierge/screenshots/console-wide.png", "sizes": "1280x800", "type": "image/png", "form_factor": "wide", "label": "Today: answered calls, open cases and what needs a person, for one building (sample data)" },
+    { "src": "/concierge/screenshots/console-line-wide.png", "sizes": "1280x800", "type": "image/png", "form_factor": "wide", "label": "The Line: every call, text and chat, with severity and hand-offs (sample data)" },
+    { "src": "/concierge/screenshots/console-narrow.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Today on a phone, with the tab bar (sample data)" }
   ],
   "shortcuts": [
-    { "name": "The Line", "url": "/concierge/app/#/line" },
-    { "name": "Cases", "url": "/concierge/app/#/cases" },
-    { "name": "Family app", "url": "/concierge/app/#/family" }
+    { "name": "Today", "url": "/concierge/app/#/today?via=shortcut", "description": "The day at a glance", "icons": [{ "src": "/concierge/assets/shortcut-today.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "The Line", "url": "/concierge/app/#/line", "description": "Calls, texts and chats, and who is waiting", "icons": [{ "src": "/concierge/assets/shortcut-line.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Cases", "url": "/concierge/app/#/cases", "description": "Open cases by department and severity", "icons": [{ "src": "/concierge/assets/shortcut-cases.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Tours", "url": "/concierge/app/#/tours", "description": "This week's tours and hosts", "icons": [{ "src": "/concierge/assets/shortcut-tours.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Admissions", "url": "/concierge/app/#/admissions", "description": "Inquiries and referrals", "icons": [{ "src": "/concierge/assets/shortcut-admissions.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Family app", "short_name": "Family", "url": "/concierge/app/#/family", "description": "The family app preview", "icons": [{ "src": "/concierge/assets/shortcut-family.png", "sizes": "96x96", "type": "image/png" }] }
   ]
 }

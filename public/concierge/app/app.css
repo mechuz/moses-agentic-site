@@ -945,3 +945,43 @@ select.sel.wide{width:100%;height:40px;border-radius:10px;font-size:var(--fs-sm)
 .fam-top .bar{flex-wrap:wrap;row-gap:6px}
 .fam-top .bar .fam-brand{white-space:nowrap}
 .fam-top .bar a{white-space:nowrap}
+
+/* ---------- Installed app (Chrome, Edge): install control, install sheet, This device card, window controls overlay */
+.side-foot .side-install{color:var(--text)}
+.side-foot .side-install svg{color:var(--ember-text)}
+.inst-ic{width:44px;height:44px;border-radius:11px;flex:none;box-shadow:var(--sh-1)}
+.inst-list{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.inst-list li{display:flex;gap:12px;align-items:flex-start}
+.inst-list li>span:last-child{min-width:0}
+.inst-list b{display:block;font-weight:600}
+.inst-list li>span:last-child>span{display:block;color:var(--text-2);font-size:var(--fs-sm);line-height:1.45}
+.inst-box{display:block;margin:18px 0 0;padding:14px 16px;border-radius:14px;background:var(--surface-2);border:1px solid var(--border)}
+.inst-box>b{display:block;font-weight:600}
+.inst-steps{margin:6px 0 0;padding-left:20px;font-size:var(--fs-sm);line-height:1.6;color:var(--text-2)}
+.note.ok-note{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--ok-soft);border:0;color:var(--text);font-size:var(--fs-sm);line-height:1.5}
+.note.ok-note>svg{flex:none;color:var(--ok-text);margin-top:2px}
+.inst-foot{margin:16px 0 0}
+.inst-foot a{color:var(--ember-text);font-weight:600;display:inline-flex;align-items:center;gap:4px}
+.inst-foot a svg{width:14px;height:14px}
+.app-row{flex-wrap:wrap;row-gap:10px}
+.app-row .t{min-width:min(220px,100%)}
+.app-row .t span{display:block;line-height:1.45}
+.app-acts{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+.app-acts .btn svg{width:15px;height:15px}
+
+/* Window controls overlay (installed on Windows, macOS, ChromeOS, Linux): the console's top bar is the title bar. The
+   window buttons sit over the titlebar-area insets: right of it on Windows and ChromeOS, left of it on macOS (where they
+   sit over the sidebar, which then starts below them). The bar drags the window; everything you can click in it does not. */
+@media (display-mode:window-controls-overlay){
+  .top{app-region:drag;-webkit-app-region:drag;padding-right:calc(100vw - env(titlebar-area-x,0px) - env(titlebar-area-width,100vw) + 16px)}
+  .top a,.top button,.top input,.top label,.top select,.top kbd,.top .livepill{app-region:no-drag;-webkit-app-region:no-drag}
+  .side{padding-top:calc(16px + min(env(titlebar-area-x,0px),1px) * 28)}
+  .side::before{content:"";position:absolute;top:0;left:0;right:0;height:env(titlebar-area-height,0px);app-region:drag;-webkit-app-region:drag}
+  .drawer:not(.sheet){top:env(titlebar-area-height,0px)}
+  .sim{top:calc(24px + env(titlebar-area-height,0px))}
+  .menu{app-region:no-drag;-webkit-app-region:no-drag}
+}
+@media (display-mode:window-controls-overlay) and (max-width:900px){
+  .top{padding-left:calc(16px + env(titlebar-area-x,0px));padding-top:0;height:max(var(--top-h),env(titlebar-area-height,0px))}
+  .sim{top:env(titlebar-area-height,0px)}
+}

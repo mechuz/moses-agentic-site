@@ -32,8 +32,10 @@ Status words used below: **built** = in this repo and tested; **demo only** = in
 | Demo-request form | Buyers | `public/concierge/#demo` (form in `index.html`, logic in `assets/site.js`) | built |
 | Privacy Policy and SMS terms | Everyone; store listings link here | `public/concierge/privacy.html` | built |
 | Support and account deletion | Families, staff, administrators; store listings link here | `public/concierge/support.html` (`#delete-account`) | built |
+| Get the app (install help) | Staff installing the console; linked from `index.html#get-app`, every concierge footer and the console's install sheet | `public/concierge/install.html` (Chrome, Edge, Android, iPhone and iPad, Safari on Mac, Firefox, badge and alerts, uninstall); noindex like every concierge page, so not in `sitemap.xml` | built |
 | Platform console (PWA) | Administrator, department heads, admissions, on-call staff, owners | `public/concierge/app/` | built (demo data in the browser) |
 | Family app (in the PWA, `#/family`) | Residents' families, residents | `public/concierge/app/#/family` | built (demo data in the browser) |
+| Chrome / Edge desktop app (installable PWA) | Staff at a desk: the same console in its own window, Windows, Mac, ChromeOS, Linux, Android; Safari Add to Dock and iPhone Add to Home Screen also work | `public/concierge/app/manifest.webmanifest` (id/scope `/concierge/app/`; any + maskable icons, wide and narrow screenshots, shortcuts Today, The Line, Cases, Tours, Admissions, Family app; `display_override` window-controls-overlay then standalone; `launch_handler` focus-existing), install control in `app.js` (captured `beforeinstallprompt`, never shown on its own; sidebar, Settings › Notifications › This device, More; `?install=1` opens the install sheet; Safari, Firefox and iPhone get steps), app badge (conversations waiting for a person + open severity 5 cases in the building on screen), opt-in desktop alerts (new severity 5 case or hand-off while the console is not in front; `sw.js` `notificationclick` focuses the console on the record; every demo alert says it is sample data), window controls overlay title bar | built (no store listing needed); not in the iOS/Android apps (`html.ev-native` hides it) |
 | iOS + Android apps | Staff + family; Capacitor 9 shell around the PWA; push via FCM/APNs is wired in the native bridge but off in the demo build (`liveSignIn: false`; the console never calls `push.enable()`, so the app never asks for permission) | `evenline/mobile/` | built, demo build only (no sign-in, no push); not yet published |
 | Chrome extension | Admissions & front-desk staff working in the browser (hospital portals, email, EHR) | `evenline/chrome-extension/` | built (MV3, Chrome 116+), demo mode until an account is connected; not yet published |
 | Backend | Supabase (Postgres + Auth + Edge Functions), Twilio (voice/SMS), Anthropic API (concierge AI), Brevo (email), FCM/APNs (push) | `evenline/backend/` | built |
@@ -187,9 +189,12 @@ Apple/Tesla restraint: one typeface stack (system SF/Segoe/Roboto), lots of air,
 ## 9. Repo layout
 
 ```
-public/concierge/                marketing site: index.html (incl. the #demo request form), security.html,
-                                 privacy.html, support.html, og.png
-public/concierge/assets/         tokens.css, site.css, site.js (site behaviour + demo form), icon.svg, mark.svg, icon-*.png
+public/concierge/                marketing site: index.html (incl. the #demo request form and #get-app), security.html,
+                                 privacy.html, support.html, install.html (get the app), og.png
+public/concierge/assets/         tokens.css, site.css, site.js (site behaviour + demo form + install hints), icon.svg, mark.svg,
+                                 icon-*.png, icon-maskable-192/512.png, shortcut-*.png (96x96, manifest shortcuts)
+public/concierge/screenshots/    console-wide.png, console-line-wide.png (1280x800), console-narrow.png (780x1688): manifest
+                                 screenshots for Chrome's install dialog (not copied into the mobile apps)
 public/concierge/app/            platform PWA: index.html, app.css, app.js, data.js, concierge.js, sw.js, manifest.webmanifest
 public/evenline/                 forwarding pages for the old address (index, privacy, security, support, app/), app/sw.js that
                                  retires the old service worker, app/manifest.webmanifest for installed copies of the old app
@@ -512,7 +517,7 @@ Toasts are also announced to screen readers. On screens of 900 px or less with a
 
 ### Asset versions and caches
 
-- Console (`public/concierge/app/`): `app.css`, `app.js`, `data.js`, `concierge.js` at `?v=13`, `tokens.css?v=3`; the service worker's `CACHE = 'concierge-v13'` with the same queries in its SHELL; the demo store key `evenline-demo-v10` (older keys are removed on load, so changed seed data reaches every browser).
-- Marketing pages and the old-address forwarding pages: `tokens.css?v=3`, `site.css?v=5`, `site.js?v=4`.
+- Console (`public/concierge/app/`): `app.css`, `app.js`, `data.js`, `concierge.js` at `?v=14`, `tokens.css?v=3`; the service worker's `CACHE = 'concierge-v14'` with the same queries in its SHELL (v14: installable app, badge, desktop alerts and `notificationclick`); the demo store key `evenline-demo-v10` (older keys are removed on load, so changed seed data reaches every browser).
+- Marketing pages and the old-address forwarding pages: `tokens.css?v=3`, `site.css?v=6`, `site.js?v=5`.
 - Chrome extension: manifest 1.1.1, demo data version 5.
 - A release that changes a web asset raises its `?v=` and the CACHE name once; a release that changes seed data raises the store key once.

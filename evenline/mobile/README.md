@@ -99,7 +99,9 @@ only what must change inside the app (never `public/`):
 - **Service worker**: `sw.js` is replaced by a stub that clears caches and unregisters itself. The real worker is
   cache-first with fixed `?v=` URLs, which inside a binary would keep serving the previous release's files after an
   app update. (Android's `https://localhost` would otherwise register it; iOS's `capacitor:` scheme never does.)
-- **Web manifest link** removed (only useful for browser installs).
+- **Web manifest link** removed (only useful for browser installs). The PWA's own install control, app badge and
+  desktop alerts (Chrome/Edge installable app) switch themselves off when `html.ev-native` is set, so the apps show
+  none of them; the manifest's screenshots (`public/concierge/screenshots/`) are not copied into `www/`.
 - **Privacy guard**: the build fails if the console's CSP `connect-src` allows anything beyond `'self'` while
   `evenline.liveSignIn` is false (the store answers would then be wrong), and warns on the reverse.
 - Sanity check: the build fails if any `/concierge/...` file referenced by the app's HTML is missing.

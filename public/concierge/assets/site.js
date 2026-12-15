@@ -243,7 +243,49 @@
     /* ---------- demo request form ---------- */
     var demo = document.getElementById('demo-form');
     if (demo) demoForm(demo);
+
+    /* ---------- get the app (index.html #get-app, install.html) ---------- */
+    installHints();
   });
+
+  /* The console installs from its own scope (/concierge/app/), so these pages never install anything themselves: a
+     beforeinstallprompt here would be for the wrong app, and these pages link no manifest. "Install the app" opens
+     /concierge/app/?install=1, where the console shows its Install button or this browser's steps. Here we only say
+     what to expect in this browser, and mark this browser's steps on install.html. */
+  function browserKind() {
+    var ua = navigator.userAgent || '';
+    if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+    if (/Firefox\/|FxiOS/.test(ua)) return 'firefox';
+    if (/Edg\//.test(ua)) return 'edge';
+    if (/Chrome\/|Chromium\//.test(ua)) return /Android/.test(ua) ? 'android' : 'chrome';
+    if (/Safari\//.test(ua) && /Macintosh/.test(ua)) return 'safari';
+    return 'other';
+  }
+  var INSTALL_HINT = {
+    chrome: 'Opens the live demo with its Install button. No sign-up, no app store.',
+    edge: 'Opens the live demo with its Install button. No sign-up, no app store.',
+    android: 'Opens the live demo with its Install button. No sign-up, no app store.',
+    ios: 'On iPhone and iPad: open the console in Safari, tap Share, then Add to Home Screen.',
+    safari: 'In Safari on a Mac: open the console, then choose File › Add to Dock.',
+    firefox: 'Firefox doesn’t install web apps. Open this page in Chrome or Edge to install it.',
+    other: 'Install from Chrome or Edge. In other browsers the console works the same in a tab.'
+  };
+  function installHints() {
+    var kind = browserKind();
+    Array.prototype.forEach.call(document.querySelectorAll('[data-install-hint]'), function (el) { el.textContent = INSTALL_HINT[kind] || INSTALL_HINT.other; });
+    // Safari and Firefox have no install prompt: the button goes straight to the steps for this browser.
+    if (kind === 'safari' || kind === 'firefox' || kind === 'ios') {
+      Array.prototype.forEach.call(document.querySelectorAll('a[data-install]'), function (a) {
+        if (document.getElementById(kind === 'ios' ? 'iphone' : kind)) { a.setAttribute('href', '#' + (kind === 'ios' ? 'iphone' : kind)); a.textContent = 'How to install'; }
+      });
+    }
+    var row = document.querySelector('.doc-row[data-browser="' + kind + '"]');
+    if (row) {
+      var h = row.querySelector('h2'); var tag = document.createElement('span');
+      tag.className = 'inst-you'; tag.textContent = 'Your browser'; row.classList.add('is-you');
+      if (h) h.appendChild(tag);
+    }
+  }
 
   /* The demo-request form posts to the Moses Agentic intake endpoint with the same request shape as /subscribe/:
      POST, Content-Type text/plain (no CORS preflight), a JSON body with kind, subject, source and the fields.

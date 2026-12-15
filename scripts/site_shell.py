@@ -26,7 +26,7 @@ HEAD = (
     '<script src="/vendor/site-shell.js" defer></script>\n'
     '<script src="/vendor/site-ticker.js" defer></script>\n'
     '<script src="/vendor/consent.js" defer></script>\n'
-    '<script src="/vendor/cart.js" defer></script>'
+    '<script src="/vendor/cart.js?v=20261214m" defer></script>'
 )
 
 GLOBE = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">'

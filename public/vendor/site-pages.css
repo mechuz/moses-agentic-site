@@ -489,3 +489,10 @@ nav.wsc-tabs a { background: #fff; color: #1F6FFF; border: 1px solid #C9DAF7; bo
 nav.wsc-tabs a:hover { background: #fff; border-color: #1F6FFF; }
 nav.wsc-tabs a[aria-current="page"] { background: #1F6FFF; color: #fff; border-color: #1F6FFF; }
 .qdlg .qd-book { justify-content: center; text-align: center; }
+/* bundle line under the plan title, and the included list in two columns on phones (December 14, 2026) */
+.wsx-bundle { margin: .5rem 0 0; color: #44546B; font: 400 .9rem/1.4 var(--ms-f); }
+.wsx-bundle a { color: #1F6FFF; font-weight: 600; text-decoration: none; white-space: nowrap; } .wsx-bundle a::after { content: " \2192"; }
+#wsx-panel.strip .wsx-l .wsx-bundle { margin: .45rem 0 0; }
+@media (max-width: 820px) { #wsx-panel.strip .plan ul, .wsx-panel.strip .plan ul { display: block; columns: 2; column-gap: 1rem; font-size: .84rem; line-height: 1.25; } #wsx-panel.strip .plan ul li { break-inside: avoid; margin: 0 0 6px; } }
+@media (max-width: 330px) { #wsx-panel.strip .plan ul, .wsx-panel.strip .plan ul { columns: 1; } }
+.fm-book { display: flex; justify-content: center; text-align: center; margin-top: 10px; }

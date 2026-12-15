@@ -16,7 +16,7 @@
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<script src="/vendor/cart.js" defer></script>
+<script src="/vendor/cart.js?v=20261214m" defer></script>
 <link rel="stylesheet" href="/vendor/site-header.css">
 <link rel="stylesheet" href="/vendor/chrome.css?v=20261214r">
 <script src="/vendor/consent.js" defer></script>
@@ -253,6 +253,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
 .plats .cs{font:600 .7rem Outfit,sans-serif;font-style:normal;color:#0B2545;background:#D9F76B;border-radius:999px;padding:2px 8px;margin-left:4px;vertical-align:2px;white-space:nowrap}
 .soonb{flex:none;font:600 .8rem Outfit,sans-serif;color:#1F6FFF;background:#fff;border:1px solid #1F6FFF;border-radius:999px;padding:7px 14px;min-height:36px;cursor:pointer;white-space:nowrap}
 .disc{margin:12px 0 0;font-size:.82rem;line-height:1.5;color:#5B6B82}.disc a{color:#1F6FFF}
+.bf .bk{display:flex;align-items:center;justify-content:center;height:48px;border:1px solid #C9D6E8;border-radius:999px;background:#fff;color:#0B2545;font:600 1rem Outfit,system-ui,sans-serif;text-decoration:none}.bf .bk:hover{border-color:#1F6FFF;color:#1F6FFF}
 </style>
 
 <header class="ms-top"><div class="ms-wrap">
@@ -734,7 +735,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
       <form class="bf" novalidate><label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
       <div class="two"><label>Name<input name="name" autocomplete="name" required></label><label>Company<input name="company" autocomplete="organization"></label></div>
       <div class="two"><label>Email<input name="email" type="email" autocomplete="email"></label><label>Phone<input name="phone" type="tel" autocomplete="tel"></label></div>
-      <label>Anything we should know?<textarea name="message"></textarea></label><p class="err" role="alert" hidden></p><button class="go" type="submit">Send request</button></form></div>`;
+      <label>Anything we should know?<textarea name="message"></textarea></label><p class="err" role="alert" hidden></p><button class="go" type="submit">Send request</button><a class="bk" href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener">Book a call with us</a></form></div>`;
     $('#ov').hidden = false;
     $('#sheet').onclick = e => { if (e.target.closest('.x')) close(); };
     $('#sheet .bf').addEventListener('submit', ev => { ev.preventDefault(); const f = ev.target, v = n => String(f.elements[n].value || '').trim(), err = f.querySelector('.err'), btn = f.querySelector('.go');

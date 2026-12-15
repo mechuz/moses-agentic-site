@@ -23,7 +23,7 @@ BASE = "https://mosesagentic.com"
 
 HEAD = S.HEAD.replace('<link rel="stylesheet" href="/vendor/site-ticker.css">\n', "").replace(
     '\n<script src="/vendor/site-ticker.js" defer></script>', "") + (
-    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261214p">\n<script src="/vendor/site-pages.js?v=20261214e" defer></script>')
+    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261214s">\n<script src="/vendor/site-pages.js?v=20261214f" defer></script>')
 
 # ---------------------------------------------------------------------------------------------- the agents we list
 # (key, name, categories, one line, three points). Ownership's list, November 30, 2026.
@@ -99,7 +99,7 @@ def form(lead, title, sub, extra="", interest="What are you interested in?", but
         '%s<label>%s<input name="interest"></label>'
         '<label>Anything else we should know?<textarea name="message"></textarea></label>'
         '<p class="err" role="alert" hidden></p>'
-        '<button class="ms-btn" type="submit">%s</button></form></div>' % (E(lead, True), extra, E(interest), E(button)),
+        '<button class="ms-btn" type="submit">%s</button><a class="ms-btn ghost fm-book" href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener">Book a call with us</a></form></div>' % (E(lead, True), extra, E(interest), E(button)),
         "soft", "contact")
 
 
@@ -174,7 +174,7 @@ def marketplace():
            '<meta property="og:site_name" content="Moses Agentic">\n<meta property="og:title" content="%s">\n'
            '<meta property="og:description" content="%s">\n<meta property="og:url" content="%s/marketplace/">\n'
            '<meta property="og:image" content="%s/og.png">\n<meta name="theme-color" content="#FFFFFF">\n'
-           '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n<script src="/vendor/cart.js" defer></script>\n<link rel="stylesheet" href="/vendor/site-header.css">\n<link rel="stylesheet" href="/vendor/chrome.css?v=20261214r">\n</head>\n<body>\n%s\n</body>\n</html>\n'
+           '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n<script src="/vendor/cart.js?v=20261214m" defer></script>\n<link rel="stylesheet" href="/vendor/site-header.css">\n<link rel="stylesheet" href="/vendor/chrome.css?v=20261214r">\n</head>\n<body>\n%s\n</body>\n</html>\n'
            % (E(title), E(desc, True), BASE, E(title, True), E(desc, True), BASE, BASE, inner))
     d = os.path.join(PUB, "marketplace"); os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
@@ -225,7 +225,7 @@ def services():
     # Plans with prices and a Stripe checkout per term (Max, December 2, 2026: click and go straight to Stripe).
     SB = "https://buy.stripe.com/"
     def plan(tag, name, lead, items, terms, note=""):
-        url = lambda lk: lk if ":" in lk else SB + lk
+        url = lambda lk: lk if (":" in lk or lk.startswith("/")) else SB + lk
         pills = "".join('<button type="button" role="radio" aria-checked="%s" data-price="%s" data-per="%s" data-link="%s" data-code="%s"%s>%s</button>'
                         % ("true" if i == 0 else "false", pr, E(per, True), url(lk), code, "" if code else ' data-btn="Request this plan"', E(lb)) for i, (lb, pr, per, lk, code) in enumerate(terms))
         first = terms[0]
@@ -244,7 +244,7 @@ def services():
                 "Launched on your domain", "Monthly updates and support"],
                [("24 months", 149, "24-month plan. Build and management included.", "7sY14m79x4n1gmv1uL0co06", "website-24"),
                 ("12 months", 199, "12-month plan. Build and management included.", "fZu3cufG3bPt1rB7T90co07", "website-12"),
-                ("Monthly", 249, "Month to month. Build and management included.", "mailto:welcome@mosesagentic.com?subject=Website%20monthly%20plan", "")],
+                ("Monthly", 249, "Month to month. Build and management included.", "/subscribe/?p=website-m2m", "website-m2m")],
                "You own your domain and content")
     # Social media is priced by quote (Max, December 14, 2026): it depends on how many platforms a business uses.
     # The person writes to us themselves (an email they send); nothing goes out to them automatically.
@@ -283,7 +283,7 @@ def services():
     )
     page("/services/", "Services: web, social and agentic, built, deployed and operated | Moses Agentic",
          "Moses Agentic builds, deploys and operates websites, social media and business agents. Take one stage or all three.",
-         body + opener + '<script src="/vendor/cart.js" defer></script>', "/services/")
+         body + opener + '<script src="/vendor/cart.js?v=20261214m" defer></script>', "/services/")
     websites(web, fine)
     socialpage(social, fine)
     agenticpage(agentic, fine)
@@ -317,7 +317,7 @@ def websites(web, fine):
         for j, (lab, k) in enumerate(c * 2))) for i, c in enumerate(cols))
     card = web.replace('<h3 class="pg-h3">Website, built and managed</h3>', "", 1).replace('<div class="terms"', '<p class="wsx-plans">Select your plan</p><div class="terms"', 1).replace('<ul>', '<p class="wsx-lab">What&rsquo;s included</p><ul>', 1)
     panel = ('<section class="wsx-panel strip" id="wsx-panel" aria-labelledby="wsx-h">'
-             '<div id="wsx-body"><div class="wsx-l"><h2 class="wsx-h" id="wsx-h">Website, built and managed</h2><p class="wsx-incl">For one low monthly subscription.</p></div>%s%s</div></section>' % (card, fine))
+             '<div id="wsx-body"><div class="wsx-l"><h2 class="wsx-h" id="wsx-h">Website, built and managed</h2><p class="wsx-incl">For one low monthly subscription.</p><p class="wsx-bundle">Bundle with our other services for better pricing. <a href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener">Book a call with us</a></p></div>%s%s</div></section>' % (card, fine))
     phone = ('<div class="wsc-ph" aria-hidden="true"><div class="wsc-scr"><img src="img/m-bz-home.webp" alt="" width="720" height="6646"></div><i></i></div>')
     hero = (svc_tabs("/services/websites/") + '<section class="wsc" aria-label="What we have built"><div class="wsc-wall" aria-hidden="true">%s</div><div class="wsc-shade"></div>'
             '<div class="wsc-copy"><h1>Everything we <em>build</em>, running for you.</h1></div>%s</section>' % (wall, phone))
@@ -327,7 +327,7 @@ def websites(web, fine):
           'if(!matchMedia("(prefers-reduced-motion: reduce)").matches){(function f(){var m=im.offsetHeight-sc.offsetHeight;if(m>0){t+=.5;im.style.transform="translateY("+(-(t%m))+"px)";}requestAnimationFrame(f);})();}})();</script>')
     page("/services/websites/", "Websites we build and manage | Moses Agentic",
          "Websites designed, built, launched on your domain and run every month by Moses Agentic. See websites we have built and the plans.",
-         hero + panel + quote_dialog("Website monthly plan", "Monthly website plan", "Your current website, if you have one", "For example www.yourbusiness.com", "$249 a month, month to month. Leave your details and we will call you to get started.", "Request this plan") + js + '<script src="/vendor/cart.js" defer></script>', "/services/")
+         hero + panel + js + '<script src="/vendor/cart.js?v=20261214m" defer></script>', "/services/")
 
 
 # Social media page (Max, December 14, 2026): the Websites page's layout, with the platforms' logos and
@@ -445,10 +445,10 @@ def socialpage(social, fine):
     card = social.replace('<h3 class="pg-h3">Social media, run for you</h3>', "", 1).replace('<p class="pp">', '<p class="wsx-plans">Pricing</p><p class="pp">', 1).replace('<ul>', '<p class="wsx-lab">What&rsquo;s included</p><ul>', 1)
     panel = ('<section class="wsx-panel strip" id="wsx-panel" aria-labelledby="wsx-h">'
              '<div id="wsx-body"><div class="wsx-l"><h2 class="wsx-h" id="wsx-h">Social media, run for you</h2>'
-             '<p class="wsx-incl">One monthly subscription, quoted for your platforms.</p></div>%s%s</div></section>' % (card, fine))
+             '<p class="wsx-incl">One monthly subscription, quoted for your platforms.</p><p class="wsx-bundle">Bundle with our other services for better pricing. <a href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener">Book a call with us</a></p></div>%s%s</div></section>' % (card, fine))
     page("/services/social/", "Social media we run for you | Moses Agentic",
          "Moses Agentic sets up and runs your social media: Instagram, Facebook, TikTok, X, LinkedIn, YouTube and more, posted and tracked every month.",
-         hero + panel + quote_dialog("Social media quote", "Get a social media quote", "Which platforms do you use?", "For example Instagram, Facebook, TikTok, LinkedIn") + '<script src="/vendor/cart.js" defer></script>', "/services/")
+         hero + panel + quote_dialog("Social media quote", "Get a social media quote", "Which platforms do you use?", "For example Instagram, Facebook, TikTok, LinkedIn") + '<script src="/vendor/cart.js?v=20261214m" defer></script>', "/services/")
 
 
 # Agentic page (Max, December 14, 2026): the same layout, with snapshots of the agents and agent apps we built
@@ -474,13 +474,13 @@ def agenticpage(agentic, fine):
     card = agentic.replace('<h3 class="pg-h3">Agents and digital executives</h3>', "", 1).replace('<p class="pp">', '<p class="wsx-plans">Pricing</p><p class="pp">', 1).replace('<ul>', '<p class="wsx-lab">What&rsquo;s included</p><ul>', 1)
     panel = ('<section class="wsx-panel strip" id="wsx-panel" aria-labelledby="wsx-h">'
              '<div id="wsx-body"><div class="wsx-l"><h2 class="wsx-h" id="wsx-h">Agents and digital executives</h2>'
-             '<p class="wsx-incl">One monthly subscription, quoted for your business.</p></div>%s%s</div></section>' % (card, fine))
+             '<p class="wsx-incl">One monthly subscription, quoted for your business.</p><p class="wsx-bundle">Bundle with our other services for better pricing. <a href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener">Book a call with us</a></p></div>%s%s</div></section>' % (card, fine))
     js = ('<script>(function(){'
           'var im=document.querySelector(".wsc-scr img"),sc=document.querySelector(".wsc-scr"),t=0;'
           'if(!matchMedia("(prefers-reduced-motion: reduce)").matches){(function f(){var m=im.offsetHeight-sc.offsetHeight;if(m>0){t+=.5;im.style.transform="translateY("+(-(t%m))+"px)";}requestAnimationFrame(f);})();}})();</script>')
     page("/services/agentic/", "Agents and digital executives, run for you | Moses Agentic",
          "Moses Agentic builds and runs agents and digital executives for your business: ready-made from the Marketplace or custom, connected to your tools and watched by us.",
-         hero + panel + quote_dialog("Agents quote", "Get a quote for agents", "What should the agents handle?", "For example intake calls, bookkeeping, proposals") + js + '<script src="/vendor/cart.js" defer></script>', "/services/")
+         hero + panel + quote_dialog("Agents quote", "Get a quote for agents", "What should the agents handle?", "For example intake calls, bookkeeping, proposals") + js + '<script src="/vendor/cart.js?v=20261214m" defer></script>', "/services/")
 
 
 # --------------------------------------------------------------------------------------------------------- academy
@@ -545,7 +545,7 @@ def consent():
                     _consent_file(os.path.join(root, n))
 
 
-CART = '<script src="/vendor/cart.js" defer></script>'
+CART = '<script src="/vendor/cart.js?v=20261214m" defer></script>'
 
 
 def _consent_file(p):
@@ -555,7 +555,7 @@ def _consent_file(p):
     s = t = open(p, encoding="utf-8").read()
     if "/vendor/consent.js" not in t and "</head>" in t:
         t = t.replace("</head>", CONSENT + "\n</head>", 1)
-    if "/vendor/cart.js" not in t and "</head>" in t and "/subscribe/" not in p.replace(os.sep, "/"):
+    if "/vendor/cart.js?v=20261214m" not in t and "</head>" in t and "/subscribe/" not in p.replace(os.sep, "/"):
         t = t.replace("</head>", CART + "\n</head>", 1)
     if t != s:
         open(p, "w", encoding="utf-8").write(t)

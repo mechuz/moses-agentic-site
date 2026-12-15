@@ -20,6 +20,8 @@
     "agent-senior": ["Senior Housing Asset Manager", 249, "14A5kC8dBdXBeen0qH0co05", "agent"],
     "website-24": ["Website, built and managed (24 months)", 149, "7sY14m79x4n1gmv1uL0co06", "website"],
     "website-12": ["Website, built and managed (12 months)", 199, "fZu3cufG3bPt1rB7T90co07", "website"],
+    /* month to month (December 14, 2026): no Stripe link yet, so its orders go through the /subscribe order page */
+    "website-m2m": ["Website, built and managed (month to month)", 249, "", "website"],
   };
   var KEY = "ma-cart-v1", items = [];
   try { items = JSON.parse(localStorage.getItem(KEY) || "[]").filter(function (c) { return C[c]; }); } catch (e) { items = []; }
@@ -87,8 +89,9 @@
       m += x[1]; one += x[4] || 0;
       return '<li><div class="n">' + esc(x[0]) + (x[4] ? "<small>Plus a one-time " + fmt(x[4]) + " build</small>" : "") + '<button class="mac-rm" type="button" data-rm="' + c + '">Remove</button></div><div class="p">' + fmt(x[1]) + "/mo</div></li>"; }).join("");
     var bundle = agents() >= 3 && CHECKOUT_API;
-    var direct = items.length === 1 || (items.length === 2 && cmo && items.some(function (c) { return C[c][3] === "website"; }));
-    var note = direct ? "Secure checkout by Stripe." : CHECKOUT_API ? "One secure checkout by Stripe for everything in your cart." + (bundle ? " Three or more agents: 15% off each agent." : "") : "You'll confirm your order on the next page, then pay securely by Stripe.";
+    var viaOrder = items.some(function (c) { return !C[c][2]; });
+    var direct = !viaOrder && items.length === 1 || (items.length === 2 && cmo && items.some(function (c) { return C[c][3] === "website"; }));
+    var note = viaOrder ? "You'll confirm your order on the next page; we then send a secure Stripe payment link." : direct ? "Secure checkout by Stripe." : CHECKOUT_API ? "One secure checkout by Stripe for everything in your cart." + (bundle ? " Three or more agents: 15% off each agent." : "") : "You'll confirm your order on the next page, then pay securely by Stripe.";
     ft.innerHTML = '<div class="mac-tt"><span>Monthly total</span><span>' + fmt(bundle ? Math.round(m - items.filter(function (c) { return C[c][3] === "agent"; }).reduce(function (s, c) { return s + C[c][1] * .15; }, 0)) : m) + "/mo</span></div>"
       + (one ? '<p class="mac-nt">Due today also includes the one-time ' + fmt(one) + " build.</p>" : "")
       + '<button class="mac-go" type="button">Check out</button><p class="mac-nt">' + note + '</p>'
@@ -113,6 +116,7 @@
   }
   function checkout(btn) {
     if (!items.length) return;
+    if (items.some(function (c) { return !C[c][2]; })) { location.href = "/subscribe/?p=" + items.join(","); return; }
     if (items.length === 1) { location.href = SB + C[items[0]][2]; return; }
     /* the CMO with its included website: the CMO's own checkout link covers both */
     if (items.length === 2 && items.indexOf("agent-cmo") > -1 && items.some(function (c) { return C[c][3] === "website"; })) { location.href = SB + C["agent-cmo"][2]; return; }

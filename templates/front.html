@@ -141,6 +141,7 @@ html.seen .top,html.seen .mid,html.seen .ft{animation:none}
 @keyframes twirl{from{transform:perspective(700px) rotateY(0)}to{transform:perspective(700px) rotateY(360deg)}}
 @media(prefers-reduced-motion:reduce){.b:hover svg{animation:twirl .9s cubic-bezier(.3,.7,.2,1)!important}.b:hover .gear{animation:spin 2.6s linear infinite!important}.b:hover .gear.g2{animation:spin 1.3s linear infinite reverse!important}.b:hover .gear.g3{animation:spin 1.083s linear infinite reverse!important}.b:hover .bot{animation:nod 1.8s ease-in-out var(--d) infinite!important}.b:hover .ant{animation:ant 1.8s ease-in-out var(--d) infinite!important}}
 .sheet .lead{margin:-4px 0 12px;color:#44546B}
+.bf .bk{display:flex;align-items:center;justify-content:center;height:48px;border:1px solid #C9D6E8;border-radius:999px;background:#fff;color:#0B2545;font:600 1rem Outfit,system-ui,sans-serif;text-decoration:none}.bf .bk:hover{border-color:#1F6FFF;color:#1F6FFF}
 </style>
 
 <div class="pg">
@@ -234,7 +235,7 @@ html.seen .top,html.seen .mid,html.seen .ft{animation:none}
       <div class="two"><label>Name<input name="name" autocomplete="name" required></label><label>Company<input name="company" autocomplete="organization"></label></div>
       <div class="two"><label>Email<input name="email" type="email" autocomplete="email"></label><label>Phone<input name="phone" type="tel" autocomplete="tel"></label></div>
       <label>Your industry<input name="industry" value="${esc(ask)}"></label><label>What should it do for you?<textarea name="message"></textarea></label>
-      <p class="err" role="alert" hidden></p><button class="go" type="submit">Send request</button></form>`;
+      <p class="err" role="alert" hidden></p><button class="go" type="submit">Send request</button><a class="bk" href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener">Book a call with us</a></form>`;
     $('#sheet .bf').addEventListener('submit', ev => {
       ev.preventDefault(); const f = ev.target, v = n => String(f.elements[n].value || '').trim(), err = f.querySelector('.err'), btn = f.querySelector('.go');
       if (v('website')) return;

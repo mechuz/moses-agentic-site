@@ -1,0 +1,13 @@
+{
+ "slug": "2026-12-16-anthropic-report-tens-of-thousands-of-internal-ai",
+ "title": "Anthropic report: tens of thousands of internal AI agents, and one team that built its own busywork",
+ "source": "TechCrunch",
+ "source_url": "https://techcrunch.com/2026/12/15/ai-agents-are-running-into-a-busywork-problem",
+ "date": "2026-12-16",
+ "article_date": "2026-12-15",
+ "category_name": "Agents & tools",
+ "summary": "TechCrunch reports on an Anthropic report about its own use of AI agents. By October, its most-used agent platform had about 43,000 agents running at once, against roughly 5,300 employees, and nearly all messages in its public channels involved an agent. One agent team piled up its own paperwork: planning memos, follow-up reports and 61,435 permission requests in a single day. The article also cites research finding that bigger agent teams bring smaller gains, and that the gains vary by task.",
+ "why": "More agents is not automatically more output: give each one a clear job, limits and a person who checks the work.",
+ "status": "published",
+ "airtable_id": "recPELQFJt0WNtfZG"
+}

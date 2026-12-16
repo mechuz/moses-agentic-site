@@ -253,7 +253,7 @@ def services():
                     "Posts planned, published and managed for you", "Analytics on your reach, followers and engagement",
                     "Campaigns adjusted and managed to reach the right audience", "You send the photos, videos and copy, or we refer you to trusted creators"]) +
               '<p class="pp"><b>Custom quote</b><small>Priced by how many platforms you use and how often you post.</small></p>'
-              '<a class="ms-btn go" data-quote href="mailto:welcome@mosesagentic.com?subject=Social%20media%20quote&amp;body=Hi%2C%20I%20would%20like%20a%20quote%20for%20social%20media%20management.%0D%0A%0D%0ABusiness%20name%3A%0D%0AWebsite%3A%0D%0APlatforms%20%28for%20example%20Instagram%2C%20Facebook%2C%20TikTok%2C%20LinkedIn%2C%20X%2C%20YouTube%29%3A%0D%0AHow%20often%20you%20would%20like%20us%20to%20post%3A%0D%0ABest%20phone%20number%3A">Request a quote</a></article>')
+              '<a class="ms-btn go" data-quote href="mailto:welcome@mosesagentic.com?subject=Social%20media%20quote&amp;body=Hi%2C%20I%20would%20like%20a%20quote%20for%20social%20media%20management.%0D%0A%0D%0ABusiness%20name%3A%0D%0AWebsite%3A%0D%0APlatforms%20%28for%20example%20Instagram%2C%20Facebook%2C%20TikTok%2C%20X%2C%20YouTube%29%3A%0D%0AHow%20often%20you%20would%20like%20us%20to%20post%3A%0D%0ABest%20phone%20number%3A">Request a quote</a></article>')
     # Managed agents are tailored to each client and priced by quote (Max, December 14, 2026). Ready-made agents keep their prices on the Marketplace.
     agentic = ('<article class="card plan" id="plan-agentic"><h3 class="pg-h3">Agents and digital executives</h3>'
                + ul(["Agents and digital executives built around how your business works", "Or ready-made agents for your industry",
@@ -334,7 +334,7 @@ def websites(web, fine):
 # analytics dashboards moving on the wall. The dashboards are our own illustrations with sample numbers, marked
 # "Sample data"; they are not screenshots of anyone's account. Logos: Simple Icons (CC0), each platform's own mark.
 SOCIAL = [("instagram", "Instagram", "#E4405F"), ("facebook", "Facebook", "#0866FF"), ("tiktok", "TikTok", "#000000"),
-          ("x", "X", "#000000"), ("linkedin", "LinkedIn", "#0A66C2"), ("youtube", "YouTube", "#FF0000"),
+          ("x", "X", "#000000"), ("youtube", "YouTube", "#FF0000"),
           ("pinterest", "Pinterest", "#BD081C"), ("threads", "Threads", "#000000"), ("snapchat", "Snapchat", "#FFFC00"),
           ("google", "Google Business Profile", "#4285F4"), ("whatsapp", "WhatsApp", "#25D366"), ("reddit", "Reddit", "#FF4500"),
           ("bluesky", "Bluesky", "#0285FF"), ("meta", "Meta", "#0467DF"), ("googleanalytics", "Google Analytics", "#E37400")]
@@ -398,8 +398,6 @@ def socialpage(social, fine):
               _line([30, 34, 31, 38, 42, 40, 47, 52, 49, 58, 61, 66], col="#E37400"), "#E37400"),
         _dash("meta", "Meta Business Suite", "Facebook and Instagram, 30 days", [("Reach", "48.2K", "+23%"), ("Interactions", "3.1K", "+9%"), ("Followers", "+412", "+6%")],
               _bars([12, 15, 11, 18, 21, 17, 24, 27, 22, 30], col="#0467DF"), "#0467DF"),
-        _dash("linkedin", "LinkedIn Page", "Last 30 days", [("Impressions", "22.7K", "+31%"), ("Followers", "+186", "+8%"), ("Engagement", "5.4%", "+1.1%")],
-              _line([20, 22, 25, 23, 29, 33, 31, 37, 41, 44], col="#0A66C2"), "#0A66C2"),
         _dash("x", "X", "Last 28 days", [("Impressions", "31.5K", "+14%"), ("Engagements", "1.9K", "+7%"), ("Profile visits", "740", "+11%")],
               _bars([9, 11, 8, 13, 15, 12, 16, 19, 17, 21], col="#111111"), "#000000"),
         _dash("tiktok", "TikTok", "Last 28 days", [("Video views", "96.3K", "+42%"), ("Likes", "8.8K", "+27%"), ("Followers", "+1.2K", "+19%")],
@@ -435,7 +433,6 @@ def socialpage(social, fine):
         '<li class="pf tt">%s<div class="pf-v" style="background-image:url(img/store.webp)"><span class="pl">%s</span><span class="tag">0:28</span></div><div class="pf-a"><span>46.2K views</span><span>3.1K likes</span></div></li>' % (head("tiktok", "#000000", "TikTok", "Today"), play),
         '<li class="pf yt">%s<div class="pf-v wide" style="background-image:url(img/office.webp)"><span class="pl red">%s</span><span class="tag">4:12</span></div><p><b>How we plan a month of content</b></p><div class="pf-a"><span>8.9K views</span><span>2 days ago</span></div></li>' % (head("youtube", "#FF0000", "YouTube", "Channel"), play),
         '<li class="pf ig">%s<img src="img/tower.webp" alt="" loading="lazy"><div class="pf-a">%s<span>962 likes</span></div><p><b>yourbrand</b> Our new location is open.</p></li>' % (head("instagram", "#E4405F", "Instagram", "3 days ago"), heart),
-        '<li class="pf li">%s<p>We are hiring a front desk lead. Know someone great?</p><img src="img/desk.webp" alt="" loading="lazy"><div class="pf-a"><span>148 reactions</span><span>21 comments</span></div></li>' % head("linkedin", "#0A66C2", "LinkedIn", "1 day ago"),
     ]
     feed = "".join(posts)
     phone = ('<div class="wsc-ph" aria-hidden="true"><div class="wsc-scr sp-scr"><div class="sp-hd"><b>Your channels</b><small>Posted for you · sample</small></div>'
@@ -447,8 +444,8 @@ def socialpage(social, fine):
              '<div id="wsx-body"><div class="wsx-l"><h2 class="wsx-h" id="wsx-h">Social media, run for you</h2>'
              '<p class="wsx-incl">One monthly subscription, quoted for your platforms.</p><p class="wsx-bundle">Bundle with our other services for better pricing. <a href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener">Book a call with us</a></p></div>%s%s</div></section>' % (card, fine))
     page("/services/social/", "Social media we run for you | Moses Agentic",
-         "Moses Agentic sets up and runs your social media: Instagram, Facebook, TikTok, X, LinkedIn, YouTube and more, posted and tracked every month.",
-         hero + panel + quote_dialog("Social media quote", "Get a social media quote", "Which platforms do you use?", "For example Instagram, Facebook, TikTok, LinkedIn") + '<script src="/vendor/cart.js?v=20261214m" defer></script>', "/services/")
+         "Moses Agentic sets up and runs your social media: Instagram, Facebook, TikTok, X, YouTube and more, posted and tracked every month.",
+         hero + panel + quote_dialog("Social media quote", "Get a social media quote", "Which platforms do you use?", "For example Instagram, Facebook, TikTok, YouTube") + '<script src="/vendor/cart.js?v=20261214m" defer></script>', "/services/")
 
 
 # Agentic page (Max, December 14, 2026): the same layout, with snapshots of the agents and agent apps we built

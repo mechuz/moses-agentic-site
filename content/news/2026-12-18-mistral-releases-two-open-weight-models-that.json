@@ -1,0 +1,13 @@
+{
+ "slug": "2026-12-18-mistral-releases-two-open-weight-models-that",
+ "title": "Mistral releases two open-weight models that companies can run on their own hardware",
+ "source": "TechCrunch",
+ "source_url": "https://techcrunch.com/2026/12/17/mistral-takes-aim-at-chinas-open-ai-dominance-with-two-new-models/",
+ "date": "2026-12-18",
+ "article_date": "2026-12-17",
+ "category_name": "AI & automation",
+ "summary": "French AI company Mistral released two open-weight models, Mistral Nano and Mistral Flash 5, which businesses can run on their own servers so data stays in-house. Mistral says Nano runs on a single Nvidia H100 graphics card and suits high-volume work such as document analysis, while the larger Flash 5 needs several high-end cards and is aimed at finance, engineering and security work. The performance comparisons come from Mistral itself, and no prices were announced.",
+ "why": "Running AI on your own hardware keeps data in-house but needs costly graphics cards, so most small teams will weigh it against hosted services.",
+ "status": "published",
+ "airtable_id": "recj65dpxX0Inrp1n"
+}

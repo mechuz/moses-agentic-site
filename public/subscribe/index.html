@@ -283,7 +283,7 @@ html:not(.v2) .co-fx { display: none; }
         <p class="fine">Billing starts at signing.</p>
       </form>
     </div>
-    <p class="sales">Need something that isn't listed? <a href="mailto:welcome@mosesagentic.com?subject=Talk%20to%20sales" id="sales">Talk to sales</a>.</p>
+    <p class="sales">Need something that isn't listed? Talk to sales: <a href="mailto:service@mosesagentic.com?subject=Talk%20to%20sales" id="sales">service@mosesagentic.com</a>.</p>
   </section>
   <section id="done" class="done" hidden>
     <h1>You're in.</h1>
@@ -470,6 +470,31 @@ html:not(.v2) .co-fx { display: none; }
     /* keep the other codes in the link (e.g. an optional module after the package); only the package code itself is done */
     pcodes = pcodes.filter(function (c) { var k = c.trim().toLowerCase().split("~")[0]; return k !== bcode && k !== "cbos"; });
   }
+  /* Child Builders (Max, December 21, 2026): "Add or change services" offers only the Child Builders modules from the proposal,
+     never the other Moses Agentic services or operating systems. A change rewrites the plan code in the link and reloads. */
+  if (bcode === "cbos") (function () {
+    var cur = (q.get("p") || "").split(",").map(function (c) { return c.trim().toLowerCase(); }).filter(function (c) { return /^cbos~/.test(c); })[0].slice(5).split(".");
+    $$("#pick > h3, #pick > .quote-note").forEach(function (e) { e.hidden = true; });
+    var wr = $('.svc[data-svc="website"]'); if (wr && wr.parentNode) { wr.querySelector("input[type=checkbox]").checked = false; wr.parentNode.hidden = true; }
+    $$("#agents .svc").forEach(function (r) { if (r.dataset.svc !== "cbos") { r.querySelector("input[type=checkbox]").checked = false; r.remove(); } });
+    var wbt = $(".wbt"); if (wbt) wbt.hidden = true;
+    var h = $("#more"); if (h) h.textContent = "Choose your Child Builders services.";
+    var ld = $("#pick > .lead"); if (ld) ld.textContent = "Tick the modules you want. Your plan and price update when you change them.";
+    var pkg = $('.svc[data-svc="cbos"] input[type=checkbox]'); if (pkg) pkg.disabled = true;
+    var pr = function (k) { var x = CBOS[k]; return x[1] === x[2] ? fmt(x[1]) + "<small>/mo</small>" : fmt(x[1]) + "<small>/mo, then " + fmt(x[2]) + "/mo from month 7</small>"; };
+    var row = function (k, type) { var on = cur.indexOf(k) > -1 || (k === "rc0" && cur.indexOf("rc") < 0 && cur.indexOf("rcx") < 0); return '<label class="cbm"><input type="' + type + '"' + (type === "radio" ? ' name="cb-rc"' : "") + ' value="' + k + '"' + (on ? " checked" : "") + '><b>' + (k === "rc0" ? "No recruiting" : E(CBOS[k][0])) + '</b><span class="price">' + (k === "rc0" ? "" : pr(k)) + '</span></label>'; };
+    $("#agents").insertAdjacentHTML("beforeend", '<style>.cbm{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 18px;align-items:center;padding:1rem 0;border-top:1px solid var(--line);cursor:pointer}.cbm input{width:24px;height:24px;accent-color:#1F6FFF;cursor:pointer}.cbm b{font-weight:500;font-size:clamp(1.1rem,2.4vw,1.6rem)}.cbm .price{text-align:end;white-space:nowrap;color:#1F6FFF}.cbm .price small{color:var(--mut);margin-inline-start:.3rem}.cbh{margin:2rem 0 .4rem}@media (max-width:640px){.cbm{grid-template-columns:auto minmax(0,1fr)}.cbm .price{grid-column:2;text-align:start;white-space:normal}}</style>' +
+      '<h3 class="cbh">Your modules</h3><div id="cbmods">' + ["mk", "wm", "it", "bl", "pr"].map(function (k) { return row(k, "checkbox"); }).join("") +
+      '<h3 class="cbh">Recruiting (choose one)</h3>' + ["rc", "rcx", "rc0"].map(function (k) { return row(k, "radio"); }).join("") + '</div>' +
+      '<p class="err" id="cberr" hidden>Choose at least one module.</p>');
+    $("#cbmods").addEventListener("change", function () {
+      var ks = $$("#cbmods input:checked").map(function (i) { return i.value; }).filter(function (k) { return CBOS[k]; });
+      ks = ["mk", "wm", "it", "rc", "rcx", "bl", "pr"].filter(function (k) { return ks.indexOf(k) > -1; });
+      if (!ks.length) { $("#cberr").hidden = false; return; }
+      var u = new URL(location.href), ps = (u.searchParams.get("p") || "").split(",").map(function (c) { return /^cbos~/i.test(c.trim()) ? "cbos~" + ks.join(".") : c; });
+      u.searchParams.set("p", ps.join(",")); u.hash = "more"; location.replace(u.toString());
+    });
+  })();
   pcodes.forEach(function (code) {
     var raw = code.trim(); code = raw.toLowerCase(); if (!code) return;
     /* social media is by quote now (December 14, 2026): old links that pre-select it are skipped */

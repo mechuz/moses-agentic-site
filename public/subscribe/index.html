@@ -427,6 +427,37 @@ html:not(.v2) .co-fx { display: none; }
     BUNDLES["cbos"] = ["Child Builders OS: " + keys.map(function (k) { return CBOS[k][0]; }).join(", "), a, 6, 0, parts,
       "Total: " + fmt(a) + "/mo for months 1 to 6 (6-month minimum term), then " + fmt(b) + "/mo month to month from month 7, billed from signing, no build fee"];
   })();
+  /* Business associate agreement (Max, December 21, 2026): added to the agreement for healthcare clients (the cbos package, or ?baa=1).
+     It becomes part of the signed text, so it is covered by the signature, the text hash and the signed copy. */
+  var BAA = (function () {
+    var p = (q.get("p") || "").toLowerCase();
+    return /(^|,)\s*cbos~/.test(p) || q.get("baa") === "1";
+  })();
+  if (BAA) {
+    VERSION += "+baa-2026-12-21";
+    $(".agree").insertAdjacentHTML("beforeend",
+      '<h4>20. Business associate agreement</h4>' +
+      '<p>Because you are a covered entity under HIPAA, the Business Associate Agreement in Exhibit A is part of this agreement and is signed with it. If this agreement and Exhibit A conflict about protected health information, Exhibit A controls.</p>' +
+      '<h4>Exhibit A. Business Associate Agreement</h4>' +
+      '<p>This Business Associate Agreement is between you, the covered entity, and Moses Agentic LLC, the business associate. It applies whenever we create, receive, maintain or transmit protected health information (PHI) for you under this agreement.</p>' +
+      '<p><b class="n">A.1</b> <strong>Definitions.</strong> Terms used here have the meanings given in the HIPAA Privacy, Security, Breach Notification and Enforcement Rules, 45 C.F.R. Parts 160 and 164 (the HIPAA Rules), as amended by the HITECH Act.</p>' +
+      '<p><b class="n">A.2</b> <strong>Permitted uses and disclosures.</strong> We use and disclose PHI only to perform the services in this agreement, as required by law, or for our proper management and administration and to carry out our legal responsibilities, as 45 C.F.R. § 164.504(e)(4) allows. We do not use or disclose PHI in any way that would violate Subpart E of 45 C.F.R. Part 164 if you did it. We use, disclose and request only the minimum PHI necessary. We do not sell PHI or use it for marketing, and we do not use it to train AI models.</p>' +
+      '<p><b class="n">A.3</b> <strong>Where PHI is kept.</strong> PHI stays in your systems and in the accounts held in your name. We do not copy PHI into systems we control, except as needed to perform the services and as permitted here.</p>' +
+      '<p><b class="n">A.4</b> <strong>Safeguards.</strong> We use appropriate administrative, physical and technical safeguards, and comply with Subpart C of 45 C.F.R. Part 164 for electronic PHI, to prevent any use or disclosure not permitted here.</p>' +
+      '<p><b class="n">A.5</b> <strong>Reporting.</strong> We report to you in writing any use or disclosure of PHI not permitted here, any security incident, and any breach of unsecured PHI, without unreasonable delay and no later than 10 business days after we discover it. A breach report includes the information 45 C.F.R. § 164.410 requires, as far as it is available. This section is notice of unsuccessful attempts at unauthorized access, such as pings and port scans, for which no further report is required.</p>' +
+      '<p><b class="n">A.6</b> <strong>Subcontractors.</strong> Any subcontractor that creates, receives, maintains or transmits PHI for us must first agree in writing to the same restrictions, conditions and requirements that apply to us here.</p>' +
+      '<p><b class="n">A.7</b> <strong>Individual rights.</strong> Within 15 days of your request, we make PHI in a designated record set available to you for access (45 C.F.R. § 164.524) and amendment (§ 164.526), and give you the information needed for an accounting of disclosures (§ 164.528). If an individual asks us directly, we forward the request to you.</p>' +
+      '<p><b class="n">A.8</b> <strong>Your obligations.</strong> Where we carry out one of your obligations under Subpart E of 45 C.F.R. Part 164, we comply with the requirements that apply to you in doing so.</p>' +
+      '<p><b class="n">A.9</b> <strong>Records.</strong> We make our internal practices, books and records relating to PHI available to the Secretary of Health and Human Services to determine compliance with the HIPAA Rules.</p>' +
+      '<p><b class="n">A.10</b> <strong>Mitigation.</strong> We mitigate, as far as practicable, any harmful effect known to us of a use or disclosure of PHI that violates this Exhibit.</p>' +
+      '<p><b class="n">A.11</b> <strong>What you will do.</strong> You will tell us of any limitation in your notice of privacy practices, any change in or revocation of an individual\u2019s permission, and any restriction you agree to, to the extent it affects our use or disclosure of PHI. You will not ask us to use or disclose PHI in a way the HIPAA Rules would not allow you to.</p>' +
+      '<p><b class="n">A.12</b> <strong>Term and termination.</strong> This Exhibit takes effect when this agreement is signed and ends when this agreement ends. If we breach a material term of this Exhibit and do not cure it within 30 days after your written notice, you may end this agreement. When it ends, we return or destroy all PHI we hold for you and keep no copies. Where that is not feasible, the protections of this Exhibit continue for as long as we hold the PHI, and we limit further use and disclosure to the purposes that make return or destruction infeasible.</p>' +
+      '<p><b class="n">A.13</b> <strong>General.</strong> This Exhibit is read to permit compliance with the HIPAA Rules, and both sides will amend it as needed when those rules change. It creates no rights for anyone else.</p>');
+    $("#kt").insertAdjacentHTML("beforeend", "<li>Business Associate Agreement (Exhibit A): signed with this agreement; covers any protected health information we handle for you.</li>");
+    var tc = $("#tc"); if (tc && tc.parentNode) tc.parentNode.innerHTML = 'I have read and agree to the <a href="#agbox" id="tc">Terms and Conditions</a> (the Subscription Agreement, including the confidentiality terms in Section 14 and the Business Associate Agreement in Exhibit A), and I agree to sign it electronically. Typing my name above is my signature.';
+  }
+  /* Child Builders OS: the package notes describe the 6-month minimum term, not the 24-month package wording */
+  if (BUNDLES["cbos"]) $$(".bdt").forEach(function (e) { e.textContent = "Your plan: " + BUNDLES["cbos"][5].replace(/^Total: /, "") + ". Ending early is covered by the Subscription Agreement."; });
   var pcodes = (q.get("p") || "").split(","), bcode = pcodes.map(function (c) { return c.trim().toLowerCase().split("~")[0]; }).map(function (c) { return /^cbos~/.test(c) ? "cbos" : c; }).filter(function (c) { return BUNDLES[c]; })[0];
   if (bcode) {
     var B = BUNDLES[bcode];

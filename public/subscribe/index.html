@@ -381,7 +381,7 @@ html:not(.v2) .co-fx { display: none; }
     if (m7) $$("#one, #one2").forEach(function (e) { e.innerHTML = '<span class="tt"><small>Months 1 to 6</small><b class="a">' + fmt(m) + '/mo</b></span><span class="tt"><small>Ongoing from month 7</small><b class="c">' + fmt(m7) + '/mo</b></span>'; });
     $("#order").innerHTML = lines.map(function (l) { return "<li" + (l[4] ? ' class="' + l[4] + '"' : "") + ">" + E(l[1]) + "<span>" + (l[3] ? l[2] : E(l[2])) + "</span>" + (l[0] ? '<button type="button" data-rm="' + l[0] + '" aria-label="Remove">×</button>' : "<i></i>") + "</li>"; }).join("");
     $("#empty").hidden = !!lines.length;
-    if (m7) { $("#order").classList.add("cbo"); $$("#order li span").forEach(function (sp) { sp.innerHTML = sp.innerHTML.replace(/^(\$[\d,]+\/mo), then (\$[\d,]+\/mo) from month 7$/, '<b class="m1">$1</b>, then <em class="m7">$2</em> from month 7'); }); }
+    if (m7) { $("#order").classList.add("cbo"); $$("#order li span").forEach(function (sp) { sp.innerHTML = sp.innerHTML.replace(/^(\$[\d,]+\/mo), then (\$[\d,]+\/mo) from month 7$/, '<b class="m1">$1</b>, then <em class="m7">$2</em> from month 7').replace(/^(\$[\d,]+\/mo)$/, '<b class="m1">$1</b>'); }); }
     return { items: items, m: m, one: one };
   }
   document.addEventListener("change", function (e) {
@@ -428,7 +428,7 @@ html:not(.v2) .co-fx { display: none; }
     if (!cb) return;
     var keys = cb.slice(5).toLowerCase().split(".").filter(function (k, i, all) { return CBOS[k] && all.indexOf(k) === i && !(k === "rc" && all.indexOf("rcx") > -1); });
     if (!keys.length) return;
-    var a = 0, b = 0, parts = keys.map(function (k) { var x = CBOS[k]; a += x[1]; b += x[2]; return [x[0], 0, 0, fmt(x[1]) + "/mo, then " + fmt(x[2]) + "/mo from month 7"]; });
+    var a = 0, b = 0, parts = keys.map(function (k) { var x = CBOS[k]; a += x[1]; b += x[2]; return [x[0], 0, 0, x[1] === x[2] ? fmt(x[1]) + "/mo" : fmt(x[1]) + "/mo, then " + fmt(x[2]) + "/mo from month 7"]; });
     parts.push(["Child Builders OS, build, installation, training, maintenance and support", 0, 0, "Included"]);
     BUNDLES["cbos"] = ["Child Builders OS: " + keys.map(function (k) { return CBOS[k][0]; }).join(", "), a, 6, 0, parts,
       "Total: " + fmt(a) + "/mo for months 1 to 6 (6-month minimum term), then " + fmt(b) + "/mo month to month from month 7, billed from signing, no build fee", b];
@@ -499,7 +499,7 @@ html:not(.v2) .co-fx { display: none; }
         '<p><b class="n">1.1</b> <strong>Child Builders OS.</strong> You receive the modules you selected, as described in your proposal. Only one recruiting option applies. The months 1 to 6 prices apply for the 6-month minimum term. From month 7 the plan continues month to month at the lower price shown.</p>' +
         '<p><b class="n">1.2</b> <strong>Extra work.</strong> Anything not listed above is $150 an hour, and only with your approval.</p>');
     }
-    var pr = function (k) { var x = CBOS[k]; return fmt(x[1]) + "<small>/mo, then </small><em class=\"m7\">" + fmt(x[2]) + "/mo</em><small> from month 7</small>"; };
+    var pr = function (k) { var x = CBOS[k]; if (x[1] === x[2]) return fmt(x[1]) + "<small>/mo</small>"; return fmt(x[1]) + "<small>/mo, then </small><em class=\"m7\">" + fmt(x[2]) + "/mo</em><small> from month 7</small>"; };
     var row = function (k, type) { var on = cur.indexOf(k) > -1 || (k === "rc0" && cur.indexOf("rc") < 0 && cur.indexOf("rcx") < 0); return '<label class="cbm"><input type="' + type + '"' + (type === "radio" ? ' name="cb-rc"' : "") + ' value="' + k + '"' + (on ? " checked" : "") + '><b>' + (k === "rc0" ? "No recruiting" : E(CBOS[k][0])) + '</b><span class="price">' + (k === "rc0" ? "" : pr(k)) + '</span></label>'; };
     $("#agents").insertAdjacentHTML("beforeend", '<style>.cbm{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 18px;align-items:center;padding:1rem 0;border-top:1px solid var(--line);cursor:pointer}.cbm input{width:24px;height:24px;accent-color:#1F6FFF;cursor:pointer}.cbm b{font-weight:500;font-size:clamp(1.1rem,2.4vw,1.6rem)}.cbm .price{text-align:end;white-space:nowrap;color:#0B2545;font-weight:700;font-size:clamp(1.15rem,2.2vw,1.5rem)}.cbm .price small{font-weight:400;font-size:.62em}.cbm .price .m7{font-style:normal;font-weight:700;color:#1F6FFF}.cbm .price small{color:var(--mut);margin-inline-start:.3rem}.cbh{margin:2rem 0 .4rem}@media (max-width:640px){.cbm{grid-template-columns:auto minmax(0,1fr)}.cbm .price{grid-column:2;text-align:start;white-space:normal}}</style>' +
       '<h3 class="cbh">Your modules</h3><div id="cbmods">' + ["mk", "wm", "it", "bl", "pr"].map(function (k) { return row(k, "checkbox"); }).join("") +
@@ -511,7 +511,7 @@ html:not(.v2) .co-fx { display: none; }
       $("#cberr").hidden = !!ks.length;
       if (!ks.length) { if (ev.target.type === "checkbox") ev.target.checked = true; return; }
       /* update in place (no reload): the plan, the link, the totals and the agreement summary */
-      var a = 0, b = 0, parts = ks.map(function (k) { var x = CBOS[k]; a += x[1]; b += x[2]; return [x[0], 0, 0, fmt(x[1]) + "/mo, then " + fmt(x[2]) + "/mo from month 7"]; });
+      var a = 0, b = 0, parts = ks.map(function (k) { var x = CBOS[k]; a += x[1]; b += x[2]; return [x[0], 0, 0, x[1] === x[2] ? fmt(x[1]) + "/mo" : fmt(x[1]) + "/mo, then " + fmt(x[2]) + "/mo from month 7"]; });
       parts.push(["Child Builders OS, build, installation, training, maintenance and support", 0, 0, "Included"]);
       BUNDLES["cbos"] = ["Child Builders OS: " + ks.map(function (k) { return CBOS[k][0]; }).join(", "), a, 6, 0, parts,
         "Total: " + fmt(a) + "/mo for months 1 to 6 (6-month minimum term), then " + fmt(b) + "/mo month to month from month 7, billed from signing, no build fee", b];

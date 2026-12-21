@@ -368,8 +368,8 @@ html:not(.v2) .co-fx { display: none; }
         items.push("Website, " + TERM[term] + ", " + fmt(p) + "/mo");
       } else if (on && BUNDLES[k]) { var bd = BUNDLES[k]; m += bd[1]; hasB = true;
         (bd[4] || []).forEach(function (x) { lines.push(["", x[0], was(x[1], x[2], x[3]), 1]); items.push(x[0] + ": " + (x[3] || fmt(x[2]) + "/mo") + (x[1] ? " (regular " + fmt(x[1]) + "/mo)" : "")); });
-        lines.push([k, "Package total, " + bd[2] + "-month contract, billed from signing", was(bd[3], bd[1]), 1, "tot"]);
-        items.push("Package total: " + fmt(bd[1]) + "/mo" + (bd[3] ? " (regular " + fmt(bd[3]) + "/mo)" : "") + ", " + bd[2] + "-month contract, billed from signing, no build fee");
+        lines.push([k, bd[5] ? "Months 1 to 6, " + bd[2] + "-month minimum term, billed from signing" : "Package total, " + bd[2] + "-month contract, billed from signing", was(bd[3], bd[1]), 1, "tot"]);
+        items.push(bd[5] || ("Package total: " + fmt(bd[1]) + "/mo" + (bd[3] ? " (regular " + fmt(bd[3]) + "/mo)" : "") + ", " + bd[2] + "-month contract, billed from signing, no build fee"));
       } else if (on) { var pr = +row.dataset.price; m += pr; lines.push([k, row.querySelector("b").textContent.replace(/^Executive/, ""), fmt(pr) + "/mo"]); items.push(row.dataset.module ? row.querySelector("b").textContent + " (module), month to month, " + fmt(pr) + "/mo" : row.querySelector("b").textContent.replace(/^Executive/, "") + " agent, " + fmt(pr) + "/mo"); }
     });
     $$(".wbt").forEach(function (e) { e.hidden = hasB; }); $$(".bdt").forEach(function (e) { e.hidden = !hasB; });
@@ -414,12 +414,25 @@ html:not(.v2) .co-fx { display: none; }
 
   /* pre-select from the link: ?p=website-24,smm-12,agent-coo  (?c= is a reference carried into the request) */
   var q = new URLSearchParams(location.search), ref = (q.get("c") || "").replace(/[^a-z0-9-]/gi, "").slice(0, 80);
-  var pcodes = (q.get("p") || "").split(","), bcode = pcodes.map(function (c) { return c.trim().toLowerCase().split("~")[0]; }).filter(function (c) { return BUNDLES[c]; })[0];
+  /* Child Builders OS (Max and Eddie, Draft 12, December 21, 2026): ?p=cbos~mk.wm.it.rc.bl.pr (rcx = Replace Apploi).
+     Stepped price: months 1 to 6 (6-month minimum term), then month to month at the reduced rate. Prices are fixed here, not in the link. */
+  var CBOS = { mk: ["Marketing", 499, 499], wm: ["Website management", 149, 149], it: ["Intake (complements Carelu)", 499, 149], rc: ["Recruiting, complement Apploi", 599, 249], rcx: ["Recruiting, replace Apploi", 1200, 499], bl: ["Billing", 699, 299], pr: ["Payroll & HR", 599, 249] };
+  (function () {
+    var cb = ((new URLSearchParams(location.search)).get("p") || "").split(",").map(function (c) { return c.trim(); }).filter(function (c) { return /^cbos~/i.test(c); })[0];
+    if (!cb) return;
+    var keys = cb.slice(5).toLowerCase().split(".").filter(function (k, i, all) { return CBOS[k] && all.indexOf(k) === i && !(k === "rc" && all.indexOf("rcx") > -1); });
+    if (!keys.length) return;
+    var a = 0, b = 0, parts = keys.map(function (k) { var x = CBOS[k]; a += x[1]; b += x[2]; return [x[0], 0, 0, (x[1] === x[2] ? fmt(x[1]) + "/mo" : fmt(x[1]) + "/mo, then " + fmt(x[2]) + "/mo from month 7")]; });
+    parts.push(["Child Builders OS, build, installation, training, maintenance and support", 0, 0, "Included"]);
+    BUNDLES["cbos"] = ["Child Builders OS: " + keys.map(function (k) { return CBOS[k][0]; }).join(", "), a, 6, 0, parts,
+      "Total: " + fmt(a) + "/mo for months 1 to 6 (6-month minimum term), then " + fmt(b) + "/mo month to month from month 7, billed from signing, no build fee"];
+  })();
+  var pcodes = (q.get("p") || "").split(","), bcode = pcodes.map(function (c) { return c.trim().toLowerCase().split("~")[0]; }).map(function (c) { return /^cbos~/.test(c) ? "cbos" : c; }).filter(function (c) { return BUNDLES[c]; })[0];
   if (bcode) {
     var B = BUNDLES[bcode];
-    $("#agents").insertAdjacentHTML("afterbegin", '<label class="svc" data-svc="' + bcode + '" data-price="' + B[1] + '"><input type="checkbox" checked><b>' + E(B[0]) + '</b><span class="price">' + fmt(B[1]) + '<small>/mo</small></span><p>Your package: one flat price on a ' + B[2] + '-month contract, billed from signing. No build fee.</p><ul class="inc">' + (B[4] || []).map(function (x) { return "<li>" + E(x[0]) + " <span>" + was(x[1], x[2], x[3]) + "</span></li>"; }).join("") + '</ul></label>');
+    $("#agents").insertAdjacentHTML("afterbegin", '<label class="svc" data-svc="' + bcode + '" data-price="' + B[1] + '"><input type="checkbox" checked><b>' + E(B[0]) + '</b><span class="price">' + fmt(B[1]) + '<small>/mo</small></span><p>' + (B[5] ? 'From your proposal. ' + E(B[5]) + '.' : 'Your package: one flat price on a ' + B[2] + '-month contract, billed from signing. No build fee.') + '</p><ul class="inc">' + (B[4] || []).map(function (x) { return "<li>" + E(x[0]) + " <span>" + was(x[1], x[2], x[3]) + "</span></li>"; }).join("") + '</ul></label>');
     /* keep the other codes in the link (e.g. an optional module after the package); only the package code itself is done */
-    pcodes = pcodes.filter(function (c) { return c.trim().toLowerCase().split("~")[0] !== bcode; });
+    pcodes = pcodes.filter(function (c) { var k = c.trim().toLowerCase().split("~")[0]; return k !== bcode && k !== "cbos"; });
   }
   pcodes.forEach(function (code) {
     var raw = code.trim(); code = raw.toLowerCase(); if (!code) return;

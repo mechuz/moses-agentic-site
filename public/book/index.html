@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book your intake call | Moses Agentic</title>
+<meta name="description" content="Choose a time for your Moses Agentic intake call.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=Inter+Tight:wght@800;900&display=swap" rel="stylesheet">
+<style>
+:root { --navy: #0B2545; --lime: #C6F432; --line: rgba(255,255,255,.18); --mut: rgba(255,255,255,.72); --d: "Inter Tight", Inter, system-ui, sans-serif; --b: Inter, system-ui, sans-serif; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--navy); color: #fff; font: 500 16px/1.5 var(--b); }
+.bar { border-bottom: 1px solid var(--line); }
+.bar .in { max-width: 1100px; margin: 0 auto; padding: 14px clamp(16px, 4vw, 40px); display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.bar img { height: 28px; max-width: 46vw; object-fit: contain; object-position: left; display: block; }
+main { max-width: 1100px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px) 64px; }
+h1 { font: 900 clamp(2.2rem, 6vw, 4.2rem)/.98 var(--d); letter-spacing: -.045em; margin: clamp(1.6rem, 5vw, 3rem) 0 0; }
+.lead { color: var(--mut); font-size: clamp(1rem, 1.8vw, 1.2rem); max-width: 60ch; margin: 1rem 0 0; }
+.cal { margin-top: clamp(1.2rem, 3vw, 2rem); background: #fff; border-radius: 18px; overflow: hidden; }
+.cal iframe { display: block; width: 100%; height: 760px; border: 0; }
+.after { margin-top: 1.6rem; border: 1px solid var(--line); border-radius: 18px; padding: clamp(1.2rem, 3vw, 1.8rem); display: grid; gap: .8rem; }
+.after h2 { font: 800 1.35rem/1.2 var(--d); margin: 0; letter-spacing: -.02em; }
+.after p { margin: 0; color: var(--mut); max-width: 64ch; }
+.btn { justify-self: start; border: 0; border-radius: 999px; background: var(--lime); color: var(--navy); padding: .95rem 1.9rem; font: 900 1.05rem var(--d); cursor: pointer; }
+.thanks { text-align: center; padding: clamp(3rem, 12vw, 8rem) 0; }
+.thanks h1 { margin-top: 0; }
+.thanks .lead { margin-inline: auto; }
+@media (max-width: 640px) { .cal iframe { height: 900px; } }
+</style>
+</head>
+<body>
+<header class="bar"><div class="in"><img src="/logo-full-light.png" alt="Moses Agentic" width="1088" height="216"></div></header>
+<main>
+  <section id="pick">
+    <h1>Book your intake call</h1>
+    <p class="lead">Choose a time below and confirm it. The call is held on Google Meet, and the invitation with the link goes to the email address you enter.</p>
+    <div class="cal"><iframe src="https://calendar.google.com/calendar/appointments/schedules/AcZssZ2Jn0vuSz3I_FCmYNPIgXONJQ03Y-I44QVKb0_n-MCCe9dTTQnxZcul3kGIaMTOWXwfXZLdi9Kq?gv=true" title="Choose a time for your intake call" loading="eager"></iframe></div>
+    <div class="after">
+      <h2>After you confirm your time</h2>
+      <p>Your booking is complete once the calendar shows the confirmation. Nothing else is needed on this page.</p>
+      <button class="btn" type="button" id="done">I have booked my call</button>
+    </div>
+  </section>
+  <section id="thanks" class="thanks" hidden>
+    <h1>Thank you. Your intake call is booked.</h1>
+    <p class="lead">The calendar invitation with the Google Meet link is on its way to your email. You can close this window.</p>
+    <p><button class="btn" type="button" id="close" style="justify-self:center">Close this window</button></p>
+  </section>
+</main>
+<script>
+(function () {
+  var pick = document.getElementById("pick"), thanks = document.getElementById("thanks");
+  document.getElementById("done").addEventListener("click", function () {
+    pick.hidden = true; thanks.hidden = false; window.scrollTo(0, 0);
+  });
+  document.getElementById("close").addEventListener("click", function () {
+    window.close();
+    setTimeout(function () { document.getElementById("close").textContent = "You can now close this tab"; }, 300);
+  });
+})();
+</script>
+</body>
+</html>

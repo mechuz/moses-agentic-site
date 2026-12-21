@@ -675,7 +675,7 @@ html:not(.v2) .co-fx { display: none; }
     var cbNow = (q.get("p") || "").split(",").map(function (c) { return c.trim(); }).filter(function (c) { return /^cbos~[a-z.]+$/i.test(c); })[0];
     var after = function () { var l = PAY[payKey]; if (l && AGREEMENT === "final") location.href = l + (l.indexOf("?") > -1 ? "&" : "?") + "prefilled_email=" + encodeURIComponent(v("em"));
       else if (cbNow && AGREEMENT === "final") { go.textContent = "Opening secure checkout\u2026";
-        try { sessionStorage.setItem("cbform", JSON.stringify({ biz: v("biz"), nm: v("nm"), ti: v("ti"), em: v("em"), ad: v("ad"), ma: v("ma"), mdiff: $("#mdiff").checked })); } catch (x) {}
+        try { sessionStorage.setItem("cbform", JSON.stringify({ biz: v("biz"), nm: v("nm"), ti: v("ti"), em: v("em"), ad: v("ad"), ma: v("ma"), mdiff: $("#mdiff").checked, plan: cbNow })); } catch (x) {}
         fetch("https://fmavsakerfzfgibusmmi.supabase.co/functions/v1/plan-checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: cbNow, email: v("em"), ref: ref || "" }) })
           .then(function (r) { return r.json(); }).then(function (d) { if (d && d.url && /^https:\/\/checkout\.stripe\.com\//.test(d.url)) location.href = d.url; else throw 0; })
           .catch(function () { done(); }); }

@@ -29,6 +29,21 @@ h1 { font: 900 clamp(2.2rem, 6vw, 4.2rem)/.98 var(--d); letter-spacing: -.045em;
 .thanks { text-align: center; padding: clamp(3rem, 12vw, 8rem) 0; }
 .thanks h1 { margin-top: 0; }
 .thanks .lead { margin-inline: auto; }
+.paid { margin-top: clamp(1.6rem, 5vw, 3rem); background: #EEFBEA; color: #0B2545; border-radius: 18px; padding: clamp(1.1rem, 3vw, 1.6rem) clamp(1.1rem, 3vw, 1.8rem); display: grid; gap: .35rem; }
+.paid b { font: 900 clamp(1.3rem, 3vw, 1.7rem)/1.15 var(--d); letter-spacing: -.02em; color: #1E7A34; }
+.paid p { margin: 0; color: #16263D; font-size: 1.02rem; }
+.paid .sum { margin-top: .6rem; border-top: 1px solid #BFE8B0; padding-top: .7rem; display: grid; gap: .25rem; font-size: .95rem; }
+.paid .sum div { display: flex; justify-content: space-between; gap: 1rem; }
+.paid .sum .t { font-weight: 800; }
+.paid .sum .t7 { font-weight: 800; color: #1F6FFF; }
+.paid ~ h1 { margin-top: clamp(1.4rem, 4vw, 2.2rem); }
+.sh { font: 800 1.35rem/1.2 var(--d); letter-spacing: -.02em; margin: clamp(1.6rem, 4vw, 2.2rem) 0 0; }
+.sh + .steps { margin-top: .9rem; }
+.steps { list-style: none; padding: 0; margin: clamp(1.2rem, 3vw, 1.8rem) 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .8rem; }
+.steps li { border: 1px solid var(--line); border-radius: 16px; padding: 1rem 1.1rem; }
+.steps .i { font-size: 1.5rem; line-height: 1; }
+.steps strong { display: block; margin: .55rem 0 .25rem; font: 800 1.05rem/1.25 var(--d); }
+.steps span { color: var(--mut); font-size: .95rem; }
 @media (max-width: 640px) { .cal iframe { height: 900px; } }
 </style>
 </head>
@@ -36,9 +51,20 @@ h1 { font: 900 clamp(2.2rem, 6vw, 4.2rem)/.98 var(--d); letter-spacing: -.045em;
 <header class="bar"><div class="in"><img src="/logo-full-light.png" alt="Moses Agentic" width="1088" height="216"></div></header>
 <main>
   <section id="pick">
+    <div class="paid" id="paidbox" hidden>
+      <b>✅ Payment received</b>
+      <p id="paidmsg">Thank you. Your subscription is active.</p>
+      <div class="sum" id="paidsum" hidden></div>
+    </div>
     <h1>Book your intake call</h1>
     <p class="lead">Choose a time below and confirm it. The call is held on Google Meet, and the invitation with the link goes to the email address you enter.</p>
     <div class="cal"><iframe src="https://calendar.google.com/calendar/appointments/schedules/AcZssZ2Jn0vuSz3I_FCmYNPIgXONJQ03Y-I44QVKb0_n-MCCe9dTTQnxZcul3kGIaMTOWXwfXZLdi9Kq?gv=true" title="Choose a time for your intake call" loading="eager"></iframe></div>
+    <h2 class="sh" id="paidh2" hidden>Before your call</h2>
+    <ol class="steps" id="paidsteps" hidden>
+      <li><div class="i">📄</div><strong>Keep your signed agreement</strong><span>Your signed Subscription Agreement, with the confidentiality terms and the Business Associate Agreement, was emailed to you as a PDF.</span></li>
+      <li><div class="i">🔑</div><strong>Get your logins ready</strong><span>Have admin access ready for the systems we connect to. We tell you exactly what we need on the call.</span></li>
+      <li><div class="i">🧾</div><strong>Your receipt</strong><span>Stripe emails you a receipt for each payment. The charge appears on your card statement as Moses Agentic.</span></li>
+    </ol>
     <div class="after">
       <h2>After you confirm your time</h2>
       <p>Your booking is complete once the calendar shows the confirmation. Nothing else is needed on this page.</p>
@@ -54,7 +80,33 @@ h1 { font: 900 clamp(2.2rem, 6vw, 4.2rem)/.98 var(--d); letter-spacing: -.045em;
 <script>
 (function () {
   var pick = document.getElementById("pick"), thanks = document.getElementById("thanks");
-  if (/[?&]paid=1/.test(location.search)) document.querySelector("#pick .lead").textContent = "Thank you, your payment is received. Choose a time below and confirm it. The call is held on Google Meet, and the invitation with the link goes to the email address you enter.";
+  if (/[?&]paid=1/.test(location.search)) {
+    var CBOS = { mk: ["Marketing", 499, 499], wm: ["Website management", 149, 149], it: ["Intake (complements Carelu)", 499, 149], rc: ["Recruiting, complement Apploi", 599, 249], rcx: ["Recruiting, replace Apploi", 1200, 499], bl: ["Billing", 699, 299], pr: ["Payroll & HR", 599, 249] };
+    var money = function (n) { return "$" + n.toLocaleString("en-US"); };
+    var esc = function (t) { var d = document.createElement("div"); d.textContent = t; return d.innerHTML; };
+    document.title = "Payment received | Moses Agentic";
+    document.getElementById("paidbox").hidden = false;
+    document.getElementById("paidsteps").hidden = false; document.getElementById("paidh2").hidden = false;
+    document.querySelector("#pick h1").textContent = "Book your kickoff call";
+    document.querySelector("#pick .lead").textContent = "Choose a time below and confirm it. The call is held on Google Meet, and the invitation with the link goes to the email address you enter.";
+    document.querySelector("#thanks h1").textContent = "Thank you. Your kickoff call is booked.";
+    try {
+      var k = JSON.parse(sessionStorage.getItem("cbform") || "null");
+      if (k) {
+        var first = (k.nm || "").trim().split(/\s+/)[0];
+        document.getElementById("paidmsg").textContent = "Thank you" + (first ? ", " + first : "") + ". Your Child Builders OS subscription" + (k.biz ? " for " + k.biz : "") + " is active.";
+        var m = /^cbos~([a-z.]+)$/i.exec(k.plan || "");
+        if (m) {
+          var all = m[1].toLowerCase().split("."), keys = all.filter(function (x, i) { return CBOS[x] && all.indexOf(x) === i && !(x === "rc" && all.indexOf("rcx") > -1); });
+          var a = 0, b = 0, rows = keys.map(function (x) { a += CBOS[x][1]; b += CBOS[x][2]; return "<div><span>✔️ " + esc(CBOS[x][0]) + "</span></div>"; }).join("");
+          if (keys.length) { var sum = document.getElementById("paidsum");
+            sum.innerHTML = rows + (a === b ? "<div class='t'><span>Monthly</span><span>" + money(a) + "/mo</span></div>"
+              : "<div class='t'><span>Months 1 to 6</span><span>" + money(a) + "/mo</span></div><div class='t7'><span>From month 7</span><span>" + money(b) + "/mo</span></div>");
+            sum.hidden = false; }
+        }
+      }
+    } catch (x) {}
+  }
   document.getElementById("done").addEventListener("click", function () {
     pick.hidden = true; thanks.hidden = false; window.scrollTo(0, 0);
   });

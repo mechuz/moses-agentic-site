@@ -480,7 +480,19 @@ html:not(.v2) .co-fx { display: none; }
     var wbt = $(".wbt"); if (wbt) wbt.hidden = true;
     var h = $("#more"); if (h) h.textContent = "Choose your Child Builders services.";
     var ld = $("#pick > .lead"); if (ld) ld.textContent = "Tick the modules you want. Your plan and price update when you change them.";
-    var pkg = $('.svc[data-svc="cbos"] input[type=checkbox]'); if (pkg) pkg.disabled = true;
+    var pkg = $('.svc[data-svc="cbos"] input[type=checkbox]'); if (pkg) { pkg.disabled = true; pkg.closest(".svc").style.display = "none"; }
+    $$("ul.notes li").forEach(function (li) { if (!li.classList.contains("bdt")) li.hidden = true; });
+    /* Agreement section 1 lists the Child Builders OS modules, not the general Moses Agentic services */
+    var ag = $("#agbox .agree"), h1 = ag && ag.querySelector("h4"), stop = ag && [].filter.call(ag.querySelectorAll("h4"), function (x) { return /^2\. /.test(x.textContent); })[0];
+    if (h1 && stop) {
+      while (h1.nextSibling && h1.nextSibling !== stop) ag.removeChild(h1.nextSibling);
+      var m = function (n) { return "$" + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); };
+      h1.insertAdjacentHTML("afterend", '<div class="tw"><table><tr><th>Child Builders OS module (prices per month)</th><th>Months 1 to 6</th><th>From month 7, month to month</th></tr>' +
+        ["mk", "wm", "it", "rc", "rcx", "bl", "pr"].map(function (k) { return "<tr><td><strong>" + E(CBOS[k][0]) + "</strong></td><td>" + m(CBOS[k][1]) + "</td><td>" + m(CBOS[k][2]) + "</td></tr>"; }).join("") +
+        '<tr><td>Build, installation, training, maintenance and support</td><td colspan="2">Included</td></tr></table></div>' +
+        '<p><b class="n">1.1</b> <strong>Child Builders OS.</strong> You receive the modules you selected, as described in your proposal. Only one recruiting option applies. The months 1 to 6 prices apply for the 6-month minimum term. From month 7 the plan continues month to month at the lower price shown.</p>' +
+        '<p><b class="n">1.2</b> <strong>Extra work.</strong> Anything not listed above is $150 an hour, and only with your approval.</p>');
+    }
     var pr = function (k) { var x = CBOS[k]; return x[1] === x[2] ? fmt(x[1]) + "<small>/mo</small>" : fmt(x[1]) + "<small>/mo, then " + fmt(x[2]) + "/mo from month 7</small>"; };
     var row = function (k, type) { var on = cur.indexOf(k) > -1 || (k === "rc0" && cur.indexOf("rc") < 0 && cur.indexOf("rcx") < 0); return '<label class="cbm"><input type="' + type + '"' + (type === "radio" ? ' name="cb-rc"' : "") + ' value="' + k + '"' + (on ? " checked" : "") + '><b>' + (k === "rc0" ? "No recruiting" : E(CBOS[k][0])) + '</b><span class="price">' + (k === "rc0" ? "" : pr(k)) + '</span></label>'; };
     $("#agents").insertAdjacentHTML("beforeend", '<style>.cbm{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 18px;align-items:center;padding:1rem 0;border-top:1px solid var(--line);cursor:pointer}.cbm input{width:24px;height:24px;accent-color:#1F6FFF;cursor:pointer}.cbm b{font-weight:500;font-size:clamp(1.1rem,2.4vw,1.6rem)}.cbm .price{text-align:end;white-space:nowrap;color:#1F6FFF}.cbm .price small{color:var(--mut);margin-inline-start:.3rem}.cbh{margin:2rem 0 .4rem}@media (max-width:640px){.cbm{grid-template-columns:auto minmax(0,1fr)}.cbm .price{grid-column:2;text-align:start;white-space:normal}}</style>' +

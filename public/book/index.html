@@ -57,7 +57,7 @@ h1 { font: 900 clamp(2.2rem, 6vw, 4.2rem)/.98 var(--d); letter-spacing: -.045em;
       <div class="sum" id="paidsum" hidden></div>
     </div>
     <h1>Book your intake call</h1>
-    <p class="lead">Choose a time below and confirm it. The call is held on Google Meet, and the invitation with the link goes to the email address you enter.</p>
+    <p class="lead">Pick a time that works for you. We will send a Google Meet invitation to the email address you enter.</p>
     <div class="cal"><iframe src="https://calendar.google.com/calendar/appointments/schedules/AcZssZ2Jn0vuSz3I_FCmYNPIgXONJQ03Y-I44QVKb0_n-MCCe9dTTQnxZcul3kGIaMTOWXwfXZLdi9Kq?gv=true" title="Choose a time for your intake call" loading="eager"></iframe></div>
     <h2 class="sh" id="paidh2" hidden>Before your call</h2>
     <ol class="steps" id="paidsteps" hidden>
@@ -88,7 +88,7 @@ h1 { font: 900 clamp(2.2rem, 6vw, 4.2rem)/.98 var(--d); letter-spacing: -.045em;
     document.getElementById("paidbox").hidden = false;
     document.getElementById("paidsteps").hidden = false; document.getElementById("paidh2").hidden = false;
     document.querySelector("#pick h1").textContent = "Book your kickoff call";
-    document.querySelector("#pick .lead").textContent = "Choose a time below and confirm it. The call is held on Google Meet, and the invitation with the link goes to the email address you enter.";
+    document.querySelector("#pick .lead").textContent = "Pick a time that works for you. We will send a Google Meet invitation to the email address you enter.";
     document.querySelector("#thanks h1").textContent = "Thank you. Your kickoff call is booked.";
     try {
       var k = JSON.parse(sessionStorage.getItem("cbform") || "null");

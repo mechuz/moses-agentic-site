@@ -96,6 +96,7 @@ h3 { font: 700 .82rem/1 var(--b); letter-spacing: .22em; text-transform: upperca
 @media (max-width: 560px) { .total .in { flex-wrap: nowrap; } .total button { white-space: normal; line-height: 1.15; text-align: center; max-width: 11.5rem; padding: .7rem 1.1rem; } }
 @media (max-width: 860px) { .top { grid-template-columns: minmax(0, 1fr); } #f { position: static; } }
 #agr { display: grid; gap: 1.1rem; }
+.mdiff { margin-top: -.4rem; }
 #f:has(#agr:not([hidden])) { position: static; }
 .draft { margin: 0; background: #FFF1B8; color: #0B2545; font-weight: 700; font-size: .85rem; border-radius: 10px; padding: .6rem .8rem; }
 .agbox summary { cursor: pointer; font-weight: 800; color: var(--lime); }
@@ -212,12 +213,15 @@ html:not(.v2) .co-fx { display: none; }
       </div>
       <form id="f" novalidate>
         <div class="sum"><small>Your monthly total</small><strong id="tot2">$0</strong><small id="one2"></small></div>
-        <label class="f">Business name<input id="biz" autocomplete="organization"></label>
+        <label class="f">Legal business name<input id="biz" autocomplete="organization"></label>
         <label class="f">Your name<input id="nm" autocomplete="name"></label>
+        <label class="f">Your title<input id="ti" autocomplete="organization-title" placeholder="Owner"></label>
         <label class="f">Email<input id="em" type="email" autocomplete="email"></label>
+        <label class="f">Principal business address<input id="ad" autocomplete="street-address" placeholder="Street, city, state, ZIP"></label>
+        <label class="chk mdiff"><input type="checkbox" id="mdiff"><span>The mailing address is different</span></label>
+        <label class="f" id="mrow" hidden>Mailing address<input id="ma" placeholder="Street, city, state, ZIP"></label>
         <p class="pmnote">Secure payment by <strong>Stripe</strong>: card, bank transfer (ACH), Apple Pay or Google Pay.</p>
         <div id="agr" hidden>
-          <label class="f">Your title<input id="ti" autocomplete="organization-title" placeholder="Owner"></label>
           <p class="draft">Draft agreement, pending counsel review. Preview only: nothing is signed or charged.</p>
           <details class="agbox" id="agbox"><summary>Read the Terms and Conditions (Subscription Agreement)</summary><div class="agree" tabindex="0"><h4>1. Services and prices</h4>
 <div class="tw"><table><tr><th>Service (prices per month)</th><th>24-month</th><th>12-month</th><th>Month to month</th></tr><tr><td><strong>Website</strong>, built and managed by us</td><td>$149, build included</td><td>$199, build included</td><td>$249, build included</td></tr><tr><td><strong>Social media management &amp; distribution</strong> (2 posts a week per channel, up to 4 channels)</td><td>$499</td><td>$549</td><td>$599</td></tr><tr><td>Other posting plans, per month</td><td colspan="3">1 a week: −$50  ·  3 a week: +$50  ·  5 a week: +$100  ·  7 a week: +$200  ·  channel 5 and up: +$50 each (3 channels minimum)</td></tr><tr><td><strong>Agents</strong>, per agent (month to month only)</td><td colspan="3">Tool $299  ·  Specialist $499  ·  Advanced specialist $599  ·  Executive $799 (Chief Operating, Financial, Marketing or Investment Officer)</td></tr></table></div>
@@ -505,6 +509,17 @@ html:not(.v2) .co-fx { display: none; }
       '<h3 class="cbh">Your modules</h3><div id="cbmods">' + ["mk", "wm", "it", "bl", "pr"].map(function (k) { return row(k, "checkbox"); }).join("") +
       '<h3 class="cbh">Recruiting (choose one)</h3>' + ["rc", "rcx", "rc0"].map(function (k) { return row(k, "radio"); }).join("") + '</div>' +
       '<p class="err" id="cberr" hidden>Choose at least one module.</p>');
+    /* one page (Max, December 21, 2026): the module picker sits beside the form; no separate order list or "change services" link */
+    var left = $("#checkout > div");
+    if (left) {
+      ["#h1", "#order", "#empty", ".chg"].forEach(function (sel) { var e = $("#checkout " + sel); if (e) e.style.display = "none"; });
+      [h, ld].concat($$("#agents > style, #agents > .cbh, #cbmods, #cberr")).forEach(function (e) { if (e) left.appendChild(e); });
+      $("#checkout").classList.add("cb1");
+      /* said once: the plan is a key term in the form, and the total is in the blue bar */
+      var nl = $("ul.notes"); if (nl) nl.style.display = "none";
+      var sm = $("#f .sum"); if (sm) sm.style.display = "none";
+      left.insertAdjacentHTML("beforeend", '<style>#checkout.cb1{border-top:0;margin-top:0;padding-top:clamp(1rem,3vw,2rem)}#checkout.cb1 .cbh:first-of-type{margin-top:1.2rem}</style>');
+    }
     $("#cbmods").addEventListener("change", function (ev) {
       var ks = $$("#cbmods input:checked").map(function (i) { return i.value; }).filter(function (k) { return CBOS[k]; });
       ks = ["mk", "wm", "it", "rc", "rcx", "bl", "pr"].filter(function (k) { return ks.indexOf(k) > -1; });
@@ -572,12 +587,15 @@ html:not(.v2) .co-fx { display: none; }
   if (SIGN) { $("#agr").hidden = false; $("#go").textContent = "Subscribe and check out →"; if (AGREEMENT === "final") { var dr = $(".draft"); if (dr) dr.remove(); } }
   $("#tc").addEventListener("click", function (ev) { ev.preventDefault(); var d = $("#agbox"); d.open = true; d.scrollIntoView({ behavior: "smooth", block: "start" }); });
   function sha(t) { return crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)).then(function (b) { return [].map.call(new Uint8Array(b), function (x) { return x.toString(16).padStart(2, "0"); }).join(""); }); }
+  $("#mdiff").addEventListener("change", function () { $("#mrow").hidden = !this.checked; if (this.checked) $("#ma").focus(); });
   $("#f").addEventListener("submit", function (ev) {
     ev.preventDefault();
     var p = plan(), v = function (id) { return $("#" + id).value.trim(); }, err = $("#err"), go = $("#go");
     if (!p.items.length) { err.textContent = "Choose at least one service."; $("#more").scrollIntoView({ behavior: "smooth" }); return; }
-    if (!v("biz") || !v("nm") || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("em"))) { err.textContent = "Please add your business name, your name and your email."; var bad = ["biz", "nm", "em"].filter(function (i) { return !v(i); })[0] || "em"; $("#" + bad).focus(); $("#f").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    if (!v("biz") || !v("nm") || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("em"))) { err.textContent = "Please add your legal business name, your name and your email."; var bad = ["biz", "nm", "em"].filter(function (i) { return !v(i); })[0] || "em"; $("#" + bad).focus(); $("#f").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     if (SIGN) {
+      var need = [["ti", "your title"], ["ad", "the principal business address"]].concat($("#mdiff").checked ? [["ma", "the mailing address"]] : []).filter(function (x) { return !v(x[0]); })[0];
+      if (need) { err.textContent = "Please add " + need[1] + "."; $("#" + need[0]).focus(); return; }
       if (v("ini").length < 2) { err.textContent = "Add your initials (2 to 4 letters)."; return; }
       if (!$("#ok").checked) { err.textContent = "Tick the box to agree to the Terms and Conditions."; return; }
     }
@@ -585,7 +603,7 @@ html:not(.v2) .co-fx { display: none; }
     var pm = "stripe";
     err.textContent = "";
     var subject = "Moses Agentic subscription: " + v("biz") + ", " + fmt(p.m) + " a month";
-    var lines = ["SUBSCRIPTION ORDER", "Business: " + v("biz"), "Name: " + v("nm"), "Email: " + v("em")].concat(p.items.map(function (x) { return "• " + x; })).concat(["Monthly total: " + fmt(p.m), "One-time: " + (p.one ? fmt(p.one) + " build" : "none"), "Reference: " + (ref || "-"), "Payment method: Stripe", "Due at signing: " + fmt(p.m + (p.one || 0))]);
+    var lines = ["SUBSCRIPTION ORDER", "Business: " + v("biz"), "Name: " + v("nm")].concat(v("ti") ? ["Title: " + v("ti")] : []).concat(["Email: " + v("em")]).concat(v("ad") ? ["Principal business address: " + v("ad"), "Mailing address: " + ($("#mdiff").checked && v("ma") ? v("ma") : "same as the principal business address")] : []).concat(p.items.map(function (x) { return "• " + x; })).concat(["Monthly total: " + fmt(p.m), "One-time: " + (p.one ? fmt(p.one) + " build" : "none"), "Reference: " + (ref || "-"), "Payment method: Stripe", "Due at signing: " + fmt(p.m + (p.one || 0))]);
     var data = { kind: "subscription", hp: v("hp"), subject: subject, name: v("nm"), email: v("em"), phone: "", company: v("biz"), message: lines.join("\n"), language: "en", source: location.hostname, pay_method: pm, monthly: p.m, due: p.m + (p.one || 0) };
     var payKey = p.items.length === 1 ? ($(".svc:not(.off)").dataset.svc + ($(".svc:not(.off) input[type=radio]:checked") ? "-" + $(".svc:not(.off) input[type=radio]:checked").value : "")) : "";
     /* the CMO alone: its website is included, so the order goes to the CMO's own payment link (Max, November 24, 2026) */
@@ -610,7 +628,7 @@ html:not(.v2) .co-fx { display: none; }
     go.disabled = $("#go2").disabled = true;
     if (SIGN) { sha($(".agree").textContent).then(function (h) {
       lines[0] = "SUBSCRIPTION SIGNED ONLINE: agreement signed, payment to collect";
-      lines = lines.concat(["SIGNED ONLINE by " + v("nm") + (v("ti") ? ", " + v("ti") : "") + " for " + v("biz")].concat(v("ti") ? ["Title: " + v("ti")] : []).concat(["Initials: " + v("ini").toUpperCase() + " (one set, confirming the key terms shown at signing)"].concat($$("#kt li").map(function (li) { return "Key term shown: " + li.textContent.trim(); })).concat(["Terms and Conditions box: ticked", "Signed at: " + new Date().toISOString(), "Agreement version: " + VERSION, "Agreement text SHA-256: " + h, "Device: " + navigator.userAgent])));
+      lines = lines.concat(["SIGNED ONLINE by " + v("nm") + (v("ti") ? ", " + v("ti") : "") + " for " + v("biz")].concat(["Initials: " + v("ini").toUpperCase() + " (one set, confirming the key terms shown at signing)"].concat($$("#kt li").map(function (li) { return "Key term shown: " + li.textContent.trim(); })).concat(["Terms and Conditions box: ticked", "Signed at: " + new Date().toISOString(), "Agreement version: " + VERSION, "Agreement text SHA-256: " + h, "Device: " + navigator.userAgent])));
       data.message = lines.join("\n"); data.kind = "subscription-signed";
       window.__copy = ["MOSES AGENTIC SUBSCRIPTION AGREEMENT: SIGNED COPY", ""].concat(lines.slice(1)).concat(["", "AGREEMENT TEXT (version " + VERSION + ")", "", (function () { var d = $(".agbox"), was = d.open; d.open = true; var tx = $(".agree").innerText; d.open = was; return tx.replace(/\n{3,}/g, "\n\n").trim(); })()]).join("\n");
       data.agreement = window.__copy; data.pay_shown = !!PAY[payKey];

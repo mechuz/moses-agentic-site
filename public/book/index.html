@@ -67,8 +67,7 @@ h1 { font: 900 clamp(2.2rem, 6vw, 4.2rem)/.98 var(--d); letter-spacing: -.045em;
     </ol>
     <div class="after">
       <h2>After you confirm your time</h2>
-      <p>Your booking is complete once the calendar shows the confirmation. Nothing else is needed on this page.</p>
-      <button class="btn" type="button" id="done">I have booked my call</button>
+      <p>Your booking is complete once the calendar shows the confirmation.</p>
     </div>
   </section>
   <section id="thanks" class="thanks" hidden>
@@ -107,9 +106,6 @@ h1 { font: 900 clamp(2.2rem, 6vw, 4.2rem)/.98 var(--d); letter-spacing: -.045em;
       }
     } catch (x) {}
   }
-  document.getElementById("done").addEventListener("click", function () {
-    pick.hidden = true; thanks.hidden = false; window.scrollTo(0, 0);
-  });
   document.getElementById("close").addEventListener("click", function () {
     window.close();
     setTimeout(function () { document.getElementById("close").textContent = "You can now close this tab"; }, 300);

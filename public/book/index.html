@@ -54,6 +54,7 @@ h1 { font: 900 clamp(2.2rem, 6vw, 4.2rem)/.98 var(--d); letter-spacing: -.045em;
 <script>
 (function () {
   var pick = document.getElementById("pick"), thanks = document.getElementById("thanks");
+  if (/[?&]paid=1/.test(location.search)) document.querySelector("#pick .lead").textContent = "Thank you, your payment is received. Choose a time below and confirm it. The call is held on Google Meet, and the invitation with the link goes to the email address you enter.";
   document.getElementById("done").addEventListener("click", function () {
     pick.hidden = true; thanks.hidden = false; window.scrollTo(0, 0);
   });

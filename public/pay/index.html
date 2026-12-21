@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pay your first month | Moses Agentic</title>
+<meta name="description" content="Secure payment by Stripe for your Moses Agentic plan.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=Inter+Tight:wght@800;900&display=swap" rel="stylesheet">
+<style>
+:root { --navy: #0B2545; --lime: #C6F432; --line: rgba(255,255,255,.18); --mut: rgba(255,255,255,.72); --d: "Inter Tight", Inter, system-ui, sans-serif; --b: Inter, system-ui, sans-serif; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--navy); color: #fff; font: 500 16px/1.5 var(--b); }
+.bar { border-bottom: 1px solid var(--line); }
+.bar .in { max-width: 900px; margin: 0 auto; padding: 14px clamp(16px, 4vw, 40px); }
+.bar img { height: 28px; max-width: 46vw; object-fit: contain; object-position: left; display: block; }
+main { max-width: 900px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px) 64px; }
+h1 { font: 900 clamp(2.2rem, 6vw, 4rem)/.98 var(--d); letter-spacing: -.045em; margin: clamp(1.6rem, 5vw, 3rem) 0 0; }
+.lead { color: var(--mut); font-size: clamp(1rem, 1.8vw, 1.15rem); max-width: 60ch; margin: 1rem 0 0; }
+.plan { margin-top: 1.8rem; border-top: 1px solid var(--line); }
+.plan div { display: flex; justify-content: space-between; gap: 16px; padding: .9rem 0; border-bottom: 1px solid var(--line); }
+.plan div span:last-child { white-space: nowrap; font-weight: 700; }
+.plan .tot { font: 800 1.2rem var(--d); }
+.btn { display: inline-block; margin-top: 1.8rem; border: 0; border-radius: 999px; background: var(--lime); color: var(--navy); padding: 1.05rem 2.1rem; font: 900 1.15rem var(--d); cursor: pointer; }
+.btn:disabled { opacity: .6; cursor: default; }
+.fine { color: var(--mut); font-size: .92rem; margin-top: 1rem; max-width: 62ch; }
+.err { color: #FFB4A8; margin-top: 1rem; }
+</style>
+</head>
+<body>
+<header class="bar"><div class="in"><img src="/logo-full-light.png" alt="Moses Agentic" width="1088" height="216"></div></header>
+<main>
+  <section id="ok" hidden>
+    <h1>Pay your first month</h1>
+    <p class="lead" id="who">Your Subscription Agreement is signed. The payment below starts your plan.</p>
+    <div class="plan" id="plan"></div>
+    <button class="btn" type="button" id="pay">Pay securely with Stripe</button>
+    <p class="err" id="err" hidden>We could not open the secure checkout. Please try again, or reply to your welcome email and we will send the link another way.</p>
+    <p class="fine">You can pay by card, bank transfer (ACH), Apple Pay or Google Pay on the Stripe page. The plan bills monthly from today. After payment you can book your intake call.</p>
+  </section>
+  <section id="bad" hidden>
+    <h1>This payment link is not complete</h1>
+    <p class="lead">Please use the link in your welcome email, or write to welcome@mosesagentic.com.</p>
+  </section>
+</main>
+<script>
+(function () {
+  var API = "https://fmavsakerfzfgibusmmi.supabase.co/functions/v1/plan-checkout";   /* Moses Supabase project (never Kirby) */
+  /* Child Builders OS: the same table as /subscribe/ and the plan-checkout service, which sets the real price. */
+  var CBOS = { mk: ["Marketing", 499, 499], wm: ["Website management", 149, 149], it: ["Intake (complements Carelu)", 499, 149], rc: ["Recruiting, complement Apploi", 599, 249], rcx: ["Recruiting, replace Apploi", 1200, 499], bl: ["Billing", 699, 299], pr: ["Payroll & HR", 599, 249] };
+  var q = new URLSearchParams(location.search), p = (q.get("p") || "").trim(), email = (q.get("e") || "").trim(), ref = (q.get("c") || "").replace(/[^a-z0-9-]/gi, "").slice(0, 80);
+  var fmt = function (n) { return "$" + n.toLocaleString("en-US"); };
+  var m = /^cbos~([a-z.]{1,40})$/i.exec(p), keys = [];
+  if (m) { var all = m[1].toLowerCase().split("."); keys = all.filter(function (k, i) { return CBOS[k] && all.indexOf(k) === i && !(k === "rc" && all.indexOf("rcx") > -1); }); }
+  if (!keys.length) { document.getElementById("bad").hidden = false; return; }
+  var first = 0, later = 0, box = document.getElementById("plan");
+  var row = function (a, b, cls) { var d = document.createElement("div"), x = document.createElement("span"), y = document.createElement("span"); x.textContent = a; y.textContent = b; d.appendChild(x); d.appendChild(y); if (cls) d.className = cls; box.appendChild(d); };
+  row("Child Builders OS", "");
+  keys.forEach(function (k) { var c = CBOS[k]; first += c[1]; later += c[2]; row(c[0], c[1] === c[2] ? fmt(c[1]) + "/mo" : fmt(c[1]) + "/mo, then " + fmt(c[2]) + "/mo"); });
+  row("Due today (first month)", fmt(first), "tot");
+  row("Months 1 to 6, then month to month from month 7", fmt(first) + "/mo, then " + fmt(later) + "/mo");
+  document.getElementById("ok").hidden = false;
+  var btn = document.getElementById("pay");
+  btn.textContent = "Pay " + fmt(first) + " securely with Stripe";
+  btn.addEventListener("click", function () {
+    btn.disabled = true; btn.textContent = "Opening secure checkout\u2026"; document.getElementById("err").hidden = true;
+    fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: "cbos~" + keys.join("."), email: email, ref: ref }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d && d.url && /^https:\/\/checkout\.stripe\.com\//.test(d.url)) location.href = d.url; else throw 0; })
+      .catch(function () { btn.disabled = false; btn.textContent = "Pay " + fmt(first) + " securely with Stripe"; document.getElementById("err").hidden = false; });
+  });
+})();
+</script>
+</body>
+</html>

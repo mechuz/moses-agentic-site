@@ -544,7 +544,9 @@ html:not(.v2) .co-fx { display: none; }
       var box = $("#paypanel"); box.innerHTML = ""; box.className = "payp one"; $("#paylist").innerHTML = "";
       var lk = PAY[payKey];
       if (lk) { var a = mk("a", "Pay " + fmt(due) + " securely with Stripe \u2192"); a.className = "go"; a.href = lk + (lk.indexOf("?") > -1 ? "&" : "?") + "prefilled_email=" + encodeURIComponent(v("em")); box.appendChild(a); }
-      else box.appendChild(mk("p", "We will email a secure Stripe payment link for your plan to " + v("em") + ". Pay by card, bank transfer (ACH), Apple Pay or Google Pay."));
+      var cbp = (q.get("p") || "").split(",").map(function (c) { return c.trim(); }).filter(function (c) { return /^cbos~[a-z.]+$/i.test(c); })[0];
+      if (!lk && cbp && AGREEMENT === "final") { var pa = mk("a", "Pay " + fmt(due) + " securely with Stripe \u2192"); pa.className = "go"; pa.href = "/pay/?p=" + encodeURIComponent(cbp) + "&e=" + encodeURIComponent(v("em")) + (ref ? "&c=" + ref : ""); box.appendChild(pa); box.appendChild(mk("p", "Card, bank transfer (ACH), Apple Pay or Google Pay. The same payment link is in your welcome email.")); }
+      else if (!lk) box.appendChild(mk("p", "We will email a secure Stripe payment link for your plan to " + v("em") + ". Pay by card, bank transfer (ACH), Apple Pay or Google Pay."));
       $("#paynote").textContent = "";
       if (window.__copy) { $("#copyrow").hidden = false; $("#copynote").textContent = "We are also emailing a PDF copy to " + v("em") + "."; pdfReady().catch(function () {}); }
       scrollTo(0, 0); }
@@ -559,6 +561,7 @@ html:not(.v2) .co-fx { display: none; }
       data.message = lines.join("\n"); data.kind = "subscription-signed";
       window.__copy = ["MOSES AGENTIC SUBSCRIPTION AGREEMENT: SIGNED COPY", ""].concat(lines.slice(1)).concat(["", "AGREEMENT TEXT (version " + VERSION + ")", "", (function () { var d = $(".agbox"), was = d.open; d.open = true; var tx = $(".agree").innerText; d.open = was; return tx.replace(/\n{3,}/g, "\n\n").trim(); })()]).join("\n");
       data.agreement = window.__copy; data.pay_shown = !!PAY[payKey];
+      var cbq = (q.get("p") || "").split(",").map(function (c) { return c.trim(); }).filter(function (c) { return /^cbos~[a-z.]+$/i.test(c); })[0]; if (cbq) { data.plan = cbq; data.ref = ref; }
       try { window.__signed = { record: data.message, doc: MosesAgreement.modelFromDom($(".agree")) }; data.agreement_doc = window.__signed.doc; } catch (x) { window.__signed = null; }
       fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(data) }).then(function (r) { if (!r.ok) throw 0; after(); }).catch(function () { go.disabled = $("#go2").disabled = false; err.textContent = "We could not record your signature. Please try again."; });
     }); return; }

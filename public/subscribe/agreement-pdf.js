@@ -137,7 +137,7 @@ var MosesAgreement = (function () {
           if (pages.length === 1) { y = H - 44; return; }
           var top = H - 40;
           if (LOGO) { var lw = 92, lh = lw * LOGO.height / LOGO.width; page.drawImage(LOGO, { x: M, y: top - lh, width: lw, height: lh }); }
-          var lab = "Subscription Agreement  ·  signed copy";
+          var lab = "Subscription Agreement  ·  " + (f.review ? "for review" : "signed copy");
           page.drawText(lab, { x: W - M - wOf(lab, R, 8), y: top - 12, size: 8, font: R, color: C.slate });
           page.drawRectangle({ x: M, y: top - 30, width: CW, height: 0.6, color: C.line });
           y = top - 50;
@@ -206,12 +206,14 @@ var MosesAgreement = (function () {
 
         /* title and the signed badge */
         page.drawText("Subscription Agreement", { x: M, y: y - 22, size: 23, font: B, color: C.navy });
-        var badge = "SIGNED COPY", bw = wOf(badge, B, 8) + 18;
+        var badge = f.review ? "FOR REVIEW" : "SIGNED COPY", bw = wOf(badge, B, 8) + 18;
         page.drawRectangle({ x: W - M - bw, y: y - 21, width: bw, height: 18, color: C.lime });
         page.drawText(badge, { x: W - M - bw + 9, y: y - 15.5, size: 8, font: B, color: C.navy });
         y -= 34;
-        para([{ x: "Between Moses Agentic and " }, { x: f.business || "the client", b: 1 }, { x: ". Signed electronically on " + when(f.signedAt) + "." }], { size: 10.5, color: C.slate, after: 8 });
+        if (f.review) para([{ x: "Between Moses Agentic LLC and " }, { x: f.business || "the client", b: 1 }, { x: ". Copy for review before signing: not signed." }], { size: 10.5, color: C.slate, after: 8 });
+        else para([{ x: "Between Moses Agentic and " }, { x: f.business || "the client", b: 1 }, { x: ". Signed electronically on " + when(f.signedAt) + "." }], { size: 10.5, color: C.slate, after: 8 });
 
+        if (!f.review) {
         label("Client");
         row("Business", [{ x: f.business || "-", b: 1 }]);
         row("Signed by", [{ x: (f.signer || "-") + (f.title ? ", " + f.title : "") }]);
@@ -225,7 +227,15 @@ var MosesAgreement = (function () {
         row("One-time", [{ x: f.oneTime || "none" }]);
         if (f.dueNow) row("Due at signing", [{ x: f.dueNow, b: 1 }]);
         if (f.payMethod) row("Payment method", [{ x: f.payMethod }]);
+        }
+        if (f.review && f.items.length) {
+          label("Your plan");
+          f.items.forEach(function (it) { para([{ x: it }], { size: 10, x: M + 12, bullet: 1, color: C.navy, after: 3 }); });
+          y -= 4;
+          if (f.monthly) row("Monthly total", [{ x: f.monthly, b: 1 }]);
+        }
 
+        if (!f.review) {
         label("Electronic signature");
         need(86);
         var sx = M, ix = M + 330, sy = y - 26;
@@ -243,11 +253,12 @@ var MosesAgreement = (function () {
           f.keyTerms.forEach(function (k) { para([{ x: k }], { size: 9.5, x: M + 130, w: CW - 130, bullet: 1, color: C.ink, after: 2 }); });
           y -= 4;
         }
+        }
 
         /* ----- the agreement itself ----- */
         newPage();
         page.drawText("Terms and Conditions", { x: M, y: y - 16, size: 17, font: B, color: C.navy }); y -= 26;
-        para([{ x: "Subscription Agreement" + (f.version ? ", version " + f.version : "") + ". This is the text that was shown and agreed to at signing." }], { size: 9, color: C.slate, after: 10 });
+        para([{ x: "Subscription Agreement" + (f.version ? ", version " + f.version : "") + (f.review ? ". This is the text you are asked to sign." : ". This is the text that was shown and agreed to at signing.") }], { size: 9, color: C.slate, after: 10 });
 
         function drawBlocks(blocks) {
           blocks.forEach(function (b, bi) {
@@ -287,6 +298,7 @@ var MosesAgreement = (function () {
         drawBlocks(model && model.length ? model : [{ t: "p", r: [{ x: "The agreement text was not received with this record." }] }]);
 
         /* the signature record closes the document, then the footer goes on every page */
+        if (!f.review) {
         need(120); y -= 8;
         label("Signature record");
         row("Signed by", [{ x: (f.signer || "-") + (f.title ? ", " + f.title : "") + (f.business ? ", for " + f.business : "") }], { size: 8.5, color: C.slate });
@@ -294,6 +306,7 @@ var MosesAgreement = (function () {
         row("Agreement version", [{ x: f.version || "-" }], { size: 8.5, color: C.slate });
         if (f.sha) row("Text fingerprint", [{ x: "SHA-256 " + f.sha }], { size: 8.5, color: C.slate });
         if (f.device) row("Device", [{ x: f.device }], { size: 8.5, color: C.slate });
+        }
 
         pages.forEach(function (p, i) {
           p.drawRectangle({ x: M, y: 46, width: CW, height: 0.6, color: C.line });
@@ -303,7 +316,7 @@ var MosesAgreement = (function () {
           p.drawText(right, { x: W - M - wOf(right, R, 8), y: 33, size: 8, font: R, color: C.slate });
         });
 
-        pdf.setTitle(clean("Subscription Agreement, signed copy" + (f.business ? ": " + f.business : "")));
+        pdf.setTitle(clean("Subscription Agreement, " + (f.review ? "for review" : "signed copy") + (f.business ? ": " + f.business : "")));
         pdf.setAuthor("Moses Agentic"); pdf.setCreator("Moses Agentic"); pdf.setProducer("Moses Agentic"); pdf.setSubject("Signed Subscription Agreement");
         var d = new Date(f.signedAt); if (f.signedAt && !isNaN(d.getTime())) { pdf.setCreationDate(d); pdf.setModificationDate(d); }
         return pdf;

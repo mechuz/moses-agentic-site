@@ -97,6 +97,15 @@ h3 { font: 700 .82rem/1 var(--b); letter-spacing: .22em; text-transform: upperca
 @media (max-width: 860px) { .top { grid-template-columns: minmax(0, 1fr); } #f { position: static; } }
 #agr { display: grid; gap: 1.1rem; }
 .mdiff { margin-top: -.4rem; }
+.agtools { display: flex; flex-wrap: wrap; gap: .6rem; margin: -.2rem 0 0; }
+.agtools button, #agfull .agbar button { font: inherit; font-weight: 700; font-size: .95rem; padding: .55rem 1rem; border-radius: 999px; border: 1.5px solid #1F6FFF; background: #fff; color: #1F6FFF; cursor: pointer; }
+#agfull .agbar button.pri { background: #1F6FFF; color: #fff; }
+#agfull { position: fixed; inset: 0; z-index: 100; background: #fff; overflow: auto; -webkit-overflow-scrolling: touch; }
+#agfull .agbar { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; justify-content: space-between; padding: .8rem clamp(1rem, 4vw, 2.5rem); background: #fff; border-bottom: 1px solid #DCE3EE; }
+#agfull .agbar strong { font-size: 1.05rem; color: #0B2545; } #agfull .agbar span { display: flex; gap: .6rem; }
+#agfull .agtext { max-width: 860px; margin: 0 auto; padding: clamp(1rem, 4vw, 2.5rem); font-size: clamp(1.02rem, 1.6vw, 1.15rem); line-height: 1.6; color: #0B2545; }
+#agfull .agtext h4 { font-size: 1.2em; margin: 1.6em 0 .5em; } #agfull .agtext table { width: 100%; border-collapse: collapse; font-size: .92em; } #agfull .agtext th, #agfull .agtext td { border: 1px solid #DCE3EE; padding: .45em .6em; text-align: start; vertical-align: top; }
+#agfull .agtext .box { border: 1px solid #E8C97A; background: #FFF8E6; border-radius: 10px; padding: .4em 1em; margin: 1em 0; } #agfull .tw { overflow-x: auto; }
 .salesalt { margin-top: .4rem; font-size: .95rem; } .salesalt a, .salesalt button { color: #1F6FFF; font: inherit; font-weight: 600; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 #f:has(#agr:not([hidden])) { position: static; }
 .draft { margin: 0; background: #FFF1B8; color: #0B2545; font-weight: 700; font-size: .85rem; border-radius: 10px; padding: .6rem .8rem; }
@@ -272,6 +281,7 @@ html:not(.v2) .co-fx { display: none; }
 <p>New York law governs this agreement. Disputes go only to the state courts in Kings County, New York, or the federal court for the Eastern District of New York. Either side may use small claims court. Claims against us must be brought within 1 year after they arise, where the law allows. <strong>EACH SIDE WAIVES ANY RIGHT TO A JURY TRIAL. CLAIMS MAY BE BROUGHT ONLY INDIVIDUALLY, NOT IN A CLASS OR REPRESENTATIVE ACTION.</strong></p>
 <h4>19. General</h4>
 <p>Neither side is responsible for delays caused by events beyond its reasonable control (force majeure), but this does not excuse payment. We are an independent contractor. You may not assign this agreement without our written consent. Notices are given by email to the addresses given at signing. Electronic signatures and records are valid (New York Electronic Signatures and Records Act; federal E-SIGN Act). If any part is unenforceable, the rest stays in effect. Terms that by their nature should last, including payment, ownership, confidentiality, liability, indemnity and disputes, survive the end of this agreement. This is the entire agreement and replaces all earlier proposals and discussions.</p></div></details>
+          <p class="agtools"><button type="button" id="agopen">Open full size</button><button type="button" id="agdl">Download (PDF)</button></p>
           <div class="inits"><span>Key terms</span>
             <ul class="kt" id="kt">
               <li>Automatic renewal: committed plans continue month to month unless you cancel.</li>
@@ -592,6 +602,32 @@ html:not(.v2) .co-fx { display: none; }
   /* the sales email link: a mailto link opens nothing on a device with no email app, so the address can also be copied or opened in Gmail */
   $("#sales").addEventListener("click", function () { $("#salesalt").hidden = false; });
   $("#salescopy").addEventListener("click", function () { var b = this; var ok = function () { b.textContent = "Copied"; }; if (navigator.clipboard) navigator.clipboard.writeText("service@mosesagentic.com").then(ok, function () {}); });
+  /* the agreement at full size, and a copy to download before signing (Max, December 21, 2026) */
+  function reviewPdf(btn) {
+    var was = btn.textContent, p = plan(), m7 = BUNDLES["cbos"] && $('.svc[data-svc="cbos"] input[type=checkbox]') && $('.svc[data-svc="cbos"] input[type=checkbox]').checked ? BUNDLES["cbos"][6] : 0;
+    var save = function (blob, name) { var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); };
+    if (typeof MosesAgreement === "undefined") return;
+    btn.disabled = true; btn.textContent = "Preparing the PDF\u2026";
+    pdfReady().then(function (logo) {
+      var rec = ["Business: " + ($("#biz").value.trim() || "")].concat(p.items.map(function (x) { return "\u2022 " + x; })).concat(m7 ? [] : ["Monthly total: " + fmt(p.m)]).join("\n");
+      var f = MosesAgreement.fields(rec); f.review = 1;
+      return MosesAgreement.build(window.PDFLib, f, MosesAgreement.modelFromDom($(".agree")), logo).then(function (pdf) { return pdf.save(); }).then(function (bytes) { save(new Blob([bytes], { type: "application/pdf" }), "Moses-Agentic-Subscription-Agreement-for-review.pdf"); });
+    }).catch(function () { var d = $(".agbox"), was2 = d.open; d.open = true; var tx = $(".agree").innerText; d.open = was2; save(new Blob([tx], { type: "text/plain;charset=utf-8" }), "Moses-Agentic-Subscription-Agreement-for-review.txt"); })
+      .then(function () { btn.disabled = false; btn.textContent = was; });
+  }
+  $("#agdl").addEventListener("click", function () { reviewPdf(this); });
+  $("#agopen").addEventListener("click", function () {
+    var o = document.createElement("div"); o.id = "agfull"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Subscription Agreement");
+    o.innerHTML = '<div class="agbar"><strong>Subscription Agreement</strong><span><button type="button" class="pri" id="agfdl">Download (PDF)</button><button type="button" id="agfx">Close</button></span></div><div class="agtext"></div>';
+    o.querySelector(".agtext").innerHTML = $(".agree").innerHTML;
+    document.body.appendChild(o); document.documentElement.style.overflow = "hidden";
+    var close = function () { o.remove(); document.documentElement.style.overflow = ""; document.removeEventListener("keydown", esc); $("#agopen").focus(); };
+    var esc = function (e) { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", esc);
+    o.querySelector("#agfx").addEventListener("click", close);
+    o.querySelector("#agfdl").addEventListener("click", function () { reviewPdf(this); });
+    o.querySelector("#agfx").focus();
+  });
   $("#tc").addEventListener("click", function (ev) { ev.preventDefault(); var d = $("#agbox"); d.open = true; d.scrollIntoView({ behavior: "smooth", block: "start" }); });
   function sha(t) { return crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)).then(function (b) { return [].map.call(new Uint8Array(b), function (x) { return x.toString(16).padStart(2, "0"); }).join(""); }); }
   $("#mdiff").addEventListener("change", function () { $("#mrow").hidden = !this.checked; if (this.checked) $("#ma").focus(); });
@@ -630,7 +666,14 @@ html:not(.v2) .co-fx { display: none; }
       scrollTo(0, 0); }
     function mailto() { location.href = "mailto:" + MAIL + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(lines.join("\n")); setTimeout(done, 600); }
 
-    var after = function () { var l = PAY[payKey]; if (l && AGREEMENT === "final") location.href = l + (l.indexOf("?") > -1 ? "&" : "?") + "prefilled_email=" + encodeURIComponent(v("em")); else done(); };
+    /* a signed Child Builders plan goes straight to Stripe Checkout; Stripe returns the client to the booking page (Max, December 21, 2026) */
+    var cbNow = (q.get("p") || "").split(",").map(function (c) { return c.trim(); }).filter(function (c) { return /^cbos~[a-z.]+$/i.test(c); })[0];
+    var after = function () { var l = PAY[payKey]; if (l && AGREEMENT === "final") location.href = l + (l.indexOf("?") > -1 ? "&" : "?") + "prefilled_email=" + encodeURIComponent(v("em"));
+      else if (cbNow && AGREEMENT === "final") { go.textContent = "Opening secure checkout\u2026";
+        fetch("https://fmavsakerfzfgibusmmi.supabase.co/functions/v1/plan-checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: cbNow, email: v("em"), ref: ref || "" }) })
+          .then(function (r) { return r.json(); }).then(function (d) { if (d && d.url && /^https:\/\/checkout\.stripe\.com\//.test(d.url)) location.href = d.url; else throw 0; })
+          .catch(function () { done(); }); }
+      else done(); };
     if (PREVIEW) { done(); return; }
     go.disabled = $("#go2").disabled = true;
     if (SIGN) {

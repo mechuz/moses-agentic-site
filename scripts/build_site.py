@@ -501,17 +501,17 @@ def academy():
 
 
 def office():
-    """The Agentic Finance office: a real room you walk through by scrolling (public/vendor/office.js)."""
-    v = "20261222f"
+    """The Agentic Finance office: a lifelike office you walk through by scrolling (public/vendor/office.js)."""
+    v = "20261222i"
     chapters = "".join('<button type="button" data-go="%s">%s</button>' % c for c in
-                       (("0", "Elevator"), ("6", "The floor"), ("10.5", "Marius"), ("skip", "Your loan")))
+                       (("lift", "Elevator"), ("floor", "The floor"), ("marius", "Marius"), ("skip", "Your loan")))
     words = (
-        '<div class="of-say big" data-from="-9" data-to="1.1"><p class="of-k">Agentic Finance</p>'
+        '<div class="of-say big" data-from="-1" data-to="6.9"><p class="of-k">Agentic Finance</p>'
         '<h1>Capital advisory for CRE and C&amp;I.</h1>'
         '<p>Commercial real estate and commercial and industrial financing, managed from first review through closing.</p></div>'
-        '<div class="of-say" data-from="2.9" data-to="5.4"><h2>Every request, fully prepared.</h2>'
+        '<div class="of-say" data-from="7" data-to="10.1"><h2>Every request, fully prepared.</h2>'
         '<p>Financial analysis, market research and an offering memorandum, organized for a lender&rsquo;s review.</p></div>'
-        '<div class="of-say" data-from="6.4" data-to="8.8"><h2>From term sheet to closing.</h2>'
+        '<div class="of-say" data-from="10.2" data-to="13.4"><h2>From term sheet to closing.</h2>'
         '<p>Lender placement, processing and closing, with one person owning your deal.</p></div>')
     form = ('<form id="ofForm" hidden novalidate><p class="of-heard" id="ofHeard"></p>'
             '<label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>'
@@ -531,16 +531,17 @@ def office():
              '<button type="button" class="of-mic" id="ofMic" aria-pressed="false"><i></i><span>Tap and tell Marius</span></button>'
              '<label for="ofSaid">Or type it</label><textarea id="ofSaid" rows="4" placeholder="For example: refinance a 24-unit apartment building in Brooklyn, about $6 million."></textarea>'
              '<button type="button" class="of-main" id="ofNext">Continue</button>'
-             '<p class="of-small" id="ofMicNote">Voice uses your browser&rsquo;s speech service, which may send the audio to Google or Apple. We keep only the text you send us.</p></div>'
+             '<p class="of-small" id="ofMicNote">Your browser&rsquo;s speech service turns your voice into text and may use Google or Apple to do it. We keep only the text you send us.</p></div>'
              + form +
              '<div id="ofDone" tabindex="-1" hidden><p class="of-ok">Your request is in.</p><p>Our team will be right back to you, usually within one business day.</p></div>'
              '<p class="of-note" id="ofNote" role="status" hidden></p>'
              '<button type="button" class="of-back" id="ofBack" hidden>Back</button></div>')
     return ('<link rel="stylesheet" href="/vendor/office.css?v=%s">' % v +
             '<section class="of" id="office" aria-label="The Agentic Finance office"><div class="of-stage">'
-            '<img class="of-still" src="/finance/office/still.webp" alt="Marius, our AI financier, at his desk above Central Park" loading="lazy" width="1920" height="1080">'
-            '<img class="of-poster" src="/finance/office/door-m.webp" srcset="/finance/office/door-m.webp 1280w, /finance/office/door.webp 1920w" sizes="100vw" alt="" fetchpriority="high" width="1920" height="1080">'
-            '<canvas class="of-canvas" aria-hidden="true"></canvas><div class="of-shade" aria-hidden="true"></div>'
+            '<img class="of-still" src="/finance/office/still.webp" alt="Marius, our AI financier, in his office above Central Park" loading="lazy" width="1920" height="1080">'
+            '<div class="of-view" aria-hidden="true"><picture><source media="(max-aspect-ratio: 4/5)" srcset="/finance/office/door-p.webp">'
+            '<img src="/finance/office/door.webp" alt="" fetchpriority="high" width="1920" height="1080"></picture></div><div class="of-shade" aria-hidden="true"></div>'
+            '<button type="button" class="of-enter" hidden>Step inside</button>'
             '<nav class="of-nav" aria-label="Move through the office"><div>' + chapters + '</div>'
             '<button type="button" id="ofSound" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span>Sound off</span></button></nav>'
             + words +

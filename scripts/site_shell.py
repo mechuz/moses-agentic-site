@@ -14,7 +14,7 @@ FONTS = ("https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;7
 
 # everything a page needs in <head>, after its own <title> and meta tags
 HEAD = (
-    '<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">\n'
+    '<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=3"><link rel="shortcut icon" href="/favicon.ico?v=3">\n'
     '<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">\n'
     '<link rel="preconnect" href="https://fonts.googleapis.com">\n'
     '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'

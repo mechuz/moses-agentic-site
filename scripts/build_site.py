@@ -547,7 +547,8 @@ def finance():
            '<article class="card"><h3 class="pg-h3">4. We process the deal</h3><p>From signed term sheet to commitment: the application, appraisal and other reports, lender questions and conditions, tracked step by step with one person owning your deal.</p></article>'
            '<article class="card"><h3 class="pg-h3">5. We close with you</h3><p>We coordinate the attorneys, title and insurance, check the numbers with you and stay with you through funding.</p></article></div>')
     body = (
-        hero("Agentic Finance \u00b7 capital", "Financing, *without the runaround*",
+        '<style>.ms-hero .ms-fx{opacity:.16}.ms-hero::before,.ms-hero::after{opacity:.5}</style>'
+        + hero("Agentic Finance \u00b7 capital", "Financing, *without the runaround*",
              "Agentic Finance is financing handled by agents, with people stepping in only where they add value. Choose what you need to finance and send a quick request.",
              [btn("Request financing", "#choose", False), btn("Book a call", "https://calendar.app.google/SziK8xiAre7NxCrR6", True)])
         + sec(head("Choose your financing", "What do you need <em>to finance?</em>") + pick, "", "choose")

@@ -65,6 +65,10 @@ h1 em{font:italic 400 1.1em/1.1 "Instrument Serif",Georgia,serif;letter-spacing:
 .b.go .cf:nth-child(2){animation-delay:.05s}.b.go .cf:nth-child(3){animation-delay:.1s}.b.go .cf:nth-child(4){animation-delay:.02s}.b.go .cf:nth-child(5){animation-delay:.08s}
 @keyframes cf{0%{opacity:1;transform:translate(0,0) scale(.4)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1.2)}}
 
+/* Agentic Finance: the bars grow in turn, and rise on press */
+.fb{transform-origin:bottom center!important;animation:grow 3.2s ease-in-out var(--d) infinite}
+@keyframes grow{0%,40%,100%{transform:scaleY(1)}20%{transform:scaleY(1.18)}}
+.b.go .fb{animation:grow .6s ease-out}
 .dock{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);background:#fff;padding-bottom:env(safe-area-inset-bottom,0px)}
 .dock span{display:grid;place-items:center;height:64px;border-inline-end:1px solid var(--line);font:500 1rem Outfit,sans-serif}
 .dock span:last-child{border:0}
@@ -175,6 +179,17 @@ html.seen .top,html.seen .mid,html.seen .ft{animation:none}
         <small class="cap">Websites, digital marketing and customized agentic solutions for any enterprise</small>
       </a>
 
+      <a class="b" href="/finance/">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <rect x="22" y="96" width="34" height="78" rx="6" fill="#1F6FFF"/><rect x="26" y="106" width="8" height="8" rx="2" fill="#fff" opacity=".8"/><rect x="44" y="106" width="8" height="8" rx="2" fill="#fff" opacity=".8"/><rect x="26" y="124" width="8" height="8" rx="2" fill="#fff" opacity=".8"/><rect x="44" y="124" width="8" height="8" rx="2" fill="#fff" opacity=".8"/>
+          <rect x="62" y="64" width="40" height="110" rx="6" fill="#0B2545"/><rect x="68" y="76" width="9" height="9" rx="2" fill="#D9F76B"/><rect x="86" y="76" width="9" height="9" rx="2" fill="#fff" opacity=".8"/><rect x="68" y="96" width="9" height="9" rx="2" fill="#fff" opacity=".8"/><rect x="86" y="96" width="9" height="9" rx="2" fill="#fff" opacity=".8"/><rect x="68" y="116" width="9" height="9" rx="2" fill="#fff" opacity=".8"/><rect x="86" y="116" width="9" height="9" rx="2" fill="#fff" opacity=".8"/>
+          <g class="fin-bars"><rect class="fb" style="--d:0s" x="116" y="130" width="14" height="44" rx="4" fill="#4DB8FF"/><rect class="fb" style="--d:.25s" x="136" y="108" width="14" height="66" rx="4" fill="#1F6FFF"/><rect class="fb" style="--d:.5s" x="156" y="82" width="14" height="92" rx="4" fill="#D9F76B" stroke="#0B2545" stroke-width="3"/></g>
+          <path d="M116 70 140 52 156 60 176 36" fill="none" stroke="#0B2545" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="14" y="174" width="172" height="8" rx="4" fill="#0B2545"/>
+        </svg>
+        Agentic Finance
+        <small class="cap">Capital for commercial real estate and commercial &amp; industrial businesses</small>
+      </a>
 
     </div>
   </div>

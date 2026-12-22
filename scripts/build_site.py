@@ -500,6 +500,30 @@ def academy():
          "The Moses Agentic Academy teaches individuals to use AI and to build, deploy and operate agents, with one-on-one consulting.", body, "/academy/")
 
 
+def finance():
+    cards = ('<div class="cards four">'
+             '<article class="card"><h3 class="pg-h3">Acquisitions and refinancing</h3><p>Multifamily, mixed-use, retail, office, industrial and more: senior debt, bridge and permanent financing.</p></article>'
+             '<article class="card"><h3 class="pg-h3">Development and construction</h3><p>Ground-up and adaptive reuse projects: construction loans, mezzanine and preferred equity.</p></article>'
+             '<article class="card"><h3 class="pg-h3">Operating company loans</h3><p>Working capital, lines of credit, equipment financing and term loans for commercial and industrial businesses.</p></article>'
+             '<article class="card"><h3 class="pg-h3">Owner-occupied and SBA</h3><p>Financing the building a business operates in, and growth capital for owners and executives.</p></article></div>')
+    how = ('<div class="cards">'
+           '<article class="card"><h3 class="pg-h3">1. Tell us the deal</h3><p>A short call about the property or the business, what you need and your timeline.</p></article>'
+           '<article class="card"><h3 class="pg-h3">2. We package it</h3><p>We organize the numbers and the story so a lender can say yes quickly, with our agents doing the document work.</p></article>'
+           '<article class="card"><h3 class="pg-h3">3. We take it to market</h3><p>We bring it to lenders and capital sources that fit, and stay with you through closing.</p></article></div>')
+    extra = '<label>This is for<select name="kind"><option>Commercial real estate</option><option>Commercial and industrial business</option><option>Not sure yet</option></select></label>'
+    body = (
+        hero("Agentic Finance \u00b7 capital", "Capital for *real estate and business*",
+             "We help owners, developers and operators find and close the right financing, for commercial real estate and for commercial and industrial companies.",
+             [btn("Discuss your financing", "#contact", False, ""), btn("Book a call", "https://calendar.app.google/SziK8xiAre7NxCrR6", True)])
+        + sec(head("What we cover", "Commercial real estate and <em>C&amp;I.</em>") + cards)
+        + sec(head("How it works", "Simple from the first call.") + how, "soft")
+        + sec('<p class="pg-sub">Moses Agentic arranges and advises on financing; it is not a lender and does not commit capital. Terms, rates and approval are set by the lenders and are not guaranteed. See our <a href="/disclosures/">disclosures</a>.</p>')
+        + form("Finance", "Tell us about your deal.", "Share a few details and we will come back to you with next steps.", extra, "What are you financing?", "Send")
+    )
+    page("/finance/", "Agentic Finance: commercial real estate and C&I capital | Moses Agentic",
+         "Agentic Finance helps owners, developers and operators arrange commercial real estate and commercial and industrial financing.", body, "/finance/")
+
+
 def notfound():
     body = hero("Page not found", "That page has *moved*", "The site has a new structure. Start from one of these.",
                 [btn("Marketplace", "/marketplace/"), btn("Services", "/services/", True), btn("Academy", "/academy/", True)])
@@ -512,7 +536,7 @@ def notfound():
 
 
 def sitemap():
-    urls = ["/", "/about/", "/marketplace/", "/marketplace/sell/", "/services/", "/services/websites/", "/services/social/", "/services/agentic/", "/academy/", "/blog/", "/news/", "/newswire/", "/support/", "/privacy/", "/terms/", "/disclosures/"]
+    urls = ["/", "/about/", "/marketplace/", "/marketplace/sell/", "/services/", "/services/websites/", "/services/social/", "/services/agentic/", "/academy/", "/finance/", "/blog/", "/news/", "/newswire/", "/support/", "/privacy/", "/terms/", "/disclosures/"]
     for sect in ("blog", "news"):
         d = os.path.join(PUB, sect)
         for n in sorted(os.listdir(d)):
@@ -559,5 +583,5 @@ def _consent_file(p):
 
 
 if __name__ == "__main__":
-    home(); about(); marketplace(); sell(); services(); academy(); notfound(); sitemap(); consent()
+    home(); about(); marketplace(); sell(); services(); academy(); finance(); notfound(); sitemap(); consent()
     print("built")

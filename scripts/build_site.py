@@ -501,18 +501,14 @@ def academy():
 
 
 def office():
-    """The Agentic Finance office: a lifelike office you walk through by scrolling (public/vendor/office.js)."""
-    v = "20261222i"
+    """The Agentic Finance office: the visit from the elevator to a meeting with Marius (public/vendor/office.js)."""
+    v = "20261222p"
     chapters = "".join('<button type="button" data-go="%s">%s</button>' % c for c in
-                       (("lift", "Elevator"), ("floor", "The floor"), ("marius", "Marius"), ("skip", "Your loan")))
+                       (("lobby", "Lobby"), ("meet", "Meet Marius"), ("office", "His office"), ("skip", "Your deal")))
     words = (
-        '<div class="of-say big" data-from="-1" data-to="6.9"><p class="of-k">Agentic Finance</p>'
+        '<div class="of-say big" data-from="-1" data-to="6.2"><p class="of-k">Agentic Finance</p>'
         '<h1>Capital advisory for CRE and C&amp;I.</h1>'
-        '<p>Commercial real estate and commercial and industrial financing, managed from first review through closing.</p></div>'
-        '<div class="of-say" data-from="7" data-to="10.1"><h2>Every request, fully prepared.</h2>'
-        '<p>Financial analysis, market research and an offering memorandum, organized for a lender&rsquo;s review.</p></div>'
-        '<div class="of-say" data-from="10.2" data-to="13.4"><h2>From term sheet to closing.</h2>'
-        '<p>Lender placement, processing and closing, with one person owning your deal.</p></div>')
+        '<p>Commercial real estate and commercial and industrial financing, managed from first review through closing.</p></div>')
     form = ('<form id="ofForm" hidden novalidate><p class="of-heard" id="ofHeard"></p>'
             '<label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>'
             '<div class="two"><label>Your name<input name="name" autocomplete="name" required></label>'
@@ -521,15 +517,13 @@ def office():
             '<label>Phone<input name="phone" type="tel" autocomplete="tel"></label></div>'
             '<p class="err" id="ofErr" role="alert" hidden></p>'
             '<button class="of-main" type="submit" id="ofSend">Send my request</button></form>')
-    panel = ('<div class="of-panel" id="ofPanel" inert aria-label="Your loan request with Marius">'
-             '<div class="of-ph"><b>Marius</b><span>AI financier. A person reviews every request.</span></div>'
-             '<p class="of-line" id="ofLine" aria-live="polite">Commercial real estate, or C&amp;I?</p>'
-             '<div id="ofAsk"><button type="button" class="of-pick" data-kind="CRE"><b>Commercial real estate</b><span>Buy, refinance or build</span></button>'
-             '<button type="button" class="of-pick" data-kind="C&amp;I"><b>Commercial &amp; industrial (C&amp;I)</b><span>Working capital, credit line, equipment, expansion</span></button>'
-             '<button type="button" class="of-mic sm" id="ofMicAsk" aria-pressed="false"><i></i><span>Or say it</span></button></div>'
-             '<div id="ofTell" hidden><p class="of-kind" id="ofKind"></p>'
+    panel = ('<div class="of-panel" id="ofPanel" inert aria-label="Your capital request with Marius">'
+             '<div class="of-ph"><b>Marius <i>AI</i></b><span><u>Digital Managing Director, Capital Markets. </u>A person reviews every request.</span><em id="ofStep">1 of 4</em></div>'
+             '<p class="of-line" id="ofLine" aria-live="polite">So, tell me about the deal.</p>'
+             '<div id="ofTell"><div class="of-kinds" id="ofKinds" role="group" aria-label="Type of financing"><button type="button" data-kind="CRE" aria-pressed="false">Commercial real estate</button>'
+             '<button type="button" data-kind="C&amp;I" aria-pressed="false">C&amp;I</button></div>'
              '<button type="button" class="of-mic" id="ofMic" aria-pressed="false"><i></i><span>Tap and tell Marius</span></button>'
-             '<label for="ofSaid">Or type it</label><textarea id="ofSaid" rows="4" placeholder="For example: refinance a 24-unit apartment building in Brooklyn, about $6 million."></textarea>'
+             '<label for="ofSaid">Or type it</label><textarea id="ofSaid" rows="4"></textarea>'
              '<button type="button" class="of-main" id="ofNext">Continue</button>'
              '<p class="of-small" id="ofMicNote">Your browser&rsquo;s speech service turns your voice into text and may use Google or Apple to do it. We keep only the text you send us.</p></div>'
              + form +
@@ -538,7 +532,7 @@ def office():
              '<button type="button" class="of-back" id="ofBack" hidden>Back</button></div>')
     return ('<link rel="stylesheet" href="/vendor/office.css?v=%s">' % v +
             '<section class="of" id="office" aria-label="The Agentic Finance office"><div class="of-stage">'
-            '<img class="of-still" src="/finance/office/still.webp" alt="Marius, our AI financier, in his office above Central Park" loading="lazy" width="1920" height="1080">'
+            '<img class="of-still" src="/finance/office/still.webp" alt="Marius, our digital Managing Director of Capital Markets, at his desk above Central Park" loading="lazy" width="1920" height="1080">'
             '<div class="of-view" aria-hidden="true"><picture><source media="(max-aspect-ratio: 4/5)" srcset="/finance/office/door-p.webp">'
             '<img src="/finance/office/door.webp" alt="" fetchpriority="high" width="1920" height="1080"></picture></div><div class="of-shade" aria-hidden="true"></div>'
             '<button type="button" class="of-enter" hidden>Step inside</button>'
@@ -546,9 +540,9 @@ def office():
             '<button type="button" id="ofSound" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span>Sound off</span></button></nav>'
             + words +
             '<div class="of-cap" id="ofCap" aria-live="polite"><b>Marius <i>AI</i></b><span id="ofCapT"></span></div>'
-            '<p class="of-hint" aria-hidden="true"><i></i>Scroll</p>'
+            '<div class="of-who" id="ofWho" aria-hidden="true"><b></b><span></span><span></span></div>'
             + panel +
-            '<button type="button" class="of-skip">Skip to your loan request</button>'
+            '<button type="button" class="of-skip">Skip to the conversation</button>'
             '<div class="of-bar" aria-hidden="true"></div></div></section>'
             '<script src="/vendor/office.js?v=%s" defer></script>' % v)
 

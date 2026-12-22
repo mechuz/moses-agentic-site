@@ -55,14 +55,14 @@
 <body>
 <main class="wrap">
   <header class="top"><div class="brand">Moses <span>Agentic</span></div><div class="q" id="quarter"></div></header>
-  <h1>What are you <em>lending on</em> this quarter?</h1>
-  <p class="lede" id="lede">Ten short questions, about three minutes. We use your answers to send you only the deals that fit your current criteria, and we ask again each quarter.</p>
+  <h1 id="h1">What are you <em>lending on</em> this quarter?</h1>
+  <p class="lede" id="lede">Ten short questions, about three minutes. We use your answers to send you only the deals that fit your plans, and we ask again each quarter.</p>
 
   <form id="f" novalidate>
     <input type="hidden" name="l" id="l">
     <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
 
-    <fieldset><legend><span class="n">1</span>Loans you are quoting now</legend>
+    <fieldset><legend><span class="n">1</span>Loans you will quote</legend>
       <p class="help">Choose all that apply.</p>
       <div class="chips" data-name="products">
         <label><input type="checkbox" value="Acquisition"><span>Acquisition</span></label>
@@ -108,7 +108,7 @@
     </fieldset>
 
     <fieldset><legend><span class="n">6</span>Pricing today</legend>
-      <div class="f"><label for="pricing">Indicative rate or spread</label><input id="pricing" name="pricing" placeholder="e.g. SOFR + 275 to 350, or 6.50% to 7.25% fixed"></div>
+      <div class="f"><label for="pricing">Indicative rate or spread today</label><input id="pricing" name="pricing" placeholder="e.g. SOFR + 275 to 350, or 6.50% to 7.25% fixed"></div>
     </fieldset>
 
     <fieldset><legend><span class="n">7</span>Recourse</legend>
@@ -124,8 +124,8 @@
       <div class="f"><label for="terms">Typical term, amortization and interest-only period</label><input id="terms" name="terms" placeholder="e.g. 5 to 10 years, 30-year amortization, up to 3 years interest only"></div>
     </fieldset>
 
-    <fieldset><legend><span class="n">9</span>Not doing right now</legend>
-      <div class="f"><label for="notdoing">Anything you are avoiding this quarter</label><textarea id="notdoing" name="notdoing" placeholder="e.g. no office, no ground-up outside the Northeast"></textarea></div>
+    <fieldset><legend><span class="n">9</span>Not doing</legend>
+      <div class="f"><label for="notdoing">Anything you are avoiding in this period</label><textarea id="notdoing" name="notdoing" placeholder="e.g. no office, no ground-up outside the Northeast"></textarea></div>
     </fieldset>
 
     <fieldset><legend><span class="n">10</span>Who should receive new deals</legend>
@@ -141,7 +141,7 @@
 
   <section class="done" id="done" role="status">
     <h2>Thank you.</h2>
-    <p>We have your criteria for this quarter and will only send you deals that fit them. Questions or a deal to discuss: <a href="mailto:cre@mosesagentic.com">cre@mosesagentic.com</a>.</p>
+    <p>We have your criteria and will only send you deals that fit them. Questions or a deal to discuss: <a href="mailto:cre@mosesagentic.com">cre@mosesagentic.com</a>.</p>
   </section>
 
   <footer>Moses Agentic, commercial real estate · <a href="mailto:cre@mosesagentic.com">cre@mosesagentic.com</a></footer>
@@ -150,10 +150,13 @@
 (function () {
   var HOOK = "https://hooks.zapier.com/hooks/catch/27563206/Cco8DviycCGLFIO6b/";
   var p = new URLSearchParams(location.search), id = p.get("l") || "", name = (p.get("n") || "").slice(0, 120);
-  var now = new Date(), qtr = "Q" + (Math.floor(now.getMonth() / 3) + 1) + " " + now.getFullYear();
-  document.getElementById("quarter").textContent = qtr + " lending survey";
+  /* in the last month of a quarter the survey is about the coming one */
+  var now = new Date(), t = new Date(now.getTime() + 31 * 864e5), qtr = "Q" + (Math.floor(t.getMonth() / 3) + 1) + " " + t.getFullYear();
+  var period = qtr.indexOf("Q1 ") === 0 && t.getFullYear() > now.getFullYear() ? String(t.getFullYear()) : qtr;
+  document.getElementById("quarter").textContent = period + " lending survey";
+  document.getElementById("h1").innerHTML = "What will you be <em>lending on</em> in " + period + "?";
   document.getElementById("l").value = /^rec[A-Za-z0-9]{14}$/.test(id) ? id : "";
-  if (name) document.getElementById("lede").textContent = "For " + name + ". Ten short questions, about three minutes. We use your answers to send you only the deals that fit your current criteria, and we ask again each quarter.";
+  if (name) document.getElementById("lede").textContent = "For " + name + ". Ten short questions, about three minutes. We use your answers to send you only the deals that fit your plans for " + period + ", and we ask again each quarter.";
   var f = document.getElementById("f"), msg = document.getElementById("msg"), go = document.getElementById("go");
   f.addEventListener("submit", function (e) {
     e.preventDefault();

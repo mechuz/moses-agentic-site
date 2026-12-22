@@ -506,10 +506,12 @@ def finance():
              '<article class="card"><h3 class="pg-h3">Development and construction</h3><p>Ground-up and adaptive reuse projects: construction loans, mezzanine and preferred equity.</p></article>'
              '<article class="card"><h3 class="pg-h3">Operating company loans</h3><p>Working capital, lines of credit, equipment financing and term loans for commercial and industrial businesses.</p></article>'
              '<article class="card"><h3 class="pg-h3">Owner-occupied and SBA</h3><p>Financing the building a business operates in, and growth capital for owners and executives.</p></article></div>')
-    how = ('<div class="cards">'
+    how = ('<div class="cards five">'
            '<article class="card"><h3 class="pg-h3">1. Tell us the deal</h3><p>A short call about the property or the business, what you need and your timeline.</p></article>'
            '<article class="card"><h3 class="pg-h3">2. We package it</h3><p>We organize the numbers and the story so a lender can say yes quickly, with our agents doing the document work.</p></article>'
-           '<article class="card"><h3 class="pg-h3">3. We take it to market</h3><p>We bring it to lenders and capital sources that fit, and stay with you through closing.</p></article></div>')
+           '<article class="card"><h3 class="pg-h3">3. We take it to market</h3><p>We bring it to lenders and capital sources that fit, collect their offers and compare them for you.</p></article>'
+           '<article class="card"><h3 class="pg-h3">4. We process the deal</h3><p>From signed term sheet to commitment: the application, appraisal and other reports, lender questions and conditions, tracked step by step with one person owning your deal.</p></article>'
+           '<article class="card"><h3 class="pg-h3">5. We close with you</h3><p>We coordinate the attorneys, title and insurance, check the numbers with you and stay with you through funding.</p></article></div>')
     extra = '<label>This is for<select name="kind"><option>Commercial real estate</option><option>Commercial and industrial business</option><option>Not sure yet</option></select></label>'
     body = (
         hero("Agentic Finance \u00b7 capital", "Capital for *real estate and business*",

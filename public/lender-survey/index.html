@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lending criteria survey · Moses Agentic</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="A short quarterly survey on what you are lending on, so we only send deals that fit.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #0b2545; --ink-2: #33475f; --mute: #5b6b80; --rule: #dfe5ee; --wash: #f4f7fb; --paper: #fff; --accent: #2d6cff; --lime: #d9f36b; --ok: #0f7b4f; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ink: #eaf0f8; --ink-2: #c7d2e0; --mute: #93a3b8; --rule: #26354a; --wash: #121c2b; --paper: #0b1422; --accent: #6b9bff; --lime: #d9f36b; --ok: #5fd3a0; } }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--wash); color: var(--ink); font: 16px/1.55 Inter, system-ui, -apple-system, Segoe UI, sans-serif; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 40px 20px 80px; }
+  .brand { font-weight: 600; letter-spacing: .01em; color: var(--ink); }
+  .brand span { color: var(--accent); }
+  header.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 36px; }
+  .q { font-size: .85rem; color: var(--mute); }
+  h1 { font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: clamp(2rem, 5vw, 2.9rem); line-height: 1.08; margin: 0 0 14px; letter-spacing: -.01em; }
+  h1 em { font-style: normal; background: var(--lime); color: #0b2545; padding: 0 .18em; }
+  .lede { color: var(--ink-2); font-size: 1.08rem; margin: 0 0 30px; max-width: 60ch; }
+  form { display: grid; gap: 18px; }
+  fieldset { border: 1px solid var(--rule); background: var(--paper); border-radius: 18px; padding: 22px 22px 24px; margin: 0; min-width: 0; }
+  legend { font-weight: 600; padding: 0 6px; font-size: 1.02rem; }
+  .n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: var(--paper); font-size: .8rem; margin-right: 8px; vertical-align: 1px; }
+  .help { color: var(--mute); font-size: .9rem; margin: 2px 0 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips label { position: relative; }
+  .chips input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+  .chips span { display: inline-block; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--rule); background: var(--wash); font-size: .95rem; cursor: pointer; user-select: none; transition: background .15s, border-color .15s, color .15s; }
+  .chips input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .chips input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .f label { display: block; font-size: .86rem; font-weight: 500; color: var(--ink-2); margin-bottom: 6px; }
+  .f input, .f textarea { width: 100%; font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 12px; padding: 11px 13px; }
+  .f textarea { min-height: 92px; resize: vertical; }
+  .f input:focus, .f textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(45,108,255,.15); }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .send { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 6px; }
+  button { font: inherit; font-weight: 600; border: 0; border-radius: 999px; padding: 14px 26px; background: var(--accent); color: #fff; cursor: pointer; min-height: 48px; }
+  button:disabled { opacity: .6; cursor: default; }
+  .note { color: var(--mute); font-size: .88rem; }
+  .done { display: none; background: var(--paper); border: 1px solid var(--rule); border-radius: 18px; padding: 30px 24px; }
+  .done h2 { font-family: Fraunces, Georgia, serif; font-weight: 600; margin: 0 0 8px; }
+  footer { margin-top: 40px; color: var(--mute); font-size: .85rem; }
+  footer a { color: inherit; }
+  @media (max-width: 620px) { .wrap { padding: 28px 16px 64px; } .grid, .grid.three { grid-template-columns: 1fr; } fieldset { padding: 18px 16px 20px; } button { width: 100%; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top"><div class="brand">Moses <span>Agentic</span></div><div class="q" id="quarter"></div></header>
+  <h1>What are you <em>lending on</em> this quarter?</h1>
+  <p class="lede" id="lede">Ten short questions, about three minutes. We use your answers to send you only the deals that fit your current criteria, and we ask again each quarter.</p>
+
+  <form id="f" novalidate>
+    <input type="hidden" name="l" id="l">
+    <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+
+    <fieldset><legend><span class="n">1</span>Loans you are quoting now</legend>
+      <p class="help">Choose all that apply.</p>
+      <div class="chips" data-name="products">
+        <label><input type="checkbox" value="Acquisition"><span>Acquisition</span></label>
+        <label><input type="checkbox" value="Refinance"><span>Refinance</span></label>
+        <label><input type="checkbox" value="Construction"><span>Construction</span></label>
+        <label><input type="checkbox" value="Bridge"><span>Bridge</span></label>
+        <label><input type="checkbox" value="Mezzanine"><span>Mezzanine</span></label>
+        <label><input type="checkbox" value="Preferred equity"><span>Preferred equity</span></label>
+        <label><input type="checkbox" value="Equity"><span>Equity</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset><legend><span class="n">2</span>Property types</legend>
+      <p class="help">Choose all that apply.</p>
+      <div class="chips" data-name="assets">
+        <label><input type="checkbox" value="Multifamily"><span>Multifamily</span></label>
+        <label><input type="checkbox" value="Mixed-use"><span>Mixed-use</span></label>
+        <label><input type="checkbox" value="Retail"><span>Retail</span></label>
+        <label><input type="checkbox" value="Office"><span>Office</span></label>
+        <label><input type="checkbox" value="Industrial"><span>Industrial</span></label>
+        <label><input type="checkbox" value="Hospitality"><span>Hospitality</span></label>
+        <label><input type="checkbox" value="Senior housing"><span>Senior housing</span></label>
+        <label><input type="checkbox" value="Healthcare"><span>Healthcare</span></label>
+        <label><input type="checkbox" value="Land"><span>Land</span></label>
+        <label><input type="checkbox" value="School"><span>School</span></label>
+        <label><input type="checkbox" value="Operating business"><span>Operating business</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset><legend><span class="n">3</span>Loan size</legend>
+      <div class="grid"><div class="f"><label for="min">Smallest loan</label><input id="min" name="min" inputmode="decimal" placeholder="e.g. 2M"></div>
+        <div class="f"><label for="max">Largest loan</label><input id="max" name="max" inputmode="decimal" placeholder="e.g. 75M"></div></div>
+    </fieldset>
+
+    <fieldset><legend><span class="n">4</span>Markets</legend>
+      <div class="f"><label for="states">States or metro areas</label><input id="states" name="states" placeholder="e.g. NY, NJ, CT, or nationwide"></div>
+    </fieldset>
+
+    <fieldset><legend><span class="n">5</span>Leverage and coverage</legend>
+      <div class="grid three"><div class="f"><label for="ltv">Highest loan to value or cost</label><input id="ltv" name="ltv" placeholder="e.g. 75%"></div>
+        <div class="f"><label for="dscr">Lowest debt coverage</label><input id="dscr" name="dscr" placeholder="e.g. 1.25x"></div>
+        <div class="f"><label for="dy">Lowest debt yield</label><input id="dy" name="dy" placeholder="e.g. 8%"></div></div>
+    </fieldset>
+
+    <fieldset><legend><span class="n">6</span>Pricing today</legend>
+      <div class="f"><label for="pricing">Indicative rate or spread</label><input id="pricing" name="pricing" placeholder="e.g. SOFR + 275 to 350, or 6.50% to 7.25% fixed"></div>
+    </fieldset>
+
+    <fieldset><legend><span class="n">7</span>Recourse</legend>
+      <div class="chips" data-name="recourse" data-one="1">
+        <label><input type="radio" name="rc" value="Full recourse"><span>Full recourse</span></label>
+        <label><input type="radio" name="rc" value="Partial recourse"><span>Partial recourse</span></label>
+        <label><input type="radio" name="rc" value="Non-recourse"><span>Non-recourse</span></label>
+        <label><input type="radio" name="rc" value="Depends on the deal"><span>Depends on the deal</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset><legend><span class="n">8</span>Term and amortization</legend>
+      <div class="f"><label for="terms">Typical term, amortization and interest-only period</label><input id="terms" name="terms" placeholder="e.g. 5 to 10 years, 30-year amortization, up to 3 years interest only"></div>
+    </fieldset>
+
+    <fieldset><legend><span class="n">9</span>Not doing right now</legend>
+      <div class="f"><label for="notdoing">Anything you are avoiding this quarter</label><textarea id="notdoing" name="notdoing" placeholder="e.g. no office, no ground-up outside the Northeast"></textarea></div>
+    </fieldset>
+
+    <fieldset><legend><span class="n">10</span>Who should receive new deals</legend>
+      <div class="grid"><div class="f"><label for="contact">Name</label><input id="contact" name="contact" autocomplete="name"></div>
+        <div class="f"><label for="title">Title</label><input id="title" name="title" autocomplete="organization-title"></div>
+        <div class="f"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email"></div>
+        <div class="f"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" autocomplete="tel"></div></div>
+      <div class="f" style="margin-top:14px"><label for="comments">Anything else we should know (optional)</label><textarea id="comments" name="comments"></textarea></div>
+    </fieldset>
+
+    <div class="send"><button type="submit" id="go">Send my answers</button><span class="note" id="msg">Your answers go only to Moses Agentic. We do not share them.</span></div>
+  </form>
+
+  <section class="done" id="done" role="status">
+    <h2>Thank you.</h2>
+    <p>We have your criteria for this quarter and will only send you deals that fit them. Questions or a deal to discuss: <a href="mailto:cre@mosesagentic.com">cre@mosesagentic.com</a>.</p>
+  </section>
+
+  <footer>Moses Agentic, commercial real estate · <a href="mailto:cre@mosesagentic.com">cre@mosesagentic.com</a></footer>
+</main>
+<script>
+(function () {
+  var HOOK = "https://hooks.zapier.com/hooks/catch/27563206/Cco8DviycCGLFIO6b/";
+  var p = new URLSearchParams(location.search), id = p.get("l") || "", name = (p.get("n") || "").slice(0, 120);
+  var now = new Date(), qtr = "Q" + (Math.floor(now.getMonth() / 3) + 1) + " " + now.getFullYear();
+  document.getElementById("quarter").textContent = qtr + " lending survey";
+  document.getElementById("l").value = /^rec[A-Za-z0-9]{14}$/.test(id) ? id : "";
+  if (name) document.getElementById("lede").textContent = "For " + name + ". Ten short questions, about three minutes. We use your answers to send you only the deals that fit your current criteria, and we ask again each quarter.";
+  var f = document.getElementById("f"), msg = document.getElementById("msg"), go = document.getElementById("go");
+  f.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var data = new URLSearchParams();
+    new FormData(f).forEach(function (v, k) { if (k !== "rc") data.append(k, String(v).trim()); });
+    document.querySelectorAll(".chips").forEach(function (c) {
+      var vals = [].map.call(c.querySelectorAll("input:checked"), function (i) { return i.value; });
+      data.set(c.getAttribute("data-name"), vals.join(","));
+    });
+    if (!data.get("l")) { msg.textContent = "This link is missing its lender code. Please use the link in our email, or write to cre@mosesagentic.com."; return; }
+    if (!data.get("products") && !data.get("assets") && !data.get("comments")) { msg.textContent = "Please answer at least the first two questions."; return; }
+    var em = data.get("email"); if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { msg.textContent = "Please check the email address."; document.getElementById("email").focus(); return; }
+    go.disabled = true; go.textContent = "Sending…";
+    fetch(HOOK, { method: "POST", mode: "no-cors", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: data.toString() })
+      .then(function () { f.style.display = "none"; document.getElementById("done").style.display = "block"; window.scrollTo(0, 0); })
+      .catch(function () { go.disabled = false; go.textContent = "Send my answers"; msg.textContent = "That did not go through. Please try again, or email cre@mosesagentic.com."; });
+  });
+})();
+</script>
+</body>
+</html>

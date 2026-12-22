@@ -22,7 +22,7 @@
     retry: "I didn't catch that. You can try again, or type it in."
   };
 
-  img.addEventListener("load", function () { img.hidden = false; art.hidden = true; });
+  img.addEventListener("load", function () { img.hidden = false; art.setAttribute("hidden", ""); });
   img.src = img.dataset.src;
 
   function talking(on) { av.classList.toggle("talking", !!on); }
@@ -38,7 +38,26 @@
     a.addEventListener("ended", end, { once: true });
     audio = a;
     talking(true);
+    meter(a);
     var p = a.play(); if (p && p.catch) p.catch(function () { browserVoice(text, end); });
+  }
+
+  /* his voice drives the portrait: louder syllables nudge him forward a touch, so he moves with what he says */
+  var ctx = null;
+  function meter(a) {
+    try {
+      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+      var src = ctx.createMediaElementSource(a), an = ctx.createAnalyser(); an.fftSize = 256;
+      src.connect(an); an.connect(ctx.destination);
+      var buf = new Uint8Array(an.frequencyBinCount);
+      (function tick() {
+        if (a.paused || a.ended) { av.style.setProperty("--lv", "0"); return; }
+        an.getByteTimeDomainData(buf); var sum = 0;
+        for (var i = 0; i < buf.length; i++) { var d = (buf[i] - 128) / 128; sum += d * d; }
+        av.style.setProperty("--lv", Math.min(1, Math.sqrt(sum / buf.length) * 5).toFixed(3));
+        requestAnimationFrame(tick);
+      })();
+    } catch (e) { /* the plain talking motion still plays */ }
   }
 
   function browserVoice(text, end) {

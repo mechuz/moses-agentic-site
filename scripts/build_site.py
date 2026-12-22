@@ -23,7 +23,7 @@ BASE = "https://mosesagentic.com"
 
 HEAD = S.HEAD.replace('<link rel="stylesheet" href="/vendor/site-ticker.css">\n', "").replace(
     '\n<script src="/vendor/site-ticker.js" defer></script>', "") + (
-    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261222b">\n<script src="/vendor/site-pages.js?v=20261222a" defer></script>')
+    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261222c">\n<script src="/vendor/site-pages.js?v=20261222a" defer></script>')
 
 # ---------------------------------------------------------------------------------------------- the agents we list
 # (key, name, categories, one line, three points). Ownership's list, November 30, 2026.
@@ -594,7 +594,7 @@ def finance():
         + sec(formbox, "", "request-sec")
         + sec(head("How it works", "Simple from the first request.") + how)
         + sec('<p class="pg-sub">Moses Agentic arranges and advises on financing; it is not a lender and does not commit capital. Terms, rates and approval are set by the lenders and are not guaranteed. See our <a href="/disclosures/">disclosures</a>.</p>')
-        + '<script src="/vendor/marius.js?v=20261222a" defer></script>'
+        + '<script src="/vendor/marius.js?v=20261222b" defer></script>'
     )
     page("/finance/", "Agentic Finance: commercial real estate and C&I loan requests | Moses Agentic",
          "Agentic Finance: request commercial real estate or commercial and industrial financing for a fraction of a broker's fee. Agents package your deal and take it to lenders.", body, "/finance/")

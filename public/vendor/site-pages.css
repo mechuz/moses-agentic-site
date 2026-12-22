@@ -546,3 +546,4 @@ nav.wsc-tabs a[aria-current="page"] { background: #1F6FFF; color: #fff; border-c
 @media (max-width: 720px) { .mar { grid-template-columns: minmax(0, 1fr); } .mar-av img, .mar-av svg { width: min(60%, 220px); } #marForm .two { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .mar-av img, .mar-av svg, .mar-av.talking img, .mar-av.talking svg { animation: none; } }
 .mar .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.mar-av.talking img, .mar-av.talking svg { animation: none; transform: translateY(calc(var(--lv, 0) * -5px)) scale(calc(1 + var(--lv, 0) * .018)); transition: transform .06s linear; }

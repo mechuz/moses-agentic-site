@@ -19,6 +19,8 @@
       err.hidden = true;
       var parts = [];
       if (f.dataset.lead) parts.push("Request: " + f.dataset.lead);
+      if (f.dataset.kind) parts.push("Financing type: " + f.dataset.kind);
+      $$("[data-in]", f).forEach(function (el) { if (!el.closest("[hidden]") && String(el.value || "").trim()) parts.push(el.dataset.in + ": " + String(el.value).trim()); });
       if (v("interest")) parts.push("Interested in: " + v("interest"));
       if (v("built")) parts.push("Agent: " + v("built"));
       if (v("message")) parts.push(v("message"));
@@ -39,6 +41,19 @@
   document.addEventListener("click", function (e) {
     var b = e.target.closest ? e.target.closest("[data-ask]") : null;
     if (b) { e.preventDefault(); toForm(b.dataset.ask); }
+  });
+
+  /* Agentic Finance: choose CRE or C&I, then the matching quick request form appears */
+  $$(".fin-opt").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var box = $("#request"), f = $("form[data-lead]", box); if (!f) return;
+      $$(".fin-opt").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      f.dataset.kind = b.dataset.kind;
+      $$(".fin-set", f).forEach(function (s) { s.hidden = s.dataset.kind !== b.dataset.kind; });
+      $(".fin-kind", f).textContent = (b.dataset.kind === "CRE" ? "Commercial real estate" : "Commercial & industrial") + " loan request";
+      box.hidden = false;
+      box.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    });
   });
 
   /* Marketplace filter */

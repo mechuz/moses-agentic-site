@@ -23,7 +23,7 @@ BASE = "https://mosesagentic.com"
 
 HEAD = S.HEAD.replace('<link rel="stylesheet" href="/vendor/site-ticker.css">\n', "").replace(
     '\n<script src="/vendor/site-ticker.js" defer></script>', "") + (
-    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261214s">\n<script src="/vendor/site-pages.js?v=20261214f" defer></script>')
+    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261222a">\n<script src="/vendor/site-pages.js?v=20261222a" defer></script>')
 
 # ---------------------------------------------------------------------------------------------- the agents we list
 # (key, name, categories, one line, three points). Ownership's list, November 30, 2026.
@@ -501,29 +501,62 @@ def academy():
 
 
 def finance():
-    cards = ('<div class="cards four">'
-             '<article class="card"><h3 class="pg-h3">Acquisitions and refinancing</h3><p>Multifamily, mixed-use, retail, office, industrial and more: senior debt, bridge and permanent financing.</p></article>'
-             '<article class="card"><h3 class="pg-h3">Development and construction</h3><p>Ground-up and adaptive reuse projects: construction loans, mezzanine and preferred equity.</p></article>'
-             '<article class="card"><h3 class="pg-h3">Operating company loans</h3><p>Working capital, lines of credit, equipment financing and term loans for commercial and industrial businesses.</p></article>'
-             '<article class="card"><h3 class="pg-h3">Owner-occupied and SBA</h3><p>Financing the building a business operates in, and growth capital for owners and executives.</p></article></div>')
+    pick = ('<div class="fin-pick" role="group" aria-label="Choose your financing">'
+            '<button type="button" class="fin-opt" data-kind="CRE" aria-pressed="false"><b>Commercial real estate</b>'
+            '<span>Buy, refinance or build: multifamily, mixed-use, retail, office, industrial and more.</span></button>'
+            '<button type="button" class="fin-opt" data-kind="C&amp;I" aria-pressed="false"><b>Commercial &amp; industrial (C&amp;I)</b>'
+            '<span>Working capital, lines of credit, equipment and term loans for your operating business.</span></button></div>')
+
+    def f(label, name, ph=""):
+        return '<label>%s<input name="%s" placeholder="%s" data-in="%s"></label>' % (label, name, ph, label)
+
+    def sel(label, name, opts):
+        return '<label>%s<select name="%s" data-in="%s">%s</select></label>' % (label, name, label, "".join("<option>%s</option>" % o for o in opts))
+
+    cre = ('<fieldset class="fin-set" data-kind="CRE" hidden>'
+           + '<div class="two">' + sel("What is the loan for?", "purpose", ["Purchase", "Refinance", "Construction or development", "Bridge or other"])
+           + sel("Property type", "ptype", ["Multifamily", "Mixed-use", "Retail", "Office", "Industrial", "Hospitality", "Other"]) + '</div>'
+           + '<div class="two">' + f("Property address or city and state", "where", "For example Brooklyn, NY")
+           + f("Loan amount you need", "amount", "For example $5,000,000") + '</div>'
+           + f("Purchase price or current value (optional)", "value", "For example $8,000,000")
+           + '</fieldset>')
+    ci = ('<fieldset class="fin-set" data-kind="C&amp;I" hidden>'
+          + '<div class="two">' + sel("What is the financing for?", "purpose2", ["Working capital", "Line of credit", "Equipment", "Term loan or expansion", "Acquisition", "Other"])
+          + f("Industry", "industry", "For example manufacturing") + '</div>'
+          + '<div class="two">' + f("Amount you need", "amount2", "For example $750,000")
+          + f("Years in business", "years", "For example 6") + '</div>'
+          + f("Annual revenue (optional)", "revenue", "For example $4,000,000")
+          + '</fieldset>')
+    formbox = ('<div class="fm fin-fm" id="request" hidden><div>' + head("Loan request", "A quick request, <em>no paperwork yet.</em>",
+               "Tell us the basics. Our agents organize your request and take it to the right lenders, and a person from our team steps in where it counts. We come back to you with next steps.")
+               + '<p class="mail">Or email <a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a></p></div>'
+               '<form data-lead="Agentic Finance loan request" novalidate>'
+               '<label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>'
+               '<p class="fin-kind" aria-live="polite"></p>' + cre + ci +
+               '<div class="two"><label>Your name<input name="name" autocomplete="name" required></label>'
+               '<label>Company<input name="company" autocomplete="organization"></label></div>'
+               '<div class="two"><label>Email<input name="email" type="email" autocomplete="email"></label>'
+               '<label>Phone<input name="phone" type="tel" autocomplete="tel"></label></div>'
+               '<label>Anything else we should know? (optional)<textarea name="message"></textarea></label>'
+               '<p class="err" role="alert" hidden></p>'
+               '<button class="ms-btn" type="submit">Send my loan request</button></form></div>')
     how = ('<div class="cards five">'
-           '<article class="card"><h3 class="pg-h3">1. Tell us the deal</h3><p>A short call about the property or the business, what you need and your timeline.</p></article>'
-           '<article class="card"><h3 class="pg-h3">2. We package it</h3><p>We organize the numbers and the story so a lender can say yes quickly, with our agents doing the document work.</p></article>'
+           '<article class="card"><h3 class="pg-h3">1. You send a quick request</h3><p>Pick commercial real estate or C&amp;I and answer a few questions. It takes a couple of minutes.</p></article>'
+           '<article class="card"><h3 class="pg-h3">2. We package it</h3><p>Our agents organize the numbers and the story so a lender can say yes quickly.</p></article>'
            '<article class="card"><h3 class="pg-h3">3. We take it to market</h3><p>We bring it to lenders and capital sources that fit, collect their offers and compare them for you.</p></article>'
            '<article class="card"><h3 class="pg-h3">4. We process the deal</h3><p>From signed term sheet to commitment: the application, appraisal and other reports, lender questions and conditions, tracked step by step with one person owning your deal.</p></article>'
            '<article class="card"><h3 class="pg-h3">5. We close with you</h3><p>We coordinate the attorneys, title and insurance, check the numbers with you and stay with you through funding.</p></article></div>')
-    extra = '<label>This is for<select name="kind"><option>Commercial real estate</option><option>Commercial and industrial business</option><option>Not sure yet</option></select></label>'
     body = (
-        hero("Agentic Finance \u00b7 capital", "Capital for *real estate and business*",
-             "We help owners, developers and operators find and close the right financing, for commercial real estate and for commercial and industrial companies.",
-             [btn("Discuss your financing", "#contact", False, ""), btn("Book a call", "https://calendar.app.google/SziK8xiAre7NxCrR6", True)])
-        + sec(head("What we cover", "Commercial real estate and <em>C&amp;I.</em>") + cards)
-        + sec(head("How it works", "Simple from the first call.") + how, "soft")
+        hero("Agentic Finance \u00b7 capital", "Financing, *without the runaround*",
+             "Agentic Finance is financing handled by agents, with people stepping in only where they add value. Choose what you need to finance and send a quick request.",
+             [btn("Request financing", "#choose", False), btn("Book a call", "https://calendar.app.google/SziK8xiAre7NxCrR6", True)])
+        + sec(head("Choose your financing", "What do you need <em>to finance?</em>") + pick, "", "choose")
+        + sec(formbox, "soft", "request-sec")
+        + sec(head("How it works", "Simple from the first request.") + how)
         + sec('<p class="pg-sub">Moses Agentic arranges and advises on financing; it is not a lender and does not commit capital. Terms, rates and approval are set by the lenders and are not guaranteed. See our <a href="/disclosures/">disclosures</a>.</p>')
-        + form("Finance", "Tell us about your deal.", "Share a few details and we will come back to you with next steps.", extra, "What are you financing?", "Send")
     )
-    page("/finance/", "Agentic Finance: commercial real estate and C&I capital | Moses Agentic",
-         "Agentic Finance helps owners, developers and operators arrange commercial real estate and commercial and industrial financing.", body, "/finance/")
+    page("/finance/", "Agentic Finance: commercial real estate and C&I loan requests | Moses Agentic",
+         "Agentic Finance: request commercial real estate or commercial and industrial financing in minutes. Agents package your deal and take it to lenders.", body, "/finance/")
 
 
 def notfound():

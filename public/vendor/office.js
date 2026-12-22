@@ -52,7 +52,7 @@
   /* a video cut-out: colour on the left half, matte on the right half */
   var VS_BILL = HEAD + "layout(location=0) in vec2 a;uniform mat4 uVP;uniform vec3 uC,uR;uniform vec4 uBox;out vec2 v;void main(){v=a;vec3 p=uC+uR*mix(uBox.x,uBox.z,a.x)+vec3(0,1,0)*mix(uBox.y,uBox.w,a.y);gl_Position=uVP*vec4(p,1.);}";
   var CUT = "vec4 cut(sampler2D t,vec4 c,vec2 u){vec2 h=.75/vec2(textureSize(t,0));vec2 p=vec2(mix(c.x,c.z,u.x),mix(c.y,c.w,1.-u.y));p=clamp(p,c.xy+h*vec2(2.,1.),c.zw-h*vec2(2.,1.));vec3 k=texture(t,p).rgb;float a=smoothstep(.07,.93,texture(t,p+vec2(.5,0.)).r);return vec4(k,a);}";
-  var FS_BILL = HEAD + "in vec2 v;uniform sampler2D t;uniform vec4 uCell;uniform vec4 uTint;uniform float uGam,uEdge;out vec4 o;" + CUT + "void main(){vec4 c=cut(t,uCell,v);if(uEdge>0.)c.a*=smoothstep(.004,uEdge,v.y);c.rgb=pow(c.rgb,vec3(uGam))*uTint.rgb;c.a*=uTint.a;if(c.a<.004)discard;o=vec4(c.rgb*c.a,c.a);}";
+  var FS_BILL = HEAD + "in vec2 v;uniform sampler2D t;uniform vec4 uCell;uniform vec4 uTint;uniform float uGam,uEdge;uniform vec3 uArm;out vec4 o;" + CUT + "void main(){vec4 c=cut(t,uCell,v);if(uEdge>0.)c.a*=smoothstep(.004,uEdge,v.y);if(uArm.z>0.&&v.y>.6)c.a*=v.x<.5?mix(uArm.x,1.,smoothstep(.355,.368,v.x)):mix(uArm.y,1.,1.-smoothstep(.694,.707,v.x));c.rgb=pow(c.rgb,vec3(uGam))*uTint.rgb;c.a*=uTint.a;if(c.a<.004)discard;o=vec4(c.rgb*c.a,c.a);}";
   /* the polished floor under a person: a soft contact shadow and a faint reflection */
   var VS_FLOOR = HEAD + "layout(location=0) in vec2 a;uniform mat4 uVP;uniform vec3 uC;uniform float uSz;out vec3 p;void main(){p=uC+vec3((a.x-.5)*uSz,.004,(a.y-.5)*uSz);gl_Position=uVP*vec4(p,1.);}";
   var FS_FLOOR = HEAD + "in vec3 p;uniform vec3 uC,uR,uE;uniform vec4 uBox,uCell,uTint;uniform sampler2D t;uniform float uRef;out vec4 o;" + CUT +
@@ -140,13 +140,13 @@
   /* Marius: pixels per metre, the floor line and the middle of his body in each clip (measured from the clips) */
   var CLIP = {
     walk: { ppm: 657, foot: 1290, cx: 384 }, idle: { ppm: 657, foot: 1290, cx: 384 },
-    hello: { ppm: 657 * 1.785, foot: 58 + (1290 - 62) * 1.785, cx: 162 + (384 - 250) * 1.785 },
-    reply: { ppm: 657 * 1.69, foot: 98 + (1290 - 62) * 1.69, cx: 171 + (384 - 250) * 1.69 }
+    hello: { ppm: 657 * 1.735, foot: 2203, cx: 304 },
+    reply: { ppm: 657 * 1.652, foot: 2134, cx: 322 }
   };
   function box(k) { var c = CLIP[k]; return [-c.cx / c.ppm, (c.foot - 1344) / c.ppm, (768 - c.cx) / c.ppm, c.foot / c.ppm]; }
   var WALKPATH = [[-1.9, 20.3], [-2.0, 17.2], [.40, 12.6]], DESK = [0, 19.32], STAND = 162 / 24, SPEED = 1.27;
   var LINES = {
-    hello: [[0, "Welcome to Moses Agentic."], [2.35, "I\u2019m Marius, your AI financier."], [5.3, "Our agents do the work of a whole finance team, so you pay a fraction of a broker\u2019s fee."], [11.8, "Now, let\u2019s get to business."]],
+    hello: [[0, "Welcome to Moses Agentic."], [2.15, "I\u2019m Marius, your AI financier."], [4.95, "We arrange financing for commercial real estate and operating companies, from first review through closing."], [12.25, "Now, let\u2019s get to business."]],
     ask: "Commercial real estate, or a business loan?", tell: "Good. Tell me about the deal, and how much you need.",
     reach: "Got it. How do we reach you?", done: "Perfect. Our team will be right back to you."
   };
@@ -205,17 +205,19 @@
   }
 
   /* ------------------------------------------------------------------ draw */
+  /* when his hands are down by his sides in the speaking clips (they must not show twice while he gestures) */
+  function hands(k, t) { return k === "hello" ? [1 - ease(.25, .45, t) + ease(13.4, 13.7, t), 1 - ease(4.3, 4.6, t) + ease(13.4, 13.7, t)] : [1 - ease(.25, .45, t) + ease(2.6, 2.8, t), 1 - ease(1.4, 1.6, t) + ease(2.6, 2.8, t)]; }
   function drawMan(vp, eye, k, a) {
     var o = V[k]; if (!o || !pull(o) || a <= 0) return; var x = man.pos[0], z = -man.pos[1], dx = eye[0] - x, dz = eye[2] - z, l = Math.hypot(dx, dz); if (l < .75) return;
     a *= clamp((l - .75) / .45, 0, 1); var R = [dz / l, 0, -dx / l], b = box(k), ti = [1.0, .985, .965, a], cell = [0, 0, .5, 1];
     /* his speaking clips are framed from the thigh up: the standing clip carries his legs underneath */
     var legs = man.where === "hall" && b[1] > .1 && pull(V.idle), ft = legs ? V.idle.tex : o.tex, fb = legs ? box("idle") : b;
     if (man.where === "hall") { gl.useProgram(G.floor); bind(0, ft); gl.depthMask(false); var u = G.floor.u; gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3f(u.uC, x, 0, z); gl.uniform3fv(u.uR, R); gl.uniform3fv(u.uE, eye); gl.uniform4fv(u.uBox, fb); gl.uniform4fv(u.uCell, cell); gl.uniform4fv(u.uTint, ti); gl.uniform1f(u.uSz, 3.4); gl.uniform1f(u.uRef, man.pos[1] > 13.4 ? .05 : .2); gl.uniform1i(u.t, 0); gl.bindVertexArray(G.quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
-    if (legs) { var top = b[1] + .13, cut = 1 - (top - fb[1]) / (fb[3] - fb[1]); bill(vp, ft, [x, 0, z], R, [fb[0], fb[1], fb[2], top], [0, cut, .5, 1], ti, 1.0); }
+    if (legs) { var top = b[1] + .13, cut = 1 - (top - fb[1]) / (fb[3] - fb[1]); bill(vp, ft, [x, 0, z], R, [fb[0], fb[1], fb[2], top], [0, cut, .5, 1], ti, 1.0, 0, hands(k, o.v.currentTime)); }
     bill(vp, o.tex, [x, 0, z], R, b, cell, ti, 1.0, legs ? .11 / (b[3] - b[1]) : 0);
   }
-  function bill(vp, t, c, R, b, cell, tint, gam, edge) {
-    gl.useProgram(G.bill); bind(0, t); gl.depthMask(false); var u = G.bill.u; gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uC, c); gl.uniform3fv(u.uR, R); gl.uniform4fv(u.uBox, b); gl.uniform4fv(u.uCell, cell); gl.uniform4fv(u.uTint, tint); gl.uniform1f(u.uGam, gam); gl.uniform1f(u.uEdge, edge || 0); gl.uniform1i(u.t, 0);
+  function bill(vp, t, c, R, b, cell, tint, gam, edge, arm) {
+    gl.useProgram(G.bill); bind(0, t); gl.depthMask(false); var u = G.bill.u; gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uC, c); gl.uniform3fv(u.uR, R); gl.uniform4fv(u.uBox, b); gl.uniform4fv(u.uCell, cell); gl.uniform4fv(u.uTint, tint); gl.uniform1f(u.uGam, gam); gl.uniform1f(u.uEdge, edge || 0); gl.uniform3f(u.uArm, arm ? arm[0] : 0, arm ? arm[1] : 0, arm ? 1 : 0); gl.uniform1i(u.t, 0);
     gl.bindVertexArray(G.quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   function staff(vp, eye) {

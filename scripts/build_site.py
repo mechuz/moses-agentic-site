@@ -23,7 +23,7 @@ BASE = "https://mosesagentic.com"
 
 HEAD = S.HEAD.replace('<link rel="stylesheet" href="/vendor/site-ticker.css">\n', "").replace(
     '\n<script src="/vendor/site-ticker.js" defer></script>', "") + (
-    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261222c">\n<script src="/vendor/site-pages.js?v=20261222a" defer></script>')
+    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261222d">\n<script src="/vendor/site-pages.js?v=20261222a" defer></script>')
 
 # ---------------------------------------------------------------------------------------------- the agents we list
 # (key, name, categories, one line, three points). Ownership's list, November 30, 2026.
@@ -502,17 +502,17 @@ def academy():
 
 def office():
     """The Agentic Finance office: a real room you walk through by scrolling (public/vendor/office.js)."""
-    v = "20261222c"
+    v = "20261222d"
     chapters = "".join('<button type="button" data-go="%s">%s</button>' % c for c in
                        (("0", "Elevator"), ("6", "The floor"), ("10.5", "Marius"), ("skip", "Your loan")))
     words = (
         '<div class="of-say big" data-from="-9" data-to="1.1"><p class="of-k">Agentic Finance</p>'
-        '<h1>Financing, for a fraction of a broker&rsquo;s fee.</h1>'
-        '<p>Commercial real estate and business loans. Scroll to step off the elevator and meet Marius.</p></div>'
-        '<div class="of-say" data-from="2.9" data-to="5.4"><h2>Agents do the legwork.</h2>'
-        '<p>Processing, analysis, research and offering memos, so you pay far less to get your deal financed.</p></div>'
-        '<div class="of-say" data-from="6.4" data-to="8.8"><h2>0.05% to 0.25%, not about 1%.</h2>'
-        '<p>Our fee on a senior loan next to what a traditional broker commonly charges. On $10,000,000, that is $5,000 to $25,000 instead of about $100,000.</p></div>')
+        '<h1>Capital advisory for real estate and business.</h1>'
+        '<p>Commercial real estate and C&amp;I financing, managed from first review through closing.</p></div>'
+        '<div class="of-say" data-from="2.9" data-to="5.4"><h2>Every request, fully prepared.</h2>'
+        '<p>Financial analysis, market research and an offering memorandum, organized for a lender&rsquo;s review.</p></div>'
+        '<div class="of-say" data-from="6.4" data-to="8.8"><h2>Terms in basis points, in writing.</h2>'
+        '<p>Our fee on a senior loan is 5 to 25 basis points, quoted to you before any work begins.</p></div>')
     form = ('<form id="ofForm" hidden novalidate><p class="of-heard" id="ofHeard"></p>'
             '<label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>'
             '<div class="two"><label>Your name<input name="name" autocomplete="name" required></label>'
@@ -579,8 +579,8 @@ def finance():
           + f("Years in business", "years", "For example 6") + '</div>'
           + f("Annual revenue (optional)", "revenue", "For example $4,000,000")
           + '</fieldset>')
-    formbox = ('<div class="fm fin-fm" id="request" hidden><div>' + head("Loan request", "A quick request, <em>no paperwork yet.</em>",
-               "Tell us the basics. Our agents organize your request and take it to the right lenders, and a person from our team steps in where it counts. We come back to you with next steps.")
+    formbox = ('<div class="fm fin-fm" id="request" hidden><div>' + head("Loan request", "Submit <em>your request.</em>",
+               "Provide the key terms. Our agents prepare the request, a person on our team reviews it, and we come back to you with next steps.")
                + '<p class="mail">Or email <a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a></p></div>'
                '<form data-lead="Agentic Finance loan request" novalidate>'
                '<label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>'
@@ -597,21 +597,21 @@ def finance():
              '<article class="card big"><p class="tag lime">Agentic Finance</p><p class="pct">0.05% to 0.25%</p><p>of the loan amount on a senior loan. A $10,000,000 loan: $5,000 to $25,000.</p></article></div>'
              '<p class="pg-sub" style="margin-top:14px">Brokers commonly charge more on mezzanine and preferred equity. Their fees vary by deal. Our fee is quoted to you in writing before any work begins.</p>')
     how = ('<div class="cards five">'
-           '<article class="card"><h3 class="pg-h3">1. You send a quick request</h3><p>Pick commercial real estate or C&amp;I and answer a few questions. It takes a couple of minutes.</p></article>'
-           '<article class="card"><h3 class="pg-h3">2. We package it</h3><p>Our agents organize the numbers and the story so a lender can say yes quickly.</p></article>'
-           '<article class="card"><h3 class="pg-h3">3. We take it to market</h3><p>We bring it to lenders and capital sources that fit, collect their offers and compare them for you.</p></article>'
-           '<article class="card"><h3 class="pg-h3">4. We process the deal</h3><p>From signed term sheet to commitment: the application, appraisal and other reports, lender questions and conditions, tracked step by step with one person owning your deal.</p></article>'
-           '<article class="card"><h3 class="pg-h3">5. We close with you</h3><p>We coordinate the attorneys, title and insurance, check the numbers with you and stay with you through funding.</p></article></div>')
+           '<article class="card"><h3 class="pg-h3">1. Request</h3><p>You choose commercial real estate or C&amp;I and provide the key terms. It takes a couple of minutes.</p></article>'
+           '<article class="card"><h3 class="pg-h3">2. Underwriting package</h3><p>We prepare the financial analysis, market research and offering memorandum for a lender&rsquo;s review.</p></article>'
+           '<article class="card"><h3 class="pg-h3">3. Lender placement</h3><p>We bring it to lenders and capital sources that fit, collect their offers and compare them for you.</p></article>'
+           '<article class="card"><h3 class="pg-h3">4. Processing</h3><p>From signed term sheet to commitment: the application, appraisal and other reports, lender questions and conditions, tracked step by step with one person owning your deal.</p></article>'
+           '<article class="card"><h3 class="pg-h3">5. Closing</h3><p>We coordinate the attorneys, title and insurance, check the numbers with you and stay with you through funding.</p></article></div>')
     body = (
         office()
-        + sec(head("Prefer a form?", "What do you need <em>to finance?</em>", "The same request, without the walk. Pick one and answer a few questions.") + pick, "", "choose")
-        + sec(head("Why it costs less", "Fewer people in the process, <em>lower fees for you.</em>") + price, "soft")
+        + sec(head("Prefer a form?", "What do you need <em>to finance?</em>", "Select a financing type to submit your request in writing.") + pick, "", "choose")
+        + sec(head("Our fee", "Priced in basis points, <em>quoted in writing.</em>") + price, "soft")
         + sec(formbox, "", "request-sec")
-        + sec(head("How it works", "Simple from the first request.") + how)
+        + sec(head("How it works", "A defined process, <em>from request to closing.</em>") + how)
         + sec('<p class="pg-sub">Moses Agentic arranges and advises on financing; it is not a lender and does not commit capital. Terms, rates and approval are set by the lenders and are not guaranteed. See our <a href="/disclosures/">disclosures</a>.</p>')
     )
     page("/finance/", "Agentic Finance: commercial real estate and C&I loan requests | Moses Agentic",
-         "Agentic Finance: request commercial real estate or commercial and industrial financing for a fraction of a broker's fee. Agents package your deal and take it to lenders.", body, "/finance/")
+         "Agentic Finance: capital advisory for commercial real estate and commercial and industrial financing. We prepare your request, take it to lenders and manage it through closing.", body, "/finance/")
 
 
 def notfound():

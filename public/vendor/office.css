@@ -33,7 +33,7 @@
 .of button:focus-visible, .of input:focus-visible, .of textarea:focus-visible { outline: 3px solid var(--ms-lime); outline-offset: 2px; } .of-panel button:focus-visible, .of-panel input:focus-visible, .of-panel textarea:focus-visible { outline-color: #7FB0FF; }
 
 /* what Marius is saying */
-.of-cap { position: absolute; z-index: 4; left: 50%; bottom: clamp(30px, 7vh, 76px); transform: translate(-50%, 12px); max-width: min(760px, 86vw); display: grid; gap: 6px; padding: 16px 26px 19px; border-radius: 22px; background: rgba(7,26,54,.78); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); text-align: center; opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; }
+.of-cap { position: absolute; z-index: 4; left: 50%; bottom: clamp(26px, 4.5vh, 52px); transform: translate(-50%, 12px); max-width: min(760px, 86vw); display: grid; gap: 6px; padding: 16px 26px 19px; border-radius: 22px; background: rgba(7,26,54,.78); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); text-align: center; opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; }
 .of-cap.on { opacity: 1; transform: translate(-50%, 0); }
 .of-cap b { font: 600 .95rem/1 var(--ms-f); color: var(--ms-lime); } .of-cap i { font-style: normal; border: 1px solid currentColor; border-radius: 6px; padding: 0 .3em; font-size: .8em; }
 .of-cap span { font: 500 clamp(1.15rem, 1.9vw, 1.6rem)/1.32 var(--ms-f); text-wrap: balance; }

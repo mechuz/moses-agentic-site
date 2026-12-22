@@ -140,17 +140,17 @@
   /* Marius: pixels per metre, the floor line and the middle of his body in each clip (measured from the clips) */
   var CLIP = {
     walk: { ppm: 657, foot: 1290, cx: 384 }, idle: { ppm: 657, foot: 1290, cx: 384 },
-    hello: { ppm: 657 * 1.735, foot: 2203, cx: 304 },
-    reply: { ppm: 657 * 1.652, foot: 2134, cx: 322 }
+    hello: { ppm: 657 * 1.74, foot: 2229, cx: 313, to: [657 * 1.79, 2286, 314] },   /* he comes a touch closer as he speaks */
+    reply: { ppm: 657 * 1.772, foot: 2248, cx: 293, ask: 307 }
   };
-  function box(k) { var c = CLIP[k]; return [-c.cx / c.ppm, (c.foot - 1344) / c.ppm, (768 - c.cx) / c.ppm, c.foot / c.ppm]; }
+  function box(k) { var c = CLIP[k]; if (c.to) { var q = clamp(V[k].v.currentTime / 15, 0, 1); c = { ppm: mixn(c.ppm, c.to[0], q), foot: mixn(c.foot, c.to[1], q), cx: mixn(c.cx, c.to[2], q) }; } var m = c.ask && V[k].v.currentTime < 3.38 ? c.ask : c.cx; return [-m / c.ppm, (c.foot - 1344) / c.ppm, (768 - m) / c.ppm, c.foot / c.ppm]; }
   var WALKPATH = [[-1.9, 20.3], [-2.0, 17.2], [.40, 12.6]], DESK = [0, 19.32], STAND = 162 / 24, SPEED = 1.27;
   var LINES = {
-    hello: [[0, "Welcome to Moses Agentic."], [2.15, "I\u2019m Marius, your AI financier."], [4.95, "We arrange financing for commercial real estate and operating companies, from first review through closing."], [12.25, "Now, let\u2019s get to business."]],
-    ask: "Commercial real estate, or a business loan?", tell: "Good. Tell me about the deal, and how much you need.",
-    reach: "Got it. How do we reach you?", done: "Perfect. Our team will be right back to you."
+    hello: [[0, "Welcome to Moses Agentic."], [2.15, "I\u2019m Marius, your AI financier."], [5.2, "We arrange financing for commercial real estate and C&I, from first review through closing."], [12.65, "Now, let\u2019s get to business."]],
+    ask: "Commercial real estate, or C&I?", tell: "Good. Tell me about the deal, and how much you need.",
+    reach: "Understood. How do we reach you?", done: "Thank you. Our team will be right back to you."
   };
-  var SEG = { ask: [.15, 3.55], tell: [3.6, 7.5], reach: [7.45, 11.2], done: [11.45, 15] };
+  var SEG = { ask: [.1, 3.3], tell: [3.45, 7.3], reach: [7.45, 10.85], done: [11, 15] };
   var man = { st: "wait", clip: "idle", old: null, fade: 1, pos: [-1.9, 20.3], show: 1, where: "hall", queue: null, helloDone: false };
 
   /* ------------------------------------------------------------------ state */
@@ -173,7 +173,7 @@
     v.muted = !(sound && (k === "hello" || k === "reply")); var p = v.play();
     if (p && p.catch) p.catch(function () { v.muted = true; setSound(false, true); go(v); });
   }
-  function caption(t) { if (cap.dataset.t !== t) { cap.dataset.t = t; $("#ofCapT").textContent = t; cap.classList.toggle("on", !!t); ROOT.classList.toggle("talk", !!t); } }
+  function caption(t) { if (cap.dataset.t !== t) { cap.dataset.t = t; if (t) $("#ofCapT").textContent = t; cap.classList.toggle("on", !!t); ROOT.classList.toggle("talk", !!t); } }
   function walkPos(d) {     /* metres already walked along his line */
     for (var i = 1; i < WALKPATH.length; i++) { var a = WALKPATH[i - 1], b = WALKPATH[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d <= l || i === WALKPATH.length - 1) { var t = clamp(d / l, 0, 1); return [mixn(a[0], b[0], t), mixn(a[1], b[1], t)]; } d -= l; }
   }
@@ -206,7 +206,7 @@
 
   /* ------------------------------------------------------------------ draw */
   /* when his hands are down by his sides in the speaking clips (they must not show twice while he gestures) */
-  function hands(k, t) { return k === "hello" ? [1 - ease(.25, .45, t) + ease(13.4, 13.7, t), 1 - ease(4.3, 4.6, t) + ease(13.4, 13.7, t)] : [1 - ease(.25, .45, t) + ease(2.6, 2.8, t), 1 - ease(1.4, 1.6, t) + ease(2.6, 2.8, t)]; }
+  function hands(k, t) { return k === "hello" ? [1 - ease(1.9, 2.1, t) + ease(3.1, 3.3, t) - ease(4.3, 4.5, t) + ease(13.6, 13.8, t), 1 - ease(.2, .4, t) + ease(2.05, 2.25, t) - ease(4.3, 4.5, t) + ease(13.6, 13.8, t)] : [1 - ease(.2, .4, t) + ease(2.5, 2.7, t), 1 - ease(.8, 1, t) + ease(2.5, 2.7, t)]; }
   function drawMan(vp, eye, k, a) {
     var o = V[k]; if (!o || !pull(o) || a <= 0) return; var x = man.pos[0], z = -man.pos[1], dx = eye[0] - x, dz = eye[2] - z, l = Math.hypot(dx, dz); if (l < .75) return;
     a *= clamp((l - .75) / .45, 0, 1); var R = [dz / l, 0, -dx / l], b = box(k), ti = [1.0, .985, .965, a], cell = [0, 0, .5, 1];
@@ -314,7 +314,7 @@
     if (/real estate|property|building|apartment|multifamily|retail|office|warehouse|cre\b|mortgage|refinanc|purchase|construction|land\b|hotel/.test(t)) return "CRE";
     if (/business|working capital|line of credit|equipment|c\s*&\s*i|c and i|industrial|inventory|payroll|expansion/.test(t)) return "C&I"; return "";
   }
-  function choose(k) { st.kind = k; st.step = "tell"; $("#ofKind").textContent = k === "CRE" ? "Commercial real estate" : "Business loan (C&I)"; show("#ofAsk", false); show("#ofTell", true); show("#ofBack", true); say("tell"); note(""); }
+  function choose(k) { st.kind = k; st.step = "tell"; $("#ofKind").textContent = k === "CRE" ? "Commercial real estate" : "Commercial & industrial (C&I)"; show("#ofAsk", false); show("#ofTell", true); show("#ofBack", true); say("tell"); note(""); }
   function note(t) { var n = $("#ofNote"); n.textContent = t; n.hidden = !t; }
   function toContact() { if (!$("#ofSaid").value.trim()) { note("Tell me a little about the loan first, by voice or by typing."); return; } if (st.rec) st.rec.stop(); note(""); st.step = "reach"; $("#ofHeard").textContent = "\u201c" + $("#ofSaid").value.trim() + "\u201d"; show("#ofTell", false); show("#ofForm", true); say("reach"); var f = $("#ofForm"); if (innerWidth > 720 && f.elements.name) f.elements.name.focus({ preventScroll: true }); }
   function listen(btn, label, onText) {

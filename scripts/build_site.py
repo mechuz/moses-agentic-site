@@ -23,7 +23,7 @@ BASE = "https://mosesagentic.com"
 
 HEAD = S.HEAD.replace('<link rel="stylesheet" href="/vendor/site-ticker.css">\n', "").replace(
     '\n<script src="/vendor/site-ticker.js" defer></script>', "") + (
-    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261222d">\n<script src="/vendor/site-pages.js?v=20261222a" defer></script>')
+    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261222e">\n<script src="/vendor/site-pages.js?v=20261222a" defer></script>')
 
 # ---------------------------------------------------------------------------------------------- the agents we list
 # (key, name, categories, one line, three points). Ownership's list, November 30, 2026.
@@ -502,17 +502,17 @@ def academy():
 
 def office():
     """The Agentic Finance office: a real room you walk through by scrolling (public/vendor/office.js)."""
-    v = "20261222d"
+    v = "20261222f"
     chapters = "".join('<button type="button" data-go="%s">%s</button>' % c for c in
                        (("0", "Elevator"), ("6", "The floor"), ("10.5", "Marius"), ("skip", "Your loan")))
     words = (
         '<div class="of-say big" data-from="-9" data-to="1.1"><p class="of-k">Agentic Finance</p>'
-        '<h1>Capital advisory for real estate and business.</h1>'
-        '<p>Commercial real estate and C&amp;I financing, managed from first review through closing.</p></div>'
+        '<h1>Capital advisory for CRE and C&amp;I.</h1>'
+        '<p>Commercial real estate and commercial and industrial financing, managed from first review through closing.</p></div>'
         '<div class="of-say" data-from="2.9" data-to="5.4"><h2>Every request, fully prepared.</h2>'
         '<p>Financial analysis, market research and an offering memorandum, organized for a lender&rsquo;s review.</p></div>'
-        '<div class="of-say" data-from="6.4" data-to="8.8"><h2>Terms in basis points, in writing.</h2>'
-        '<p>Our fee on a senior loan is 5 to 25 basis points, quoted to you before any work begins.</p></div>')
+        '<div class="of-say" data-from="6.4" data-to="8.8"><h2>From term sheet to closing.</h2>'
+        '<p>Lender placement, processing and closing, with one person owning your deal.</p></div>')
     form = ('<form id="ofForm" hidden novalidate><p class="of-heard" id="ofHeard"></p>'
             '<label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>'
             '<div class="two"><label>Your name<input name="name" autocomplete="name" required></label>'
@@ -523,9 +523,9 @@ def office():
             '<button class="of-main" type="submit" id="ofSend">Send my request</button></form>')
     panel = ('<div class="of-panel" id="ofPanel" inert aria-label="Your loan request with Marius">'
              '<div class="of-ph"><b>Marius</b><span>AI financier. A person reviews every request.</span></div>'
-             '<p class="of-line" id="ofLine" aria-live="polite">Commercial real estate, or a business loan?</p>'
+             '<p class="of-line" id="ofLine" aria-live="polite">Commercial real estate, or C&amp;I?</p>'
              '<div id="ofAsk"><button type="button" class="of-pick" data-kind="CRE"><b>Commercial real estate</b><span>Buy, refinance or build</span></button>'
-             '<button type="button" class="of-pick" data-kind="C&amp;I"><b>Business loan</b><span>Working capital, credit line, equipment, expansion</span></button>'
+             '<button type="button" class="of-pick" data-kind="C&amp;I"><b>Commercial &amp; industrial (C&amp;I)</b><span>Working capital, credit line, equipment, expansion</span></button>'
              '<button type="button" class="of-mic sm" id="ofMicAsk" aria-pressed="false"><i></i><span>Or say it</span></button></div>'
              '<div id="ofTell" hidden><p class="of-kind" id="ofKind"></p>'
              '<button type="button" class="of-mic" id="ofMic" aria-pressed="false"><i></i><span>Tap and tell Marius</span></button>'
@@ -592,10 +592,6 @@ def finance():
                '<label>Anything else we should know? (optional)<textarea name="message"></textarea></label>'
                '<p class="err" role="alert" hidden></p>'
                '<button class="ms-btn" type="submit">Send my loan request</button></form></div>')
-    price = ('<div class="cards two">'
-             '<article class="card big"><p class="tag">Traditional broker</p><p class="pct">about 1%</p><p>of the loan amount on a senior loan. A $10,000,000 loan: about $100,000.</p></article>'
-             '<article class="card big"><p class="tag lime">Agentic Finance</p><p class="pct">0.05% to 0.25%</p><p>of the loan amount on a senior loan. A $10,000,000 loan: $5,000 to $25,000.</p></article></div>'
-             '<p class="pg-sub" style="margin-top:14px">Brokers commonly charge more on mezzanine and preferred equity. Their fees vary by deal. Our fee is quoted to you in writing before any work begins.</p>')
     how = ('<div class="cards five">'
            '<article class="card"><h3 class="pg-h3">1. Request</h3><p>You choose commercial real estate or C&amp;I and provide the key terms. It takes a couple of minutes.</p></article>'
            '<article class="card"><h3 class="pg-h3">2. Underwriting package</h3><p>We prepare the financial analysis, market research and offering memorandum for a lender&rsquo;s review.</p></article>'
@@ -605,7 +601,6 @@ def finance():
     body = (
         office()
         + sec(head("Prefer a form?", "What do you need <em>to finance?</em>", "Select a financing type to submit your request in writing.") + pick, "", "choose")
-        + sec(head("Our fee", "Priced in basis points, <em>quoted in writing.</em>") + price, "soft")
         + sec(formbox, "", "request-sec")
         + sec(head("How it works", "A defined process, <em>from request to closing.</em>") + how)
         + sec('<p class="pg-sub">Moses Agentic arranges and advises on financing; it is not a lender and does not commit capital. Terms, rates and approval are set by the lenders and are not guaranteed. See our <a href="/disclosures/">disclosures</a>.</p>')

@@ -23,7 +23,7 @@ BASE = "https://mosesagentic.com"
 
 HEAD = S.HEAD.replace('<link rel="stylesheet" href="/vendor/site-ticker.css">\n', "").replace(
     '\n<script src="/vendor/site-ticker.js" defer></script>', "") + (
-    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261222a">\n<script src="/vendor/site-pages.js?v=20261222a" defer></script>')
+    '\n<link rel="stylesheet" href="/vendor/site-pages.css?v=20261222b">\n<script src="/vendor/site-pages.js?v=20261222a" defer></script>')
 
 # ---------------------------------------------------------------------------------------------- the agents we list
 # (key, name, categories, one line, three points). Ownership's list, November 30, 2026.
@@ -544,6 +544,39 @@ def finance():
              '<article class="card big"><p class="tag">Traditional broker</p><p class="pct">about 1%</p><p>of the loan amount on a senior loan. A $10,000,000 loan: about $100,000.</p></article>'
              '<article class="card big"><p class="tag lime">Agentic Finance</p><p class="pct">0.05% to 0.25%</p><p>of the loan amount on a senior loan. A $10,000,000 loan: $5,000 to $25,000.</p></article></div>'
              '<p class="pg-sub" style="margin-top:14px">Brokers commonly charge more on mezzanine and preferred equity. Their fees vary by deal. Our fee is quoted to you in writing before any work begins.</p>')
+    marius = ('<div class="mar" id="marius"><div class="mar-av" id="marAv">'
+              '<img id="marImg" data-src="/finance/marius.jpg" alt="Marius, the Moses Agentic virtual financier (an AI assistant)" hidden>'
+              '<svg id="marArt" viewBox="0 0 240 360" role="img" aria-label="Marius, the Moses Agentic virtual financier (an AI assistant)">'
+              '<defs><linearGradient id="mg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B2545"/><stop offset="1" stop-color="#16345F"/></linearGradient></defs>'
+              '<path d="M30 360V232c0-28 22-46 56-54l34 22 34-22c34 8 56 26 56 54v128z" fill="url(#mg)"/>'
+              '<path d="M104 196l16 36 16-36-16-18z" fill="#fff"/><path d="M120 232l-6 128h12z" fill="#0B2545" opacity=".0"/>'
+              '<path d="M86 178l34 54-18 128h-40V232z" fill="#0F2E55"/><path d="M154 178l-34 54 18 128h40V232z" fill="#0F2E55"/>'
+              '<rect x="106" y="150" width="28" height="36" rx="12" fill="#C99973"/>'
+              '<ellipse cx="120" cy="108" rx="44" ry="52" fill="#D4A47C"/>'
+              '<path d="M76 100c-4-44 24-62 46-62s52 14 44 62c-6-22-22-34-44-34s-38 14-46 34z" fill="#1B1511"/>'
+              '<circle cx="104" cy="112" r="4" fill="#1B1511"/><circle cx="136" cy="112" r="4" fill="#1B1511"/>'
+              '<path d="M104 136q16 12 32 0" fill="none" stroke="#7A4B35" stroke-width="4" stroke-linecap="round"/>'
+              '<rect x="196" y="262" width="26" height="12" rx="6" fill="#D9F76B"/></svg>'
+              '<span class="mar-tag">Marius &middot; virtual financier (AI)</span></div>'
+              '<div class="mar-main"><div id="marIntro"><p class="pg-k">Meet your virtual financier</p>'
+              '<h2 class="pg-h2">I&rsquo;m Marius. <em>Tell me what you need to finance.</em></h2>'
+              '<p class="pg-sub">I&rsquo;m an AI assistant for Moses Agentic. Talk to me or type, and I&rsquo;ll take your loan request to our team. A person reviews every request.</p>'
+              '<button class="ms-btn" type="button" id="marStart">Talk to Marius</button></div>'
+              '<div id="marChat" hidden><div class="mar-bar"><span>Marius &middot; AI assistant</span><button type="button" id="marMute" aria-pressed="false">Voice on</button></div>'
+              '<div class="mar-log" id="marLog" role="log" aria-live="polite"></div>'
+              '<div id="marPick" hidden><div class="mar-two"><button type="button" class="ms-btn" data-kind="CRE">Commercial real estate</button>'
+              '<button type="button" class="ms-btn ghost" data-kind="C&amp;I">Commercial &amp; industrial</button></div>'
+              '<button type="button" class="mar-mic2" id="marMicFirst" hidden>or tap here and say which</button></div>'
+              '<div id="marSpeak" hidden><button type="button" class="mar-mic" id="marMic" aria-pressed="false"><span class="dot"></span><span id="marMicTxt">Tap and tell Marius</span></button>'
+              '<p class="mar-note">Your browser will ask to use your microphone. It turns your voice into text with your browser&rsquo;s speech service, which may send the audio to Google or Apple. We keep only the text you send us.</p></div>'
+              '<div id="marType" hidden><label class="mar-l">Or type it, and fix anything Marius heard<textarea id="marSaid" rows="4" placeholder="For example: I want to refinance a 24-unit apartment building in Brooklyn, about $6 million."></textarea></label>'
+              '<button type="button" class="ms-btn ghost" id="marTypedGo">That&rsquo;s my request</button></div>'
+              '<div id="marEdit" hidden></div>'
+              '<form id="marForm" hidden novalidate><label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>'
+              '<div class="two"><label>Your name<input name="name" autocomplete="name"></label><label>Company<input name="company" autocomplete="organization"></label></div>'
+              '<div class="two"><label>Email<input name="email" type="email" autocomplete="email"></label><label>Phone<input name="phone" type="tel" autocomplete="tel"></label></div>'
+              '<p class="err" id="marErr" role="alert" hidden></p><button class="ms-btn" type="submit" id="marSend">Send my request to the team</button></form>'
+              '</div></div></div>')
     how = ('<div class="cards five">'
            '<article class="card"><h3 class="pg-h3">1. You send a quick request</h3><p>Pick commercial real estate or C&amp;I and answer a few questions. It takes a couple of minutes.</p></article>'
            '<article class="card"><h3 class="pg-h3">2. We package it</h3><p>Our agents organize the numbers and the story so a lender can say yes quickly.</p></article>'
@@ -555,11 +588,13 @@ def finance():
         + hero("Agentic Finance \u00b7 capital", "Financing, *for a fraction of a broker's fee*",
              "Agents do the work that processors, analysts, researchers and offering-memo designers do, so you pay far less to get your deal financed. Choose what you need to finance and send a quick request.",
              [btn("Request financing", "#choose", False), btn("Book a call", "https://calendar.app.google/SziK8xiAre7NxCrR6", True)])
+        + sec(marius, "soft", "marius-sec")
         + sec(head("Choose your financing", "What do you need <em>to finance?</em>") + pick, "", "choose")
         + sec(head("Why it costs less", "Fewer people in the process, <em>lower fees for you.</em>") + price, "soft")
         + sec(formbox, "", "request-sec")
         + sec(head("How it works", "Simple from the first request.") + how)
         + sec('<p class="pg-sub">Moses Agentic arranges and advises on financing; it is not a lender and does not commit capital. Terms, rates and approval are set by the lenders and are not guaranteed. See our <a href="/disclosures/">disclosures</a>.</p>')
+        + '<script src="/vendor/marius.js?v=20261222a" defer></script>'
     )
     page("/finance/", "Agentic Finance: commercial real estate and C&I loan requests | Moses Agentic",
          "Agentic Finance: request commercial real estate or commercial and industrial financing for a fraction of a broker's fee. Agents package your deal and take it to lenders.", body, "/finance/")

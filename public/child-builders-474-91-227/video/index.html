@@ -15,14 +15,17 @@
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
 body{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(22px,4vh,40px);padding:clamp(18px,3.4vh,36px) 16px;background:#0B2545 linear-gradient(118deg,#0b2545 0%,#0f2f66 40%,#1848ad 100%) fixed;color:#fff;font-family:Outfit,"Helvetica Neue",Arial,sans-serif;font-weight:600}
-:root{--rest:215px}
-.ask{--rest:292px}
-.stage{position:relative;width:min(100%,1280px,calc((100vh - var(--rest))*16/9));width:min(100%,1280px,calc((100svh - var(--rest))*16/9));min-width:min(100%,300px);aspect-ratio:16/9;border-radius:clamp(12px,1.6vw,22px);overflow:hidden;background:#0B2545;box-shadow:0 30px 80px rgba(2,10,28,.5)}
+:root{--rest:256px;--side:0px}
+.row{position:relative;display:flex;flex-direction:column;align-items:center;gap:16px;width:min(100% - var(--side),1280px,calc((100vh - var(--rest))*16/9));width:min(100% - var(--side),1280px,calc((100svh - var(--rest))*16/9));min-width:min(100%,300px)}
+.stage{position:relative;width:100%;aspect-ratio:16/9;border-radius:clamp(12px,1.6vw,22px);overflow:hidden;background:#0B2545;box-shadow:0 30px 80px rgba(2,10,28,.5)}
 video{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
-.sound{position:relative;z-index:1;margin:calc(clamp(22px,4vh,40px)*-.35) 0;display:inline-flex;align-items:center;gap:.5em;white-space:nowrap;border:0;border-radius:999px;padding:.62em 1.15em;background:#fff;color:#0B2545;font:700 clamp(21px,2.2vw,27px)/1 Outfit,"Helvetica Neue",Arial,sans-serif;box-shadow:0 12px 36px rgba(2,10,28,.45);cursor:pointer}
-.sound svg{width:1.2em;height:1.2em;flex:none}
-.sound[hidden]{display:none}
-.sound.done{visibility:hidden}
+.play{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;background:rgba(5,15,36,.5);cursor:pointer;display:grid;place-items:center}
+.play[hidden]{display:none}
+.play span{display:grid;place-items:center;width:clamp(84px,13vw,150px);aspect-ratio:1;border-radius:50%;background:#fff;box-shadow:0 18px 50px rgba(2,10,28,.5)}
+.play svg{width:46%;height:46%;margin-left:7%}
+.note{display:flex;align-items:center;gap:.45em;font-size:22px;line-height:1.15;text-align:center}
+.note svg{width:1.3em;height:1.3em;flex:none}
+@media (min-aspect-ratio:5/4){:root{--rest:215px;--side:300px}.note{position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:24px;width:112px;flex-direction:column;gap:12px;font-size:24px}.note svg{width:52px;height:52px}}
 .go{position:relative;z-index:1;display:block;width:min(100%,760px);padding:clamp(20px,3vh,30px) 20px;border-radius:20px;background:#D9F76B;color:#0B2545;text-align:center;text-decoration:none;font-weight:700;font-size:clamp(32px,4.6vw,52px);line-height:1.08;letter-spacing:-.02em;box-shadow:0 16px 44px rgba(2,10,28,.35);transition:background .15s}
 .go:hover{background:#E6FF86}
 a:focus-visible,button:focus-visible{outline:4px solid #fff;outline-offset:4px}
@@ -30,10 +33,13 @@ a:focus-visible,button:focus-visible{outline:4px solid #fff;outline-offset:4px}
 </head>
 <body>
 <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Child Builders OS video</h1>
+<div class="row">
+<p class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z" fill="currentColor"/><path d="M16.5 9a4.2 4.2 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg>Turn sound on</p>
 <div class="stage">
-  <video id="v" src="child-builders-os.mp4" poster="poster.jpg" playsinline controls preload="auto" aria-label="Child Builders OS video, 52 seconds, music only"></video>
+  <video id="v" src="child-builders-os.mp4" poster="poster.jpg" playsinline preload="auto" aria-label="Child Builders OS video, 52 seconds, music only"></video>
+  <button class="play" id="s" type="button" aria-label="Play the video with sound" hidden><span><svg viewBox="0 0 24 24" fill="#0B2545" aria-hidden="true"><path d="M5 3.2v17.6c0 .8.9 1.3 1.6.9l14-8.8c.6-.4.6-1.3 0-1.7l-14-8.8C5.900 1.900 5 2.400 5 3.200z"/></svg></span></button>
 </div>
-<button class="sound" id="s" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z" fill="currentColor"/><path d="M16.5 9a4.2 4.2 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg><span id="st">Play with sound</span></button>
+</div>
 <a class="go" id="go" href="../">View the proposal</a>
 <script>
 (function () {
@@ -42,22 +48,18 @@ a:focus-visible,button:focus-visible{outline:4px solid #fff;outline-offset:4px}
   var k = location.search.match(/[?&]key=([^&]+)/);
   if (k) go.href = "../?key=" + encodeURIComponent(decodeURIComponent(k[1]));
 
-  function clear() { waiting = false; s.classList.add("done"); ["pointerup", "keydown"].forEach(function (e) { document.removeEventListener(e, onGesture, true); }); }
-  function withSound() { v.muted = false; v.volume = 1; try { v.currentTime = 0; } catch (e) {} var p = v.play(); if (p) p.then(clear, ask); else clear(); }
+  // the video is never played muted: it starts with sound, or, if the browser refuses, waits for one tap and then starts with sound
+  function started() { waiting = false; s.hidden = true; v.controls = true; }
+  function ask() { waiting = true; s.hidden = false; v.controls = false; }
+  function start() { v.muted = false; v.volume = 1; var p = v.play(); if (p) p.then(started, ask); else started(); }
   function onGesture(e) {
-    if (!waiting || (e.target.closest && e.target.closest("#go")) || (e.type === "keydown" && /^(Tab|Shift|Control|Alt|Meta|Escape)$/.test(e.key))) return;
-    e.preventDefault(); withSound();
+    if (!waiting || (e.target.closest && e.target.closest("#go")) || (e.type === "keydown" && !/^(Enter| |k)$/.test(e.key))) return;
+    e.preventDefault(); start();
   }
-  function ask() {                                   // the browser refused sound: run the picture and offer the sound
-    waiting = true; s.hidden = false; s.classList.remove("done"); document.body.classList.add("ask");
-    document.addEventListener("pointerup", onGesture, true); document.addEventListener("keydown", onGesture, true);
-    v.muted = true; var p = v.play(); if (p) p.catch(function () {});
-  }
-  s.addEventListener("click", function () { if (waiting) withSound(); });
-  v.muted = false; v.volume = 1;
-  var p = v.play(); if (p) p.then(clear, ask);
+  document.addEventListener("click", onGesture, true); document.addEventListener("keydown", onGesture, true);
+  start();
   v.addEventListener("ended", function () { v.currentTime = 0; v.pause(); });
-  window.addEventListener("pageshow", function (e) { if (e.persisted && v.paused) { var q = v.play(); if (q) q.catch(ask); } });
+  window.addEventListener("pageshow", function (e) { if (e.persisted && v.paused) start(); });
 })();
 </script>
 </body>

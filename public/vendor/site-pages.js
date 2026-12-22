@@ -43,7 +43,7 @@
     if (b) { e.preventDefault(); toForm(b.dataset.ask); }
   });
 
-  /* Agentic Finance: choose CRE or C&I, then the matching quick request form appears */
+  /* Agentic Capital Markets: choose CRE or C&I, then the matching quick request form appears */
   $$(".fin-opt").forEach(function (b) {
     b.addEventListener("click", function () {
       var box = $("#request"), f = $("form[data-lead]", box); if (!f) return;

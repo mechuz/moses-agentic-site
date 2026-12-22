@@ -497,7 +497,7 @@ nav.wsc-tabs a[aria-current="page"] { background: #1F6FFF; color: #fff; border-c
 @media (max-width: 330px) { #wsx-panel.strip .plan ul, .wsx-panel.strip .plan ul { columns: 1; } }
 .fm-book { display: flex; justify-content: center; text-align: center; margin-top: 10px; }
 
-/* Agentic Finance (Max, December 22, 2026): choose CRE or C&I, then a quick loan request form */
+/* Agentic Capital Markets (Max, December 22, 2026): choose CRE or C&I, then a quick loan request form */
 .fin-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .fin-opt { display: grid; gap: .5rem; text-align: left; padding: 28px; border-radius: 26px; background: #FFFFFF; border: 2px solid var(--ms-line); color: var(--ms-ink); cursor: pointer; font: 400 1rem var(--ms-f); transition: border-color .2s, box-shadow .2s, transform .2s; }
 .fin-opt b { font: 600 clamp(1.3rem, 2.4vw, 1.7rem)/1.15 var(--ms-f); letter-spacing: -.02em; }

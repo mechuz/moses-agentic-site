@@ -500,15 +500,34 @@ def academy():
          "The Moses Agentic Academy teaches individuals to use AI and to build, deploy and operate agents, with one-on-one consulting.", body, "/academy/")
 
 
-def office():
-    """The Agentic Finance office: the visit from the elevator to a meeting with Marius (public/vendor/office.js)."""
-    v = "20261222p"
-    chapters = "".join('<button type="button" data-go="%s">%s</button>' % c for c in
-                       (("lobby", "Lobby"), ("meet", "Meet Marius"), ("office", "His office"), ("skip", "Your deal")))
-    words = (
-        '<div class="of-say big" data-from="-1" data-to="6.2"><p class="of-k">Agentic Finance</p>'
-        '<h1>Capital advisory for CRE and C&amp;I.</h1>'
-        '<p>Commercial real estate and commercial and industrial financing, managed from first review through closing.</p></div>')
+FLOOR = "20261222s"
+DESKS = (
+    ("cre", "CRE Finance", "Graham", "Debt and equity for commercial real estate.",
+     ("Purchase, refinance, bridge and construction loans", "Mezzanine, preferred and joint venture equity", "Multifamily, mixed-use, retail, office, industrial and hospitality")),
+    ("ci", "C&amp;I Finance", "Andre", "Credit for operating companies.",
+     ("Working capital and lines of credit", "Equipment and term loans", "Acquisition financing")),
+    ("sales", "Investment Sales", "Claire", "Selling or buying an investment property.",
+     ("Pricing and the offering memorandum", "Buyer outreach, with offers compared side by side", "Due diligence through closing")),
+    ("lease", "Commercial Leasing", "Rohan", "Space for owners and for tenants.",
+     ("Office, retail and industrial", "Rents and lease terms, compared", "From letter of intent to a signed lease")),
+    ("research", "Research", "Elena", "The facts behind the deal.",
+     ("Rent and sale comparables", "Supply and demand by neighborhood", "Lender and buyer activity")),
+    ("uw", "Underwriting &amp; Analysis", "Victor", "The numbers, before a lender asks.",
+     ("Rent rolls and operating statements", "Loan sizing and stress tests", "A full financial model and summary")),
+)
+
+# what a visitor picks when Marius asks, and the desk he walks them to
+PICKS = (("cre", "Finance a property"), ("ci", "Finance a company"), ("sales", "Buy or sell a property"),
+         ("lease", "Lease a space"), ("research", "Research a market"), ("uw", "Underwrite a deal"))
+
+
+def floor():
+    """The Agentic Capital Markets floor: Marius introduces his team and walks you to the desk you pick, or you scroll forward on your own (public/vendor/floor.js)."""
+    signs = "".join('<button type="button" class="fl-sign" data-desk="%s"><b>%s</b><span>%s</span></button>' % d[:3] for d in DESKS)
+    cards = "".join(
+        '<article class="fl-card" id="desk-%s" hidden><h2 tabindex="-1">%s</h2><p class="fl-head">%s <i>AI</i> heads this desk</p><p>%s</p><ul>%s</ul>'
+        '<button type="button" class="fl-main fl-go">Start a request</button><button type="button" class="fl-x" aria-label="Back to the floor"></button></article>'
+        % (d[0], d[1], d[2], d[3], "".join("<li>%s</li>" % x for x in d[4])) for d in DESKS)
     form = ('<form id="ofForm" hidden novalidate><p class="of-heard" id="ofHeard"></p>'
             '<label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>'
             '<div class="two"><label>Your name<input name="name" autocomplete="name" required></label>'
@@ -517,34 +536,38 @@ def office():
             '<label>Phone<input name="phone" type="tel" autocomplete="tel"></label></div>'
             '<p class="err" id="ofErr" role="alert" hidden></p>'
             '<button class="of-main" type="submit" id="ofSend">Send my request</button></form>')
-    panel = ('<div class="of-panel" id="ofPanel" inert aria-label="Your capital request with Marius">'
-             '<div class="of-ph"><b>Marius <i>AI</i></b><span><u>Digital Managing Director, Capital Markets. </u>A person reviews every request.</span><em id="ofStep">1 of 4</em></div>'
-             '<p class="of-line" id="ofLine" aria-live="polite">So, tell me about the deal.</p>'
-             '<div id="ofTell"><div class="of-kinds" id="ofKinds" role="group" aria-label="Type of financing"><button type="button" data-kind="CRE" aria-pressed="false">Commercial real estate</button>'
-             '<button type="button" data-kind="C&amp;I" aria-pressed="false">C&amp;I</button></div>'
-             '<button type="button" class="of-mic" id="ofMic" aria-pressed="false"><i></i><span>Tap and tell Marius</span></button>'
+    picks = "".join('<button type="button" data-pick="%s">%s</button>' % p for p in PICKS)
+    panel = ('<section class="fl-card fl-qs" id="ofPanel" aria-labelledby="ofLine" hidden>'
+             '<div class="fl-ph"><b><span id="ofWho">Graham</span> <i>AI</i></b><span id="ofDesk">CRE Finance desk</span></div>'
+             '<p class="of-line" id="ofLine" tabindex="-1" aria-live="polite">So, tell me about the deal.</p>'
+             '<div id="ofTell"><button type="button" class="of-mic" id="ofMic" aria-pressed="false"><i></i><span>Tap and tell Graham</span></button>'
              '<label for="ofSaid">Or type it</label><textarea id="ofSaid" rows="4"></textarea>'
-             '<button type="button" class="of-main" id="ofNext">Continue</button>'
-             '<p class="of-small" id="ofMicNote">Your browser&rsquo;s speech service turns your voice into text and may use Google or Apple to do it. We keep only the text you send us.</p></div>'
+             '<button type="button" class="of-main" id="ofNext">Continue</button></div>'
              + form +
              '<div id="ofDone" tabindex="-1" hidden><p class="of-ok">Your request is in.</p><p>Our team will be right back to you, usually within one business day.</p></div>'
              '<p class="of-note" id="ofNote" role="status" hidden></p>'
-             '<button type="button" class="of-back" id="ofBack" hidden>Back</button></div>')
-    return ('<link rel="stylesheet" href="/vendor/office.css?v=%s">' % v +
-            '<section class="of" id="office" aria-label="The Agentic Finance office"><div class="of-stage">'
-            '<img class="of-still" src="/finance/office/still.webp" alt="Marius, our digital Managing Director of Capital Markets, at his desk above Central Park" loading="lazy" width="1920" height="1080">'
-            '<div class="of-view" aria-hidden="true"><picture><source media="(max-aspect-ratio: 4/5)" srcset="/finance/office/door-p.webp">'
-            '<img src="/finance/office/door.webp" alt="" fetchpriority="high" width="1920" height="1080"></picture></div><div class="of-shade" aria-hidden="true"></div>'
-            '<button type="button" class="of-enter" hidden>Step inside</button>'
-            '<nav class="of-nav" aria-label="Move through the office"><div>' + chapters + '</div>'
-            '<button type="button" id="ofSound" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span>Sound off</span></button></nav>'
-            + words +
-            '<div class="of-cap" id="ofCap" aria-live="polite"><b>Marius <i>AI</i></b><span id="ofCapT"></span></div>'
-            '<div class="of-who" id="ofWho" aria-hidden="true"><b></b><span></span><span></span></div>'
-            + panel +
-            '<button type="button" class="of-skip">Skip to the conversation</button>'
-            '<div class="of-bar" aria-hidden="true"></div></div></section>'
-            '<script src="/vendor/office.js?v=%s" defer></script>' % v)
+             '<div class="fl-steps"><button type="button" class="of-back" id="ofBack" hidden>Back</button><span id="ofStep">1 of 4</span></div>'
+             '<p class="of-small" id="ofMicNote">A person reviews every request. If you talk, your browser&rsquo;s speech service (it may be Google or Apple) turns your voice into text; we keep only the text you send us.</p>'
+             '<button type="button" class="fl-x" id="ofClose" aria-label="Close and go back to the floor"></button></section>')
+    up = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l7-7 7 7M5 20l7-7 7 7"/></svg>'
+    return ('<link rel="stylesheet" href="/vendor/floor.css?v=%s">' % FLOOR +
+            '<section class="fl" id="floor" aria-label="The Agentic Capital Markets floor"><script>document.getElementById("floor").classList.add("go")</script><div class="fl-stage">'
+            '<picture class="fl-still"><source media="(max-aspect-ratio: 1/1)" srcset="/finance/floor/still-p.webp">'
+            '<img src="/finance/floor/still.webp" alt="The Agentic Capital Markets floor: six desks in a bright office above Manhattan" fetchpriority="high" width="1920" height="1084"></picture>'
+            '<canvas class="fl-view" aria-hidden="true"></canvas>'
+            '<div class="fl-signs">' + signs + '</div>'
+            '<h1 class="fl-title">Agentic Capital Markets</h1>'
+            '<div class="fl-foot"><div class="fl-pick"><p class="fl-says"><b>Marius <i>AI</i></b> <span id="mqSays" aria-live="polite">I&rsquo;m Marius, and this is my team. What are you looking to do?</span></p>'
+            '<button type="button" class="fl-hear" id="mqHear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span class="a">Hear Marius introduce the team</span><span class="b">Turn on his voice</span><span class="c">Skip the introduction</span></button>'
+            '<div class="fl-opts" role="group" aria-label="What are you looking to do?">' + picks + '</div></div>'
+            '<div class="fl-end"><div class="fl-row"><button type="button" class="fl-on" id="flOn">' + up + '<span id="flHint">Or scroll forward and choose a desk</span></button>'
+            '<button type="button" class="fl-main" data-ask-marius>Start a new request</button></div>'
+            '<p class="fl-ai">Everyone here is an AI agent. A person reviews every request.</p></div></div>'
+            '<button type="button" class="fl-skip" id="flSkip">Skip the walk</button>'
+            '<div class="fl-desks">' + cards + '</div>'
+            '<button type="button" class="fl-snd" id="ofSound" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span>Sound off</span></button>'
+            + panel + '</div></section>'
+            '<script src="/vendor/floor.js?v=%s" defer></script>' % FLOOR)
 
 
 def finance():
@@ -577,7 +600,7 @@ def finance():
     formbox = ('<div class="fm fin-fm" id="request" hidden><div>' + head("Loan request", "Submit <em>your request.</em>",
                "Provide the key terms. Our agents prepare the request, a person on our team reviews it, and we come back to you with next steps.")
                + '<p class="mail">Or email <a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a></p></div>'
-               '<form data-lead="Agentic Finance loan request" novalidate>'
+               '<form data-lead="Agentic Capital Markets loan request" novalidate>'
                '<label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>'
                '<p class="fin-kind" aria-live="polite"></p>' + cre + ci +
                '<div class="two"><label>Your name<input name="name" autocomplete="name" required></label>'
@@ -594,14 +617,14 @@ def finance():
            '<article class="card"><h3 class="pg-h3">4. Processing</h3><p>From signed term sheet to commitment: the application, appraisal and other reports, lender questions and conditions, tracked step by step with one person owning your deal.</p></article>'
            '<article class="card"><h3 class="pg-h3">5. Closing</h3><p>We coordinate the attorneys, title and insurance, check the numbers with you and stay with you through funding.</p></article></div>')
     body = (
-        office()
+        floor()
         + sec(head("Prefer a form?", "What do you need <em>to finance?</em>", "Select a financing type to submit your request in writing.") + pick, "", "choose")
         + sec(formbox, "", "request-sec")
         + sec(head("How it works", "A defined process, <em>from request to closing.</em>") + how)
         + sec('<p class="pg-sub">Moses Agentic arranges and advises on financing; it is not a lender and does not commit capital. Terms, rates and approval are set by the lenders and are not guaranteed. See our <a href="/disclosures/">disclosures</a>.</p>')
     )
-    page("/finance/", "Agentic Finance: commercial real estate and C&I loan requests | Moses Agentic",
-         "Agentic Finance: capital advisory for commercial real estate and commercial and industrial financing. We prepare your request, take it to lenders and manage it through closing.", body, "/finance/")
+    page("/finance/", "Agentic Capital Markets: commercial real estate and C&I loan requests | Moses Agentic",
+         "Agentic Capital Markets: capital advisory for commercial real estate and commercial and industrial financing. We prepare your request, take it to lenders and manage it through closing.", body, "/finance/")
 
 
 def notfound():

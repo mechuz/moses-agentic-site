@@ -1,0 +1,103 @@
+/* Moses Agentic: the Agentic Capital Markets floor. Behaviour: /vendor/floor.js. */
+.fl { --hd: 88px; --navy: #0B2545; --card: 0 18px 50px -16px rgba(6,24,52,.45); position: relative; background: #DDD9D4; color: var(--ms-ink); font-family: var(--ms-f); }
+.fl *, .fl *::before, .fl *::after { box-sizing: border-box; }
+.fl [hidden] { display: none !important; }
+.fl.go { height: 330vh; } .fl.go.solo { height: 560vh; }
+.fl-stage { position: relative; overflow: hidden; }
+.fl.go .fl-stage { position: sticky; top: var(--hd); height: calc(100vh - var(--hd)); height: calc(100svh - var(--hd)); }
+.fl-still, .fl-still img, .fl-view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.fl-still img { object-fit: cover; object-position: 50% 40%; }
+.fl-deck { position: absolute; left: 0; top: 0; width: 2px; height: 2px; opacity: .01; pointer-events: none; }
+.fl-view { opacity: 0; transition: opacity .35s linear; touch-action: pan-y; } .fl.live .fl-view { opacity: 1; }
+
+/* the signs over the desks */
+.fl-signs { position: absolute; inset: 0; pointer-events: none; }
+.fl-sign { position: absolute; left: 0; top: 0; display: grid; gap: 1px; padding: 12px 20px 13px; border: 0; border-radius: 16px; background: #fff; color: var(--navy); text-align: left; white-space: nowrap; font: 400 1rem/1.25 var(--ms-f); cursor: pointer; pointer-events: auto; box-shadow: var(--card); transform-origin: 50% 100%; visibility: hidden; will-change: transform; }
+.fl-sign b { font: 600 1.22rem/1.2 var(--ms-f); letter-spacing: -.01em; } .fl-sign span { color: #4A5B73; }
+.fl-sign::after { content: ""; position: absolute; left: calc(50% + var(--tip, 0px)); top: 100%; width: 2px; height: var(--stem, 12px); margin-left: -1px; background: #fff; box-shadow: 0 0 5px rgba(11,37,69,.35); }
+.fl-sign:hover, .fl-sign:focus-visible, .fl-sign.lit { background: var(--ms-blue); color: #fff; z-index: 2; } .fl-sign:hover span, .fl-sign:focus-visible span, .fl-sign.lit span { color: #fff; } .fl-sign:hover::after, .fl-sign:focus-visible::after, .fl-sign.lit::after { background: var(--ms-blue); }
+.fl button:focus-visible, .fl input:focus-visible, .fl textarea:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; } .fl h2:focus, .fl p:focus, #ofDone:focus { outline: none; }
+
+/* the words on the floor */
+.fl-foot { position: absolute; left: 0; right: 0; bottom: 0; display: grid; justify-items: center; gap: 12px; padding: 48px 20px clamp(12px, 2.2vh, 24px); text-align: center; pointer-events: none; background: linear-gradient(to top, rgba(236,231,225,.96) 0, rgba(236,231,225,.86) calc(100% - 90px), rgba(236,231,225,0) 100%); transition: opacity .3s; }
+.fl-foot > * { pointer-events: auto; }
+.fl-title { position: absolute; z-index: 1; left: 0; right: 0; top: clamp(14px, 2.4vh, 26px); margin: 0; text-align: center; color: var(--navy); font: 600 clamp(1.5rem, 2.5vw, 2.5rem)/1.05 var(--ms-f); letter-spacing: -.028em; pointer-events: none; transition: opacity .3s; }
+.fl.at-desk .fl-title { opacity: 0; }
+/* what Marius says, and what you can pick */
+.fl-pick { display: none; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 18px; } .fl.picking .fl-pick { display: flex; }
+.fl-says { margin: 0; min-height: 1.25em; color: var(--navy); font: 600 clamp(1.25rem, 1.75vw, 1.7rem)/1.25 var(--ms-f); letter-spacing: -.018em; text-wrap: balance; } .fl-says b { color: var(--ms-blue); font-weight: 600; margin-right: .3em; } .fl-says i { border: 1px solid currentColor; border-radius: 6px; padding: 0 .3em; font-size: .7em; vertical-align: .1em; }
+.fl-hear { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 18px 0 14px; border: 2px solid var(--navy); border-radius: 999px; background: transparent; color: var(--navy); font: 600 1rem/1 var(--ms-f); cursor: pointer; } .fl-hear:hover { background: var(--navy); color: #fff; } .fl-hear:hover svg { fill: #fff; } .fl-hear:hover .w { stroke: #fff; }
+.fl-hear svg { width: 20px; height: 20px; fill: var(--navy); } .fl-hear .w { fill: none; stroke: var(--navy); stroke-width: 2; stroke-linecap: round; } .fl-hear .b, .fl-hear .c, .fl.talking .fl-hear .a { display: none; } .fl.talking .fl-hear .c, .fl.silent .fl-hear .b { display: inline; } .fl.silent .fl-hear .c { display: none; }
+.fl.silent .fl-hear { background: var(--ms-blue); border-color: var(--ms-blue); color: #fff; } .fl.silent .fl-hear svg { fill: #fff; } .fl.silent .fl-hear .w { stroke: #fff; animation: ofWave 1.4s ease-in-out infinite; } @keyframes ofWave { 50% { opacity: .15; } }
+.fl-opts { flex: 1 0 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; } .fl-opts button { min-height: 52px; padding: 0 22px; border: 0; border-radius: 999px; background: #fff; color: var(--navy); font: 600 1.08rem/1.1 var(--ms-f); cursor: pointer; box-shadow: 0 10px 28px -12px rgba(6,24,52,.5); } .fl-opts button:hover, .fl-opts button:focus-visible { background: var(--ms-blue); color: #fff; }
+.fl.picking .fl-main[data-ask-marius] { display: none; } .fl-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 22px; } .fl:not(.picking) .fl-end { flex-direction: column; gap: 10px; }
+.fl.picking .fl-on { min-height: 44px; background: transparent; box-shadow: none; padding: 0 8px; font-size: 1.02rem; }
+.fl.walking .fl-foot { opacity: 0; visibility: hidden; }
+.fl-skip { display: none; position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); min-height: 46px; padding: 0 22px; border: 0; border-radius: 999px; background: #fff; color: var(--navy); font: 600 1rem/1 var(--ms-f); cursor: pointer; box-shadow: var(--card); } .fl.walking .fl-skip { display: block; }
+.fl-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.fl-main, .fl-on { min-height: 54px; border-radius: 999px; padding: 0 28px; font: 600 1.1rem/1.1 var(--ms-f); cursor: pointer; border: 0; }
+.fl-main { background: var(--ms-blue); color: #fff; } .fl-main:hover { background: #0E57DB; }
+.fl-on { display: inline-flex; align-items: center; gap: 12px; background: #fff; color: var(--navy); box-shadow: var(--card); padding: 0 24px 0 20px; } .fl-on svg { width: 20px; height: 20px; fill: none; stroke: var(--ms-blue); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; animation: flUp 1.5s ease-in-out infinite; } .fl.end .fl-on svg { display: none; } .fl.end .fl-on { padding: 0 24px; cursor: default; }
+@keyframes flUp { 0%, 100% { transform: translateY(3px); } 50% { transform: translateY(-4px); } }
+.fl-ai { margin: 0; color: #2F4159; font: 400 .95rem/1.35 var(--ms-f); }
+.fl.at-desk .fl-foot { opacity: 0; visibility: hidden; }
+.fl-snd { position: absolute; z-index: 5; top: 16px; right: clamp(14px, 3vw, 40px); display: inline-flex; align-items: center; gap: 9px; min-height: 48px; padding: 0 19px 0 15px; border: 0; border-radius: 999px; background: #fff; color: var(--navy); font: 600 1rem/1 var(--ms-f); cursor: pointer; box-shadow: var(--card); }
+.fl-snd svg { width: 20px; height: 20px; fill: var(--navy); } .fl-snd .w { fill: none; stroke: var(--navy); stroke-width: 2; stroke-linecap: round; opacity: .2; } .fl-snd[aria-pressed="true"] .w { opacity: 1; }
+/* the cookie notice waits at the top left here, clear of the desks and the request */
+@media (min-width: 861px) { body:has(.fl.go) .mac-ck { left: clamp(14px, 3vw, 40px) !important; right: auto !important; top: 104px !important; bottom: auto !important; transform: none !important; margin: 0 !important; max-width: 430px; } }
+
+/* at a desk */
+.fl-desks { display: contents; }
+.fl-card { position: absolute; z-index: 4; right: clamp(20px, 7vw, 130px); top: 50%; width: min(430px, calc(100vw - 40px)); display: grid; gap: 14px; padding: 28px 30px 30px; border-radius: 26px; background: #fff; box-shadow: 0 34px 90px -24px rgba(6,24,52,.6); opacity: 0; transform: translate(26px, -50%); transition: opacity .4s .25s, transform .6s .25s cubic-bezier(.2,.7,.2,1); }
+.fl.left .fl-card { right: auto; left: clamp(20px, 7vw, 130px); transform: translate(-26px, -50%); } .fl-card.on, .fl.left .fl-card.on { opacity: 1; transform: translate(0, -50%); }
+.fl-card h2 { margin: 0; padding-right: 48px; color: var(--navy); font: 600 clamp(1.7rem, 2.4vw, 2.2rem)/1.08 var(--ms-f); letter-spacing: -.025em; } .fl-card p { margin: 0; font: 400 1.1rem/1.45 var(--ms-f); color: #2F4159; } .fl-card .fl-head { color: var(--ms-blue); font-weight: 600; }
+.fl i { font-style: normal; } .fl-card .fl-head i, .fl-ph i { border: 1px solid currentColor; border-radius: 6px; padding: 0 .32em; font-size: .82em; }
+.fl-card ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 9px; } .fl-card li { position: relative; padding-left: 26px; font: 500 1.08rem/1.4 var(--ms-f); color: var(--navy); } .fl-card li::before { content: ""; position: absolute; left: 2px; top: .42em; width: 11px; height: 6px; border: solid var(--ms-blue); border-width: 0 0 2.5px 2.5px; transform: rotate(-45deg); }
+.fl-x { position: absolute; z-index: 2; top: 16px; right: 16px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--ms-pill, #EDF3FC); cursor: pointer; } .fl-x::before, .fl-x::after { content: ""; position: absolute; left: 13px; right: 13px; top: 21px; height: 2.5px; border-radius: 2px; background: var(--navy); transform: rotate(45deg); } .fl-x::after { transform: rotate(-45deg); }
+
+/* the desk takes the request */
+.fl-qs { max-height: calc(100% - 28px); overflow: auto; overscroll-behavior: contain; align-content: start; width: min(450px, calc(100vw - 40px)); gap: 13px; }
+/* just short of solid: a solid scrolling panel makes some browsers skip the picture around it */
+.fl .fl-qs.on, .fl.left .fl-qs.on { opacity: .999; }
+.fl-ph { display: grid; gap: 1px; padding-right: 56px; } .fl-ph b { font: 600 1.25rem var(--ms-f); color: var(--ms-blue); } .fl-ph > span { font: 400 1rem/1.35 var(--ms-f); color: var(--ms-mut); }
+.fl-qs .of-line { margin: 4px 0 0; font: 600 clamp(1.5rem, 2.2vw, 1.95rem)/1.15 var(--ms-f); letter-spacing: -.02em; color: var(--navy); text-wrap: balance; }
+#ofTell, #ofForm, #ofDone { display: grid; gap: 12px; }
+.of-mic { display: flex; align-items: center; justify-content: center; gap: .7rem; min-height: 60px; border: 0; border-radius: 999px; background: var(--ms-blue); color: #fff; font: 600 1.12rem var(--ms-f); cursor: pointer; padding: 0 20px; }
+.of-mic i { width: 13px; height: 13px; border-radius: 50%; background: #fff; flex: none; } .of-mic.on { background: #B3261E; } .of-mic.on i { animation: ofBeat 1s ease-in-out infinite; }
+@keyframes ofBeat { 50% { transform: scale(1.7); opacity: .5; } }
+.of-main { min-height: 56px; border: 0; border-radius: 999px; background: var(--ms-ink); color: #fff; font: 600 1.12rem var(--ms-f); cursor: pointer; } .of-main:disabled { opacity: .55; }
+.fl-qs label { display: grid; gap: 5px; font: 600 1rem var(--ms-f); }
+.fl-qs input, .fl-qs textarea { width: 100%; border: 1px solid #AFC0D8; border-radius: 13px; padding: .75rem .9rem; font: 400 1.05rem/1.4 var(--ms-f); color: var(--ms-ink); background: #fff; resize: vertical; }
+.fl-qs .two { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; } .fl-qs .two > * { min-width: 0; }
+.fl-qs .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.of-heard { margin: 0; max-height: 5.6em; overflow: auto; padding: 11px 15px; border-radius: 14px; background: var(--ms-pill); font: 400 1rem/1.4 var(--ms-f); }
+.of-small { margin: 0; font-size: .92rem; line-height: 1.4; color: var(--ms-mut); } .of-note { margin: 0; padding: 11px 15px; border-radius: 14px; background: var(--ms-pill); font: 500 1rem/1.4 var(--ms-f); color: var(--ms-ink); } .of-note.bad { background: #FDECEA; color: #8C1D18; }
+.fl-qs.hearing #ofSaid { border-color: #B3261E; box-shadow: 0 0 0 3px rgba(179,38,30,.16); }
+.fl-qs .err { margin: 0; color: #B3261E; font: 600 1rem var(--ms-f); }
+.fl-steps { display: flex; justify-content: space-between; align-items: center; min-height: 44px; } .fl-steps span { font: 500 1rem var(--ms-f); color: var(--ms-mut); margin-left: auto; }
+.of-back { border: 0; background: none; padding: 8px 0; color: var(--ms-blue); font: 600 1rem var(--ms-f); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+#ofDone p { margin: 0; font: 400 1.1rem/1.45 var(--ms-f); } #ofDone .of-ok { font: 600 1.3rem var(--ms-f); color: #12703C; }
+
+@media (max-width: 860px) {
+  .fl { --hd: 72px; }
+  .fl-sign { padding: 9px 14px 10px; border-radius: 13px; } .fl-sign b { font-size: 1.12rem; }
+  .fl-foot { padding: 90px 16px 16px; gap: 10px; } .fl-main, .fl-on { min-height: 50px; padding: 0 22px; font-size: 1.05rem; } .fl-ai { font-size: .9rem; }
+  .fl-snd { top: 12px; right: 12px; min-height: 44px; }
+  /* the desk card and the request come up from the bottom */
+  .fl-card, .fl.left .fl-card { left: 0; right: 0; top: auto; bottom: 0; width: 100%; border-radius: 26px 26px 0 0; padding: 22px 20px 24px; gap: 11px; transform: translateY(40px); } .fl-card.on, .fl.left .fl-card.on { transform: none; }
+  .fl-qs { max-height: 63%; gap: 10px; } .fl-qs .of-small { font-size: .85rem; }
+  .fl-title { left: 16px; right: 150px; top: 16px; text-align: left; font-size: 1.42rem; }
+  /* on a phone the choices are a sheet, and Marius stands behind it */
+  .fl.picking .fl-foot { padding: 16px 14px 12px; gap: 8px; background: #fff; border-radius: 26px 26px 0 0; box-shadow: 0 -18px 50px -18px rgba(6,24,52,.45); }
+  .fl-pick { gap: 10px; } .fl-says { font-size: 1.14rem; } .fl-hear { min-height: 40px; } .fl-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; } .fl-opts button { min-height: 46px; padding: 0 8px; font-size: .98rem; box-shadow: none; background: var(--ms-pill, #EDF3FC); } .fl.picking .fl-on { min-height: 36px; } .fl-end { gap: 0; }
+  .of-mic { min-height: 54px; } .of-main { min-height: 52px; } .fl-qs textarea { height: 5.4em; }
+}
+@media (max-width: 420px) { .fl-row { flex-direction: column-reverse; gap: 9px; } }
+@media (max-height: 640px) and (min-width: 861px) { .of-mic, .of-main { min-height: 48px; } .fl-card { padding: 20px 24px; gap: 10px; } }
+
+/* no 3D here, or less motion asked for: a still picture, then the same six desks and the same request */
+.fl.flat .fl-stage { padding-bottom: 40px; background: #F4F1ED; } .fl.flat .fl-still { position: relative; height: min(62vh, 620px); } .fl.flat .fl-view, .fl.flat .fl-signs, .fl.flat .fl-on, .fl.flat .fl-snd, .fl.flat .fl-x, .fl.flat .fl-skip, .fl.flat .fl-hear { display: none; } .fl.flat .fl-title { position: static; padding: 26px 20px 0; }
+.fl.flat .fl-foot { position: static; padding: 26px 20px; background: none; }
+.fl.flat .fl-desks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; max-width: 1240px; margin: 0 auto; padding: 0 20px 28px; } .fl.flat .fl-card { position: relative; inset: auto; width: auto; transform: none; opacity: 1; box-shadow: none; align-content: start; } .fl.flat .fl-card h2 { padding: 0; font-size: 1.5rem; }
+.fl.flat .fl-qs { max-width: 620px; margin: 0 auto; max-height: none; border: 2px solid #AFC0D8; }
+@media (prefers-reduced-motion: reduce) { .fl * { animation: none !important; transition: none !important; } }

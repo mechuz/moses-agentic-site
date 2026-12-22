@@ -511,39 +511,3 @@ nav.wsc-tabs a[aria-current="page"] { background: #1F6FFF; color: #fff; border-c
 .cards.five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 980px) { .cards.five { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 720px) { .fin-pick, .cards.five { grid-template-columns: minmax(0, 1fr); } }
-
-/* Marius, the virtual financier (Max, December 22, 2026) */
-.mar { display: grid; grid-template-columns: minmax(220px, .7fr) minmax(0, 1.3fr); gap: clamp(20px, 4vw, 56px); align-items: center; }
-.mar-av { position: relative; display: grid; justify-items: center; align-self: end; }
-.mar-av img, .mar-av svg { width: min(100%, 340px); height: auto; filter: drop-shadow(0 30px 30px rgba(11,37,69,.25)); transform-origin: bottom center; animation: marBreath 5s ease-in-out infinite; }
-.mar-av img { border-radius: 24px; }
-.mar-av.talking img, .mar-av.talking svg { animation: marTalk .5s ease-in-out infinite; }
-.mar-tag { margin-top: 10px; font: 600 .9rem var(--ms-f); color: var(--ms-ink); background: var(--ms-lime); border-radius: 999px; padding: .3rem .8rem; }
-@keyframes marBreath { 0%,100% { transform: scale(1); } 50% { transform: scale(1.012) translateY(-2px); } }
-@keyframes marTalk { 0%,100% { transform: scale(1); } 50% { transform: scale(1.02) translateY(-3px); } }
-.mar-main { display: grid; gap: 14px; min-width: 0; }
-.mar-bar { display: flex; justify-content: space-between; align-items: center; font: 600 .95rem var(--ms-f); color: var(--ms-blue); }
-.mar-bar button { border: 1px solid var(--ms-edge); background: #fff; border-radius: 999px; padding: .3rem .8rem; font: 600 .85rem var(--ms-f); cursor: pointer; color: var(--ms-ink); }
-.mar-log { display: grid; gap: 10px; max-height: 260px; overflow: auto; padding: 4px 2px; }
-.mar-b { max-width: 92%; padding: .75rem 1rem; border-radius: 18px; font: 400 1.02rem/1.45 var(--ms-f); }
-.mar-b.m { background: #fff; border: 1px solid var(--ms-line); color: var(--ms-ink); justify-self: start; border-bottom-left-radius: 6px; }
-.mar-b.u { background: var(--ms-blue); color: #fff; justify-self: end; border-bottom-right-radius: 6px; }
-.mar-two { display: flex; gap: 10px; flex-wrap: wrap; }
-.mar-mic2 { margin-top: 8px; border: 0; background: none; color: var(--ms-blue); font: 600 1rem var(--ms-f); cursor: pointer; text-decoration: underline; }
-.mar-mic { display: flex; align-items: center; justify-content: center; gap: .7rem; width: 100%; height: 64px; border-radius: 999px; border: 2px solid var(--ms-blue); background: #fff; color: var(--ms-blue); font: 600 1.15rem var(--ms-f); cursor: pointer; }
-.mar-mic .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--ms-blue); }
-.mar-mic.on { background: #B3261E; border-color: #B3261E; color: #fff; }
-.mar-mic.on .dot { background: #fff; animation: marPulse 1s ease-in-out infinite; }
-@keyframes marPulse { 50% { transform: scale(1.6); opacity: .5; } }
-.mar-note { margin: 8px 0 0; font-size: .85rem; color: var(--ms-mut); }
-.mar-l { display: grid; gap: .3rem; font: 600 .95rem var(--ms-f); color: var(--ms-ink); }
-.mar textarea, .mar input { width: 100%; border: 1px solid var(--ms-edge); border-radius: 14px; padding: .8rem .9rem; font: 400 1rem var(--ms-f); background: #fff; color: var(--ms-ink); }
-#marForm { display: grid; gap: 12px; }
-#marForm .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-#marForm label { display: grid; gap: .3rem; font: 600 .95rem var(--ms-f); color: var(--ms-ink); }
-#marForm .err { color: #B3261E; font-weight: 600; margin: 0; }
-.mar [hidden] { display: none !important; }
-@media (max-width: 720px) { .mar { grid-template-columns: minmax(0, 1fr); } .mar-av img, .mar-av svg { width: min(60%, 220px); } #marForm .two { grid-template-columns: minmax(0, 1fr); } }
-@media (prefers-reduced-motion: reduce) { .mar-av img, .mar-av svg, .mar-av.talking img, .mar-av.talking svg { animation: none; } }
-.mar .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-.mar-av.talking img, .mar-av.talking svg { animation: none; transform: translateY(calc(var(--lv, 0) * -5px)) scale(calc(1 + var(--lv, 0) * .018)); transition: transform .06s linear; }

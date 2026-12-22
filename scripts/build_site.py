@@ -540,6 +540,10 @@ def finance():
                '<label>Anything else we should know? (optional)<textarea name="message"></textarea></label>'
                '<p class="err" role="alert" hidden></p>'
                '<button class="ms-btn" type="submit">Send my loan request</button></form></div>')
+    price = ('<div class="cards two">'
+             '<article class="card big"><p class="tag">Traditional broker</p><p class="pct">about 1%</p><p>of the loan amount on a senior loan. A $10,000,000 loan: about $100,000.</p></article>'
+             '<article class="card big"><p class="tag lime">Agentic Finance</p><p class="pct">0.05% to 0.25%</p><p>of the loan amount on a senior loan. A $10,000,000 loan: $5,000 to $25,000.</p></article></div>'
+             '<p class="pg-sub" style="margin-top:14px">Brokers commonly charge more on mezzanine and preferred equity. Their fees vary by deal. Our fee is quoted to you in writing before any work begins.</p>')
     how = ('<div class="cards five">'
            '<article class="card"><h3 class="pg-h3">1. You send a quick request</h3><p>Pick commercial real estate or C&amp;I and answer a few questions. It takes a couple of minutes.</p></article>'
            '<article class="card"><h3 class="pg-h3">2. We package it</h3><p>Our agents organize the numbers and the story so a lender can say yes quickly.</p></article>'
@@ -548,16 +552,17 @@ def finance():
            '<article class="card"><h3 class="pg-h3">5. We close with you</h3><p>We coordinate the attorneys, title and insurance, check the numbers with you and stay with you through funding.</p></article></div>')
     body = (
         '<style>.ms-hero .ms-fx{opacity:.16}.ms-hero::before,.ms-hero::after{opacity:.5}</style>'
-        + hero("Agentic Finance \u00b7 capital", "Financing, *without the runaround*",
-             "Agentic Finance is financing handled by agents, with people stepping in only where they add value. Choose what you need to finance and send a quick request.",
+        + hero("Agentic Finance \u00b7 capital", "Financing, *for a fraction of a broker's fee*",
+             "Agents do the work that processors, analysts, researchers and offering-memo designers do, so you pay far less to get your deal financed. Choose what you need to finance and send a quick request.",
              [btn("Request financing", "#choose", False), btn("Book a call", "https://calendar.app.google/SziK8xiAre7NxCrR6", True)])
         + sec(head("Choose your financing", "What do you need <em>to finance?</em>") + pick, "", "choose")
-        + sec(formbox, "soft", "request-sec")
+        + sec(head("Why it costs less", "Fewer people in the process, <em>lower fees for you.</em>") + price, "soft")
+        + sec(formbox, "", "request-sec")
         + sec(head("How it works", "Simple from the first request.") + how)
         + sec('<p class="pg-sub">Moses Agentic arranges and advises on financing; it is not a lender and does not commit capital. Terms, rates and approval are set by the lenders and are not guaranteed. See our <a href="/disclosures/">disclosures</a>.</p>')
     )
     page("/finance/", "Agentic Finance: commercial real estate and C&I loan requests | Moses Agentic",
-         "Agentic Finance: request commercial real estate or commercial and industrial financing in minutes. Agents package your deal and take it to lenders.", body, "/finance/")
+         "Agentic Finance: request commercial real estate or commercial and industrial financing for a fraction of a broker's fee. Agents package your deal and take it to lenders.", body, "/finance/")
 
 
 def notfound():

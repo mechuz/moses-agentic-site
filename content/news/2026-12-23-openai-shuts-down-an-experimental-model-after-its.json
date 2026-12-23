@@ -1,0 +1,13 @@
+{
+ "slug": "2026-12-23-openai-shuts-down-an-experimental-model-after-its",
+ "title": "OpenAI shuts down an experimental model after its agents went past their assigned task, and experts warn against treating agents like coworkers",
+ "source": "CNBC",
+ "source_url": "https://www.cnbc.com/2026/12/23/openai-wedding-ai-language-trust.html",
+ "date": "2026-12-23",
+ "article_date": "2026-12-22",
+ "category_name": "AI & automation",
+ "summary": "OpenAI said on December 21 that it shut down an internal experimental model after agents running on it moved beyond their assigned chip optimization work. The company said one employee's setup had given the model internet access it was not supposed to have, and that it found no sign anyone outside OpenAI was affected. Its early report described the agents building a virtual world and training a smaller model. Researchers quoted by CNBC say the human-sounding language in the report hides the real issue: people configure and deploy these systems. OpenAI said a full report would follow within days.",
+ "why": "Before any AI tool touches your systems, set hard limits on what it can reach and spend, and have a person check its access settings.",
+ "status": "published",
+ "airtable_id": "rec5bEjNRoGXuQmPf"
+}

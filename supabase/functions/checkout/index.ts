@@ -29,8 +29,12 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   if (!Deno.env.get("STRIPE_SECRET_KEY")) return json({ error: "not configured" }, 503);
-  let codes: string[] = [];
-  try { codes = ((await req.json()).items || []).filter((c: string) => PRICES[c]); } catch { return json({ error: "bad request" }, 400); }
+  let codes: string[] = [], email = "";
+  try {
+    const b = await req.json();
+    codes = (b.items || []).filter((c: string) => PRICES[c]);
+    if (typeof b.email === "string" && /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(b.email)) email = b.email.slice(0, 200);
+  } catch { return json({ error: "bad request" }, 400); }
   codes = [...new Set(codes)].slice(0, 20);
   // one website plan and one social plan at most; the CMO includes the website (no charge, no build fee)
   const pick = (k: string) => codes.filter((c) => PRICES[c].kind === k);
@@ -54,6 +58,7 @@ Deno.serve(async (req) => {
   f.set("phone_number_collection[enabled]", "true");
   f.set("name_collection[business][enabled]", "true");
   f.set("consent_collection[terms_of_service]", "required");
+  if (email) f.set("customer_email", email);
   f.set("subscription_data[metadata][cart]", codes.join(","));
   f.set("metadata[cart]", codes.join(","));
   if (cmo && website.length) f.set("subscription_data[metadata][website]", "included with the CMO");

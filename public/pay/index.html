@@ -46,6 +46,7 @@ h1 { font: 900 clamp(2.2rem, 6vw, 4rem)/.98 var(--d); letter-spacing: -.045em; m
     <p class="lead">Please use the link in your welcome email, or write to welcome@mosesagentic.com.</p>
   </section>
 </main>
+<script src="/vendor/sub-guard.js"></script>
 <script>
 (function () {
   var API = "https://fmavsakerfzfgibusmmi.supabase.co/functions/v1/plan-checkout";   /* Moses Supabase project (never Kirby) */
@@ -69,10 +70,14 @@ h1 { font: 900 clamp(2.2rem, 6vw, 4rem)/.98 var(--d); letter-spacing: -.045em; m
   btn.textContent = "Pay " + fmt(first) + " securely with Stripe";
   btn.addEventListener("click", function () {
     btn.disabled = true; btn.textContent = "Opening secure checkout\u2026"; document.getElementById("err").hidden = true;
+    /* a second subscription needs a clear yes (Max, December 23, 2026) */
+    (window.MosesSubGuard ? window.MosesSubGuard.check({ email: email, ref: ref }) : Promise.resolve(true)).then(function (yes) {
+    if (!yes) { btn.disabled = false; btn.textContent = "Pay " + fmt(first) + " securely with Stripe"; return; }
     fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: "cbos~" + keys.join("."), email: email, ref: ref }) })
       .then(function (r) { return r.json(); })
       .then(function (d) { if (d && d.url && /^https:\/\/checkout\.stripe\.com\//.test(d.url)) location.href = d.url; else throw 0; })
       .catch(function () { btn.disabled = false; btn.textContent = "Pay " + fmt(first) + " securely with Stripe"; document.getElementById("err").hidden = false; });
+    });
   });
 })();
 </script>

@@ -117,12 +117,22 @@
   function checkout(btn) {
     if (!items.length) return;
     if (items.some(function (c) { return !C[c][2]; })) { location.href = "/subscribe/?p=" + items.join(","); return; }
-    if (items.length === 1) { location.href = SB + C[items[0]][2]; return; }
+    /* the email first, to warn anyone who already has a subscription (Max, December 23, 2026) */
+    if (btn.disabled) return;
+    btn.disabled = true;
+    guard().then(function (g) { return g.ask(); }).then(function (em) { btn.disabled = false; if (em) pay(btn, em); }, function () { btn.disabled = false; pay(btn, ""); });
+  }
+  function guard() {
+    return window.MosesSubGuard ? Promise.resolve(window.MosesSubGuard) : new Promise(function (ok, no) { var s = document.createElement("script"); s.src = "/vendor/sub-guard.js"; s.onload = function () { window.MosesSubGuard ? ok(window.MosesSubGuard) : no(); }; s.onerror = no; document.head.appendChild(s); });
+  }
+  function pay(btn, em) {
+    var pre = em ? "?prefilled_email=" + encodeURIComponent(em) : "";
+    if (items.length === 1) { location.href = SB + C[items[0]][2] + pre; return; }
     /* the CMO with its included website: the CMO's own checkout link covers both */
-    if (items.length === 2 && items.indexOf("agent-cmo") > -1 && items.some(function (c) { return C[c][3] === "website"; })) { location.href = SB + C["agent-cmo"][2]; return; }
+    if (items.length === 2 && items.indexOf("agent-cmo") > -1 && items.some(function (c) { return C[c][3] === "website"; })) { location.href = SB + C["agent-cmo"][2] + pre; return; }
     if (CHECKOUT_API) {
       btn.disabled = true; btn.textContent = "Opening secure checkout…";
-      fetch(CHECKOUT_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: items }) })
+      fetch(CHECKOUT_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: items, email: em || "" }) })
         .then(function (r) { return r.json(); })
         .then(function (d) { if (d && d.url && /^https:\/\/checkout\.stripe\.com\//.test(d.url)) location.href = d.url; else throw 0; })
         .catch(function () { btn.disabled = false; btn.textContent = "Check out"; location.href = "/subscribe/?p=" + items.join(","); });

@@ -331,6 +331,7 @@ html:not(.v2) .co-fx { display: none; }
   </section>
 </main>
 <div class="total" id="total"><div class="in"><div><small>Your monthly total</small><strong id="tot">$0</strong> <small id="one"></small></div><button type="button" id="go2">Subscribe and check out →</button></div></div>
+<script src="/vendor/sub-guard.js"></script>
 <script src="/subscribe/agreement-pdf.js"></script>
 <script>
 (function () {
@@ -736,6 +737,16 @@ html:not(.v2) .co-fx { display: none; }
     if (v("hp") || performance.now() < 5000) { err.textContent = ""; return; }   /* spam: a filled trap field, or a send within five seconds of the page opening */
     var pm = "stripe";
     err.textContent = "";
+    /* before anything is signed or paid: does this email, or this proposal, already have a subscription? (Max, December 23, 2026) */
+    if (!PREVIEW && window.MosesSubGuard && window.__subOk !== v("em").toLowerCase()) {
+      var em0 = v("em"), g2 = $("#go2"), goWas = go.textContent; go.disabled = g2.disabled = true; go.textContent = "One moment\u2026";
+      window.MosesSubGuard.check({ email: em0, ref: ref || "" }).then(function (yes) {
+        go.disabled = g2.disabled = false; go.textContent = goWas;
+        if (!yes) { err.textContent = "Nothing was signed or charged."; return; }
+        window.__subOk = em0.toLowerCase(); $("#f").requestSubmit();
+      });
+      return;
+    }
     var subject = "Moses Agentic subscription: " + v("biz") + ", " + fmt(p.m) + " a month";
     var lines = ["SUBSCRIPTION ORDER", "Business: " + v("biz"), "Name: " + v("nm")].concat(v("ti") ? ["Title: " + v("ti")] : []).concat(["Email: " + v("em")]).concat(v("ad") ? ["Principal business address: " + v("ad"), "Mailing address: " + ($("#mdiff").checked && v("ma") ? v("ma") : "same as the principal business address")] : []).concat(p.items.map(function (x) { return "• " + x; })).concat(["Monthly total: " + fmt(p.m), "One-time: " + (p.one ? fmt(p.one) + " build" : "none"), "Reference: " + (ref || "-"), "Payment method: Stripe", "Due at signing: " + fmt(p.m + (p.one || 0))]);
     var data = { kind: "subscription", hp: v("hp"), subject: subject, name: v("nm"), email: v("em"), phone: "", company: v("biz"), message: lines.join("\n"), language: "en", source: location.hostname, pay_method: pm, monthly: p.m, due: p.m + (p.one || 0) };

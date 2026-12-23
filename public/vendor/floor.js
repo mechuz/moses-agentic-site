@@ -208,7 +208,7 @@
 
   /* ------------------------------------------------------------------ going up to a desk */
   var quiet = 0, y0 = 0, back = null;
-  function visit(d) { if (dead || M.walk) return; if (asking) closePanel(); hush(); if (open) open.card.hidden = true; open = d; y0 = scrollY; back = d.label; d.card.hidden = false; void d.card.offsetWidth; d.card.classList.add("on"); ROOT.classList.add("at-desk"); ROOT.classList.toggle("left", d.side > 0); d.card.querySelector("h2").focus({ preventScroll: true }); }
+  function visit(d) { if (dead || M.walk) return; if (asking) closePanel(); hush(); if (open) open.card.hidden = true; open = d; y0 = scrollY; back = d.label; quiet = Math.max(quiet, Date.now() + 900); d.card.hidden = false; void d.card.offsetWidth; d.card.classList.add("on"); ROOT.classList.add("at-desk"); ROOT.classList.toggle("left", d.side > 0); d.card.querySelector("h2").focus({ preventScroll: true }); }
   function leave(keep) { if (!open) return; var d = open; open = null; d.card.classList.remove("on"); d.card.hidden = true; ROOT.classList.remove("at-desk"); if (!keep && back) back.focus({ preventScroll: true }); }
   addEventListener("scroll", function () { if (dead || Date.now() < quiet || Math.abs(scrollY - y0) < 50) return; if (M.walk) skip(); else if (open && !asking) leave(true); }, { passive: true });
   /* which desk is under the pointer: the desk itself, or the person behind it */
@@ -448,6 +448,7 @@
     $("#ofMic").addEventListener("click", function () { listen(this, "Tap and tell " + desk(st.kind).person, function () { note("Got it. Fix anything I misheard, then continue."); }); });
     $("#ofNext").addEventListener("click", next);
     $("#ofBack").addEventListener("click", function () { if (st.rec) st.rec.stop(); if (st.ans[st.step] != null) st.ans[st.step] = $("#ofSaid").value.trim(); put(STEPS[Math.max(0, STEPS.indexOf(st.step) - 1)]); });
+    $("#ofForm").addEventListener("input", function () { $("#ofErr").hidden = true; });
     $("#ofForm").addEventListener("submit", function (e) {
       e.preventDefault(); var f = e.target, v = function (n) { return (f.elements[n].value || "").trim(); }, err = $("#ofErr"), btn = $("#ofSend");
       if (v("website")) return;

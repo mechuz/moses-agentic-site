@@ -110,5 +110,5 @@
 .fl.flat .fl-stage { padding-bottom: 40px; background: #F4F1ED; } .fl.flat .fl-still { position: relative; height: min(62vh, 620px); } .fl.flat .fl-view, .fl.flat .fl-signs, .fl.flat .fl-on, .fl.flat .fl-snd, .fl.flat .fl-x, .fl.flat .fl-skip, .fl.flat .fl-hear { display: none; } .fl.flat .fl-title { position: static; padding: 26px 20px 0; }
 .fl.flat .fl-foot { position: static; padding: 26px 20px; background: none; }
 .fl.flat .fl-desks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; max-width: 1240px; margin: 0 auto; padding: 0 20px 28px; } .fl.flat .fl-card { position: relative; inset: auto; width: auto; transform: none; opacity: 1; box-shadow: none; align-content: start; } .fl.flat .fl-card h2 { padding: 0; font-size: 1.5rem; }
-.fl.flat .fl-qs { max-width: 620px; margin: 0 auto; max-height: none; border: 2px solid #AFC0D8; }
+.fl.flat .fl-qs { scroll-margin-top: calc(var(--hd) + 20px); max-width: 620px; margin: 0 auto; max-height: none; border: 2px solid #AFC0D8; }
 @media (prefers-reduced-motion: reduce) { .fl * { animation: none !important; transition: none !important; } }

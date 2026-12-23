@@ -500,7 +500,7 @@ def academy():
          "The Moses Agentic Academy teaches individuals to use AI and to build, deploy and operate agents, with one-on-one consulting.", body, "/academy/")
 
 
-FLOOR = "20261222s"
+FLOOR = "20261223g"
 DESKS = (
     ("cre", "CRE Finance", "Graham", "Debt and equity for commercial real estate.",
      ("Purchase, refinance, bridge and construction loans", "Mezzanine, preferred and joint venture equity", "Multifamily, mixed-use, retail, office, industrial and hospitality")),
@@ -523,7 +523,8 @@ PICKS = (("cre", "Finance a property"), ("ci", "Finance a company"), ("sales", "
 
 def floor():
     """The Agentic Capital Markets floor: Marius introduces his team and walks you to the desk you pick, or you scroll forward on your own (public/vendor/floor.js)."""
-    signs = "".join('<button type="button" class="fl-sign" data-desk="%s"><b>%s</b><span>%s</span></button>' % d[:3] for d in DESKS)
+    signs = "".join('<button type="button" class="fl-sign" data-desk="%s" style="--late:-%.1fs"><span class="fl-bob"><span class="fl-pane"><b>%s</b><span class="fl-by">%s</span>'
+                    '<span class="fl-more"><span><i>%s</i><u>Go to this desk</u></span></span></span></span></button>' % (d[0], n * 1.7, d[1], d[2], d[3]) for n, d in enumerate(DESKS))
     cards = "".join(
         '<article class="fl-card" id="desk-%s" hidden><h2 tabindex="-1">%s</h2><p class="fl-head">%s <i>AI</i> heads this desk</p><p>%s</p><ul>%s</ul>'
         '<button type="button" class="fl-main fl-go">Start a request</button><button type="button" class="fl-x" aria-label="Back to the floor"></button></article>'

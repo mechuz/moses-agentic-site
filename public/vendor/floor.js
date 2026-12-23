@@ -16,18 +16,20 @@
   var clamp = function (x, a, b) { return x < a ? a : x > b ? b : x; }, ease = function (a, b, x) { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mix = function (a, b, t) { return a + (b - a) * t; };
 
   /* ------------------------------------------------------------------ the desks: where each one stands in the picture
-     box: its cut-out [x, y, w, h]; base: foot of the desk; top: front edge of the tabletop; corner: aisle corner; who, head: the person */
+     box: its cut-out [x, y, w, h]; z: how far off its front stands; high: the desktop below your eyes; u: its left and right
+     edge in the picture (the ends are round, half a metre deep); rim: the outline of the end on the aisle, from the top down; who, head: the person */
   var F = 1280, CX = 960, CY = 366, EYE = 1.5;
   var DESKS = [
-    { id: "cre", row: 0, side: -1, box: [-300, 350, 920, 613], base: 935.4, top: 654.6, corner: 500.2, who: 238.6, head: 378.7 },
-    { id: "ci", row: 0, side: 1, box: [1300, 350, 920, 613], base: 939.4, top: 656.6, corner: 1420.8, who: 1697.7, head: 381.6 },
-    { id: "sales", row: 1, side: -1, box: [290, 345, 495, 330], base: 656.4, top: 504.8, corner: 697.9, who: 555.5, head: 359.4 },
-    { id: "lease", row: 1, side: 1, box: [1140, 345, 495, 330], base: 658, top: 504.8, corner: 1223, who: 1361.7, head: 355.8 },
-    { id: "research", row: 2, side: -1, box: [487, 335, 360, 240], base: 551.7, top: 450.5, corner: 814.4, who: 718, head: 355.6 },
-    { id: "uw", row: 2, side: 1, box: [1069, 335, 360, 240], base: 551.7, top: 451, corner: 1101.6, who: 1204.8, head: 355.6 }];
+    { id: "cre", row: 0, side: -1, box: [-290, 350, 920, 613], z: 3.653, high: 0.816, u: [-250.0, 593.6], rim: [591.4, 594.5, 594.5, 594.1, 593.6, 593.2, 593.2], who: 236.7, head: 377.4 },
+    { id: "ci", row: 0, side: 1, box: [1270, 350, 920, 613], z: 3.571, high: 0.801, u: [1324.4, 2182.8], rim: [1330.2, 1325.7, 1324.4, 1324.4, 1324.4, 1324.4, 1325.7], who: 1697.7, head: 380.5 },
+    { id: "sales", row: 1, side: -1, box: [300, 340, 507, 338], z: 6.589, high: 0.729, u: [358.2, 773.6], rim: [770.1, 772.8, 774.1, 774.6, 774.3, 773.1, 770.6], who: 557.7, head: 364.3 },
+    { id: "lease", row: 1, side: 1, box: [1130, 340, 507, 338], z: 6.578, high: 0.724, u: [1159.0, 1577.1], rim: [1164.9, 1161.2, 1159.5, 1158.5, 1158.2, 1158.5, 1160.9], who: 1363.2, head: 360.3 },
+    { id: "research", row: 2, side: -1, box: [455, 335, 432, 288], z: 9.412, high: 0.653, u: [478.2, 850.3], rim: [848.0, 850.1, 850.5, 850.3, 850.3, 850.1, 848.4], who: 697.7, head: 360.7 },
+    { id: "uw", row: 2, side: 1, box: [1050, 335, 432, 288], z: 9.538, high: 0.672, u: [1079.5, 1442.3], rim: [1081.6, 1079.3, 1079.3, 1079.3, 1079.5, 1079.5, 1081.2], who: 1211.4, head: 365.4 }];
   DESKS.forEach(function (d) {
-    d.z = EYE * F / (d.base - CY); d.zp = d.z + .75; d.x = (d.who - CX) * d.zp / F; d.y = (CY - d.head) * d.zp / F; d.edge = (d.corner - CX) * d.z / F; d.high = (d.top - CY) * d.z / F;
-    d.label = $('[data-desk="' + d.id + '"]'); d.card = $("#desk-" + d.id); d.name = d.label.querySelector("b").textContent; d.person = d.label.querySelector("span").textContent;
+    d.zp = d.z + .75; d.x = (d.who - CX) * d.zp / F; d.y = (CY - d.head) * d.zp / F; d.edge = (d.u[d.side < 0 ? 1 : 0] - CX) * (d.z + .5) / F; d.far = (d.u[d.side < 0 ? 0 : 1] - CX) * (d.z + .5) / F;
+    d.front = function (u) { var t = clamp((u - d.u[0]) / (d.u[1] - d.u[0]), 0, 1), e = clamp(1 - Math.min(t, 1 - t) / .19, 0, 1); return d.z + .5 * (1 - Math.sqrt(1 - e * e)); };
+    d.label = $('[data-desk="' + d.id + '"]'); d.card = $("#desk-" + d.id); d.name = d.label.querySelector("b").textContent; d.person = d.label.querySelector(".fl-by").textContent;
   });
   var desk = function (id) { return DESKS.filter(function (d) { return d.id === id; })[0]; };
 
@@ -37,15 +39,18 @@
   var PIC = "vec2 pic(vec3 q){return vec2(960.+1280.*q.x/q.z,366.-1280.*q.y/q.z);}";
   var FS = {
     /* the first picture of the room, thrown back onto the walls it came from; k.x: 0 floor, 1 wall or ceiling, 2 glass */
-    room: "#version 300 es\nprecision highp float;in vec3 p;in vec4 k;uniform sampler2D t,c;uniform vec3 cam;uniform vec2 f[9];out vec4 o;" + PIC +
-      "void main(){vec3 q=p;if(k.x<.5){if(q.z<k.y)q.z=2.*k.y-q.z;}else q.z=max(q.z,k.y);vec2 u=pic(q);if(k.x<.5){if(u.x<0.)u.x=-u.x;if(u.x>1920.)u.x=3840.-u.x;}if(k.z>0.)u.x=k.z;vec3 r=texture(t,u/vec2(1920.,1084.)).rgb;" +
-      "if(k.x>1.5){float vb=366.+1920./p.z,w=max(fwidth(u.x),.35);if(u.y>127.&&u.y<vb+2.){vec3 d=p-cam;vec3 g=cam+d*((55.-cam.z)/d.z);r=texture(c,(pic(g)-vec2(320.7,40.4))/vec2(1240.,452.6)).rgb;" +
-      "float s=0.,l=0.;for(int i=0;i<9;i++){float e=smoothstep(f[i].x-w,f[i].x+w*.3,u.x)*(1.-smoothstep(f[i].y-w*.3,f[i].y+w,u.x));s=max(s,e);l+=e*smoothstep(f[i].x,f[i].y,u.x);}" +
-      "s=max(s,max(smoothstep(vb-5.5-w,vb-5.5,u.y),1.-smoothstep(130.,130.+w,u.y)));r=mix(r,vec3(.115,.125,.14)+.07*l,s);}}o=vec4(r,1.);}",
-    desk: "#version 300 es\nprecision highp float;in vec3 p;in vec4 k;uniform sampler2D t;uniform vec4 box;out vec4 o;" + PIC + "void main(){o=texture(t,(pic(p)-box.xy)/box.zw);}",
+    room: "#version 300 es\nprecision highp float;in vec3 p;in vec4 k;uniform sampler2D t,c,h;uniform vec3 cam;uniform vec2 f[10];out vec4 o;" + PIC +
+      "void main(){vec3 q=p;if(k.w>.5){if(q.z<k.y)q.z=2.*k.y-q.z;}else q.z=max(q.z,k.y);vec2 u=pic(q);if(k.x<.5){if(u.x<-256.)u.x=-512.-u.x;if(u.x>2194.)u.x=4388.-u.x;}else u.x=clamp(u.x,-258.,2196.);vec3 r=texture(t,(u-vec2(-290.,-166.))/vec2(2500.,1250.)).rgb;if(k.x<.5)r*=1.-texture(h,vec2(p.x+6.5,p.z-1.)/13.).r*vec3(1.,.98,.96);" +
+      "if(k.x>1.5&&u.x>479.&&u.x<1437.){float vb=366.+1920./p.z,w=max(fwidth(u.x),.35);if(u.y>133.&&u.y<vb+2.){vec3 d=p-cam;vec3 g=cam+d*((55.-cam.z)/d.z);r=texture(c,(pic(g)-vec2(320.7,40.4))/vec2(1240.,452.6)).rgb;" +
+      "float s=0.,l=0.;for(int i=0;i<10;i++){float e=smoothstep(f[i].x-w,f[i].x+w*.3,u.x)*(1.-smoothstep(f[i].y-w*.3,f[i].y+w,u.x));s=max(s,e);l+=e*smoothstep(f[i].x,f[i].y,u.x);}" +
+      "s=max(s,max(smoothstep(vb-2.5-w,vb-2.5,u.y),1.-smoothstep(136.,136.+w,u.y)));r=mix(r,vec3(.115,.125,.14)+.07*l,s);}}o=vec4(r,1.);}",
+    /* a desk: its own picture; around the round end, where the picture stops, the oak carries on (k: picture point, 1, shade) */
+    desk: "#version 300 es\nprecision highp float;in vec3 p;in vec4 k;uniform sampler2D t;uniform vec4 box;out vec4 o;" + PIC + "void main(){vec2 u=k.z>.5?k.xy:pic(p);o=texture(t,(u-box.xy)/box.zw);o.rgb*=1.-k.w;}",
     /* Marius: colour on the left half of his film, his outline on the right; two films while one gives way to the next */
-    man: "#version 300 es\nprecision highp float;in vec3 p;in vec4 k;uniform sampler2D t,c;uniform vec4 mx;out vec4 o;vec4 one(sampler2D s,vec2 u){float m=clamp((texture(s,vec2(.5+u.x*.5,u.y)).g-.06)/.88,0.,1.);return vec4(texture(s,vec2(u.x*.5,u.y)).rgb*m,m);}" +
-      "void main(){vec2 u=clamp(k.xy,vec2(.004),vec2(.996));vec4 r=mix(one(t,u),one(c,u),mx.x);r.rgb*=vec3(1.03,1.005,.97);o=r*mx.y*(mx.z>0.?mx.z*max(0.,1.-k.z*2.2):1.);}",
+    man: "#version 300 es\nprecision highp float;in vec3 p;in vec4 k;uniform sampler2D t,c,w;uniform vec4 mx;uniform vec2 hd;out vec4 o;vec4 one(sampler2D s,vec2 u){float m=clamp((texture(s,vec2(.5+u.x*.5,u.y)).g-.06)/.88,0.,1.);return vec4(texture(s,vec2(u.x*.5,u.y)).rgb*m,m);}" +
+      "void main(){vec2 u=k.xy;float q=mx.x;vec4 r;if(q>=1.){r=one(c,clamp(u,vec2(.004),vec2(.996)));}else{" +
+      /* one pose becomes the next: rows run from the top of the head to the soles, and the outline slides across while the pictures blend */
+      "float b=.9766,h=(b-u.y)/(b-mix(hd.x,hd.y,q));vec4 e=texture(w,vec2(clamp(1.-h,.004,.996),.5));float l=e.x+q*e.z,g=e.y+q*e.w,s=clamp((u.x-l)/max(g-l,.02),0.,1.),d=mix(e.z,e.w,s);vec2 a=vec2(u.x-q*d,b-h*(b-hd.x)),z=vec2(u.x+(1.-q)*d,b-h*(b-hd.y));r=mix(one(t,clamp(a,vec2(.004),vec2(.996))),one(c,clamp(z,vec2(.004),vec2(.996))),smoothstep(.15,.85,q));}r.rgb*=vec3(1.03,1.005,.97);o=r*mx.y*(mx.z>0.?mx.z*max(0.,1.-k.z*2.2):1.);}",
     shade: "#version 300 es\nprecision highp float;in vec3 p;in vec4 k;uniform vec4 mx;out vec4 o;void main(){vec2 a=(k.xy-vec2(-.17,.0))/vec2(.24,.3),b=(k.xy-vec2(.17,.0))/vec2(.24,.3),c=k.xy/vec2(.8,.8);float s=.34*exp(-dot(a,a)*2.2)+.34*exp(-dot(b,b)*2.2)+.17*exp(-dot(c,c)*3.);o=vec4(vec3(.05,.045,.05)*s,s)*mx.y*mx.z;}",
     plain: "#version 300 es\nprecision highp float;in vec3 p;in vec4 k;uniform sampler2D t;uniform float pict;out vec4 o;void main(){o=pict>.5?texture(t,k.xy):vec4(k.rgb*k.a,k.a);}" };
   function prog(fs) {
@@ -61,37 +66,48 @@
   }
   function draw(o) { gl.bindVertexArray(o.a); gl.drawElements(gl.TRIANGLES, o.n, gl.UNSIGNED_SHORT, 0); }
   function quads() { var v = [], ix = []; return { add: function (q, k) { var n = v.length / 7; q.forEach(function (c, i) { var e = k[i] && k[i].length ? k[i] : k; v.push(c[0], c[1], c[2], e[0], e[1], e[2] || 0, e[3] || 0); }); ix.push(n, n + 1, n + 2, n, n + 2, n + 3); }, done: function () { return mesh(v, ix); } }; }
-  var glassZ = function (x) { return 24 - 1.7 * Math.min(1, Math.pow(x / 8.63, 2)); };
+  /* floor, ceiling, windows, side walls, and the long oak planters with the sofas in front of them */
   function buildRoom() {
-    var q = quads(), i, T = 4.5, W = 8.1, N = -4, E = W * F / 502, x0, x1, n = 24;
-    for (i = 0; i < n; i++) {
-      x0 = -8.63 + 17.26 * i / n; x1 = -8.63 + 17.26 * (i + 1) / n; var a = glassZ(x0), b = glassZ(x1);
-      q.add([[x0, -EYE, N], [x1, -EYE, N], [x1, -EYE, b], [x0, -EYE, a]], [0, 2.68]); q.add([[x0, T, N], [x1, T, N], [x1, T, b], [x0, T, a]], [1, 15.75]);
-      q.add([[x0, -EYE, a], [x1, -EYE, b], [x1, T, b], [x0, T, a]], [2, 1]);
-    }
-    [-1, 1].forEach(function (s) { q.add([[s * W, -EYE, N], [s * W, -EYE, E], [s * W, T, E], [s * W, T, N]], [1, W * F / 959]); q.add([[s * W, -EYE, E], [s * 8.63, -EYE, glassZ(8.63)], [s * 8.63, T, glassZ(8.63)], [s * W, T, E]], [1, 1, s < 0 ? 453 : 1455]); });
+    var q = quads(), T = 3.95, W = 8.5, N = -5, G = 21.4, B = 6, Y = -.47, E = 15.5, side = [-1, 1], strip = function (n, a, b, f) { for (var i = 0; i < n; i++) f(mix(a, b, i / n), mix(a, b, (i + 1) / n)); };
+    strip(12, -W, W, function (a, b) { q.add([[a, -EYE, G], [b, -EYE, G], [b, T, G], [a, T, G]], [2, 1]); });
+    strip(12, N, G, function (a, b) { q.add([[-W, T, a], [W, T, a], [W, T, b], [-W, T, b]], [1, 9.75, 0, 1]); q.add([[-W, -EYE, a], [W, -EYE, a], [W, -EYE, b], [-W, -EYE, b]], [0, 2.68, 0, 1]); side.forEach(function (s) { q.add([[s * W, -EYE, a], [s * W, -EYE, b], [s * W, T, b], [s * W, T, a]], [1, W * F / 1210]); }); });
+    side.forEach(function (s) { strip(8, N, E, function (a, b) { q.add([[s * B, Y, a], [s * W, Y, a], [s * W, Y, b], [s * B, Y, b]], [1, W * F / 1210]); q.add([[s * B, -EYE, a], [s * B, -EYE, b], [s * B, Y, b], [s * B, Y, a]], [1, B * F / 1210]); }); });
     return q.done();
   }
-  /* hanging lamps: a lit face below, a metal side towards the aisle, a brass end, and two wires each */
+  /* long oak lamps: a lit face below, oak sides, and thin wires */
   function buildLamps() {
-    var q = quads();
-    [[4.2, 16.2, 21.4, 2.98], [3.35, 16.6, 21.6, 2.08]].forEach(function (b) { [-1, 1].forEach(function (s) {
-      var x = s * b[0], w = .11, h = .2, a = b[1], z = b[2], y = b[3], i = x - s * w, e = x + s * w, m = [.60, .66, .71, 1];
-      [a + .5, z - .5].forEach(function (k) { q.add([[x - .008, y + h, k], [x + .008, y + h, k], [x + .008, 4.5, k], [x - .008, 4.5, k]], [.45, .47, .5, .55]); });
-      q.add([[i, y, z], [e, y, z], [e, y, a], [i, y, a]], [1, .965, .87, 1]); q.add([[i, y, z], [i, y, a], [i, y + h, a], [i, y + h, z]], m); q.add([[e, y, z], [e, y, a], [e, y + h, a], [e, y + h, z]], m); q.add([[i, y, a], [e, y, a], [e, y + h, a], [i, y + h, a]], [.62, .43, .24, 1]);
+    var q = quads(), oak = [.80, .665, .50, 1], end = [.70, .56, .41, 1];
+    [[3.84, 1.5, 14, 2.78], [3.3, 12.6, 16.6, 2.24], [3.3, 17, 20.6, 2.04]].forEach(function (b) { [-1, 1].forEach(function (s) {
+      var x = s * b[0], w = .085, h = .17, a = b[1], z = b[2], y = b[3], i = x - s * w, e = x + s * w, t = .014, n = Math.max(2, Math.round((z - a) / 3)), j;
+      for (j = 0; j < n; j++) { var k = mix(a + .4, z - .4, j / (n - 1)); q.add([[x - .006, y + h, k], [x + .006, y + h, k], [x + .006, 3.95, k], [x - .006, 3.95, k]], [.5, .5, .5, .6]); }
+      q.add([[i, y, a], [i, y, z], [i, y + h, z], [i, y + h, a]], oak); q.add([[i, y, a], [e, y, a], [e, y + h, a], [i, y + h, a]], end); q.add([[x - w, y, z], [x + w, y, z], [x + w, y, a], [x - w, y, a]], oak); q.add([[x - w + t, y, z], [x + w - t, y, z], [x + w - t, y, a], [x - w + t, y, a]], [1, .975, .91, 1]);
     }); });
+    /* the wires of the sign */ [-1.1, 1.1].forEach(function (x) { q.add([[x - .007, 3.2, 16.99], [x + .007, 3.2, 16.99], [x + .007, 3.95, 16.99], [x - .007, 3.95, 16.99]], [.45, .47, .5, .7]); });
     return q.done();
   }
-  /* a desk is a box: its front, its aisle side and its top, with the person and screens standing on it */
+  /* a desk: a flat front with round ends and a top, the person and screens standing on it, and the far half of the end you walk past */
   function buildDesk(d) {
-    var us = [d.corner], vs = [d.top], b = d.box, i, j, v = [], ix = [], n = 36, m = 30;
-    for (i = 0; i <= n; i++) us.push(b[0] + b[2] * i / n); for (j = 0; j <= m; j++) vs.push(b[1] + b[3] * j / m); us.sort(function (x, y) { return x - y; }); vs.sort(function (x, y) { return x - y; });
-    vs.forEach(function (y) { us.forEach(function (x) {
-      var off = (x - CX) * d.side, side = off > 0 && off < (d.corner - CX) * d.side ? d.edge * F / (x - CX) : off <= 0 ? 99 : 0, top = y < d.top ? (y > CY + 4 ? d.high * F / (y - CY) : 99) : 0, z = Math.min(d.zp, Math.max(d.z, side, top));
+    var b = d.box, i, j, v = [], ix = [], us = [], n = 60, m = 44, L = b[0] + 1, R = b[0] + b[2] - 1;
+    for (i = 0; i <= n; i++) us.push(i < 4 ? mix(L, d.u[0], i / 4) : i > n - 4 ? mix(d.u[1], R, (i - n + 4) / 4) : mix(d.u[0], d.u[1], (1 - Math.cos(Math.PI * (i - 4) / (n - 8))) / 2 * .5 + (i - 4) / (n - 8) * .5));
+    for (j = 0; j <= m; j++) us.forEach(function (x) {
+      var f = d.front(x), foot = CY + EYE * F / f, lip = CY + d.high * F / f, y = j <= 30 ? mix(b[1], lip, j / 30) : mix(lip, Math.max(foot + 6, b[1] + b[3]), (j - 30) / (m - 30)), z = Math.max(f, Math.min(d.zp, y > CY + 4 ? d.high * F / (y - CY) : 99));
       v.push((x - CX) * z / F, (CY - y) * z / F, z, 0, 0, 0, 0);
-    }); });
-    var w = us.length; for (j = 0; j < vs.length - 1; j++) for (i = 0; i < w - 1; i++) { var o = j * w + i; ix.push(o, o + w + 1, o + 1, o, o + w, o + w + 1); }
+    });
+    var w = us.length, grid = function (o, w, c, r) { for (j = 0; j < r - 1; j++) for (i = 0; i < c - 1; i++) { var k = o + j * w + i; ix.push(k, k + w + 1, k + 1, k, k + w, k + w + 1); } }; grid(0, w, w, m + 1);
+    /* the end: from its edge in the picture, around and back */
+    var s = d.side, o = v.length / 7, inn = s * (d.u[1] - d.u[0]) * .03;
+    d.rim.forEach(function (u0, h) {
+      var y = -mix(d.high + .004, 1.44, h / 6), z0 = Math.max(d.front(u0), h && h < 6 ? d.z + .5 : 0), x0 = (u0 - CX) * z0 / F, r = Math.hypot(x0, z0), dx = x0 / r, dz = z0 / r, nx = s < 0 ? -dz : dz, nz = s < 0 ? dx : -dx, A = [];
+      for (i = 0; i <= 8; i++) { var g = i / 8 * 1.5; A.push([x0 + .42 * (dx * Math.sin(g) + nx * (1 - Math.cos(g))), z0 + .42 * (dz * Math.sin(g) + nz * (1 - Math.cos(g))), i / 8]); } if (s > 0) A.reverse();
+      A.forEach(function (p) { v.push(p[0] + (s < 0 ? -.004 : .004), y, p[1], u0 + inn, CY - F * y / z0, 1, .22 * p[2]); });
+    }); /* the end first, so the front lies over its edge */ var n0 = ix.length; grid(o, 9, 9, 7); ix = ix.slice(n0).concat(ix.slice(0, n0));
     return mesh(v, ix);
+  }
+  /* two guest chairs in front of every desk, out of one sheet of four: [left, top, right, bottom, height for its width] */
+  var CHAIR = [[.0029, .0066, .2471, .9013, 1.088], [.2529, .0066, .4946, .9934, 1.2121], [.5029, .0066, .7407, .9934, 1.232], [.7529, .0066, .9971, .9293, 1.122]];
+  function buildSeats(d) {
+    var q = quads(), mid = (d.edge + d.far) / 2, z = d.sz = d.z - .55, two = d.side < 0 ? [0, 1] : [2, 3];
+    two.forEach(function (c, i) { var k = CHAIR[c], w = i ^ (d.side > 0) ? .325 : .34, h = 2 * w * k[4], x = mid + (i ? .47 : -.47), y = -EYE - .012; q.add([[x - w, y, z], [x + w, y, z], [x + w, y + h, z], [x - w, y + h, z]], [[k[0], k[3]], [k[2], k[3]], [k[2], k[1]], [k[0], k[1]]]); }); return q.done();
   }
   function load(n) { return new Promise(function (ok, no) { var i = new Image(); i.decoding = "async"; i.onload = function () { (i.decode ? i.decode().catch(function () { }) : Promise.resolve()).then(function () { ok(i); }); }; i.onerror = function () { no(new Error(n + " did not load")); }; i.src = BASE + n + ".webp"; }); }
   function texture(i, wrap) {
@@ -100,26 +116,26 @@
   }
   function start3D() {
     gl = cv.getContext("webgl2", { alpha: false, antialias: true, powerPreference: "high-performance" }); if (!gl) throw new Error("no WebGL 2");
-    P.room = prog(FS.room); P.desk = prog(FS.desk); P.plain = prog(FS.plain); P.man = prog(FS.man); P.shade = prog(FS.shade); room = buildRoom(); lamps = buildLamps(); DESKS.forEach(function (d) { d.mesh = buildDesk(d); });
-    var y = 3.12, h = .5, q = quads(), z = 23.7; q.add([[-h * 5.04, y - h, z], [h * 5.04, y - h, z], [h * 5.04, y + h, z], [-h * 5.04, y + h, z]], [[0, 1], [1, 1], [1, 0], [0, 0]]); logo = q.done();
+    P.room = prog(FS.room); P.desk = prog(FS.desk); P.plain = prog(FS.plain); P.man = prog(FS.man); P.shade = prog(FS.shade); room = buildRoom(); lamps = buildLamps(); DESKS.forEach(function (d) { d.mesh = buildDesk(d); d.seats = buildSeats(d); });
+    var y = 2.9, h = .43, q = quads(), z = 17; q.add([[-h * 3.4, y - h, z], [h * 3.4, y - h, z], [h * 3.4, y + h, z], [-h * 3.4, y + h, z]], [[0, 1], [1, 1], [1, 0], [0, 0]]); logo = q.done();
     cv.addEventListener("webglcontextlost", function (e) { e.preventDefault(); flat("the picture was lost"); });
     var big = Math.max(innerWidth, innerHeight) * Math.min(2, devicePixelRatio || 1) > 1500 && gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 4096;
-    return Promise.all([load(big ? "room" : "room-s"), load("city"), load("logo")].concat(DESKS.map(function (d) { return load(d.id); }))).then(function (im) {
-      tex.room = texture(im[0]); tex.city = texture(im[1], gl.MIRRORED_REPEAT); tex.logo = texture(im[2]); DESKS.forEach(function (d, i) { d.tex = texture(im[i + 3]); });
+    return Promise.all([load(big ? "room" : "room-s"), load("city"), load("logo"), load("chairs"), load("shade")].concat(DESKS.map(function (d) { return load(d.id); }))).then(function (im) {
+      tex.room = texture(im[0]); tex.city = texture(im[1], gl.MIRRORED_REPEAT); tex.logo = texture(im[2]); tex.seats = texture(im[3]); DESKS.forEach(function (d, i) { d.tex = texture(im[i + 5]); }); tex.shade = texture(im[4]);
       gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); ready = true; setup();
     });
   }
-  var FRAMES = [457.5, 465.5, 562.5, 570, 666, 673.5, 772, 779, 894, 900.5, 1015, 1021.5, 1130, 1137, 1235, 1242.5, 1338, 1346]; FRAMES[17] = 1345.5;
+  var FRAMES = [479, 483.5]; [566.2, 668.9, 773.1, 895.7, 1018.6, 1131.3, 1236.3, 1340.1].forEach(function (u) { FRAMES.push(u - 3.2, u + 3.2); }); FRAMES.push(1432, 1437);
 
   /* ------------------------------------------------------------------ where you stand */
-  var V = { w: 0, h: 0, f: 0, cx: 0, cy: 0 }, stops = [], solo = false, cam = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }, far = { x: 0, y: 0 }, lean = { x: 0, y: 0 }, open = null, asking = false, picking = false, lit = null, rise = 0, placed = false, drawn = "";
+  var V = { w: 0, h: 0, f: 0, cx: 0, cy: 0 }, stops = [], solo = false, cam = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }, far = { x: 0, y: 0 }, lean = { x: 0, y: 0 }, open = null, asking = false, picking = false, lit = null, hot = null, rise = 0, placed = false, drawn = "";
   function size() {
     var w = stage.clientWidth, h = stage.clientHeight, dpr = Math.min(2, devicePixelRatio || 1), r = w / h; if (!w || !h) return; if (w * h * dpr * dpr > 5.2e6) dpr = Math.sqrt(5.2e6 / (w * h));
     V.w = w; V.h = h; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); solo = r < 1.15;
     /* wide windows show the picture edge to edge; tall ones use a wider lens and stand further back */
     var s = Math.max(w / 1920, h / 1084), k = ease(.7, 1.3, r); V.f = mix(.66 * h, F * s, k); V.cx = w / 2; V.cy = mix(.36 * h, CY * s - (1084 * s - h) * .4, k);
-    var half = w / 2 / V.f, back = Math.max(5.75, 2.33 / (.8 * half)), g = function (d) { return { x: d.x * .92, z: d.zp - Math.max(2.5, 1.15 / (.8 * half)) }; };
-    stops = solo ? [{ x: 0, z: 4.12 - back }].concat(DESKS.map(g)) : [{ x: 0, z: 4.12 - back }, { x: 0, z: 7.36 - 4.12 }, { x: 0, z: 11.05 - 4.12 }];
+    var half = w / 2 / V.f, back = Math.max(5.75, 2.33 / (.8 * half)), g = function (d) { var by = DESKS[d.row * 2 - 1]; return { x: d.x * .97, z: Math.max(d.zp - Math.max(2.5, 1.15 / (.8 * half)), by ? by.z + 1.2 : -9) }; };
+    stops = solo ? [{ x: 0, z: 4.3 - back }].concat(DESKS.map(g)) : [{ x: 0, z: 4.3 - back }, { x: 0, z: DESKS[2].zp - 4.12 }, { x: 0, z: DESKS[4].zp - 4.12 }];
     ROOT.classList.toggle("solo", solo); drawn = ""; fit();
   }
   function progress() { var r = ROOT.getBoundingClientRect(), top = parseFloat(getComputedStyle(stage).top) || 0; return clamp((top - r.top) / Math.max(1, ROOT.offsetHeight - stage.offsetHeight), 0, 1); }
@@ -150,12 +166,14 @@
   function render(c, yaw) {
     var m = matrix(c, yaw), use = function (p) { gl.useProgram(p.g); gl.uniformMatrix4fv(p.u("m"), false, m); }, bind = function (t, n) { gl.activeTexture(gl.TEXTURE0 + (n || 0)); gl.bindTexture(gl.TEXTURE_2D, t); };
     gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(.86, .85, .84, 1); gl.clear(gl.COLOR_BUFFER_BIT);
-    use(P.room); bind(tex.city, 1); bind(tex.room, 0); gl.uniform1i(P.room.u("t"), 0); gl.uniform1i(P.room.u("c"), 1); gl.uniform3f(P.room.u("cam"), c.x, c.y, c.z); gl.uniform2fv(P.room.u("f"), FRAMES); draw(room);
+    use(P.room); bind(tex.shade, 2); bind(tex.city, 1); bind(tex.room, 0); gl.uniform1i(P.room.u("h"), 2); gl.uniform1i(P.room.u("t"), 0); gl.uniform1i(P.room.u("c"), 1); gl.uniform3f(P.room.u("cam"), c.x, c.y, c.z); gl.uniform2fv(P.room.u("f"), FRAMES); draw(room);
     use(P.plain); gl.uniform1i(P.plain.u("t"), 0); gl.uniform1f(P.plain.u("pict"), 1); bind(tex.logo); draw(logo); gl.uniform1f(P.plain.u("pict"), 0); draw(lamps);
     gl.frontFace(gl.CCW); var him = M.on && M.a > .01 && M.z - c.z > .25; if (him) under(use);
+    var seats = function (d) { var gap = d.sz - c.z; if (gap < .4) return; use(P.plain); gl.uniform1i(P.plain.u("t"), 0); gl.uniform1f(P.plain.u("pict"), 1); bind(tex.seats); draw(d.seats); };
     for (var i = 5; i >= 0; i--) {
-      var d = DESKS[i]; if (him && M.z > d.zp) { person(use); him = false; } if (d.zp - c.z < (open && d.row < open.row ? 1.2 : .35)) continue;
-      use(P.desk); gl.enable(gl.CULL_FACE); gl.uniform1i(P.desk.u("t"), 0); bind(d.tex); gl.uniform4fv(P.desk.u("box"), d.box); draw(d.mesh); gl.disable(gl.CULL_FACE);
+      var d = DESKS[i]; if (him && M.z > d.zp) { person(use); him = false; }
+      if (d.zp - c.z >= (open && d.row < open.row ? 1.2 : .35)) { use(P.desk); gl.enable(gl.CULL_FACE); gl.uniform1i(P.desk.u("t"), 0); bind(d.tex); gl.uniform4fv(P.desk.u("box"), d.box); draw(d.mesh); gl.disable(gl.CULL_FACE); }
+      if (him && M.z > d.sz) { person(use); him = false; } if (!(open && d.row < open.row)) seats(d);
     }
     if (him) person(use);
   }
@@ -169,7 +187,8 @@
       var unit = Math.min(1.1, V.h / 800), s = clamp(4.6 / dist, solo ? .8 : .72, 1), away = ease(5.2, 8, dist), up = solo ? 0 : 66 * unit * (ease(6.4, 8.6, dist) + ease(9.8, 12, dist)), half = d.lw * s / 2 + 8, x = clamp(q[0] + d.side * 22 * away, half, V.w - half), inside = q[0] > -half * .4 && q[0] < V.w + half * .4;
       /* and none of them covers Marius */
       if (hx && hx[2] < dist) x = d.side < 0 ? Math.max(half, Math.min(x, hx[0] - room_ - half)) : Math.min(V.w - half, Math.max(x, hx[0] + room_ + half));
-      if (!inside) on = 0; L.style.opacity = on.toFixed(3); L.style.visibility = on > .02 ? "visible" : "hidden"; L.classList.toggle("lit", d === lit); L.style.setProperty("--stem", (up / s + 12).toFixed(1) + "px"); L.style.setProperty("--tip", (clamp(q[0] - x, -half + 26, half - 26) / s).toFixed(1) + "px");
+      /* an open sign grows downwards, as far as there is room above the head */ if (d === hot || d.grown) { d.grown = Math.max(0, L.offsetHeight - d.lh) * s; if (d.grown < 1) d.grown = 0; else if (d !== hot) drawn = ''; }
+      var low = Math.min(up, d.grown || 0); up -= low; if (!inside) on = 0; L.style.opacity = on.toFixed(3); L.style.visibility = on > .02 ? "visible" : "hidden"; L.classList.toggle("lit", d === lit); L.classList.toggle("hot", d === hot && !M.walk); L.style.setProperty("--ry", clamp((V.w / 2 - x) / V.w * 26 + lean.x * 7, -18, 18).toFixed(1) + "deg"); L.style.setProperty("--rx", (lean.y * -6).toFixed(1) + "deg"); L.style.setProperty("--stem", (up / s + 12).toFixed(1) + "px"); L.style.setProperty("--tip", (clamp(q[0] - x, -half + 26, half - 26) / s).toFixed(1) + "px");
       L.style.transform = "translate3d(" + x.toFixed(1) + "px," + (q[1] - 12 * s - up).toFixed(1) + "px,0) translate(-50%,-100%) scale(" + s.toFixed(3) + ")"; d.at = [q, on];
     });
   }
@@ -181,7 +200,7 @@
     var moved = live(dt), a = aim(); if (!placed) { cam.x = a.x; cam.z = a.z; cam.vx = cam.vz = 0; placed = true; }
     for (var i = 0; i < 2; i++) { spring("x", a.x, a.w, dt / 2); spring("z", a.z, a.w, dt / 2); } var k = 1 - Math.exp(-dt * 3.5); lean.x += (far.x - lean.x) * k; lean.y += (far.y - lean.y) * k;
     var lift = solo && open && !M.walk ? .13 * V.h : 0; rise += (lift - rise) * (1 - Math.exp(-dt * 5)); if (Math.abs(lift - rise) < .3) rise = lift;
-    var c = { x: aisle(cam.x, cam.z) + lean.x * .2, y: lean.y * -.07, z: cam.z }, yaw = lean.x * .012, key = [c.x.toFixed(4), c.y.toFixed(4), c.z.toFixed(4), !!open, asking, picking, lit && lit.id, rise.toFixed(1), V.w, V.h].join(); if (key === drawn && !moved) return; drawn = key;
+    var c = { x: aisle(cam.x, cam.z) + lean.x * .2, y: lean.y * -.07, z: cam.z }, yaw = lean.x * .012, key = [c.x.toFixed(4), c.y.toFixed(4), c.z.toFixed(4), !!open, asking, picking, lit && lit.id, hot && hot.id, rise.toFixed(1), V.w, V.h].join(); if (key === drawn && !moved) return; drawn = key;
     render(c, yaw); labels(c, yaw); if (!ROOT.classList.contains("live")) ROOT.classList.add("live");
     var p = progress(), n = Math.round(p * (stops.length - 1)); ROOT.classList.toggle("moved", p > .1); ROOT.classList.toggle("end", n === stops.length - 1);
     var t = n === stops.length - 1 ? "Choose a desk, or start a new request" : p > .04 ? "Keep scrolling to walk forward" : "Or scroll forward and choose a desk"; if (hintT.textContent !== t) hintT.textContent = t;
@@ -192,7 +211,8 @@
   function visit(d) { if (dead || M.walk) return; if (asking) closePanel(); hush(); if (open) open.card.hidden = true; open = d; y0 = scrollY; back = d.label; d.card.hidden = false; void d.card.offsetWidth; d.card.classList.add("on"); ROOT.classList.add("at-desk"); ROOT.classList.toggle("left", d.side > 0); d.card.querySelector("h2").focus({ preventScroll: true }); }
   function leave(keep) { if (!open) return; var d = open; open = null; d.card.classList.remove("on"); d.card.hidden = true; ROOT.classList.remove("at-desk"); if (!keep && back) back.focus({ preventScroll: true }); }
   addEventListener("scroll", function () { if (dead || Date.now() < quiet || Math.abs(scrollY - y0) < 50) return; if (M.walk) skip(); else if (open && !asking) leave(true); }, { passive: true });
-  function hit(x, y) { var c = { x: aisle(cam.x, cam.z), y: 0, z: cam.z }; for (var i = 0; i < 6; i++) { var d = DESKS[i], s = d.side; if (d.z - c.z < .5) continue; var a = project(c, 0, d.edge, -EYE, d.z), b = project(c, 0, d.edge + s * 2, d.y, d.z); if (x > Math.min(a[0], b[0]) && x < Math.max(a[0], b[0]) && y > b[1] && y < a[1]) return d; } return null; }
+  /* which desk is under the pointer: the desk itself, or the person behind it */
+  function hit(x, y) { var c = { x: aisle(cam.x, cam.z), y: 0, z: cam.z }; for (var i = 0; i < 6; i++) { var d = DESKS[i]; if (d.z - c.z < .5) continue; var a = project(c, 0, d.edge, -EYE, d.z), b = project(c, 0, d.far, -d.high, d.z), h = project(c, 0, d.x, d.y, d.zp); if (y < a[1] && (y > b[1] ? x > Math.min(a[0], b[0]) && x < Math.max(a[0], b[0]) : y > h[1] && Math.abs(x - h[0]) < V.f * .46 / h[2])) return d; } return null; }
 
   /* ------------------------------------------------------------------ Marius: he comes up, introduces the team, and walks you over
      Two players take turns, so the next film is always ready before the last one ends. His films share one frame
@@ -219,21 +239,37 @@
   /* put a film in the free player */
   function cue(n) {
     var k = P2[1 - now], v = k.v; if (k.name === n && k.p && !k.used) return k.p; k.name = n; k.used = false; v.pause();
-    return k.p = film(n).then(function (u) { if (k.name !== n) throw 0; return new Promise(function (ok, no) { v.oncanplay = function () { v.oncanplay = v.onerror = null; ok(k); }; v.onerror = function () { v.oncanplay = v.onerror = null; k.name = ""; no(new Error("film " + n)); }; v.loop = n === "idle"; v.src = u; v.load(); }); });
+    return k.p = film(n).then(function (u) { if (k.name !== n) throw 0; return new Promise(function (ok, no) { v.oncanplay = function () { v.oncanplay = v.onerror = null; ok(k); }; v.onerror = function () { if (/^blob:/.test(v.src)) { v.src = BASE + "m-" + n + ".mp4"; v.load(); return; } v.oncanplay = v.onerror = null; k.name = ""; no(new Error("film " + n)); }; v.loop = n === "idle"; v.src = u; v.load(); }); });
   }
   /* and let it take over */
   function play(n, fade) {
     var me = ++turn; return cue(n).then(function (k) { if (me !== turn) throw 0; k.used = true; return k.v.play().then(function () { return k; }); }).then(function (k) {
-      if (me !== turn) throw 0; grab(k, true); now = P2.indexOf(k); M.clip = n; M.t = k.v.currentTime; M.mix = 0; M.fade = fade; return k;
+      if (me !== turn) throw 0; grab(k, true); if (fade && M.on) { try { join(P2[now].v.readyState > 1 ? P2[now].v : k.v, k.v); } catch (e) { fade = Math.min(fade, .1); } } else fade = 0; now = P2.indexOf(k); M.clip = n; M.t = k.v.currentTime; M.mix = 0; M.fade = fade; if (!fade) M.mix = 1; return k;
     });
   }
   function grab(k, must) {
     var v = k.v; if (v.readyState < 2) return false; if (!must && (v.requestVideoFrameCallback ? !k.fresh : v.currentTime === k.seen)) return false; k.fresh = false; k.seen = v.currentTime;
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, k.tx); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); return true;
   }
+  /* where his outline is, row by row, in both films at the moment one takes over from the other */
+  var RW = 64, small = document.createElement("canvas"), pen = null, shape = null, seam = [0, 0];
+  function outline(v) {
+    if (!pen) { small.width = 160; small.height = 256; pen = small.getContext("2d", { willReadFrequently: true }); }
+    pen.drawImage(v, v.videoWidth / 2, 0, v.videoWidth / 2, v.videoHeight, 0, 0, 160, 256); var d = pen.getImageData(0, 0, 160, 256).data, g = function (x, y) { return d[(y * 160 + x) * 4 + 1]; }, rows = [], top = -1, x, y, i;
+    for (y = 0; y < 256; y++) { for (x = 1; x < 160 && g(x, y) < 128; x++); if (x > 158) { rows.push(null); continue; } if (top < 0) top = y; var l = x - (g(x, y) - 128) / Math.max(1, g(x, y) - g(x - 1, y)); for (x = 158; x > 0 && g(x, y) < 128; x--); rows.push([l / 160, (x + 1 + (g(x, y) - 128) / Math.max(1, g(x, y) - g(x + 1, y))) / 160]); }
+    var out = []; for (i = 0; i < RW; i++) { y = Math.round(top + (i + .5) / RW * (250 - top)); while (y > top && !rows[y]) y--; out.push(rows[y] || [.4, .6]); } return { top: top / 256, rows: out };
+  }
+  function even(a, n, f) { return a.map(function (_, i) { var s = []; for (var j = -n; j <= n; j++) s.push(a[clamp(i + j, 0, a.length - 1)]); return f(s); }); }
+  function middle(s) { return s.sort(function (a, b) { return a - b; })[s.length >> 1]; } function mean(s) { return s.reduce(function (a, b) { return a + b; }) / s.length; }
+  function join(a, b) {
+    var A = outline(a), B = outline(b), col = function (R, i) { return even(even(R.rows.map(function (r) { return r[i]; }), 3, middle), 2, mean); }, al = col(A, 0), ar = col(A, 1), bl = col(B, 0), br = col(B, 1), px = new Float32Array(RW * 4), lim = .06;
+    for (var i = 0; i < RW; i++) { px[i * 4] = al[i]; px[i * 4 + 1] = ar[i]; px[i * 4 + 2] = clamp(bl[i] - al[i], -lim, lim); px[i * 4 + 3] = clamp(br[i] - ar[i], -lim, lim); }
+    if (!shape) shape = gl.createTexture(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, shape); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, RW, 1, 0, gl.RGBA, gl.FLOAT, px);
+    [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_MIN_FILTER, gl.LINEAR]].forEach(function (p) { gl.texParameteri(gl.TEXTURE_2D, p[0], p[1]); }); seam = [A.top, Math.abs(B.top - A.top) < .04 ? B.top : A.top]; gl.activeTexture(gl.TEXTURE0);
+  }
   function man(p, use, y) { use(p); gl.uniform4f(p.u("mx"), M.mix, M.a, y || 0, 0); gl.uniform2f(p.u("at"), M.x, M.z); }
   function under(use) { man(P.shade, use, 1); draw(ground); pair(P.man); man(P.man, use, .11); draw(M.glow); }
-  function pair(p) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, P2[now].tx); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, P2[1 - now].tx); gl.useProgram(p.g); gl.uniform1i(p.u("t"), 0); gl.uniform1i(p.u("c"), 1); }
+  function pair(p) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, P2[now].tx); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, P2[1 - now].tx); gl.useProgram(p.g); gl.uniform1i(p.u("t"), 0); gl.uniform1i(p.u("c"), 1); gl.uniform1i(p.u("w"), 2); gl.uniform2f(p.u("hd"), seam[0], seam[1]); }
   function person(use) { pair(P.man); man(P.man, use, 0); draw(body); }
 
   /* how far off he stands: far enough that his shoes clear the choices below him, or on a phone that he stands well behind them */
@@ -261,7 +297,7 @@
   /* you picked: he answers, turns, and leads the way */
   function guide(d) {
     if (dead) { openPanel(d.id); return; } if (M.walk) return; if (open) leave(true); if (asking) closePanel(); back = null; picking = false; lit = d; caption(GO[d.id]); ROOT.classList.remove("talking", "silent"); shut();
-    var x1 = d.edge - d.side * .42, z1 = d.zp + .25, z0 = M.on ? M.to : 0, D = z1 - z0, end = d.side < 0 ? "here" : "herer", me = M.walk = { d: d, x0: M.x, x1: x1, z0: z0, D: D, end: end, at: cam.z, part: "wait", s: 0, since: performance.now() };
+    var x1 = d.edge - d.side * .42, z1 = d.zp + .25, z0 = M.on ? M.to : 0, D = z1 - z0, end = d.side < 0 ? "here" : "herer", me = M.walk = { d: d, x0: M.x, x1: x1, z0: z0, D: D, end: end, at: cam.z, ax: cam.x, clock: 0, part: "wait", s: 0, since: performance.now() };
     ROOT.classList.add("walking"); quiet = Date.now() + 900; var voice = speech("line-" + d.id);
     if (!M.ok || !M.on || D < 1) { skip(); return; }
     /* the page moves along with you, so scrolling carries on from that desk */
@@ -274,10 +310,10 @@
   /* where he is on the way, from the clock of the film that is playing */
   function along(w) {
     if (w.part === "lead") { var u = M.t - 1.2; return u <= 0 ? 0 : w.v * (u < .5 ? .5 * (Math.pow(u / .5, 3) - Math.pow(u / .5, 4) / 2) : u - .25); }
-    if (w.part === "end") { var q = CLIP[w.end].stop, r = clamp(M.t / q, 0, 1); return w.v * (w.swap - 1.45 + q * (r - r * r * r + r * r * r * r / 2)); } return 0;
+    if (w.part === "end") { var q = CLIP[w.end].stop, r = clamp(M.t / q, 0, 1); return w.hold + (w.D - w.hold) * 2 * (r - r * r * r + r * r * r * r / 2); } return 0;
   }
   function follow() {
-    var w = M.walk, p = clamp(w.s / w.D, 0, 1), f = front(w.d, true), e = ease(.35, 1, p), g = mix(w.z0 - w.at, 3.1, ease(0, .5, p)); return { x: mix(M.x * .5, f.x, e), z: mix(M.z - g, f.z, e), w: 4.6 };
+    var w = M.walk, f = front(w.d, true), q = clamp((w.clock || 0) / (w.swap + CLIP[w.end].front), 0, 1), e = q * q * (3 - 2 * q); return { x: mix(w.ax, f.x, ease(.45, 1, q)), z: Math.min(mix(w.at, f.z, e), Math.max(w.at, M.z - 2.5)), w: 6 };
   }
   function arrive() { var w = M.walk; M.walk = null; ROOT.classList.remove("walking"); lit = null; M.at = w.d; M.home = false; shift(w.d); openPanel(w.d.id); }
   /* in a hurry: straight to the desk, and he is there when you get there */
@@ -300,8 +336,8 @@
     if (n === "talk" && !w) { for (var a = 0, b = -1; a < WHEN.length; a++) if (M.t >= WHEN[a] - .05) b = a; if (b >= 0) { caption(SAYS[b][0]); lit = SAYS[b][1] ? desk(SAYS[b][1]) : null; } if (M.t > CLIP.talk.len - .3 && !M.next) { M.next = true; ROOT.classList.remove("talking", "silent"); lit = null; stand(.3).then(function () { M.next = false; }); caption("So, what are you looking to do?"); } }
     if (w) {
       if (w.part === "line" && M.t > CLIP[n].len - .12) { w.part = "turn"; play("lead", .2).then(function (q) { w.part = "lead"; q.v.playbackRate = 1; setTimeout(function () { if (M.walk === w) cue(w.end).catch(fail); }, 320); }).catch(function (e) { if (e && M.walk === w) skip(); }); }
-      if (w.part === "lead" && M.t >= w.swap - .05) { w.part = "swap"; var s0 = along({ part: "lead", v: w.v }); play(w.end, .1).then(function (q) { w.part = "end"; q.v.playbackRate = 1; setTimeout(function () { cue("idle").catch(fail); }, 300); }).catch(function (e) { if (e && M.walk === w) skip(); }); w.hold = s0; }
-      if (M.walk === w) { if (w.part === "swap") w.s += w.v * dt; else w.s = Math.max(w.s, along(w)); var p = clamp(w.s / w.D, 0, 1); M.z = w.z0 + w.D * p; M.x = mix(w.x0, w.x1, ease(.4, 1, p)); if (w.part === "end" && M.t > CLIP[w.end].front - .1) { M.x = w.x1; M.z = M.to = w.z0 + w.D; arrive(); } }
+      if (w.part === "lead" && M.t >= w.swap - .05) { w.part = "swap"; play(w.end, .1).then(function (q) { w.hold = w.s; w.part = "end"; q.v.playbackRate = 1; setTimeout(function () { cue("idle").catch(fail); }, 300); }).catch(function (e) { if (e && M.walk === w) skip(); }); }
+      if (M.walk === w) { if (w.part !== "wait" && w.part !== "line") w.clock += dt; if (w.part === "swap") w.s += w.v * dt; else w.s = Math.max(w.s, along(w)); var p = clamp(w.s / w.D, 0, 1); M.z = w.z0 + w.D * p; M.x = mix(w.x0, w.x1, ease(.4, 1, p)); if (w.part === "end" && M.t > CLIP[w.end].front - .1) { M.x = w.x1; M.z = M.to = w.z0 + w.D; arrive(); } }
       again = true;
     } else if ((n === "here" || n === "herer") && M.t > CLIP[n].len - .25 && !M.next) { M.next = true; stand(.25).then(function () { M.next = false; }); }
     return again;
@@ -431,7 +467,7 @@
     $("#flOn").addEventListener("click", function () { var n = Math.round(progress() * (stops.length - 1)); if (n < stops.length - 1) goStop(n + 1); });
     cv.addEventListener("click", function (e) { var r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; if (M.walk) { skip(); return; } if (open) { if (!asking) leave(true); return; } if (onHim(x, y)) { hear.click(); return; } var d = hit(x, y); if (d) go(d); });
     document.addEventListener("keydown", function (e) { if (e.key !== "Escape" || dead) return; if (M.walk) skip(); else if (asking) closePanel(); else leave(); });
-    if (matchMedia("(pointer: fine)").matches) addEventListener("pointermove", function (e) { far.x = (e.clientX / innerWidth - .5) * 2; far.y = (e.clientY / innerHeight - .5) * 2; if (e.target === cv && ready && !dead) { var r = cv.getBoundingClientRect(); cv.style.cursor = !open && !M.walk && (onHim(e.clientX - r.left, e.clientY - r.top) || hit(e.clientX - r.left, e.clientY - r.top)) ? "pointer" : ""; } }, { passive: true });
+    if (matchMedia("(pointer: fine)").matches) addEventListener("pointermove", function (e) { far.x = (e.clientX / innerWidth - .5) * 2; far.y = (e.clientY / innerHeight - .5) * 2; if (e.target === cv && ready && !dead) { var r = cv.getBoundingClientRect(); var X = e.clientX - r.left, Y = e.clientY - r.top, him = !open && !M.walk && onHim(X, Y); hot = !open && !M.walk && !him ? hit(X, Y) : null; cv.style.cursor = him || hot ? "pointer" : ""; } else if (e.target !== cv) hot = null; }, { passive: true });
     /* the first click on the floor also turns the sound on, unless the visitor switched it off or is about to speak */
     ROOT.addEventListener("click", function (e) { if (dead) return; if (!M.on && !M.ok && !M.walk && !open) { M.ok = true; come(true); } if (!sound && !st.mute && !e.target.closest("#ofSound, .of-mic, #mqHear")) setSound(true); });
     soundB.addEventListener("click", function () { st.mute = sound; if (sound) { shut(); if (ROOT.classList.contains("talking")) ROOT.classList.add("silent"); } setSound(!sound); });

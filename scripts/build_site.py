@@ -500,7 +500,7 @@ def academy():
          "The Moses Agentic Academy teaches individuals to use AI and to build, deploy and operate agents, with one-on-one consulting.", body, "/academy/")
 
 
-FLOOR = "20261223n"
+FLOOR = "20261223r"
 DESKS = (
     ("cre", "CRE Finance", "Graham", "Debt and equity for commercial real estate.",
      ("Purchase, refinance, bridge and construction loans", "Mezzanine, preferred and joint venture equity", "Multifamily, mixed-use, retail, office, industrial and hospitality")),

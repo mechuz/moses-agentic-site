@@ -20,12 +20,12 @@
      edge in the picture (the ends are round, half a metre deep); rim: the outline of the end on the aisle, from the top down; who, head: the person */
   var F = 1280, CX = 960, CY = 366, EYE = 1.5;
   var DESKS = [
-    { id: "cre", row: 0, side: -1, box: [-290, 350, 920, 613], z: 3.653, high: 0.816, u: [-250.0, 593.6], rim: [591.4, 594.5, 594.5, 594.1, 593.6, 593.2, 593.2], who: 236.7, head: 377.4 },
-    { id: "ci", row: 0, side: 1, box: [1270, 350, 920, 613], z: 3.571, high: 0.801, u: [1324.4, 2182.8], rim: [1330.2, 1325.7, 1324.4, 1324.4, 1324.4, 1324.4, 1325.7], who: 1697.7, head: 380.5 },
-    { id: "sales", row: 1, side: -1, box: [300, 340, 507, 338], z: 6.589, high: 0.729, u: [358.2, 773.6], rim: [770.1, 772.8, 774.1, 774.6, 774.3, 773.1, 770.6], who: 557.7, head: 364.3 },
-    { id: "lease", row: 1, side: 1, box: [1130, 340, 507, 338], z: 6.578, high: 0.724, u: [1159.0, 1577.1], rim: [1164.9, 1161.2, 1159.5, 1158.5, 1158.2, 1158.5, 1160.9], who: 1363.2, head: 360.3 },
-    { id: "research", row: 2, side: -1, box: [455, 335, 432, 288], z: 9.412, high: 0.653, u: [478.2, 850.3], rim: [848.0, 850.1, 850.5, 850.3, 850.3, 850.1, 848.4], who: 697.7, head: 360.7 },
-    { id: "uw", row: 2, side: 1, box: [1050, 335, 432, 288], z: 9.538, high: 0.672, u: [1079.5, 1442.3], rim: [1081.6, 1079.3, 1079.3, 1079.3, 1079.5, 1079.5, 1081.2], who: 1211.4, head: 365.4 }];
+    { id: "cre", row: 0, side: -1, box: [-290, 350, 920, 613], z: 3.653, high: 0.816, u: [-250.0, 593.6], rim: [591.4, 592.7, 593.6, 594.1, 594.5, 594.5, 594.1, 593.6, 593.2, 593.2], who: 236.7, head: 377.4 },
+    { id: "ci", row: 0, side: 1, box: [1270, 350, 920, 613], z: 3.571, high: 0.801, u: [1324.4, 2182.8], rim: [1330.2, 1328.8, 1327.5, 1326.2, 1325.3, 1324.4, 1324.4, 1324.4, 1324.4, 1325.7], who: 1697.7, head: 380.5 },
+    { id: "sales", row: 1, side: -1, box: [300, 340, 507, 338], z: 6.589, high: 0.729, u: [358.2, 773.6], rim: [770.1, 770.9, 771.6, 772.3, 773.1, 773.8, 774.6, 774.3, 772.8, 770.6], who: 557.7, head: 364.3 },
+    { id: "lease", row: 1, side: 1, box: [1130, 340, 507, 338], z: 6.578, high: 0.724, u: [1159.0, 1577.1], rim: [1164.9, 1164.2, 1163.2, 1162.2, 1160.9, 1159.5, 1158.5, 1158.2, 1158.7, 1160.9], who: 1363.2, head: 360.3 },
+    { id: "research", row: 2, side: -1, box: [455, 335, 432, 288], z: 9.412, high: 0.653, u: [478.2, 850.3], rim: [848.0, 848.4, 849.0, 849.7, 850.1, 850.5, 850.5, 850.3, 850.1, 848.4], who: 697.7, head: 360.7 },
+    { id: "uw", row: 2, side: 1, box: [1050, 335, 432, 288], z: 9.538, high: 0.672, u: [1079.5, 1442.3], rim: [1081.6, 1080.6, 1079.7, 1079.3, 1079.3, 1079.3, 1079.3, 1079.5, 1079.5, 1081.2], who: 1211.4, head: 365.4 }];
   DESKS.forEach(function (d) {
     d.zp = d.z + .75; d.x = (d.who - CX) * d.zp / F; d.y = (CY - d.head) * d.zp / F; d.edge = (d.u[d.side < 0 ? 1 : 0] - CX) * (d.z + .5) / F; d.far = (d.u[d.side < 0 ? 0 : 1] - CX) * (d.z + .5) / F;
     d.front = function (u) { var t = clamp((u - d.u[0]) / (d.u[1] - d.u[0]), 0, 1), e = clamp(1 - Math.min(t, 1 - t) / .19, 0, 1); return d.z + .5 * (1 - Math.sqrt(1 - e * e)); };
@@ -41,7 +41,7 @@
     /* the first picture of the room, thrown back onto the walls it came from; k.x: 0 floor, 1 wall or ceiling, 2 glass */
     room: "#version 300 es\nprecision highp float;in vec3 p;in vec4 k;uniform sampler2D t,c,h;uniform vec3 cam;uniform vec2 f[10];out vec4 o;" + PIC +
       "void main(){vec3 q=p;if(k.w>.5){if(q.z<k.y)q.z=2.*k.y-q.z;}else q.z=max(q.z,k.y);vec2 u=pic(q);if(k.x<.5){if(u.x<-256.)u.x=-512.-u.x;if(u.x>2194.)u.x=4388.-u.x;}else u.x=clamp(u.x,-258.,2196.);vec3 r=texture(t,(u-vec2(-290.,-166.))/vec2(2500.,1250.)).rgb;if(k.x<.5)r*=1.-texture(h,vec2(p.x+6.5,p.z-1.)/13.).r*vec3(1.,.98,.96);" +
-      "if(k.x>1.5&&u.x>479.&&u.x<1437.){float vb=366.+1920./p.z,w=max(fwidth(u.x),.35);if(u.y>133.&&u.y<vb+2.){vec3 d=p-cam;vec3 g=cam+d*((55.-cam.z)/d.z);r=texture(c,(pic(g)-vec2(320.7,40.4))/vec2(1240.,452.6)).rgb;" +
+      "if(k.x>1.5&&u.x>479.&&u.x<1437.){float vb=366.+1920./p.z,w=max(fwidth(u.x),.35);if(u.y>133.&&u.y<vb+2.){vec3 d=p-cam;vec3 g=cam+d*((55.-cam.z)/d.z);vec2 cu=(pic(g)-vec2(440.7,40.4))/vec2(1240.,452.6);cu.x=abs(cu.x);r=texture(c,cu).rgb;" +
       "float s=0.,l=0.;for(int i=0;i<10;i++){float e=smoothstep(f[i].x-w,f[i].x+w*.3,u.x)*(1.-smoothstep(f[i].y-w*.3,f[i].y+w,u.x));s=max(s,e);l+=e*smoothstep(f[i].x,f[i].y,u.x);}" +
       "s=max(s,max(smoothstep(vb-2.5-w,vb-2.5,u.y),1.-smoothstep(136.,136.+w,u.y)));r=mix(r,vec3(.115,.125,.14)+.07*l,s);}}o=vec4(r,1.);}",
     /* a desk: its own picture; around the round end, where the picture stops, the oak carries on (k: picture point, 1, shade) */
@@ -95,12 +95,12 @@
     });
     var w = us.length, grid = function (o, w, c, r) { for (j = 0; j < r - 1; j++) for (i = 0; i < c - 1; i++) { var k = o + j * w + i; ix.push(k, k + w + 1, k + 1, k, k + w, k + w + 1); } }; grid(0, w, w, m + 1);
     /* the end: from its edge in the picture, around and back */
-    var s = d.side, o = v.length / 7, inn = s * (d.u[1] - d.u[0]) * .03;
+    var RIM = [0, .03, .07, .12, .2, .32, .48, .66, .84, 1], s = d.side, o = v.length / 7, inn = s * (d.u[1] - d.u[0]) * .03;
     d.rim.forEach(function (u0, h) {
-      var y = -mix(d.high + .004, 1.44, h / 6), z0 = Math.max(d.front(u0), h && h < 6 ? d.z + .5 : 0), x0 = (u0 - CX) * z0 / F, r = Math.hypot(x0, z0), dx = x0 / r, dz = z0 / r, nx = s < 0 ? -dz : dz, nz = s < 0 ? dx : -dx, A = [];
-      for (i = 0; i <= 8; i++) { var g = i / 8 * 1.5; A.push([x0 + .42 * (dx * Math.sin(g) + nx * (1 - Math.cos(g))), z0 + .42 * (dz * Math.sin(g) + nz * (1 - Math.cos(g))), i / 8]); } if (s > 0) A.reverse();
+      var y = -mix(d.high + .004, 1.44, RIM[h]), z0 = d.front(u0), x0 = (u0 - CX) * z0 / F, r = Math.hypot(x0, z0), dx = x0 / r, dz = z0 / r, nx = s < 0 ? -dz : dz, nz = s < 0 ? dx : -dx, A = [];
+      for (i = 0; i <= 8; i++) { var g = i / 8 * 1.5; A.push([x0 + .42 * (dx * Math.sin(g) + nx * (1 - Math.cos(g))), z0 + .42 * (dz * Math.sin(g) + nz * (1 - Math.cos(g))), i / 8]); } /* it starts a little way under the front, so no gap can open between them */ var u9 = u0 + inn * .3, z9 = d.front(u9) + .012; A.unshift([(u9 - CX) * z9 / F, z9, 0]); if (s > 0) A.reverse();
       A.forEach(function (p) { v.push(p[0] + (s < 0 ? -.004 : .004), y, p[1], u0 + inn, CY - F * y / z0, 1, .22 * p[2]); });
-    }); /* the end first, so the front lies over its edge */ var n0 = ix.length; grid(o, 9, 9, 7); ix = ix.slice(n0).concat(ix.slice(0, n0));
+    }); /* the end first, so the front lies over its edge */ var n0 = ix.length; grid(o, 10, 10, RIM.length); ix = ix.slice(n0).concat(ix.slice(0, n0));
     return mesh(v, ix);
   }
   /* two guest chairs in front of every desk, out of one sheet of four: [left, top, right, bottom, height for its width] */
@@ -157,6 +157,11 @@
   function spring(k, to, w, dt) { var v = "v" + k, a = w * w * (to - cam[k]) - 2 * w * cam[v]; cam[v] += a * dt; cam[k] += cam[v] * dt; }
   /* between two desks you walk in the aisle, not through the furniture */
   function aisle(x, z) { var lim = 9; for (var r = 0; r < 3; r++) { var d = DESKS[r * 2], k = ease(d.z - 1.15, d.z - .35, z) * (1 - ease(d.z + .8, d.z + 1.15, z)); if (k > 0) lim = Math.min(lim, mix(3.4, .72, k)); } return clamp(x, -lim, lim); }
+  /* beside a desk the camera is held to the aisle; once past it, it drifts out again instead of springing loose */
+  function drift(dt) {
+    var want = aisle(cam.x, cam.z), lim = Math.abs(aisle(99, cam.z)); if (Math.abs(want - cam.x) > .001) cam.held = true; if (!cam.held) { cam.s = want; cam.sv = 0; return; }
+    for (var i = 0; i < 2; i++) { cam.sv += (17 * (want - cam.s) - 8.25 * cam.sv) * dt / 2; cam.s += cam.sv * dt / 2; } if (Math.abs(cam.s) > lim) { cam.s = cam.s < 0 ? -lim : lim; cam.sv = 0; } if (Math.abs(want - cam.s) < .002 && Math.abs(want - cam.x) < .001) cam.held = false;
+  }
   function matrix(c, yaw) {
     var w = V.w, h = V.h, f = V.f, n = .06, z1 = 90, cs = Math.cos(yaw), sn = Math.sin(yaw), a = 2 * f / w, b = 2 * V.cx / w - 1, d = 2 * f / h, e = 1 - 2 * (V.cy - rise) / h, g = (z1 + n) / (z1 - n), i = -2 * z1 * n / (z1 - n);
     /* view: x' = cs x - sn z, z' = sn x + cs z */
@@ -166,7 +171,7 @@
   function render(c, yaw) {
     var m = matrix(c, yaw), use = function (p) { gl.useProgram(p.g); gl.uniformMatrix4fv(p.u("m"), false, m); }, bind = function (t, n) { gl.activeTexture(gl.TEXTURE0 + (n || 0)); gl.bindTexture(gl.TEXTURE_2D, t); };
     gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(.86, .85, .84, 1); gl.clear(gl.COLOR_BUFFER_BIT);
-    use(P.room); bind(tex.shade, 2); bind(tex.city, 1); bind(tex.room, 0); gl.uniform1i(P.room.u("h"), 2); gl.uniform1i(P.room.u("t"), 0); gl.uniform1i(P.room.u("c"), 1); gl.uniform3f(P.room.u("cam"), c.x, c.y, c.z); gl.uniform2fv(P.room.u("f"), FRAMES); draw(room);
+    use(P.room); bind(tex.shade, 3); bind(tex.city, 1); bind(tex.room, 0); gl.uniform1i(P.room.u("h"), 3); gl.uniform1i(P.room.u("t"), 0); gl.uniform1i(P.room.u("c"), 1); gl.uniform3f(P.room.u("cam"), c.x, c.y, c.z); gl.uniform2fv(P.room.u("f"), FRAMES); draw(room);
     use(P.plain); gl.uniform1i(P.plain.u("t"), 0); gl.uniform1f(P.plain.u("pict"), 1); bind(tex.logo); draw(logo); gl.uniform1f(P.plain.u("pict"), 0); draw(lamps);
     gl.frontFace(gl.CCW); var him = M.on && M.a > .01 && M.z - c.z > .25; if (him) under(use);
     var seats = function (d) { var gap = d.sz - c.z; if (gap < .4) return; use(P.plain); gl.uniform1i(P.plain.u("t"), 0); gl.uniform1f(P.plain.u("pict"), 1); bind(tex.seats); draw(d.seats); };
@@ -197,10 +202,10 @@
     if (dead) return; requestAnimationFrame(tick); var dt = Math.min(.05, (ms - last) / 1000 || .016); last = ms;
     var r = ROOT.getBoundingClientRect(), on = r.bottom > 0 && r.top < innerHeight && !document.hidden; if (on !== seen) { seen = on; awake(on); } if (!on || !ready) return;
     if (stage.clientWidth !== V.w || stage.clientHeight !== V.h) { size(); placed = false; }
-    var moved = live(dt), a = aim(); if (!placed) { cam.x = a.x; cam.z = a.z; cam.vx = cam.vz = 0; placed = true; }
-    for (var i = 0; i < 2; i++) { spring("x", a.x, a.w, dt / 2); spring("z", a.z, a.w, dt / 2); } var k = 1 - Math.exp(-dt * 3.5); lean.x += (far.x - lean.x) * k; lean.y += (far.y - lean.y) * k;
+    var moved = live(dt), a = aim(); if (!placed) { cam.x = a.x; cam.z = a.z; cam.vx = cam.vz = 0; cam.s = aisle(cam.x, cam.z); cam.sv = 0; cam.held = false; placed = true; }
+    for (var i = 0; i < 2; i++) { spring("x", a.x, a.w, dt / 2); spring("z", a.z, a.w, dt / 2); } drift(dt); var k = 1 - Math.exp(-dt * 3.5); lean.x += (far.x - lean.x) * k; lean.y += (far.y - lean.y) * k;
     var lift = solo && open && !M.walk ? .13 * V.h : 0; rise += (lift - rise) * (1 - Math.exp(-dt * 5)); if (Math.abs(lift - rise) < .3) rise = lift;
-    var c = { x: aisle(cam.x, cam.z) + lean.x * .2, y: lean.y * -.07, z: cam.z }, yaw = lean.x * .012, key = [c.x.toFixed(4), c.y.toFixed(4), c.z.toFixed(4), !!open, asking, picking, lit && lit.id, hot && hot.id, rise.toFixed(1), V.w, V.h].join(); if (key === drawn && !moved) return; drawn = key;
+    var c = { x: cam.s + lean.x * .2, y: lean.y * -.07, z: cam.z }, yaw = lean.x * .012, key = [c.x.toFixed(4), c.y.toFixed(4), c.z.toFixed(4), !!open, asking, picking, lit && lit.id, hot && hot.id, rise.toFixed(1), V.w, V.h].join(); if (key === drawn && !moved) return; drawn = key;
     render(c, yaw); labels(c, yaw); if (!ROOT.classList.contains("live")) ROOT.classList.add("live");
     var p = progress(), n = Math.round(p * (stops.length - 1)); ROOT.classList.toggle("moved", p > .1); ROOT.classList.toggle("end", n === stops.length - 1);
     var t = n === stops.length - 1 ? "Choose a desk, or start a new request" : p > .04 ? "Keep scrolling to walk forward" : "Or scroll forward and choose a desk"; if (hintT.textContent !== t) hintT.textContent = t;
@@ -212,7 +217,7 @@
   function leave(keep) { if (!open) return; var d = open; open = null; d.card.classList.remove("on"); d.card.hidden = true; ROOT.classList.remove("at-desk"); if (!keep && back) back.focus({ preventScroll: true }); }
   addEventListener("scroll", function () { if (dead || Date.now() < quiet || Math.abs(scrollY - y0) < 50) return; if (M.walk) skip(); else if (open && !asking) leave(true); }, { passive: true });
   /* which desk is under the pointer: the desk itself, or the person behind it */
-  function hit(x, y) { var c = { x: aisle(cam.x, cam.z), y: 0, z: cam.z }; for (var i = 0; i < 6; i++) { var d = DESKS[i]; if (d.z - c.z < .5) continue; var a = project(c, 0, d.edge, -EYE, d.z), b = project(c, 0, d.far, -d.high, d.z), h = project(c, 0, d.x, d.y, d.zp); if (y < a[1] && (y > b[1] ? x > Math.min(a[0], b[0]) && x < Math.max(a[0], b[0]) : y > h[1] && Math.abs(x - h[0]) < V.f * .46 / h[2])) return d; } return null; }
+  function hit(x, y) { var c = { x: cam.s, y: 0, z: cam.z }; for (var i = 0; i < 6; i++) { var d = DESKS[i]; if (d.z - c.z < .5) continue; var a = project(c, 0, d.edge, -EYE, d.z), b = project(c, 0, d.far, -d.high, d.z), h = project(c, 0, d.x, d.y, d.zp); if (y < a[1] && (y > b[1] ? x > Math.min(a[0], b[0]) && x < Math.max(a[0], b[0]) : y > h[1] && Math.abs(x - h[0]) < V.f * .46 / h[2])) return d; } return null; }
 
   /* ------------------------------------------------------------------ Marius: he comes up, introduces the team, and walks you over
      Two players take turns, so the next film is always ready before the last one ends. His films share one frame
@@ -269,7 +274,7 @@
   }
   function man(p, use, y) { use(p); gl.uniform4f(p.u("mx"), M.mix, M.a, y || 0, 0); gl.uniform2f(p.u("at"), M.x, M.z); }
   function under(use) { man(P.shade, use, 1); draw(ground); pair(P.man); man(P.man, use, .11); draw(M.glow); }
-  function pair(p) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, P2[now].tx); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, P2[1 - now].tx); gl.useProgram(p.g); gl.uniform1i(p.u("t"), 0); gl.uniform1i(p.u("c"), 1); gl.uniform1i(p.u("w"), 2); gl.uniform2f(p.u("hd"), seam[0], seam[1]); }
+  function pair(p) { if (shape) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, shape); } gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, P2[now].tx); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, P2[1 - now].tx); gl.useProgram(p.g); gl.uniform1i(p.u("t"), 0); gl.uniform1i(p.u("c"), 1); gl.uniform1i(p.u("w"), 2); gl.uniform2f(p.u("hd"), seam[0], seam[1]); }
   function person(use) { pair(P.man); man(P.man, use, 0); draw(body); }
 
   /* how far off he stands: far enough that his shoes clear the choices below him, or on a phone that he stands well behind them */
@@ -475,7 +480,7 @@
   }
   /* a sign or a desk is a choice too: with Marius in front of you he takes you there, otherwise you walk up to it yourself */
   function go(d) { if (picking && M.on && !M.walk) guide(d); else visit(d); }
-  function onHim(x, y) { if (!M.on || !picking || M.a < .5) return false; var c = { x: aisle(cam.x, cam.z), y: 0, z: cam.z }, a = project(c, 0, M.x, .32, M.z), b = project(c, 0, M.x, -EYE, M.z); return Math.abs(x - a[0]) < V.f * .3 / a[2] && y > a[1] && y < b[1]; }
+  function onHim(x, y) { if (!M.on || !picking || M.a < .5) return false; var c = { x: cam.s, y: 0, z: cam.z }, a = project(c, 0, M.x, .32, M.z), b = project(c, 0, M.x, -EYE, M.z); return Math.abs(x - a[0]) < V.f * .3 / a[2] && y > a[1] && y < b[1]; }
 
   /* ------------------------------------------------------------------ sound: his voice, and a loop of music cut to the bar, so it never stumbles */
   var AC = window.AudioContext || window.webkitAudioContext, ac = null, gain = null, vocal = null, tune = null, sound = false, bank = {}, saying = null, LOOP = {"music": 91.7197, "music-city": 45.6, "music-bright": 62.9508};

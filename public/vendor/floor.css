@@ -27,7 +27,7 @@
 .fl button:focus-visible, .fl input:focus-visible, .fl textarea:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; } .fl h2:focus, .fl p:focus, #ofDone:focus { outline: none; }
 
 /* the words on the floor */
-.fl-foot { position: absolute; left: 0; right: 0; bottom: 0; display: grid; justify-items: center; gap: 12px; padding: 48px 20px clamp(12px, 2.2vh, 24px); text-align: center; pointer-events: none; background: linear-gradient(to top, rgba(236,231,225,.96) 0, rgba(236,231,225,.86) calc(100% - 90px), rgba(236,231,225,0) 100%); transition: opacity .3s; }
+.fl-foot { position: absolute; left: 0; right: 0; bottom: 0; display: grid; justify-items: center; gap: 12px; padding: 48px 20px clamp(12px, 2.2vh, 24px); text-align: center; pointer-events: none; background: linear-gradient(to top, rgba(236,231,225,.96) 0, rgba(236,231,225,.86) calc(100% - 90px), rgba(236,231,225,0) 100%); transition: opacity .4s, visibility 0s; }
 .fl-foot > * { pointer-events: auto; }
 .fl-title { position: absolute; z-index: 1; left: 0; right: 0; top: clamp(14px, 2.4vh, 26px); margin: 0; text-align: center; color: var(--navy); font: 600 clamp(1.5rem, 2.5vw, 2.5rem)/1.05 var(--ms-f); letter-spacing: -.028em; pointer-events: none; transition: opacity .3s; }
 .fl.at-desk .fl-title, .fl.walking .fl-title, .fl.moved .fl-title { opacity: 0; }
@@ -35,15 +35,15 @@
 /* the sound button keeps clear of the card and its close button */
 @media (min-width: 861px) { .fl.at-desk:not(.left) .fl-snd { right: auto; left: clamp(14px, 3vw, 40px); } }
 /* what Marius says, and what you can pick */
-.fl-pick { display: none; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 18px; } .fl.picking .fl-pick { display: flex; }
+.fl-pick { display: none; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 18px; } .fl:is(.picking, .walking) .fl-pick { display: flex; }
 .fl-says { margin: 0; min-height: 1.25em; color: var(--navy); font: 600 clamp(1.25rem, 1.75vw, 1.7rem)/1.25 var(--ms-f); letter-spacing: -.018em; text-wrap: balance; } .fl-says b { color: var(--ms-blue); font-weight: 600; margin-right: .3em; } .fl-says i { border: 1px solid currentColor; border-radius: 6px; padding: 0 .3em; font-size: .7em; vertical-align: .1em; }
 .fl-hear { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 18px 0 14px; border: 2px solid var(--navy); border-radius: 999px; background: transparent; color: var(--navy); font: 600 1rem/1 var(--ms-f); cursor: pointer; } .fl-hear:hover { background: var(--navy); color: #fff; } .fl-hear:hover svg { fill: #fff; } .fl-hear:hover .w { stroke: #fff; }
 .fl-hear svg { width: 20px; height: 20px; fill: var(--navy); } .fl-hear .w { fill: none; stroke: var(--navy); stroke-width: 2; stroke-linecap: round; } .fl-hear .b, .fl-hear .c, .fl.talking .fl-hear .a { display: none; } .fl.talking .fl-hear .c, .fl.silent .fl-hear .b { display: inline; } .fl.silent .fl-hear .c { display: none; }
 .fl.silent .fl-hear { background: var(--ms-blue); border-color: var(--ms-blue); color: #fff; } .fl.silent .fl-hear svg { fill: #fff; } .fl.silent .fl-hear .w { stroke: #fff; animation: ofWave 1.4s ease-in-out infinite; } @keyframes ofWave { 50% { opacity: .15; } }
 .fl-opts { flex: 1 0 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; } .fl-opts button { min-height: 52px; padding: 0 22px; border: 0; border-radius: 999px; background: #fff; color: var(--navy); font: 600 1.08rem/1.1 var(--ms-f); cursor: pointer; box-shadow: 0 10px 28px -12px rgba(6,24,52,.5); } .fl-opts button:hover, .fl-opts button:focus-visible { background: var(--ms-blue); color: #fff; }
-.fl.picking .fl-main[data-ask-marius] { display: none; } .fl-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 22px; } .fl:not(.picking) .fl-end { flex-direction: column; gap: 10px; }
-.fl.picking .fl-on { min-height: 44px; background: transparent; box-shadow: none; padding: 0 8px; font-size: 1.02rem; }
-.fl.walking .fl-foot { opacity: 0; visibility: hidden; }
+.fl:is(.picking, .walking) .fl-main[data-ask-marius] { display: none; } .fl-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 22px; } .fl:not(.picking):not(.walking) .fl-end { flex-direction: column; gap: 10px; }
+.fl:is(.picking, .walking) .fl-on { min-height: 44px; background: transparent; box-shadow: none; padding: 0 8px; font-size: 1.02rem; }
+.fl.walking .fl-foot { opacity: 0; visibility: hidden; transition: opacity .4s, visibility 0s .4s; } .fl.walking .fl-foot, .fl.walking .fl-foot * { pointer-events: none; }
 .fl-skip { display: none; position: absolute; right: clamp(14px, 3vw, 40px); bottom: 22px; min-height: 46px; padding: 0 22px; border: 0; border-radius: 999px; background: #fff; color: var(--navy); font: 600 1rem/1 var(--ms-f); cursor: pointer; box-shadow: var(--card); } .fl.walking .fl-skip { display: block; }
 .fl-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; }
 .fl-main, .fl-on { min-height: 54px; border-radius: 999px; padding: 0 28px; font: 600 1.1rem/1.1 var(--ms-f); cursor: pointer; border: 0; }
@@ -99,8 +99,8 @@
   .fl-qs { max-height: 63%; gap: 10px; } .fl-qs .of-small { font-size: .85rem; }
   .fl-title { left: 16px; right: 150px; top: 16px; text-align: left; font-size: 1.42rem; }
   /* on a phone the choices are a sheet, and Marius stands behind it */
-  .fl.picking .fl-foot { padding: 16px 14px 12px; gap: 8px; background: #fff; border-radius: 26px 26px 0 0; box-shadow: 0 -18px 50px -18px rgba(6,24,52,.45); }
-  .fl-pick { gap: 10px; } .fl-says { font-size: 1.14rem; } .fl-hear { min-height: 40px; } .fl-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; } .fl-opts button { min-height: 46px; padding: 0 8px; font-size: .98rem; box-shadow: none; background: var(--ms-pill, #EDF3FC); } .fl.picking .fl-on { min-height: 36px; } .fl-end { gap: 0; }
+  .fl:is(.picking, .walking) .fl-foot { padding: 16px 14px 12px; gap: 8px; background: #fff; border-radius: 26px 26px 0 0; box-shadow: 0 -18px 50px -18px rgba(6,24,52,.45); }
+  .fl-pick { gap: 10px; } .fl-says { font-size: 1.14rem; min-height: 2.6em; align-content: center; } .fl-hear { min-height: 40px; } .fl-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; } .fl-opts button { min-height: 46px; padding: 0 8px; font-size: .98rem; box-shadow: none; background: var(--ms-pill, #EDF3FC); } .fl:is(.picking, .walking) .fl-on { min-height: 36px; } .fl-end { gap: 0; }
   .of-mic { min-height: 54px; } .of-main { min-height: 52px; } .fl-qs textarea { height: 5.4em; }
 }
 @media (max-width: 420px) { .fl-row { flex-direction: column-reverse; gap: 9px; } }

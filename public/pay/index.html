@@ -39,7 +39,7 @@ h1 { font: 900 clamp(2.2rem, 6vw, 4rem)/.98 var(--d); letter-spacing: -.045em; m
     <div class="plan" id="plan"></div>
     <button class="btn" type="button" id="pay">Pay securely with Stripe</button>
     <p class="err" id="err" hidden>We could not open the secure checkout. Please try again, or reply to your welcome email and we will send the link another way.</p>
-    <p class="fine">You can pay by card, bank transfer (ACH), Apple Pay or Google Pay on the Stripe page. The plan bills monthly from today. After payment you can book your intake call.</p>
+    <p class="fine">You can pay by card, bank transfer (ACH), Apple Pay or Google Pay on the Stripe page. Each module bills monthly from the date its build starts. After payment you can book your intake call.</p>
   </section>
   <section id="bad" hidden>
     <h1>This payment link is not complete</h1>
@@ -56,12 +56,14 @@ h1 { font: 900 clamp(2.2rem, 6vw, 4rem)/.98 var(--d); letter-spacing: -.045em; m
   var m = /^cbos~([a-z.]{1,40})$/i.exec(p), keys = [];
   if (m) { var all = m[1].toLowerCase().split("."); keys = all.filter(function (k, i) { return CBOS[k] && all.indexOf(k) === i && !(k === "rc" && all.indexOf("rcx") > -1); }); }
   if (!keys.length) { document.getElementById("bad").hidden = false; return; }
+  /* the lower month 7 rates apply to the full package only (Max, December 23, 2026) */
+  var full = ["mk", "wm", "it", "bl", "pr"].every(function (k) { return keys.indexOf(k) > -1; }) && (keys.indexOf("rc") > -1 || keys.indexOf("rcx") > -1);
   var first = 0, later = 0, box = document.getElementById("plan");
   var row = function (a, b, cls) { var d = document.createElement("div"), x = document.createElement("span"), y = document.createElement("span"); x.textContent = a; y.textContent = b; d.appendChild(x); d.appendChild(y); if (cls) d.className = cls; box.appendChild(d); };
   row("Child Builders OS", "");
-  keys.forEach(function (k) { var c = CBOS[k]; first += c[1]; later += c[2]; row(c[0], c[1] === c[2] ? fmt(c[1]) + "/mo" : fmt(c[1]) + "/mo, then " + fmt(c[2]) + "/mo"); });
+  keys.forEach(function (k) { var c = CBOS[k]; first += c[1]; later += c[full ? 2 : 1]; row(c[0], !full || c[1] === c[2] ? fmt(c[1]) + "/mo" : fmt(c[1]) + "/mo, then " + fmt(c[2]) + "/mo"); });
   row("Due today (first month)", fmt(first), "tot");
-  row("Months 1 to 6, then month to month from month 7", fmt(first) + "/mo, then " + fmt(later) + "/mo");
+  if (full) row("Months 1 to 6, then month to month from month 7", fmt(first) + "/mo, then " + fmt(later) + "/mo"); else row("6-month minimum term, then month to month at the same price", fmt(first) + "/mo");
   document.getElementById("ok").hidden = false;
   var btn = document.getElementById("pay");
   btn.textContent = "Pay " + fmt(first) + " securely with Stripe";

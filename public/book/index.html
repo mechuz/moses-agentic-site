@@ -86,18 +86,20 @@ h1 { font: 900 clamp(2.2rem, 6vw, 4.2rem)/.98 var(--d); letter-spacing: -.045em;
     document.title = "Payment received | Moses Agentic";
     document.getElementById("paidbox").hidden = false;
     document.getElementById("paidsteps").hidden = false; document.getElementById("paidh2").hidden = false;
-    document.querySelector("#pick h1").textContent = "Book your kickoff call";
+    document.querySelector("#pick h1").textContent = "Book your intake call";
     document.querySelector("#pick .lead").textContent = "Pick a time that works for you. We will send a Google Meet invitation to the email address you enter.";
-    document.querySelector("#thanks h1").textContent = "Thank you. Your kickoff call is booked.";
+    document.querySelector("#thanks h1").textContent = "Thank you. Your intake call is booked.";
     try {
       var k = JSON.parse(sessionStorage.getItem("cbform") || "null");
       if (k) {
         var first = (k.nm || "").trim().split(/\s+/)[0];
-        document.getElementById("paidmsg").textContent = "Thank you" + (first ? ", " + first : "") + ". Your Child Builders OS subscription" + (k.biz ? " for " + k.biz : "") + " is active.";
+        document.getElementById("paidmsg").textContent = "Thank you" + (first ? ", " + first : "") + ". Your Child Builders subscription" + (k.biz ? " for " + k.biz : "") + " is active.";
         var m = /^cbos~([a-z.]+)$/i.exec(k.plan || "");
         if (m) {
           var all = m[1].toLowerCase().split("."), keys = all.filter(function (x, i) { return CBOS[x] && all.indexOf(x) === i && !(x === "rc" && all.indexOf("rcx") > -1); });
-          var a = 0, b = 0, rows = keys.map(function (x) { a += CBOS[x][1]; b += CBOS[x][2]; return "<div><span>✔️ " + esc(CBOS[x][0]) + "</span></div>"; }).join("");
+          /* the month 7 rates apply to the full package only */
+          var full = ["mk", "wm", "it", "bl", "pr"].every(function (x) { return keys.indexOf(x) > -1; }) && (keys.indexOf("rc") > -1 || keys.indexOf("rcx") > -1);
+          var a = 0, b = 0, rows = keys.map(function (x) { a += CBOS[x][1]; b += CBOS[x][full ? 2 : 1]; return "<div><span>✔️ " + esc(CBOS[x][0]) + "</span></div>"; }).join("");
           if (keys.length) { var sum = document.getElementById("paidsum");
             sum.innerHTML = rows + (a === b ? "<div class='t'><span>Monthly</span><span>" + money(a) + "/mo</span></div>"
               : "<div class='t'><span>Months 1 to 6</span><span>" + money(a) + "/mo</span></div><div class='t7'><span>From month 7</span><span>" + money(b) + "/mo</span></div>");

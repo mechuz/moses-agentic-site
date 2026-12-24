@@ -521,7 +521,7 @@ html:not(.v2) .co-fx { display: none; }
   }
   /* Boulder Builders OS: the page and section 1 of the agreement list this package only, and the content terms match its marketing package */
   if (bcode === "bbos") (function () {
-    VERSION += "+bbos-2026-12-24-modules-c";
+    VERSION += "+bbos-2026-12-24-modules-d";
     $$("#pick > h3, #pick > .quote-note").forEach(function (e) { e.hidden = true; });
     $$(".svc").forEach(function (r) { if (r.dataset.svc !== bcode) { r.querySelector("input[type=checkbox]").checked = false; r.style.display = "none"; } });
     var h = $("#more"), ld = $("#pick > .lead"), chg = $("#checkout .chg");
@@ -568,7 +568,14 @@ html:not(.v2) .co-fx { display: none; }
       '<p><b class="n">1A.8</b> <strong>Invoicing and late payment.</strong> The sales fee is invoiced separately. The autopay terms in Section 3 and the Day 1 to Day 30 steps in Section 4 do not apply to it. The interest and collection costs in Section 4 do.</p>' +
       '<p><b class="n">1A.9</b> <strong>After this agreement ends.</strong> The sales fee continues on every project covered by Section 1A.3 until your management fee on that project is collected in full.</p>' +
       '<p><b class="n">1A.10</b> <strong>Our role.</strong> We find and introduce clients. You decide which projects to take, set your own price and sign your own contracts. We do not act as a construction manager or a real estate broker. If a law, a public funding program or your client’s contract limits a fee of this kind or requires it to be disclosed, you tell us before you sign, and both sides follow that rule.</p>' +
-      '<p><b class="n">1A.11</b> <strong>First-year estimate.</strong> We estimate 2 signed construction management projects in the first year from the clients we bring you, based on the outreach we can carry out. This is an estimate, not a guarantee, and no fee depends on it.</p>');
+      '<p><b class="n">1A.11</b> <strong>First-year estimate.</strong> We estimate 2 signed construction management projects in the first year from the clients we bring you, based on the outreach we can carry out. This is an estimate, not a guarantee, and no fee depends on it.</p>' +
+      '<p><b class="n">1A.12</b> <strong>New York law.</strong> This section is governed by New York law and Section 18. This signed agreement is the written agreement for the sales fee that New York General Obligations Law § 5-701(a)(10) requires, where that law applies.</p>' +
+      '<p><b class="n">1A.13</b> <strong>Not a real estate commission.</strong> The sales fee pays for marketing and for introducing clients for your construction management services. No part of it is for selling, buying, leasing or financing real estate, or is a commission under Article 12-A of the New York Real Property Law.</p>' +
+      '<p><b class="n">1A.14</b> <strong>Trust funds.</strong> The sales fee is paid from your own management fee. It is not paid from money you must hold in trust for subcontractors, suppliers, workers or others under Article 3-A of the New York Lien Law, and nothing in this agreement requires a payment that law does not allow.</p>' +
+      '<p><b class="n">1A.15</b> <strong>Related companies.</strong> If a company you own or control, or your successor, signs or takes over a project covered by Section 1A.3, the sales fee applies as if you had signed it.</p>' +
+      '<p><b class="n">1A.16</b> <strong>Questions about an invoice.</strong> If you disagree with a sales fee invoice, you tell us in writing, with the reason, within 30 days after you receive it, and pay the part you do not dispute on time. Both sides will try in good faith to settle the rest before going to court.</p>' +
+      '<p><b class="n">1A.17</b> <strong>Changes and waiver.</strong> This section cannot be changed orally. It can be changed only in writing signed by both sides (New York General Obligations Law § 15-301), and Section 17 does not apply to it. Not enforcing a right at one time does not give it up.</p>' +
+      '<p><b class="n">1A.18</b> <strong>Legal advice.</strong> Each side has had the opportunity to have its own lawyer review this agreement before signing.</p>');
     /* term, leaving early, approvals and ownership as in the proposal (Max, December 23, 2026: 24-month minimum, then month to month) */
     var five = [].slice.call(ag.querySelectorAll("h4")).filter(function (x) { return /^5\. /.test(x.textContent); })[0], six = [].slice.call(ag.querySelectorAll("h4")).filter(function (x) { return /^6\. /.test(x.textContent); })[0];
     var rg = document.createRange(); rg.setStartAfter(five); rg.setEndBefore(six); rg.extractContents();

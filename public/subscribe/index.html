@@ -348,10 +348,7 @@ html:not(.v2) .co-fx { display: none; }
     [["Your new website", 149, 59], ["Logo design and full rebrand", 0, 0, "Included"], ["Chief Marketing Officer", 799, 315], ["Chief Operating Officer", 799, 315], ["Front desk", 499, 196], ["Chief Financial Officer", 799, 315]]],
     /* Boulder Builders flat package (Max, November 24, 2026): one flat price; no crossed-out list prices, since agents are $249 on the site */
     "bundle-599-24": ["Website, customer relationship management (CRM) and Chief Marketing Officer agent", 599, 24, 0,
-    [["Your new website", 0, 0, "Included"], ["Your CRM, built into your website", 0, 0, "Included"], ["Chief Marketing Officer agent", 0, 0, "Included"]]],
-    /* Boulder Builders OS: one flat technology fee for everything (Max, December 22, 2026). The 20% sales fee is separate: Section 1A of the agreement, below. */
-    "bundle-799-24": ["Boulder Builders OS: CRM and marketing agent, website, marketing package, and basic project tools", 799, 24, 0,
-    [["CRM and marketing agent", 0, 0, "Included"], ["Website", 0, 0, "Included"], ["Marketing package: up to 3 posts per week on each of up to 3 channels", 0, 0, "Included"], ["Bidding, with the pricing tool", 0, 0, "Included"], ["Invoicing", 0, 0, "Included"], ["Scheduling", 0, 0, "Included"], ["Communication", 0, 0, "Included"], ["Build, installation, training, maintenance and support", 0, 0, "Included"]]] };
+    [["Your new website", 0, 0, "Included"], ["Your CRM, built into your website", 0, 0, "Included"], ["Chief Marketing Officer agent", 0, 0, "Included"]]] };
   function was(reg, now, label) { return (reg ? "<s>" + fmt(reg) + "</s> " : "") + (label ? E(label) : fmt(now) + "/mo"); }
   var AGENTS = [["coo", "Chief Operating Officer (COO)", "Takes over operations, from the back office to the executive level.", 799, "Executive"], ["cmo", "Chief Marketing Officer (CMO)", "Takes over marketing, from the back office to the executive level.", 249, "Executive"], ["cfo", "Chief Financial Officer (CFO)", "Takes over finance, from the back office to the executive level.", 249, "Executive"], ["cio", "Chief Investment Officer (CIO)", "Takes over investments, from the back office to the executive level.", 799, "Executive"],
     ["cre", "CRE Asset Manager", "Runs your portfolio's numbers and reporting.", 249, ""], ["broker", "Commercial mortgage broker", "Packages your deals and finds the right lenders.", 599, ""], ["acq", "Real estate acquisitions director", "Finds, screens and underwrites deals for you.", 249, ""],
@@ -495,6 +492,25 @@ html:not(.v2) .co-fx { display: none; }
   }
   /* Child Builders OS: the package notes describe the 6-month minimum term, not the 24-month package wording */
   if (BUNDLES["cbos"]) $$(".bdt").forEach(function (e) { e.textContent = "Your plan: " + BUNDLES["cbos"][5].replace(/^Total: /, "") + "."; });
+  /* Boulder Builders OS (Max, December 24, 2026): ?p=bbos~wc.sm.bd.fn.sc. Five modules, each with its own price and 24-month minimum.
+     Prices and descriptions are fixed here, not in the link, and match the proposal. The 20% sales fee is separate: Section 1A of the agreement, below. */
+  var BBOS = {
+    wc: ["Website, CRM and outreach", 199, "Website build (free) and management of www.buildingboulder.com: hosting, security and routine content updates. Bid requests from the website saved in the customer relationship management (CRM) system. The 973 development sites already collected, loaded into the CRM, with new building applications in Brooklyn and Manhattan added each week. Introductions and follow-up emails to developers, drafted for your approval. The status and next step of each lead."],
+    sm: ["Social media", 499, "3 social media channels, set up in your name, with 3 posts per week on each channel, prepared from photos you supply."],
+    bd: ["Bidding platform", 499, "A subcontractor list and a bid package for each trade. Invitations and reminders to the subcontractors you choose. The bids received, side by side. A pricing tool that gives a starting price from your last five completed projects."],
+    fn: ["Invoicing and finance", 299, "A list of invoices for each project, showing what is paid and what is outstanding. Reminders for unpaid invoices, drafted for your approval. A monthly summary of money in and money out for each project."],
+    sc: ["Scheduling and communication", 299, "One shared calendar of project dates. One place for the notes and messages your team saves for each project."] };
+  var BBKEYS = ["wc", "sm", "bd", "fn", "sc"], bbSet = function (ks) {
+    var a = 0, parts = ks.map(function (k) { a += BBOS[k][1]; return [BBOS[k][0], 0, 0, fmt(BBOS[k][1]) + "/mo"]; });
+    parts.push(["Build, installation, training, maintenance and support", 0, 0, "Included"]);
+    BUNDLES["bbos"] = ["Boulder Builders OS: " + ks.map(function (k) { return BBOS[k][0]; }).join("; "), a, 24, 0, parts];
+  };
+  (function () {
+    var bb = (q.get("p") || "").toLowerCase().split(",").map(function (c) { return c.trim(); }).filter(function (c) { return /^bbos(~|$)/.test(c); })[0];
+    if (!bb) return;
+    var ks = BBKEYS.filter(function (k) { return bb.slice(5).split(".").indexOf(k) > -1; });
+    bbSet(ks.length ? ks : BBKEYS);
+  })();
   var pcodes = (q.get("p") || "").split(","), bcode = pcodes.map(function (c) { return c.trim().toLowerCase().split("~")[0]; }).map(function (c) { return /^cbos~/.test(c) ? "cbos" : c; }).filter(function (c) { return BUNDLES[c]; })[0];
   if (bcode) {
     var B = BUNDLES[bcode];
@@ -503,16 +519,26 @@ html:not(.v2) .co-fx { display: none; }
     pcodes = pcodes.filter(function (c) { var k = c.trim().toLowerCase().split("~")[0]; return k !== bcode && k !== "cbos"; });
   }
   /* Boulder Builders OS: the page and section 1 of the agreement list this package only, and the content terms match its marketing package */
-  if (bcode === "bundle-799-24") (function () {
-    VERSION += "+bbos-2026-12-24-basic-24-month";
+  if (bcode === "bbos") (function () {
+    VERSION += "+bbos-2026-12-24-modules";
     $$("#pick > h3, #pick > .quote-note").forEach(function (e) { e.hidden = true; });
     $$(".svc").forEach(function (r) { if (r.dataset.svc !== bcode) { r.querySelector("input[type=checkbox]").checked = false; r.style.display = "none"; } });
     var h = $("#more"), ld = $("#pick > .lead"), chg = $("#checkout .chg");
-    if (h) h.textContent = "Your Boulder Builders OS package";
+    if (h) h.style.display = "none";
+    $('.svc[data-svc="bbos"]').style.display = "none";
     if (ld) ld.hidden = true;
     if (chg) chg.style.display = "none";
     /* two separate fees, shown apart: the technology fee (this order) and the sales fee (Max, December 22, 2026: 20% of the gross management fee on clients we bring) */
-    $("#order").insertAdjacentHTML("beforebegin", '<h2 class="feeh">Technology fee</h2>');
+    $("#order").insertAdjacentHTML("beforebegin", '<h2 class="feeh">Technology fee</h2><style>.bbm{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:1rem 0;border-top:1px solid var(--line);cursor:pointer}.bbm input{width:24px;height:24px;accent-color:#1F6FFF}.bbm b{font-weight:500;font-size:clamp(1.05rem,2.2vw,1.4rem)}.bbm span{color:#0B2545;font-weight:700;white-space:nowrap}.bbn{margin:.6rem 0 1.6rem;color:var(--mut)}</style><div id="bbmods">' +
+      BBKEYS.map(function (k) { var on = BUNDLES[bcode][4].some(function (x) { return x[0] === BBOS[k][0]; }); return '<label class="bbm"><input type="checkbox" value="' + k + '"' + (on ? " checked" : "") + '><b>' + E(BBOS[k][0]) + '</b><span>' + fmt(BBOS[k][1]) + '/mo</span></label>'; }).join("") + '</div><p class="bbn">Choose the modules you want. The website build is free with Website, CRM and outreach. Installation, training, maintenance and support are included with every module.</p>');
+    $("#order").style.display = "none";
+    $("#bbmods").addEventListener("change", function () {
+      var ks = $$("#bbmods input:checked").map(function (i) { return i.value; }), cb = $('.svc[data-svc="bbos"] input[type=checkbox]');
+      cb.checked = !!ks.length; if (ks.length) bbSet(ks);
+      q.set("p", "bbos~" + ks.join("."));
+      try { var u = new URL(location.href); u.searchParams.set("p", q.get("p")); history.replaceState(null, "", u.toString()); } catch (x) {}
+      plan();
+    });
     $("#empty").insertAdjacentHTML("afterend", '<div class="sfee"><h2 class="feeh">Sales fee</h2><p><b>20% of your gross construction management fee</b> on each project from a client we bring you, paid to us as you are paid.</p><p>It is separate from the technology fee, invoiced separately, and not part of the payment you set up today. The full terms are in Section 1A of the agreement.</p></div>');
     ["#total small", ".sum small"].forEach(function (x) { var e = $(x); if (e) e.textContent = "Technology fee per month"; });
     $("#kt").insertAdjacentHTML("afterbegin", "<li>Sales fee, separate from the technology fee: you pay us 20% of your gross construction management fee on each project from a client we bring you, within 5 business days after each payment you receive. This includes a past client you were no longer in touch with, when we contact them and bring you a new opportunity (Section 1A).</li>");
@@ -521,27 +547,16 @@ html:not(.v2) .co-fx { display: none; }
     var ag = $("#agbox .agree"), hs = ag ? [].slice.call(ag.querySelectorAll("h4")) : [], h1 = hs[0], stop = hs.filter(function (x) { return /^2\. /.test(x.textContent); })[0];
     if (!h1 || !stop) return;
     var old = document.createRange(); old.setStartAfter(h1); old.setEndBefore(stop); old.extractContents();
-    /* the deliverables are written out here, word for word as in the proposal (Max, December 23, 2026: basic scope, sales and lead generation first) */
-    var bbWhat = {
-      "CRM and marketing agent": "The 973 development sites already collected, loaded into a customer relationship management (CRM) system. New building applications in Brooklyn and Manhattan added each week. Introductions and follow-up emails to developers, drafted for your approval. The status and next step of each lead.",
-      "Website": "www.buildingboulder.com: your completed and current buildings, a bid request form that sends each inquiry to the CRM, hosting and routine content updates.",
-      "Marketing package": "Up to 3 social media channels, set up in your name, with up to 3 posts per week on each, prepared from photos you supply.",
-      "Bidding, with the pricing tool": "A subcontractor list by trade, the bids received for each project, and a pricing tool that gives a starting price from your last five completed projects.",
-      "Invoicing": "A list of invoices for each project, showing what is paid and what is outstanding.",
-      "Scheduling": "One shared calendar of project dates.",
-      "Communication": "One place for the notes and messages your team saves for each project.",
-      "Build, installation, training, maintenance and support": "For the services above, for as long as you subscribe."
-    };
-    h1.insertAdjacentHTML("afterend", '<div class="tw"><table><tr><th>Service</th><th>What is included</th></tr>' +
-      BUNDLES[bcode][4].map(function (x) { var n = x[0].replace(/^(Marketing package):.*$/, "$1"); return "<tr><td><strong>" + E(n) + "</strong></td><td>" + E(bbWhat[n]) + "</td></tr>"; }).join("") +
-      '<tr><td><strong>Total per month</strong></td><td><strong>' + fmt(BUNDLES[bcode][1]) + '</strong></td></tr></table></div>' +
-      '<p><b class="n">1.1</b> <strong>Services.</strong> You receive the services in the table. Other work, such as custom features, accounting connections, paid advertising, brochures or a new logo, is not included and can be quoted separately.</p>' +
-      '<p><b class="n">1.2</b> <strong>Delivery.</strong> We build the full system within 90 days after your intake session. This depends on receiving your information, access and approvals on time. Time spent waiting for them is added to the 90 days.</p>' +
-      '<p><b class="n">1.3</b> <strong>Extra work.</strong> Anything not listed above is $150 an hour, and only with your approval in advance.</p>');
+    /* the deliverables are written out here as in the proposal */
+    h1.insertAdjacentHTML("afterend", '<div class="tw"><table><tr><th>Module</th><th>What is included</th><th>Per month</th></tr>' +
+      BBKEYS.map(function (k) { return "<tr><td><strong>" + E(BBOS[k][0]) + "</strong></td><td>" + E(BBOS[k][2]) + "</td><td>" + fmt(BBOS[k][1]) + "</td></tr>"; }).join("") + '</table></div>' +
+      '<p><b class="n">1.1</b> <strong>Modules.</strong> You receive the modules you select at checkout, at the prices in the table. Each module can be taken on its own. Build, installation, training, maintenance and support are included with every module for as long as you subscribe to it.</p>' +
+      '<p><b class="n">1.2</b> <strong>Delivery.</strong> We build the modules you select in three phases: first Website, CRM and outreach, and Social media; second the Bidding platform; third Invoicing and finance, and Scheduling and communication. All phases are completed within 90 days after your intake session. This depends on receiving your information, access and approvals on time. Time spent waiting for them is added to the 90 days.</p>' +
+      '<p><b class="n">1.3</b> <strong>Other work.</strong> Work not listed above, such as custom features, accounting connections, paid advertising, brochures or a new logo, is not included. It is quoted separately and starts only with your approval.</p>');
     h1.textContent = "1. Technology fee: services and price";
     stop.insertAdjacentHTML("beforebegin", '<h4>1A. Sales fee (separate from the technology fee)</h4>' +
       '<div class="box"><p><strong>SALES FEE: 20% OF YOUR GROSS CONSTRUCTION MANAGEMENT FEE</strong> on each project from a client we bring you, paid to us as you are paid.</p></div>' +
-      '<p><b class="n">1A.1</b> <strong>Two separate fees.</strong> The technology fee in Section 1 (' + fmt(BUNDLES[bcode][1]) + ' a month) pays for Boulder Builders OS. The sales fee in this section pays us for new business. Each is owed on its own. Neither is included in, reduced by or credited against the other.</p>' +
+      '<p><b class="n">1A.1</b> <strong>Two separate fees.</strong> The technology fee in Section 1 pays for the modules you select. The sales fee in this section pays us for new business. Each is owed on its own. Neither is included in, reduced by or credited against the other.</p>' +
       '<p><b class="n">1A.2</b> <strong>A client we bring you.</strong> This means a developer, owner or other party whose first contact with you comes from our work: the leads we research or contact, the website, social media, search or advertising we manage, an agent we run, or an introduction from us. The CRM records where each client came from. Your existing clients do not count. An existing client is a party you were already working with, in touch with, or discussing a project with before our contact, and you tell us so in writing within 10 days after the lead is recorded in the CRM. <strong>Past clients:</strong> a past client you had not been in touch with does count when we contact them and bring you a new opportunity from them.</p>' +
       '<p><b class="n">1A.3</b> <strong>Projects covered.</strong> The sales fee applies to every project you sign with a client we bring you while this agreement is in effect, or within 12 months after it ends for any reason. This includes later projects with the same client.</p>' +
       '<p><b class="n">1A.4</b> <strong>Gross construction management fee.</strong> This is the full fee your client pays you for managing the project, whatever the contract calls it, including added fees for change orders and extensions, before your own costs or deductions. It does not include money that passes through you to subcontractors, suppliers, insurers or permit offices. If the contract does not state a separate management fee, your fee and profit in the project budget are used.</p>' +
@@ -555,21 +570,22 @@ html:not(.v2) .co-fx { display: none; }
     /* term, leaving early, approvals and ownership as in the proposal (Max, December 23, 2026: 24-month minimum, then month to month) */
     var five = [].slice.call(ag.querySelectorAll("h4")).filter(function (x) { return /^5\. /.test(x.textContent); })[0], six = [].slice.call(ag.querySelectorAll("h4")).filter(function (x) { return /^6\. /.test(x.textContent); })[0];
     var rg = document.createRange(); rg.setStartAfter(five); rg.setEndBefore(six); rg.extractContents();
-    five.insertAdjacentHTML("afterend", '<p><b class="n">5.1</b> <strong>Term.</strong> The minimum term is 24 months from the day you sign.</p>' +
-      '<div class="box"><p><strong>AUTOMATIC RENEWAL</strong></p><p>When the 24-month minimum term ends, this agreement <strong>continues month to month</strong> at ' + fmt(BUNDLES[bcode][1]) + ' a month <strong>until you or we end it</strong>. We will send you a written reminder, by email and certified mail, 15 to 30 days before your deadline to cancel (New York General Obligations Law \u00a7 5-903; General Business Law \u00a7 527-a).</p></div>' +
-      '<p><b class="n">5.2</b> <strong>Leaving during the minimum term.</strong> There is no separate build fee; the minimum term pays for the build. If you leave during the first 24 months, or we end this agreement because you did not pay or breached it, the remaining months of the 24-month term are due. Nothing further is due for the technology fee if you end this agreement because we breached it and did not correct it within 30 days after your written notice, or because Moses Agentic closes.</p>' +
-      '<p><b class="n">5.3</b> <strong>Leaving after the minimum term.</strong> Either side may end this agreement on 30 days\u2019 written notice, with no exit fee. The sales fee continues as stated in Section 1A.</p>' +
-      '<p><b class="n">5.4</b> <strong>How to cancel.</strong> Email welcome@mosesagentic.com. Cancelling does not erase amounts already owed. To end the agreement when the minimum term ends, give notice at least 30 days before that date.</p>');
+    five.insertAdjacentHTML("afterend", '<p><b class="n">5.1</b> <strong>Term.</strong> Each module has a minimum term of 24 months, starting the day you sign for it.</p>' +
+      '<div class="box"><p><strong>AUTOMATIC RENEWAL</strong></p><p>When its 24-month minimum term ends, each module <strong>continues month to month</strong> at the price in Section 1 <strong>until you or we end it</strong>. We will send you a written reminder, by email and certified mail, 15 to 30 days before your deadline to cancel (New York General Obligations Law \u00a7 5-903; General Business Law \u00a7 527-a).</p></div>' +
+      '<p><b class="n">5.2</b> <strong>Leaving during the minimum term.</strong> There is no separate build fee; the minimum term pays for the build. If you leave a module during its first 24 months, that module\u2019s remaining months are due. If we end this agreement because you did not pay or breached it, the remaining months of each module\u2019s minimum term are due. Nothing further is due for the technology fee if you end this agreement because we breached it and did not correct it within 30 days after your written notice, or because Moses Agentic closes.</p>' +
+      '<p><b class="n">5.3</b> <strong>Leaving after the minimum term.</strong> Either side may end a module, or this agreement, on 30 days\u2019 written notice, with no exit fee. The sales fee continues as stated in Section 1A.</p>' +
+      '<p><b class="n">5.4</b> <strong>Adding modules.</strong> You may add a module at any time, at the price in Section 1. It has its own start date and 24-month minimum term.</p>' +
+      '<p><b class="n">5.5</b> <strong>How to cancel.</strong> Email welcome@mosesagentic.com. Cancelling does not erase amounts already owed. To end a module when its minimum term ends, give notice at least 30 days before that date.</p>');
     var bbMiss = [["your site is paused and all work stops.", "your services are paused and all work stops."],
-      ["the agreement ends, the early-exit amount (Section 5.2) is due, and the site is taken down.", "the agreement ends, the remaining months of the minimum term (Section 5.2) are due, and the services end."],
+      ["the agreement ends, the early-exit amount (Section 5.2) is due, and the site is taken down.", "the agreement ends, the remaining months of each minimum term (Section 5.2) are due, and the services end."],
       ["You always own your domain name and your own content; we never hold your domain as security.", "You always own your domain name, social media accounts, leads, project records and your own content; we never hold your domain as security."],
       ["If you do not reply within 5 business days after we ask for an approval, it is approved.", "Messages and posts go out only after your team approves them. No answer means no. If an approval is late, only that item waits, and any deadline that depends on it moves by the same time."],
-      ["without paying the early-exit amount.", "without paying the remaining months of the minimum term."]].filter(function (x) { return ![].some.call(ag.querySelectorAll("p"), function (e) { if (e.innerHTML.indexOf(x[0]) < 0) return false; e.innerHTML = e.innerHTML.replace(x[0], function () { return x[1]; }); return true; }); });
+      ["without paying the early-exit amount.", "without paying the remaining months of a minimum term."]].filter(function (x) { return ![].some.call(ag.querySelectorAll("p"), function (e) { if (e.innerHTML.indexOf(x[0]) < 0) return false; e.innerHTML = e.innerHTML.replace(x[0], function () { return x[1]; }); return true; }); });
     if (bbMiss.length) throw new Error("agreement text not updated: " + bbMiss[0][0]);
     $$("li.wbt").forEach(function (e) { e.parentNode.removeChild(e); });   /* no $1,999 website fee in this package */
-    $$(".bdt").forEach(function (e) { e.textContent = "One flat monthly price with a 24-month minimum, then month to month at the same price. Billing starts at signing. No build fee."; });
+    $$(".bdt").forEach(function (e) { e.textContent = "Each module has a 24-month minimum, then continues month to month at the same price. Billing starts at signing. No build fee."; });
     $$("#kt li").forEach(function (e) {
-      if (/^Automatic renewal/.test(e.textContent)) e.textContent = "Term: 24-month minimum, then month to month at " + fmt(BUNDLES[bcode][1]) + " until you or we end it on 30 days\u2019 written notice. If you leave during the first 24 months, the remaining months are due.";
+      if (/^Automatic renewal/.test(e.textContent)) e.textContent = "Term: each module has a 24-month minimum, then continues month to month until you or we end it on 30 days\u2019 written notice. If you leave a module during its first 24 months, its remaining months are due.";
     });
     [].forEach.call(ag.querySelectorAll("p, p strong"), function (e) { if (!e.children.length && /UNDER SECTIONS 3 TO 5 AND 13/.test(e.textContent)) e.textContent = e.textContent.replace("UNDER SECTIONS 3 TO 5 AND 13", "UNDER SECTIONS 1A, 3 TO 5 AND 13"); });
     [].forEach.call(ag.querySelectorAll(".box p"), function (p) { if (/^NOT INCLUDED: CONTENT CREATION/.test(p.textContent.trim())) p.innerHTML = "<strong>NOT INCLUDED: PHOTO AND VIDEO SHOOTS.</strong> You supply the photos and videos. Shoots are a separate service, quoted on request."; });

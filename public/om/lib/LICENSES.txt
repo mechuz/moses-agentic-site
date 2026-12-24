@@ -1,0 +1,2 @@
+pdf-lib and @pdf-lib/fontkit: MIT License, Copyright (c) 2019 Andrew Dillon; fontkit: MIT License, Devon Govett.
+Outfit typeface: SIL Open Font License 1.1, Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts).

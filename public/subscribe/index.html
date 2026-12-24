@@ -492,15 +492,16 @@ html:not(.v2) .co-fx { display: none; }
   }
   /* Child Builders OS: the package notes describe the 6-month minimum term, not the 24-month package wording */
   if (BUNDLES["cbos"]) $$(".bdt").forEach(function (e) { e.textContent = "Your plan: " + BUNDLES["cbos"][5].replace(/^Total: /, "") + "."; });
-  /* Boulder Builders OS (Max, December 24, 2026): ?p=bbos~wc.sm.bd.fn.sc. Five modules, each with its own price and 24-month minimum.
+  /* Boulder Builders OS (Max, December 24, 2026): ?p=bbos~wb.cr.sm.bd.fn.sc. Six modules, each with its own price and 24-month minimum.
      Prices and descriptions are fixed here, not in the link, and match the proposal. The 20% sales fee is separate: Section 1A of the agreement, below. */
   var BBOS = {
-    wc: ["Website, CRM and outreach", 199, "Website build (free) and management of www.buildingboulder.com: hosting, security and routine content updates. Bid requests from the website saved in the customer relationship management (CRM) system. The 973 development sites already collected, loaded into the CRM, with new building applications in Brooklyn and Manhattan added each week. Introductions and follow-up emails to developers, drafted for your approval. The status and next step of each lead."],
+    wb: ["Website", 199, "Website build (free) and management of www.buildingboulder.com: hosting, security and routine content updates. A bid request form that sends each inquiry to your team."],
+    cr: ["CRM and outreach", 499, "Bid requests and other inquiries saved in the customer relationship management (CRM) system. The 973 development sites already collected, loaded into the CRM, with new building applications in Brooklyn and Manhattan added each week. Introductions and follow-up emails to developers, drafted for your approval. The status and next step of each lead."],
     sm: ["Social media", 499, "3 social media channels, set up in your name, with 3 posts per week on each channel, prepared from photos you supply."],
     bd: ["Bidding platform", 499, "A subcontractor list and a bid package for each trade. Invitations and reminders to the subcontractors you choose. The bids received, side by side. A pricing tool that gives a starting price from your last five completed projects."],
     fn: ["Invoicing and finance", 299, "A list of invoices for each project, showing what is paid and what is outstanding. Reminders for unpaid invoices, drafted for your approval. A monthly summary of money in and money out for each project."],
     sc: ["Scheduling and communication", 299, "One shared calendar of project dates. One place for the notes and messages your team saves for each project."] };
-  var BBKEYS = ["wc", "sm", "bd", "fn", "sc"], bbSet = function (ks) {
+  var BBKEYS = ["wb", "cr", "sm", "bd", "fn", "sc"], bbSet = function (ks) {
     var a = 0, parts = ks.map(function (k) { a += BBOS[k][1]; return [BBOS[k][0], 0, 0, fmt(BBOS[k][1]) + "/mo"]; });
     parts.push(["Build, installation, training, maintenance and support", 0, 0, "Included"]);
     BUNDLES["bbos"] = ["Boulder Builders OS: " + ks.map(function (k) { return BBOS[k][0]; }).join("; "), a, 24, 0, parts];
@@ -520,7 +521,7 @@ html:not(.v2) .co-fx { display: none; }
   }
   /* Boulder Builders OS: the page and section 1 of the agreement list this package only, and the content terms match its marketing package */
   if (bcode === "bbos") (function () {
-    VERSION += "+bbos-2026-12-24-modules";
+    VERSION += "+bbos-2026-12-24-modules-b";
     $$("#pick > h3, #pick > .quote-note").forEach(function (e) { e.hidden = true; });
     $$(".svc").forEach(function (r) { if (r.dataset.svc !== bcode) { r.querySelector("input[type=checkbox]").checked = false; r.style.display = "none"; } });
     var h = $("#more"), ld = $("#pick > .lead"), chg = $("#checkout .chg");
@@ -530,7 +531,7 @@ html:not(.v2) .co-fx { display: none; }
     if (chg) chg.style.display = "none";
     /* two separate fees, shown apart: the technology fee (this order) and the sales fee (Max, December 22, 2026: 20% of the gross management fee on clients we bring) */
     $("#order").insertAdjacentHTML("beforebegin", '<h2 class="feeh">Technology fee</h2><style>.bbm{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:1rem 0;border-top:1px solid var(--line);cursor:pointer}.bbm input{width:24px;height:24px;accent-color:#1F6FFF}.bbm b{font-weight:500;font-size:clamp(1.05rem,2.2vw,1.4rem)}.bbm span{color:#0B2545;font-weight:700;white-space:nowrap}.bbn{margin:.6rem 0 1.6rem;color:var(--mut)}</style><div id="bbmods">' +
-      BBKEYS.map(function (k) { var on = BUNDLES[bcode][4].some(function (x) { return x[0] === BBOS[k][0]; }); return '<label class="bbm"><input type="checkbox" value="' + k + '"' + (on ? " checked" : "") + '><b>' + E(BBOS[k][0]) + '</b><span>' + fmt(BBOS[k][1]) + '/mo</span></label>'; }).join("") + '</div><p class="bbn">Choose the modules you want. The website build is free with Website, CRM and outreach. Installation, training, maintenance and support are included with every module.</p>');
+      BBKEYS.map(function (k) { var on = BUNDLES[bcode][4].some(function (x) { return x[0] === BBOS[k][0]; }); return '<label class="bbm"><input type="checkbox" value="' + k + '"' + (on ? " checked" : "") + '><b>' + E(BBOS[k][0]) + '</b><span>' + fmt(BBOS[k][1]) + '/mo</span></label>'; }).join("") + '</div><p class="bbn">Choose the modules you want. The website build is free with the Website module. Installation, training, maintenance and support are included with every module.</p>');
     $("#order").style.display = "none";
     $("#bbmods").addEventListener("change", function () {
       var ks = $$("#bbmods input:checked").map(function (i) { return i.value; }), cb = $('.svc[data-svc="bbos"] input[type=checkbox]');
@@ -551,7 +552,7 @@ html:not(.v2) .co-fx { display: none; }
     h1.insertAdjacentHTML("afterend", '<div class="tw"><table><tr><th>Module</th><th>What is included</th><th>Per month</th></tr>' +
       BBKEYS.map(function (k) { return "<tr><td><strong>" + E(BBOS[k][0]) + "</strong></td><td>" + E(BBOS[k][2]) + "</td><td>" + fmt(BBOS[k][1]) + "</td></tr>"; }).join("") + '</table></div>' +
       '<p><b class="n">1.1</b> <strong>Modules.</strong> You receive the modules you select at checkout, at the prices in the table. Each module can be taken on its own. Build, installation, training, maintenance and support are included with every module for as long as you subscribe to it.</p>' +
-      '<p><b class="n">1.2</b> <strong>Delivery.</strong> We build the modules you select in three phases: first Website, CRM and outreach, and Social media; second the Bidding platform; third Invoicing and finance, and Scheduling and communication. All phases are completed within 90 days after your intake session. This depends on receiving your information, access and approvals on time. Time spent waiting for them is added to the 90 days.</p>' +
+      '<p><b class="n">1.2</b> <strong>Delivery.</strong> We build the modules you select in three phases: first the Website, CRM and outreach, and Social media; second the Bidding platform; third Invoicing and finance, and Scheduling and communication. All phases are completed within 90 days after your intake session. This depends on receiving your information, access and approvals on time. Time spent waiting for them is added to the 90 days.</p>' +
       '<p><b class="n">1.3</b> <strong>Other work.</strong> Work not listed above, such as custom features, accounting connections, paid advertising, brochures or a new logo, is not included. It is quoted separately and starts only with your approval.</p>');
     h1.textContent = "1. Technology fee: services and price";
     stop.insertAdjacentHTML("beforebegin", '<h4>1A. Sales fee (separate from the technology fee)</h4>' +

@@ -511,3 +511,6 @@ nav.wsc-tabs a[aria-current="page"] { background: #1F6FFF; color: #fff; border-c
 .cards.five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 980px) { .cards.five { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 720px) { .fin-pick, .cards.five { grid-template-columns: minmax(0, 1fr); } }
+
+.fin-role{display:block;margin:2px 0 12px;color:#1F6FFF;font:600 .8rem Outfit,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.fin-bios{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}

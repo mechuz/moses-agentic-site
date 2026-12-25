@@ -35,10 +35,35 @@
       var d = f.contentDocument; d.open(); d.write('<!doctype html><html lang="en"><head><base href="' + location.href.split(/[?#]/)[0] + '"><style>' + W8.map(function (w) { return "@font-face{font-family:Outfit;font-weight:" + w + ";src:url(lib/outfit-" + w + ".ttf)}"; }).join("") + css + "html{overflow:hidden}*{font-variant-ligatures:none!important}</style></head><body><main id=\"om\"></main></body></html>"); d.close();
       d.getElementById("om").innerHTML = html; [].forEach.call(d.querySelectorAll("img"), function (i) { i.loading = "eager"; });
       var F = d.fonts ? Promise.all(W8.map(function (w) { return d.fonts.load(w + " 16px Outfit"); })).then(function () { return d.fonts.ready; }) : Promise.resolve();
-      return Promise.all([F].concat([].map.call(d.images, function (i) { return i.complete && i.naturalWidth ? 0 : new Promise(function (r) { i.onload = i.onerror = r; }); }))).then(function () { return new Promise(function (r) { setTimeout(function () { r(f); }, 60); }); });
+      return Promise.all([F].concat([].map.call(d.images, function (i) { return i.complete && i.naturalWidth ? 0 : new Promise(function (r) { i.onload = i.onerror = r; }); }))).then(function () { return new Promise(function (r) { setTimeout(function () { pack(d); r(f); }, 60); }); });
     });
   }
 
+  /* No empty space (Max, December 25, 2026: "if there's not enough information, don't use white space to just fluff and
+     filler ... always make sure that we're putting everything nice and tidy and neat"). Each group of sections was its own
+     letter page, so a deal with little to say left pages half blank. Before the file is written, a page whose sections
+     fit in the room the page before leaves is moved up onto it; photos and maps that fill a page count at 2.6 inches.
+     The cover, the contents and the floor-by-floor pages keep their own sheets. Page numbers and the contents follow. */
+  function pack(d) {
+    var tmp = d.createElement("style"); tmp.textContent = ".pg{height:auto!important;overflow:visible!important}.gr{flex:none!important;height:0!important;min-height:0!important}"; d.head.appendChild(tmp);
+    var GR = 250, GAP = 25, P = [].slice.call(d.querySelectorAll(".pg"));
+    var need = function (pg) { return pg.offsetHeight + (pg.querySelector(".gr") ? GR : 0); };
+    for (var i = 0; i < P.length - 1; i++) {
+      var a = P[i], b = P[i + 1];
+      if (a.classList.contains("po") || b.classList.contains("po")) continue;
+      var pad = parseFloat(d.defaultView.getComputedStyle(b).paddingTop) + parseFloat(d.defaultView.getComputedStyle(b).paddingBottom);
+      if (need(a) + need(b) - pad + GAP > PH || (a.querySelector(".gr") && b.querySelector(".gr"))) continue;
+      var foot = a.querySelector(".pf");
+      [].slice.call(b.children).forEach(function (c) { if (!c.classList.contains("pf")) a.insertBefore(c, foot); });
+      b.remove(); P.splice(i + 1, 1); i--;
+    }
+    tmp.remove();
+    /* numbers: the cover is page 1 */
+    var all = [].slice.call(d.querySelectorAll(".cv, .pg"));
+    all.forEach(function (pg, k) { var f = pg.querySelector(".pf"); if (f && f.lastElementChild) f.lastElementChild.textContent = k + 1; });
+    [].forEach.call(d.querySelectorAll(".tc a[href^='#']"), function (a) { var t = d.getElementById(a.getAttribute("href").slice(1)), b = a.querySelector("b"); if (!t || !b) return; var pg = t.closest(".cv, .pg"); if (pg) b.textContent = all.indexOf(pg) + 1; });
+  }
+  window.omPack = pack;
   window.omPdf = function (html, title) {
     return load().then(function (fonts) { return frame(html).then(function (f) { return write(f, fonts, title).then(function (u) { f.remove(); return u; }, function (e) { f.remove(); throw e; }); }); });
   };

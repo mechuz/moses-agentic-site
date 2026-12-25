@@ -31,14 +31,14 @@
     if (PV) h += '<p class="pv">Preview inside AbraKadabra. The owner sees this page from the link; signing works only there.</p>';
     h += '<header class="hero' + (ph ? " has-ph" : "") + '">' + (ph ? '<img class="hero-ph" src="' + esc(ph) + '" alt="" onerror="this.parentNode.classList.remove(\'has-ph\');this.remove()">' : "") + '<div class="hero-sh"></div><div class="in hero-in">' +
       '<div class="hero-top"><img class="lg" src="logo.png" alt="Moses Agentic"><span>Financing proposal' + (o["for"] ? " · Prepared for " + esc(o["for"]) : "") + " · " + esc(o.date) + "</span></div>" +
-      '<p class="eb">' + esc(o.sub || "Commercial real estate") + "</p><h1>" + esc(o.title) + "</h1>" +
+      (o.draft ? '<p class="dft">Draft for review. Not for signing.</p>' : "") + '<p class="eb">' + esc(o.sub || "Commercial real estate") + "</p><h1>" + esc(o.title) + "</h1>" +
       (o.note0 ? '<p class="hero-ld">' + esc(o.note0) + "</p>" : "") +
       (has(o.key) ? '<dl class="km">' + o.key.map(function (k) { return "<div><dt>" + esc(k[0]) + "</dt><dd" + (/\d/.test(k[1]) ? "" : ' class="t"') + ">" + esc(k[1]) + "</dd></div>"; }).join("") + "</dl>" : "") +
-      '<div class="bs"><a class="b w" href="#agreement">Review and sign the agreement</a>' + (o.cal ? '<a class="b g" href="' + esc(o.cal) + '" target="_blank" rel="noopener">Book a call</a>' : "") + "</div></div></header>";
+      '<div class="bs"><a class="b w" href="#agreement">' + (o.draft ? "Read the agreement" : "Review and sign the agreement") + '</a>' + (o.cal ? '<a class="b g" href="' + esc(o.cal) + '" target="_blank" rel="noopener">Book a call</a>' : "") + "</div></div></header>";
     h += '<nav class="nv" aria-label="Sections"><div class="in">' + nav.map(function (n) { return '<a href="#' + n[0] + '">' + esc(n[1]) + "</a>"; }).join("") + "</div></nav>";
     /* at a glance */
     var g = [];
-    if (f.loan) g.push(card("Loan we can arrange", short(f.loan), (sz && sz.sup ? "The lender tests support up to " + short(sz.sup) : "Sized from the property's income"), "hi"));
+    if (f.loan) g.push(card(sz && sz.sup ? "Loan we can arrange" : "Loan under discussion", short(f.loan), (sz && sz.sup ? "The lender tests support up to " + short(sz.sup) : "We size it with you from the property's income"), "hi"));
     if (lnd.n) g.push(card("Lenders in our system that fit", String(lnd.n), (lnd.by || []).slice(0, 3).map(function (x) { return x[1] + " " + x[0].toLowerCase(); }).join(" · ")));
     if (f.fee) g.push(card("Our fee, paid only at closing", usd(f.fee), f.typ ? usd(f.typ - f.fee) + " less than a 1% fee" : ""));
     h += '<section class="s" id="glance"><div class="in"><p class="kd">At a glance</p><h2>' + esc(o.glance || "A refinance sized on the property's own numbers, taken to the lenders that fit it.") + '</h2><div class="gls">' + g.join("") + "</div></div></section>";
@@ -77,8 +77,8 @@
     if (has(o.faq)) h += '<section class="s" id="questions"><div class="in"><p class="kd">Questions</p><h2>What owners ask us</h2><div class="fq">' + o.faq.map(function (x) { return "<details><summary>" + esc(x[0]) + "</summary><p>" + esc(x[1]) + "</p></details>"; }).join("") + "</div></div></section>";
     /* the agreement */
     if (o.ag) h += '<section class="s alt" id="agreement"><div class="in"><p class="kd">Agreement</p><h2>Representation agreement</h2>' + (o.ag.lead ? '<p class="ld">' + esc(o.ag.lead) + "</p>" : "") + '<div class="ag"><h3>' + esc(o.ag.title) + '</h3><p class="v">Version ' + esc(o.ag.v) + "</p><ol>" + o.ag.items.map(function (x) { return "<li><b>" + esc(x[0]) + ".</b> " + esc(x[1]) + "</li>"; }).join("") + "</ol>" +
-      '<form id="sg" novalidate><div class="sg"><label>Owner (company or person)<input id="s-ent" autocomplete="organization" value="' + esc(o["for"] || "") + '" required></label><label>Your full name<input id="s-nm" autocomplete="name" required></label><label>Your title<input id="s-ti" autocomplete="organization-title" placeholder="Managing member"></label><label>Email<input id="s-em" type="email" autocomplete="email" required></label><label>Phone<input id="s-ph" type="tel" autocomplete="tel"></label><label>Initials<input id="s-in" maxlength="4" required></label></div>' +
-      '<label class="ck"><input type="checkbox" id="s-ok"><span>I have read this agreement, I am authorized to sign it for the owner, and I agree to sign it electronically.</span></label><div class="bs"><button type="submit" class="b">Sign the agreement</button></div><p class="er" id="s-er" role="alert"></p></form><div id="s-done"></div></div></div></section>';
+      (o.draft ? '<p class="dft2">This is a draft for review. The agreement can be signed once the final version is published.</p>' : '<form id="sg" novalidate><div class="sg"><label>Owner (company or person)<input id="s-ent" autocomplete="organization" value="' + esc(o["for"] || "") + '" required></label><label>Your full name<input id="s-nm" autocomplete="name" required></label><label>Your title<input id="s-ti" autocomplete="organization-title" placeholder="Managing member"></label><label>Email<input id="s-em" type="email" autocomplete="email" required></label><label>Phone<input id="s-ph" type="tel" autocomplete="tel"></label><label>Initials<input id="s-in" maxlength="4" required></label></div>' +
+      '<label class="ck"><input type="checkbox" id="s-ok"><span>I have read this agreement, I am authorized to sign it for the owner, and I agree to sign it electronically.</span></label><div class="bs"><button type="submit" class="b">Sign the agreement</button></div><p class="er" id="s-er" role="alert"></p></form>') + '<div id="s-done"></div></div></div></section>';
     h += '<footer class="ft"><div class="in"><img class="lg" src="logo.png" alt="Moses Agentic"><p>Moses Agentic · ' + esc(o.mail) + (o.brk ? " · Brokerage: " + esc(o.brk.n) + ", " + esc(o.brk.b) + ", licensed real estate broker, " + esc(o.brk.s + " license " + o.brk.l) : "") + "</p>" + (o.foot ? '<p class="fine">' + esc(o.foot) + "</p>" : "") + "</div></footer>";
     root.innerHTML = h;
     var fm = document.getElementById("sg"); if (fm) fm.addEventListener("submit", sign);
@@ -90,6 +90,7 @@
   function sign(e) {
     e.preventDefault(); var er = document.getElementById("s-er"); er.textContent = "";
     if (PV) { er.textContent = "This is the preview. The owner signs from the link."; return; }
+    if (!O || O.draft) { er.textContent = "This is a draft for review and cannot be signed."; return; }
     var r = { ent: v("s-ent"), nm: v("s-nm"), ti: v("s-ti"), em: v("s-em"), ph: v("s-ph"), ini: v("s-in").toUpperCase() };
     if (!r.ent || !r.nm || !r.ini) { er.textContent = "Fill in the owner, your full name and your initials."; return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.em)) { er.textContent = "Check the email address."; return; }
@@ -113,8 +114,17 @@
   function fail(t) { root.innerHTML = '<div class="ow-wait"><div><h1 style="font-size:1.8rem;margin-bottom:12px">' + esc(t) + '</h1><p>Write to <a href="mailto:cre@mosesagentic.com">cre@mosesagentic.com</a> and we will send you a working link.</p></div></div>'; }
   if (PV) {
     window.addEventListener("message", function (e) { if (e.origin !== location.origin || !e.data || !e.data.own) return; O = e.data.doc; var y = scrollY; render(); scrollTo(0, y); });
+    document.documentElement.classList.add("pv");
+    var tell = function () { window.parent.postMessage({ ownH: document.documentElement.scrollHeight }, location.origin); };
+    if (window.ResizeObserver) new ResizeObserver(tell).observe(document.body); addEventListener("load", tell);
     window.parent.postMessage({ ownReady: 1 }, location.origin);
     return;
+  }
+  /* opened from AbraKadabra: a way back to the deal (Max, December 25, 2026: "There's no way to get out of it") */
+  var APP = Q.get("app") || "";
+  if (/^rec[A-Za-z0-9]{14}$/.test(APP)) {
+    var bk = document.createElement("a"); bk.className = "ow-back np"; bk.href = "../abrakadabra/#own-" + APP; bk.textContent = "\u2190 Back to AbraKadabra";
+    document.body.appendChild(bk); document.documentElement.classList.add("from-app");
   }
   var d = Q.get("d") || "", k = (Q.get("key") || "").replace(/-/g, "+").replace(/_/g, "/"); SLUG = d;
   if (!/^[A-Za-z0-9-]{8,60}$/.test(d) || k.length < 20) return fail("This link is not complete");

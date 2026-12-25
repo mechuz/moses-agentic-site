@@ -18,33 +18,68 @@
   function sec(id, title, lead, body) { return body ? '<section class="s" id="' + id + '"><div class="in"><h2>' + esc(title) + "</h2>" + (lead ? '<p class="ld">' + esc(lead) + "</p>" : "") + body + "</div></section>" : ""; }
   function band(b) { return b[1] === null ? "Over " + usd(b[0]) : usd(b[0]) + " to " + usd(b[1]); }
 
+  var PHOTO = "https://fmavsakerfzfgibusmmi.supabase.co/functions/v1/cre-photo";
+  function fx(v, u) { return u === "x" ? (+v).toFixed(2) + "x" : (v * 100).toFixed(1).replace(/\.0$/, "") + "%"; }
+  function short(n) { return n >= 1e9 ? "$" + (n / 1e9).toFixed(2).replace(/\.?0+$/, "") + "B" : n >= 1e6 ? "$" + (n / 1e6).toFixed(n >= 1e7 ? 1 : 2).replace(/\.?0+$/, "") + "M" : usd(n); }
+  function card(k, big, sub, cls) { return '<div class="gl' + (cls ? " " + cls : "") + '"><span class="gk">' + esc(k) + '</span><b class="gb">' + esc(big) + "</b>" + (sub ? '<span class="gs">' + esc(sub) + "</span>" : "") + "</div>"; }
+  /* the property, the loan and the lenders, laid out the way we present a deal to lenders (Max, December 25, 2026:
+     "super high studio quality design ... no different than we're marketing it to the lenders") */
   function render() {
-    var o = O, f = o.fee || {}, h = "";
+    var o = O, f = o.fee || {}, h = "", sz = o.sizing, lnd = o.lend || {}, ph = o.photo ? PHOTO + "?a=" + encodeURIComponent(o.photo) + "&w=1280&h=720" : "";
     document.title = "Financing proposal: " + o.title;
-    h += '<header class="cv"><div class="in"><img class="lg" src="logo.png" alt="Moses Agentic"><p class="kd">Financing proposal</p><h1>' + esc(o.title) + "</h1>" +
-      '<p class="fr">' + esc([o.sub, o["for"] ? "Prepared for " + o["for"] : "", o.date].filter(Boolean).join(" · ")) + "</p>" +
-      (has(o.key) ? '<dl class="km">' + o.key.map(function (k) { return "<div><dt>" + esc(k[0]) + "</dt><dd>" + esc(k[1]) + "</dd></div>"; }).join("") + "</dl>" : "") +
-      (o.note0 ? '<p class="nt0">' + esc(o.note0) + "</p>" : "") +
+    var nav = [["glance", "At a glance"], ["property", "The property"]].concat(sz || o.ops ? [["sizing", "How the loan sizes"]] : []).concat([["financing", "Financing"]]).concat(lnd.n ? [["lenders", "Lenders"]] : []).concat([["how", "How we work"], ["fee", "Our fee"], ["who", "Who we are"], ["questions", "Questions"], ["agreement", "Agreement"]]);
+    if (PV) h += '<p class="pv">Preview inside AbraKadabra. The owner sees this page from the link; signing works only there.</p>';
+    h += '<header class="hero' + (ph ? " has-ph" : "") + '">' + (ph ? '<img class="hero-ph" src="' + esc(ph) + '" alt="" onerror="this.parentNode.classList.remove(\'has-ph\');this.remove()">' : "") + '<div class="hero-sh"></div><div class="in hero-in">' +
+      '<div class="hero-top"><img class="lg" src="logo.png" alt="Moses Agentic"><span>Financing proposal' + (o["for"] ? " · Prepared for " + esc(o["for"]) : "") + " · " + esc(o.date) + "</span></div>" +
+      '<p class="eb">' + esc(o.sub || "Commercial real estate") + "</p><h1>" + esc(o.title) + "</h1>" +
+      (o.note0 ? '<p class="hero-ld">' + esc(o.note0) + "</p>" : "") +
+      (has(o.key) ? '<dl class="km">' + o.key.map(function (k) { return "<div><dt>" + esc(k[0]) + "</dt><dd" + (/\d/.test(k[1]) ? "" : ' class="t"') + ">" + esc(k[1]) + "</dd></div>"; }).join("") + "</dl>" : "") +
       '<div class="bs"><a class="b w" href="#agreement">Review and sign the agreement</a>' + (o.cal ? '<a class="b g" href="' + esc(o.cal) + '" target="_blank" rel="noopener">Book a call</a>' : "") + "</div></div></header>";
-    if (PV) h = '<div class="in" style="padding-top:14px"><p class="pv">Preview inside AbraKadabra. The owner sees this page from the link; signing works only there.</p></div>' + h;
-    if (o.see) h += sec("see", "What we see", o.see.lead, kv(o.see.facts) + (has(o.see.recs) ? '<h3 style="margin:22px 0 10px;font-size:1.1rem">On record</h3>' + kv(o.see.recs) : ""));
-    if (o.fin) h += sec("financing", "The financing we can arrange", o.fin.lead, kv(o.fin.facts) + paras(o.fin.notes));
-    if (o.lend && o.lend.n) {
-      var mx = Math.max.apply(null, o.lend.by.map(function (x) { return x[1]; }).concat([1]));
-      h += sec("lenders", o.lend.n.toLocaleString("en-US") + " lenders in our system fit this deal", o.lend.lead, '<div class="bar">' + o.lend.by.map(function (x) { return "<div><b>" + esc(x[0]) + '</b><i style="width:' + Math.max(4, Math.round(x[1] / mx * 100)) + '%"></i><span>' + x[1] + "</span></div>"; }).join("") + "</div>");
+    h += '<nav class="nv" aria-label="Sections"><div class="in">' + nav.map(function (n) { return '<a href="#' + n[0] + '">' + esc(n[1]) + "</a>"; }).join("") + "</div></nav>";
+    /* at a glance */
+    var g = [];
+    if (f.loan) g.push(card("Loan we can arrange", short(f.loan), (sz && sz.sup ? "The lender tests support up to " + short(sz.sup) : "Sized from the property's income"), "hi"));
+    if (lnd.n) g.push(card("Lenders in our system that fit", String(lnd.n), (lnd.by || []).slice(0, 3).map(function (x) { return x[1] + " " + x[0].toLowerCase(); }).join(" · ")));
+    if (f.fee) g.push(card("Our fee, paid only at closing", usd(f.fee), f.typ ? usd(f.typ - f.fee) + " less than a 1% fee" : ""));
+    h += '<section class="s" id="glance"><div class="in"><p class="kd">At a glance</p><h2>' + esc(o.glance || "A refinance sized on the property's own numbers, taken to the lenders that fit it.") + '</h2><div class="gls">' + g.join("") + "</div></div></section>";
+    /* the property */
+    if (o.see) h += '<section class="s alt" id="property"><div class="in"><p class="kd">The property</p><h2>What we see</h2>' + (o.see.lead ? '<p class="ld">' + esc(o.see.lead) + "</p>" : "") +
+      '<div class="c2"><div class="tiles">' + (o.see.facts || []).map(function (x) { return '<div class="tile"><span>' + esc(x[0]) + "</span><b>" + esc(x[1]) + "</b></div>"; }).join("") + "</div>" +
+      (has(o.see.recs) ? '<aside class="rec"><p class="kd">On record</p>' + o.see.recs.map(function (x) { return "<div><span>" + esc(x[0]) + "</span><b>" + esc(x[1]) + "</b></div>"; }).join("") + '<p class="rec-n">From public filings. We confirm the current balance and maturity with you.</p></aside>' : "") + "</div></div></section>";
+    /* how the loan sizes */
+    if (sz || o.ops) {
+      var ops = o.ops ? (function () { var mx = Math.max.apply(null, o.ops.rows.map(function (r) { return Math.abs(r[1]) || 0; }).concat([1])); return '<div class="ops"><h3>Income, one year</h3>' + o.ops.rows.map(function (r, i) { return '<div class="op' + (i === o.ops.rows.length - 1 ? " net" : "") + '"><span>' + esc(r[0]) + "</span><b>" + usd(r[1]) + '</b><i style="width:' + Math.max(3, Math.round(Math.abs(r[1]) / mx * 100)) + '%"></i></div>'; }).join("") + "</div>"; })() : "";
+      var tests = sz ? '<div class="tests"><h3>The three lender tests</h3>' + sz.tests.map(function (t) {
+        var act = +t[1], lim = +t[2], ok = t[5] === "at most" ? act <= lim + 1e-9 : act >= lim - 1e-9, top = Math.max(act, lim) * 1.3 || 1;
+        return '<div class="ts' + (ok ? " ok" : " no") + '"><div class="ts-h"><b>' + esc(t[0]) + '</b><span>' + fx(act, t[4]) + ' <em>(lenders want ' + esc(t[5]) + " " + fx(lim, t[4]) + ')</em></span></div><div class="ts-bar"><i style="width:' + Math.min(100, act / top * 100).toFixed(1) + '%"></i><u style="left:' + Math.min(100, lim / top * 100).toFixed(1) + '%"></u></div><p>Allows a loan up to <b>' + usd(t[3]) + "</b></p></div>";
+      }).join("") + '<div class="sup"><span>Largest loan the tests support</span><b>' + usd(sz.sup) + "</b></div></div>" : "";
+      h += '<section class="s" id="sizing"><div class="in"><p class="kd">Underwriting</p><h2>How the loan sizes</h2>' + (sz ? '<p class="ld">' + esc(sz.lead) + "</p>" : "") + '<div class="c2 eq">' + ops + tests + "</div></div></section>";
     }
-    if (has(o.who)) h += sec("who", "Who we are", "", '<div class="c2"><div>' + paras(o.who) + "</div>" + (o.brk || o.contact ? '<div class="who">' + (o.contact ? "<b>" + esc(o.contact.n) + "</b><span>" + esc(o.contact.r) + '</span><span><a href="mailto:' + esc(o.mail) + '">' + esc(o.mail) + "</a></span>" : "") + (o.brk ? '<span style="margin-top:12px"><b>' + esc(o.brk.n) + "</b></span><span>" + esc(o.brk.b) + ", licensed real estate broker, " + esc(o.brk.s) + " license " + esc(o.brk.l) + "</span>" : "") + "</div>" : "") + "</div>");
-    if (has(o.how)) h += sec("how", "How we work", "", '<ol class="steps">' + o.how.map(function (x) { return "<li><b>" + esc(x[0]) + "</b><span>" + esc(x[1]) + "</span></li>"; }).join("") + "</ol>");
+    /* the financing */
+    if (o.fin) h += '<section class="s alt" id="financing"><div class="in"><p class="kd">The financing</p><h2>' + esc(o.fin.lead || "The financing we can arrange") + '</h2><div class="tiles four">' + (o.fin.facts || []).map(function (x) { return '<div class="tile"><span>' + esc(x[0]) + "</span><b>" + esc(x[1]) + "</b></div>"; }).join("") + "</div>" + (has(o.fin.notes) ? '<p class="fine">' + esc(o.fin.notes.join(" ")) + "</p>" : "") + "</div></section>";
+    /* lenders */
+    if (lnd.n) {
+      var mx = Math.max.apply(null, lnd.by.map(function (x) { return x[1]; }).concat([1]));
+      h += '<section class="s" id="lenders"><div class="in c2 lend"><div><p class="kd">Lenders</p><h2><span class="bign">' + lnd.n.toLocaleString("en-US") + "</span> lenders in our system fit this deal</h2>" + (lnd.lead ? '<p class="ld">' + esc(lnd.lead) + "</p>" : "") + '</div><div class="bars">' + lnd.by.map(function (x) { return '<div><span>' + esc(x[0]) + '</span><i style="width:' + Math.max(6, Math.round(x[1] / mx * 100)) + '%"></i><b>' + x[1] + "</b></div>"; }).join("") + "</div></div></section>";
+    }
+    /* how we work */
+    if (has(o.how)) h += '<section class="s alt" id="how"><div class="in"><p class="kd">How we work</p><h2>From signing to closing</h2><ol class="pl">' + o.how.map(function (x, i) { return '<li><span class="pn">' + (i + 1) + "</span><b>" + esc(x[0]) + "</b><p>" + esc(x[1]) + "</p></li>"; }).join("") + "</ol></div></section>";
+    /* our fee */
     if (has(f.bands)) {
       var rows = f.bands.map(function (b) { return "<tr><td>" + esc(band(b)) + '</td><td class="n">' + pc(b[2]) + "</td></tr>"; }).join("");
-      h += sec("fee", "Our fee", f.lead, '<div class="fee"><div class="tw"><table class="tb"><thead><tr><th>Part of the loan</th><th class="n">Rate on that part</th></tr></thead><tbody>' + rows + "</tbody></table>" + '<p class="ld" style="margin-top:10px">' + (f.min ? "Minimum fee " + usd(f.min) + ". " : "No minimum fee. ") + "Paid only when the loan closes, from the loan proceeds.</p>" + "</div>" +
-        (f.loan ? '<dl class="yours"><dt>Your fee on a ' + usd(f.loan) + " loan</dt><dd>" + usd(f.fee) + " (" + pc(f.eff) + ")</dd>" + (f.typ ? "<dt>At a typical 1% broker fee</dt><dd>" + usd(f.typ) + "</dd>" : "") + "<p>No fee unless a loan closes. No upfront or retainer fees.</p></dl>" : "") + "</div>");
+      var cmp = f.loan && f.typ ? '<div class="cmp"><div><span>Our fee</span><i style="width:' + Math.max(3, f.fee / f.typ * 100).toFixed(1) + '%"></i><b>' + usd(f.fee) + '</b></div><div class="t"><span>A 1% broker fee</span><i style="width:100%"></i><b>' + usd(f.typ) + "</b></div></div>" : "";
+      h += '<section class="s" id="fee"><div class="in"><p class="kd">Our fee</p><h2>' + esc(f.lead || "Our fee") + '</h2><div class="c2 eq"><div class="tw"><table class="tb"><thead><tr><th>Part of the loan</th><th class="n">Rate on that part</th></tr></thead><tbody>' + rows + '</tbody></table><p class="fine">' + (f.min ? "Minimum fee " + usd(f.min) + ". " : "No minimum fee. ") + "Paid only when the loan closes, from the loan proceeds.</p></div>" +
+        (f.loan ? '<div class="yours"><span>Your fee on a ' + usd(f.loan) + ' loan</span><b>' + usd(f.fee) + "</b><em>" + pc(f.eff) + " of the loan</em>" + cmp + "<p>No fee unless a loan closes. No upfront fee and no retainer.</p></div>" : "") + "</div></div></section>";
     }
-    if (has(o.faq)) h += sec("questions", "Questions owners ask", "", '<div class="fq">' + o.faq.map(function (x) { return "<details><summary>" + esc(x[0]) + "</summary><p>" + esc(x[1]) + "</p></details>"; }).join("") + "</div>");
-    if (o.ag) h += sec("agreement", "Representation agreement", o.ag.lead, '<div class="ag"><h3>' + esc(o.ag.title) + '</h3><p class="v">Version ' + esc(o.ag.v) + "</p><ol>" + o.ag.items.map(function (x) { return "<li><b>" + esc(x[0]) + ".</b> " + esc(x[1]) + "</li>"; }).join("") + "</ol>" +
-      '<form id="sg" novalidate><div class="sg"><label>Owner (company or person)<input id="s-ent" autocomplete="organization" value="' + esc(o["for"] || "") + '" required></label><label>Your full name<input id="s-nm" autocomplete="name" required></label><label>Your title<input id="s-ti" autocomplete="organization-title"></label><label>Email<input id="s-em" type="email" autocomplete="email" required></label><label>Phone<input id="s-ph" type="tel" autocomplete="tel"></label><label>Initials<input id="s-in" maxlength="5" required></label></div>' +
-      '<label class="ck"><input type="checkbox" id="s-ok"><span>I have read this agreement, I am authorized to sign it for the owner, and I agree to sign it electronically.</span></label><div class="bs"><button type="submit" class="b">Sign the agreement</button><a class="b l" href="mailto:' + esc(o.mail) + "?subject=" + encodeURIComponent("Question: " + o.title) + '">Ask a question first</a></div><p class="er" id="s-er" role="alert"></p></form><div id="s-done"></div></div>');
-    h += '<footer class="ft"><div class="in"><img class="lg" src="logo.png" alt="Moses Agentic"><p>Moses Agentic · ' + esc(o.mail) + (o.brk ? " · Brokerage: " + esc(o.brk.n) + ", " + esc(o.brk.b) + ", licensed real estate broker, " + esc(o.brk.s) + " license " + esc(o.brk.l) : "") + "</p><p>" + esc(o.foot || "") + "</p></div></footer>";
+    /* who we are */
+    if (has(o.who)) h += '<section class="s dark" id="who"><div class="in c2"><div><p class="kd">Who we are</p><h2>Finance people, operators, and the technology we built</h2>' + paras(o.who) + "</div>" + (o.contact || o.brk ? '<aside class="who">' + (o.contact ? "<b>" + esc(o.contact.n) + "</b><span>" + esc(o.contact.r) + '</span><a href="mailto:' + esc(o.mail) + '">' + esc(o.mail) + "</a>" + (o.cal ? '<a class="b w sm" href="' + esc(o.cal) + '" target="_blank" rel="noopener">Book a call</a>' : "") : "") + (o.brk ? '<p class="brk">Brokerage: ' + esc(o.brk.n) + ", " + esc(o.brk.b) + ", licensed real estate broker, " + esc(o.brk.s + " license " + o.brk.l) + "</p>" : "") + "</aside>" : "") + "</div></section>";
+    /* questions */
+    if (has(o.faq)) h += '<section class="s" id="questions"><div class="in"><p class="kd">Questions</p><h2>What owners ask us</h2><div class="fq">' + o.faq.map(function (x) { return "<details><summary>" + esc(x[0]) + "</summary><p>" + esc(x[1]) + "</p></details>"; }).join("") + "</div></div></section>";
+    /* the agreement */
+    if (o.ag) h += '<section class="s alt" id="agreement"><div class="in"><p class="kd">Agreement</p><h2>Representation agreement</h2>' + (o.ag.lead ? '<p class="ld">' + esc(o.ag.lead) + "</p>" : "") + '<div class="ag"><h3>' + esc(o.ag.title) + '</h3><p class="v">Version ' + esc(o.ag.v) + "</p><ol>" + o.ag.items.map(function (x) { return "<li><b>" + esc(x[0]) + ".</b> " + esc(x[1]) + "</li>"; }).join("") + "</ol>" +
+      '<form id="sg" novalidate><div class="sg"><label>Owner (company or person)<input id="s-ent" autocomplete="organization" value="' + esc(o["for"] || "") + '" required></label><label>Your full name<input id="s-nm" autocomplete="name" required></label><label>Your title<input id="s-ti" autocomplete="organization-title" placeholder="Managing member"></label><label>Email<input id="s-em" type="email" autocomplete="email" required></label><label>Phone<input id="s-ph" type="tel" autocomplete="tel"></label><label>Initials<input id="s-in" maxlength="4" required></label></div>' +
+      '<label class="ck"><input type="checkbox" id="s-ok"><span>I have read this agreement, I am authorized to sign it for the owner, and I agree to sign it electronically.</span></label><div class="bs"><button type="submit" class="b">Sign the agreement</button></div><p class="er" id="s-er" role="alert"></p></form><div id="s-done"></div></div></div></section>';
+    h += '<footer class="ft"><div class="in"><img class="lg" src="logo.png" alt="Moses Agentic"><p>Moses Agentic · ' + esc(o.mail) + (o.brk ? " · Brokerage: " + esc(o.brk.n) + ", " + esc(o.brk.b) + ", licensed real estate broker, " + esc(o.brk.s + " license " + o.brk.l) : "") + "</p>" + (o.foot ? '<p class="fine">' + esc(o.foot) + "</p>" : "") + "</div></footer>";
     root.innerHTML = h;
     var fm = document.getElementById("sg"); if (fm) fm.addEventListener("submit", sign);
   }

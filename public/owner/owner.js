@@ -37,7 +37,7 @@
     if (has(o.how)) h += sec("how", "How we work", "", '<ol class="steps">' + o.how.map(function (x) { return "<li><b>" + esc(x[0]) + "</b><span>" + esc(x[1]) + "</span></li>"; }).join("") + "</ol>");
     if (has(f.bands)) {
       var rows = f.bands.map(function (b) { return "<tr><td>" + esc(band(b)) + '</td><td class="n">' + pc(b[2]) + "</td></tr>"; }).join("");
-      h += sec("fee", "Our fee", f.lead, '<div class="fee"><div class="tw"><table class="tb"><thead><tr><th>Part of the loan</th><th class="n">Rate on that part</th></tr></thead><tbody>' + rows + "</tbody></table>" + (f.min ? '<p class="ld" style="margin-top:10px">Minimum fee ' + usd(f.min) + ". Paid only when the loan closes, from the loan proceeds.</p>" : "") + "</div>" +
+      h += sec("fee", "Our fee", f.lead, '<div class="fee"><div class="tw"><table class="tb"><thead><tr><th>Part of the loan</th><th class="n">Rate on that part</th></tr></thead><tbody>' + rows + "</tbody></table>" + '<p class="ld" style="margin-top:10px">' + (f.min ? "Minimum fee " + usd(f.min) + ". " : "No minimum fee. ") + "Paid only when the loan closes, from the loan proceeds.</p>" + "</div>" +
         (f.loan ? '<dl class="yours"><dt>Your fee on a ' + usd(f.loan) + " loan</dt><dd>" + usd(f.fee) + " (" + pc(f.eff) + ")</dd>" + (f.typ ? "<dt>At a typical 1% broker fee</dt><dd>" + usd(f.typ) + "</dd>" : "") + "<p>No fee unless a loan closes. No upfront or retainer fees.</p></dl>" : "") + "</div>");
     }
     if (has(o.faq)) h += sec("questions", "Questions owners ask", "", '<div class="fq">' + o.faq.map(function (x) { return "<details><summary>" + esc(x[0]) + "</summary><p>" + esc(x[1]) + "</p></details>"; }).join("") + "</div>");

@@ -367,7 +367,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
       d: ['I track census and occupancy every day, building by building.', 'I compare operating results to budget.', 'I watch staffing schedules and prepare payroll stats.', 'I follow up on billing and collections.', 'I prepare monthly reports for your owners and lenders.'],
       how: HOW_I,
       steps: [[0, 'I\'m updating census and occupancy for every building.'], [0, 'I\'m comparing this month\'s results to budget.'], [0, 'Overtime is up in one building. I flagged it with the payroll stats.'], [0, 'I\'m preparing the owner and lender reports.'], [0, 'Your reports are ready.']] },
-    { n: 'AbraKadabra Proposals', c: S, p: 249, ind: IND, t: 'Executive', f: ['Sales', 'Marketing', 'Finance', 'Acquisitions'], l: 'Proposals, pipeline and deals in one app, from idea to proposal with a full video presentation.', prop: 'paper', hat: true,
+    { n: 'AbraKadabra', c: S, p: 249, ind: IND, t: 'Executive', f: ['Sales', 'Marketing', 'Finance', 'Acquisitions'], l: 'Proposals, pipeline and deals in one app, from idea to proposal with a full video presentation.', prop: 'paper', hat: true,
       me: 'We are AbraKadabra: proposals, your pipeline and the Deal Desk in one app. Tell us which business you want to win. We research it, write a branded proposal that shows the savings against hiring, design a website concept and present it all in a narrated video. Then we keep every prospect, client and deal moving, from the first email to closing. You approve everything before it goes out.',
       bots: [R('Researcher', S, 'mag', 'I learn the business you want to win before anyone else does: what it sells, who runs it, its website and its market. For a deal, I research the property or company, the sponsor and the lenders and investors who fit.'),
         R('Proposal writer', B, 'wand', 'I write a branded proposal with the savings against hiring, design a website concept for the prospect and record a narrated video presentation. Every proposal takes comments and goes to a founder for approval before the client sees it.'),
@@ -402,7 +402,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
   /* the Marketplace ladder (Max, December 3, 2026): operating systems at the top, then applications, workflows, agents and assistants */
   const LEVELS = ['Operating system', 'Application', 'Workflow', 'Agent'];
   const LVN = { 'Operating system': 'Operating systems', Application: 'Applications', Workflow: 'Workflows', Agent: 'Agents' };
-  const LV = { 'Survey Pass': 'Application', 'AbraKadabra Proposals': 'Application' };
+  const LV = { 'Survey Pass': 'Application', 'AbraKadabra': 'Application' };
   A.forEach(a => { a.lv = a.lv || LV[a.n] || 'Agent'; });
   const isOS = a => a.lv === 'Operating system';
   /* disclosures shown in each product's details (see /disclosures/) */
@@ -418,15 +418,15 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
      Tasks and deal or real estate words point at the agents made for them; any other business gets the agents that work for every business. */
   const KW = [
     [['law', 'lawyer', 'attorney', 'legal', 'law firm', 'foreclosure', 'litigation', 'court', 'docket', 'paralegal'], ['BizziLaw']],
-    [['deal', 'financing', 'loan', 'lend', 'underwrit', 'private equity', 'venture', 'equity', 'm&a', 'merger', 'acquisition', 'investor', 'investment bank', 'capital', 'term sheet', 'closing', 'mortgage', 'bank', 'fund', 'family office', 'syndicat'], ['AbraKadabra Proposals']],
-    [['real estate', 'cre', 'commercial', 'property', 'properties', 'multifamily', 'apartment', 'landlord', 'off-market', 'developer', 'realtor', 'broker'], ['AbraKadabra Proposals', 'CRE Acquisitions Director', 'CRE Asset Manager']],
+    [['deal', 'financing', 'loan', 'lend', 'underwrit', 'private equity', 'venture', 'equity', 'm&a', 'merger', 'acquisition', 'investor', 'investment bank', 'capital', 'term sheet', 'closing', 'mortgage', 'bank', 'fund', 'family office', 'syndicat'], ['AbraKadabra']],
+    [['real estate', 'cre', 'commercial', 'property', 'properties', 'multifamily', 'apartment', 'landlord', 'off-market', 'developer', 'realtor', 'broker'], ['AbraKadabra', 'CRE Acquisitions Director', 'CRE Asset Manager']],
     [['asset manag', 'rent roll', 'covenant', 'portfolio', 'investor report'], ['CRE Asset Manager', 'Senior Housing Asset Manager']],
     [['senior', 'assisted', 'memory care', 'nursing home', 'skilled nursing', 'alf', 'home care', 'elder', 'retirement'], ['Survey Pass', 'Senior Housing Asset Manager']],
     [['survey', 'compliance', 'inspection', 'citation', 'audit', 'checklist', 'qapi', 'regulat', 'deficienc'], ['Survey Pass']],
     [['census', 'occupancy'], ['Senior Housing Asset Manager']],
     [['marketing', 'advertis', 'ads', 'social', 'instagram', 'facebook', 'tiktok', 'linkedin', 'post', 'seo', 'leads', 'brand', 'campaign', 'content', 'newsletter', 'website', 'promot', 'customers'], ['Chief Marketing Officer']],
     [['finance', 'financial', 'accounting', 'accountant', 'bookkeep', 'books', 'cash', 'invoice', 'billing', 'bill', 'payroll', 'budget', 'p&l', 'tax', 'expense', 'collection', 'payable', 'receivable', 'forecast', 'cfo'], ['Chief Financial Officer']],
-    [['proposal', 'pitch', 'bid', 'rfp', 'quote', 'estimate', 'presentation', 'sales', 'win client', 'prospect'], ['AbraKadabra Proposals']],
+    [['proposal', 'pitch', 'bid', 'rfp', 'quote', 'estimate', 'presentation', 'sales', 'win client', 'prospect'], ['AbraKadabra']],
     [['hire', 'hiring', 'recruit', 'onboard', 'staff', 'employee', 'hr', 'human resources', 'policy', 'policies', 'handbook', 'timecard', 'interview', 'payroll'], ['Human Resources']]
   ];
   const kwRe = w => new RegExp('(^|[^a-z0-9])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (w.length <= 3 ? '($|[^a-z0-9])' : ''), 'i');

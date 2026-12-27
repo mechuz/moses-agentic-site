@@ -210,21 +210,21 @@ html.seen .top,html.seen .mid,html.seen .ft{animation:none}
     { n: 'Senior Housing Asset Manager', c: '#0B2545', p: 249, l: 'Runs your senior housing portfolio\'s numbers, occupancy and reporting.', g: 0 },
     { n: 'Chief Marketing Officer', c: '#1F6FFF', p: 249, l: 'Takes over marketing, from the back office to the executive level.', g: 1 },
     { n: 'Chief Financial Officer', c: '#0B2545', p: 249, l: 'Takes over finance, from the back office to the executive level.', g: 1 },
-    { n: 'AbraKadabra Proposals', c: '#4DB8FF', p: 249, l: 'Proposals, pipeline and deals in one app, from idea to proposal with a full video presentation.', g: 1 },
+    { n: 'AbraKadabra', c: '#4DB8FF', p: 249, l: 'Proposals, pipeline and deals in one app, from idea to proposal with a full video presentation.', g: 1 },
     { n: 'Human Resources', c: '#1F6FFF', p: 0, l: 'Hiring, onboarding and policies, handled.', g: 1 }
   ];
   /* what people type: a task ("payroll", "proposals") or a kind of business ("dental office", "piping", "trees").
      Tasks and deal or real estate words point at the agents made for them; any other business gets the agents that work for every business. */
   const KW = [
-    [['deal', 'financing', 'loan', 'lend', 'underwrit', 'private equity', 'venture', 'equity', 'm&a', 'merger', 'acquisition', 'investor', 'investment bank', 'capital', 'term sheet', 'closing', 'mortgage', 'bank', 'fund', 'family office', 'syndicat'], ['AbraKadabra Proposals']],
-    [['real estate', 'cre', 'commercial', 'property', 'properties', 'multifamily', 'apartment', 'landlord', 'off-market', 'developer', 'realtor', 'broker'], ['AbraKadabra Proposals', 'CRE Acquisitions Director', 'CRE Asset Manager']],
+    [['deal', 'financing', 'loan', 'lend', 'underwrit', 'private equity', 'venture', 'equity', 'm&a', 'merger', 'acquisition', 'investor', 'investment bank', 'capital', 'term sheet', 'closing', 'mortgage', 'bank', 'fund', 'family office', 'syndicat'], ['AbraKadabra']],
+    [['real estate', 'cre', 'commercial', 'property', 'properties', 'multifamily', 'apartment', 'landlord', 'off-market', 'developer', 'realtor', 'broker'], ['AbraKadabra', 'CRE Acquisitions Director', 'CRE Asset Manager']],
     [['asset manag', 'rent roll', 'covenant', 'portfolio', 'investor report'], ['CRE Asset Manager', 'Senior Housing Asset Manager']],
     [['senior', 'assisted', 'memory care', 'nursing home', 'skilled nursing', 'alf', 'home care', 'elder', 'retirement'], ['Survey Pass', 'Senior Housing Asset Manager']],
     [['survey', 'compliance', 'inspection', 'citation', 'audit', 'checklist', 'qapi', 'regulat', 'deficienc'], ['Survey Pass']],
     [['census', 'occupancy'], ['Senior Housing Asset Manager']],
     [['marketing', 'advertis', 'ads', 'social', 'instagram', 'facebook', 'tiktok', 'linkedin', 'post', 'seo', 'leads', 'brand', 'campaign', 'content', 'newsletter', 'website', 'promot', 'customers'], ['Chief Marketing Officer']],
     [['finance', 'financial', 'accounting', 'accountant', 'bookkeep', 'books', 'cash', 'invoice', 'billing', 'bill', 'payroll', 'budget', 'p&l', 'tax', 'expense', 'collection', 'payable', 'receivable', 'forecast', 'cfo'], ['Chief Financial Officer']],
-    [['proposal', 'pitch', 'bid', 'rfp', 'quote', 'estimate', 'presentation', 'sales', 'win client', 'prospect'], ['AbraKadabra Proposals']],
+    [['proposal', 'pitch', 'bid', 'rfp', 'quote', 'estimate', 'presentation', 'sales', 'win client', 'prospect'], ['AbraKadabra']],
     [['hire', 'hiring', 'recruit', 'onboard', 'staff', 'employee', 'hr', 'human resources', 'policy', 'policies', 'handbook', 'timecard', 'interview', 'payroll'], ['Human Resources']]
   ];
   const kwRe = w => new RegExp('(^|[^a-z0-9])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (w.length <= 3 ? '($|[^a-z0-9])' : ''), 'i');

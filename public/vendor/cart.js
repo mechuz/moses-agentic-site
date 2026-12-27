@@ -13,7 +13,7 @@
   var SB = "https://buy.stripe.com/";
   var C = {
     "agent-surveypass": ["Survey Pass", 99, "", "agent"],
-    "agent-cmo": ["Chief Marketing Officer", 249, "eVq4gy2Th06L9Y73CT0co01", "agent"],
+    "agent-cmo": ["Chief Marketing Officer", 199, "", "agent"],
     "agent-cfo": ["Chief Financial Officer", 249, "aFaaEW51pf1F3zJ3CT0co02", "agent"],
     "agent-acq": ["CRE Acquisitions Director", 249, "3cI6oGbpNaLp1rB1uL0co04", "agent"],
     "agent-cre": ["CRE Asset Manager", 249, "4gM28q8dBdXB5HR7T90co03", "agent"],

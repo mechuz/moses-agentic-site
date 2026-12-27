@@ -28,7 +28,7 @@ HEAD = S.HEAD.replace('<link rel="stylesheet" href="/vendor/site-ticker.css">\n'
 # ---------------------------------------------------------------------------------------------- the agents we list
 # (key, name, categories, one line, three points). Ownership's list, November 30, 2026.
 AGENTS = [
-    ("surveypass", "Healthcare SurveyPass", "healthcare", "A live daily mock survey for assisted living and memory care.",
+    ("surveypass", "Survey Pass", "healthcare", "A live daily mock survey for assisted living and memory care.",
      ["Daily department checklists on a phone, with a deadline", "Every finding gets a fix, an owner and a due date", "One-click surveyor binder for any date range"]),
     ("cmo", "Chief Marketing Officer", "marketing", "Takes over marketing, from the back office to the executive level.",
      ["Strategy, budget and brand", "Campaigns, ad spend and results", "Social posts, email and lead lists"]),
@@ -49,7 +49,7 @@ CATS = [("all", "All agents"), ("cre", "Commercial real estate"), ("healthcare",
         ("marketing", "Marketing and sales"), ("finance", "Finance and people")]
 BUNDLES = [
     ("Commercial real estate", ["AbraKadabra Proposals", "CRE Acquisitions Director", "CRE Asset Manager"]),
-    ("Senior living", ["Healthcare SurveyPass", "Senior Housing Asset Manager", "Chief Marketing Officer"]),
+    ("Senior living", ["Survey Pass", "Senior Housing Asset Manager", "Chief Marketing Officer"]),
     ("Back office", ["Chief Financial Officer", "Human Resources", "Chief Marketing Officer"]),
 ]
 
@@ -449,7 +449,7 @@ def socialpage(social, fine):
 
 
 # Agentic page (Max, December 14, 2026): the same layout, with snapshots of the agents and agent apps we built
-# (the Marketplace listings and their windows, BizziLaw, SurveyPass and Family Concierge) moving on the wall.
+# (the Marketplace listings and their windows, BizziLaw, Survey Pass and Family Concierge) moving on the wall.
 AGENT_WALL = (["card-%d" % i for i in range(9)] + ["sheet-%d" % i for i in range(9)]
               + ["../../websites/img/d-bz-home", "../../websites/img/d-sp-dash", "../../websites/img/d-fc-app", "../../websites/img/d-bz-matters",
                  "../../websites/img/d-sp-check", "../../websites/img/d-bz-approvals"])

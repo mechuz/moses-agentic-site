@@ -1186,7 +1186,7 @@
     return `<div class="print-only print-h"><b>${esc(f.name)}</b> · ${esc(pk.label)} · ${esc(pk.compliance)}<br>Grievance and incident logs · ${fullDate(from)} – ${fullDate(now())} · Printed ${stamp(now())} by ${esc(me().name)}, ${esc(me().title)}</div>
       <div class="hello"><div><h2>Compliance</h2><p>${esc(pk.compliance)}. Every concern becomes a record a surveyor can read.</p></div><button class="btn ghost" data-act="print">${ic('print')} Print logs</button></div>
       <div class="grid g4" data-s="margin-bottom-16px">
-        <a class="card kpi hero" href="/surveypass/demo/"><div class="lbl">${ic('shield')} Survey readiness · SurveyPass</div><div class="val">94<small>%</small></div><div class="delta">Daily rounds by 8 departments · open SurveyPass ${ic('ext')}</div></a>
+        <a class="card kpi hero" href="/surveypass/demo/"><div class="lbl">${ic('shield')} Survey readiness · Survey Pass</div><div class="val">94<small>%</small></div><div class="delta">Daily rounds by 8 departments · open Survey Pass ${ic('ext')}</div></a>
         <div class="card kpi"><div class="lbl">Open grievances</div><div class="val">${g.filter((x) => !x.closed).length}</div></div>
         <div class="card kpi"><div class="lbl">Avg. days to written decision</div><div class="val">${avgDays}</div><div class="delta">Target ≤ 5 days</div></div>
         <div class="card kpi"><div class="lbl">Open incidents <span class="demo-mark" title="Demo only: the incident log has no backend table yet">Demo</span></div><div class="val">${inc.filter((x) => x.status !== 'closed').length}</div><div class="delta">${inc.length} in the last 40 days</div></div></div>

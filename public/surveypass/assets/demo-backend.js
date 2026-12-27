@@ -1,4 +1,4 @@
-// SurveyPass demo backend (/surveypass/demo/).
+// Survey Pass demo backend (/surveypass/demo/).
 // The page sets window.DEMO_BRAND first (brand.js) to brand it.
 // Stands in for the Supabase client the real app uses, so the demo runs the
 // real app code with sample data that lives only in this browser

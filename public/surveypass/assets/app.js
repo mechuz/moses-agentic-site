@@ -1,8 +1,8 @@
 "use strict";
-/* SurveyPass app. Brand defaults below; a deployment overrides them
+/* Survey Pass app. Brand defaults below; a deployment overrides them
    through window.SP_APP.brand in its config script (see brand.js). */
 const BRAND = Object.assign({
-  product: "SurveyPass", facility: "Sample Senior Living", facilityShort: "Sample Senior Living",
+  product: "Survey Pass", facility: "Sample Senior Living", facilityShort: "Sample Senior Living",
   address: "", fileSlug: "surveypass"
 }, (window.SP_APP && window.SP_APP.brand) || {});
 /* ---------------------------------------------------------------------------

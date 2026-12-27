@@ -76,7 +76,7 @@ input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px
 .cn li{padding:11px 0 11px 28px;border-bottom:1px solid var(--ln);position:relative}.cn li::before{content:"";position:absolute;left:3px;top:20px;width:9px;height:9px;border-radius:50%;background:var(--bl)}.cn li:not(:last-child)::after{content:"";position:absolute;left:7px;top:29px;bottom:-20px;width:1px;background:var(--l2)}.cn b{font-weight:600;color:var(--ink);display:block}.cn span{font-size:15px;color:var(--mu)}
 .dc{margin-bottom:22px}.dc label{display:flex;gap:14px;align-items:center;padding:9px 0;border-bottom:1px solid var(--ln);min-height:46px;cursor:pointer}.dc input{width:21px;height:21px;accent-color:var(--bl);flex:none}
 .ct{background:var(--ink);color:#dce8fb;border-radius:20px;padding:28px 32px;display:flex;flex-wrap:wrap;gap:20px 40px;align-items:center}.ct .lg{height:32px;align-self:center}.ct>div:nth-child(2){flex:1 1 300px}.ct h3{color:#fff;font-size:20px}.ct a:not(.b){color:#9fc4ff}
-/* editing inside AbraKadabra */
+/* editing inside Abracadabra */
 body.ed [data-e]{border-radius:4px;box-shadow:0 0 0 1px transparent;transition:box-shadow .15s;cursor:text}body.ed [data-e]:hover{box-shadow:0 0 0 2px #a9c8ff}body.ed [data-e]:focus{outline:none;box-shadow:0 0 0 2px var(--bl);background:#fff;color:var(--ink)!important}
 .tl{position:absolute;right:var(--pad);top:0;display:none;gap:8px;z-index:2}body.ed .tl{display:flex}.tl button{font-size:14px;padding:6px 14px;border-radius:99px;border:1px solid var(--l2);background:#fff;color:var(--ink)}body.ed .hid>.in{opacity:.28}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}

@@ -34,7 +34,7 @@ AGENTS = [
      ["Strategy, budget and brand", "Campaigns, ad spend and results", "Social posts, email and lead lists"]),
     ("cfo", "Chief Financial Officer", "finance", "Takes over finance, from the back office to the executive level.",
      ["Forecasts, budgets and cash strategy", "Controls, reconciliations and approvals", "Payables, receivables, billing and payroll prep"]),
-    ("abk", "AbraKadabra", "marketing cre", "Proposals, pipeline and deals in one app, from idea to proposal with a full video presentation.",
+    ("abk", "Abracadabra", "marketing cre", "Proposals, pipeline and deals in one app, from idea to proposal with a full video presentation.",
      ["Branded proposal, website concept and narrated video", "Prospects, clients and billing in one pipeline", "The Deal Desk: underwriting, lender packages and closing"]),
     ("hr", "Human Resources", "finance", "Hiring, onboarding and policies, handled.",
      ["Job posts and interview prep", "Onboarding checklists and paperwork", "Policies kept current and easy to find"]),
@@ -48,7 +48,7 @@ AGENTS = [
 CATS = [("all", "All agents"), ("cre", "Commercial real estate"), ("healthcare", "Healthcare and senior living"),
         ("marketing", "Marketing and sales"), ("finance", "Finance and people")]
 BUNDLES = [
-    ("Commercial real estate", ["AbraKadabra", "CRE Acquisitions Director", "CRE Asset Manager"]),
+    ("Commercial real estate", ["Abracadabra", "CRE Acquisitions Director", "CRE Asset Manager"]),
     ("Senior living", ["Survey Pass", "Senior Housing Asset Manager", "Chief Marketing Officer"]),
     ("Back office", ["Chief Financial Officer", "Human Resources", "Chief Marketing Officer"]),
 ]

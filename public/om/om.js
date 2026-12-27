@@ -1,7 +1,7 @@
 /* Offering memorandum, lender page (Max, December 24, 2026): "impeccable, beautifully designed ... easy to read, interactive,
    has links, has different things about the property, and is sent the same way as we would be sending a proposal."
    The page is a template with no deal in it. A lender link carries ?d=<memorandum>&key=<its key>: the encrypted copy is read
-   from the server and opened here. Inside AbraKadabra (?preview) the app hands the page its data and the text can be edited. */
+   from the server and opened here. Inside Abracadabra (?preview) the app hands the page its data and the text can be edited. */
 (function () {
   "use strict";
   var SRC = "https://fmavsakerfzfgibusmmi.supabase.co/functions/v1/om", CAL = "https://calendar.app.google/SziK8xiAre7NxCrR6", MAIL = "cre@mosesagentic.com";

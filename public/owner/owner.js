@@ -1,9 +1,9 @@
 /* The financing proposal a property owner receives from Moses Agentic (Max, December 25, 2026): what we see on their
    property, the financing we can arrange, how many lenders in our system fit it, who we are, how we work, our fee, the
    questions owners ask, and the representation agreement to sign here.
-   The proposal is written in AbraKadabra and stored encrypted; the key is in the link and never reaches the server.
-   A signature is encrypted with the same key and posted to the cre-sign function, so only AbraKadabra can read it.
-   Inside AbraKadabra (?preview) the app hands the page its text and nothing can be signed. */
+   The proposal is written in Abracadabra and stored encrypted; the key is in the link and never reaches the server.
+   A signature is encrypted with the same key and posted to the cre-sign function, so only Abracadabra can read it.
+   Inside Abracadabra (?preview) the app hands the page its text and nothing can be signed. */
 (function () {
   "use strict";
   var root = document.getElementById("ow"), Q = new URLSearchParams(location.search), PV = Q.has("preview") && window.parent !== window;
@@ -28,7 +28,7 @@
     var o = O, f = o.fee || {}, h = "", sz = o.sizing, lnd = o.lend || {}, ph = o.photo ? PHOTO + "?a=" + encodeURIComponent(o.photo) + "&w=1280&h=720" : "";
     document.title = "Financing proposal: " + o.title;
     var nav = [["glance", "At a glance"], ["property", "The property"]].concat(sz || o.ops ? [["sizing", "How the loan sizes"]] : []).concat([["financing", "Financing"]]).concat(lnd.n ? [["lenders", "Lenders"]] : []).concat([["how", "How we work"], ["fee", "Our fee"], ["who", "Who we are"], ["questions", "Questions"], ["agreement", "Agreement"]]);
-    if (PV) h += '<p class="pv">Preview inside AbraKadabra. The owner sees this page from the link; signing works only there.</p>';
+    if (PV) h += '<p class="pv">Preview inside Abracadabra. The owner sees this page from the link; signing works only there.</p>';
     h += '<header class="hero' + (ph ? " has-ph" : "") + '">' + (ph ? '<img class="hero-ph" src="' + esc(ph) + '" alt="" onerror="this.parentNode.classList.remove(\'has-ph\');this.remove()">' : "") + '<div class="hero-sh"></div><div class="in hero-in">' +
       '<div class="hero-top"><img class="lg" src="logo.png" alt="Moses Agentic"><span>Financing proposal' + (o["for"] ? " · Prepared for " + esc(o["for"]) : "") + " · " + esc(o.date) + "</span></div>" +
       (o.draft ? '<p class="dft">Draft for review. Not for signing.</p>' : "") + '<p class="eb">' + esc(o.sub || "Commercial real estate") + "</p><h1>" + esc(o.title) + "</h1>" +
@@ -120,10 +120,10 @@
     window.parent.postMessage({ ownReady: 1 }, location.origin);
     return;
   }
-  /* opened from AbraKadabra: a way back to the deal (Max, December 25, 2026: "There's no way to get out of it") */
+  /* opened from Abracadabra: a way back to the deal (Max, December 25, 2026: "There's no way to get out of it") */
   var APP = Q.get("app") || "";
   if (/^rec[A-Za-z0-9]{14}$/.test(APP)) {
-    var bk = document.createElement("a"); bk.className = "ow-back np"; bk.href = "../abrakadabra/#own-" + APP; bk.textContent = "\u2190 Back to AbraKadabra";
+    var bk = document.createElement("a"); bk.className = "ow-back np"; bk.href = "../abrakadabra/#own-" + APP; bk.textContent = "\u2190 Back to Abracadabra";
     document.body.appendChild(bk); document.documentElement.classList.add("from-app");
   }
   var d = Q.get("d") || "", k = (Q.get("key") || "").replace(/-/g, "+").replace(/_/g, "/"); SLUG = d;

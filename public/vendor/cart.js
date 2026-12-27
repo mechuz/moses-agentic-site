@@ -12,7 +12,7 @@
   var CHECKOUT_API = "https://fmavsakerfzfgibusmmi.supabase.co/functions/v1/checkout";   /* Moses Supabase project (never Kirby) */
   var SB = "https://buy.stripe.com/";
   var C = {
-    "agent-surveypass": ["Survey Pass", 149, "6oU28q79xaLpfir6P50co0b", "agent"],
+    "agent-surveypass": ["Survey Pass", 99, "", "agent"],
     "agent-cmo": ["Chief Marketing Officer", 249, "eVq4gy2Th06L9Y73CT0co01", "agent"],
     "agent-cfo": ["Chief Financial Officer", 249, "aFaaEW51pf1F3zJ3CT0co02", "agent"],
     "agent-acq": ["CRE Acquisitions Director", 249, "3cI6oGbpNaLp1rB1uL0co04", "agent"],

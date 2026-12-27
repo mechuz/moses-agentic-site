@@ -14,8 +14,8 @@
   var C = {
     "agent-surveypass": ["Survey Pass", 99, "", "agent"],
     "agent-cmo": ["Chief Marketing Officer", 199, "", "agent"],
-    "agent-cfo": ["Chief Financial Officer", 249, "aFaaEW51pf1F3zJ3CT0co02", "agent"],
-    "agent-acq": ["CRE Acquisitions Director", 249, "3cI6oGbpNaLp1rB1uL0co04", "agent"],
+    "agent-cfo": ["Chief Financial Officer", 199, "", "agent"],
+    "agent-acq": ["CRE Acquisitions Director", 299, "", "agent"],
     "agent-cre": ["CRE Asset Manager", 249, "4gM28q8dBdXB5HR7T90co03", "agent"],
     "agent-senior": ["Senior Housing Asset Manager", 249, "14A5kC8dBdXBeen0qH0co05", "agent"],
     "website-24": ["Website, built and managed (24 months)", 149, "7sY14m79x4n1gmv1uL0co06", "website"],

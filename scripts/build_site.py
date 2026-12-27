@@ -34,12 +34,12 @@ AGENTS = [
      ["Strategy, budget and brand", "Your content distributed to every channel", "Campaigns, ad spend and lead lists"]),
     ("cfo", "Chief Financial Officer", "finance", "Takes over finance, from the back office to the executive level.",
      ["Forecasts, budgets and cash strategy", "Controls, reconciliations and approvals", "Payables, receivables, billing and payroll prep"]),
-    ("abk", "Abracadabra", "marketing cre", "Proposals, pipeline and deals in one app, from idea to proposal with a full video presentation.",
-     ["Branded proposal, website concept and narrated video", "Prospects, clients and billing in one pipeline", "The Deal Desk: underwriting, lender packages and closing"]),
+    ("abk", "Abracadabra OS", "marketing", "The operating platform for a managed services business: find, research, win and onboard clients.",
+     ["Research on the businesses you want to win", "Branded proposal, website concept and narrated video", "Prospects, clients, onboarding and billing in one place"]),
     ("hr", "Human Resources", "finance", "Hiring, onboarding and policies, handled.",
      ["Job posts and interview prep", "Onboarding checklists and paperwork", "Policies kept current and easy to find"]),
-    ("acq", "CRE Acquisitions Director", "cre", "Finds, screens and underwrites deals for you.",
-     ["Sources and screens new opportunities", "First-pass underwriting and offers", "Due-diligence checklists to closing"]),
+    ("acq", "CRE Acquisitions Director", "cre", "Finds deals, tracks them and takes them to closing.",
+     ["Sources and screens new opportunities", "Every opportunity tracked in one pipeline", "The due-diligence list and process, through closing"]),
     ("cream", "CRE Asset Manager", "cre", "Tracks every property and loan, so you review instead of compile.",
      ["Collects operating statements and rent rolls", "Compares results to budget and loan covenants", "Drafts the investor report for your review"]),
     ("alf", "Senior Housing Asset Manager", "healthcare cre", "Runs your senior housing portfolio's numbers, occupancy and reporting.",
@@ -48,7 +48,7 @@ AGENTS = [
 CATS = [("all", "All agents"), ("cre", "Commercial real estate"), ("healthcare", "Healthcare and senior living"),
         ("marketing", "Marketing and sales"), ("finance", "Finance and people")]
 BUNDLES = [
-    ("Commercial real estate", ["Abracadabra", "CRE Acquisitions Director", "CRE Asset Manager"]),
+    ("Commercial real estate", ["CRE Acquisitions Director", "CRE Asset Manager", "Chief Financial Officer"]),
     ("Senior living", ["Survey Pass", "Senior Housing Asset Manager", "Chief Marketing Officer"]),
     ("Back office", ["Chief Financial Officer", "Human Resources", "Chief Marketing Officer"]),
 ]
@@ -174,7 +174,7 @@ def marketplace():
            '<meta property="og:site_name" content="Moses Agentic">\n<meta property="og:title" content="%s">\n'
            '<meta property="og:description" content="%s">\n<meta property="og:url" content="%s/marketplace/">\n'
            '<meta property="og:image" content="%s/og.png">\n<meta name="theme-color" content="#FFFFFF">\n'
-           '<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=3"><link rel="shortcut icon" href="/favicon.ico?v=3">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">\n<script src="/vendor/cart.js?v=20261227b" defer></script>\n<link rel="stylesheet" href="/vendor/site-header.css">\n<link rel="stylesheet" href="/vendor/chrome.css?v=20261215a">\n</head>\n<body>\n%s\n</body>\n</html>\n'
+           '<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=3"><link rel="shortcut icon" href="/favicon.ico?v=3">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">\n<script src="/vendor/cart.js?v=20261227c" defer></script>\n<link rel="stylesheet" href="/vendor/site-header.css">\n<link rel="stylesheet" href="/vendor/chrome.css?v=20261215a">\n</head>\n<body>\n%s\n</body>\n</html>\n'
            % (E(title), E(desc, True), BASE, E(title, True), E(desc, True), BASE, BASE, inner))
     d = os.path.join(PUB, "marketplace"); os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
@@ -283,7 +283,7 @@ def services():
     )
     page("/services/", "Services: web, social and agentic, built, deployed and operated | Moses Agentic",
          "Moses Agentic builds, deploys and operates websites, social media and business agents. Take one stage or all three.",
-         body + opener + '<script src="/vendor/cart.js?v=20261227b" defer></script>', "/services/")
+         body + opener + '<script src="/vendor/cart.js?v=20261227c" defer></script>', "/services/")
     websites(web, fine)
     socialpage(social, fine)
     agenticpage(agentic, fine)
@@ -327,7 +327,7 @@ def websites(web, fine):
           'if(!matchMedia("(prefers-reduced-motion: reduce)").matches){(function f(){var m=im.offsetHeight-sc.offsetHeight;if(m>0){t+=.5;im.style.transform="translateY("+(-(t%m))+"px)";}requestAnimationFrame(f);})();}})();</script>')
     page("/services/websites/", "Websites we build and manage | Moses Agentic",
          "Websites designed, built, launched on your domain and run every month by Moses Agentic. See websites we have built and the plans.",
-         hero + panel + js + '<script src="/vendor/cart.js?v=20261227b" defer></script>', "/services/")
+         hero + panel + js + '<script src="/vendor/cart.js?v=20261227c" defer></script>', "/services/")
 
 
 # Social media page (Max, December 14, 2026): the Websites page's layout, with the platforms' logos and
@@ -445,7 +445,7 @@ def socialpage(social, fine):
              '<p class="wsx-incl">One monthly subscription, quoted for your platforms.</p><p class="wsx-bundle">Bundle with our other services for better pricing. <a href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener">Book a call with us</a></p></div>%s%s</div></section>' % (card, fine))
     page("/services/social/", "Social media we run for you | Moses Agentic",
          "Moses Agentic sets up and runs your social media: Instagram, Facebook, TikTok, X, YouTube and more, posted and tracked every month.",
-         hero + panel + quote_dialog("Social media quote", "Get a social media quote", "Which platforms do you use?", "For example Instagram, Facebook, TikTok, YouTube") + '<script src="/vendor/cart.js?v=20261227b" defer></script>', "/services/")
+         hero + panel + quote_dialog("Social media quote", "Get a social media quote", "Which platforms do you use?", "For example Instagram, Facebook, TikTok, YouTube") + '<script src="/vendor/cart.js?v=20261227c" defer></script>', "/services/")
 
 
 # Agentic page (Max, December 14, 2026): the same layout, with snapshots of the agents and agent apps we built
@@ -477,7 +477,7 @@ def agenticpage(agentic, fine):
           'if(!matchMedia("(prefers-reduced-motion: reduce)").matches){(function f(){var m=im.offsetHeight-sc.offsetHeight;if(m>0){t+=.5;im.style.transform="translateY("+(-(t%m))+"px)";}requestAnimationFrame(f);})();}})();</script>')
     page("/services/agentic/", "Agents and digital executives, run for you | Moses Agentic",
          "Moses Agentic builds and runs agents and digital executives for your business: ready-made from the Marketplace or custom, connected to your tools and watched by us.",
-         hero + panel + quote_dialog("Agents quote", "Get a quote for agents", "What should the agents handle?", "For example intake calls, bookkeeping, proposals") + js + '<script src="/vendor/cart.js?v=20261227b" defer></script>', "/services/")
+         hero + panel + quote_dialog("Agents quote", "Get a quote for agents", "What should the agents handle?", "For example intake calls, bookkeeping, proposals") + js + '<script src="/vendor/cart.js?v=20261227c" defer></script>', "/services/")
 
 
 # --------------------------------------------------------------------------------------------------------- academy
@@ -601,7 +601,7 @@ def consent():
                     _consent_file(os.path.join(root, n))
 
 
-CART = '<script src="/vendor/cart.js?v=20261227b" defer></script>'
+CART = '<script src="/vendor/cart.js?v=20261227c" defer></script>'
 
 
 def _consent_file(p):
@@ -611,7 +611,7 @@ def _consent_file(p):
     s = t = open(p, encoding="utf-8").read()
     if "/vendor/consent.js" not in t and "</head>" in t:
         t = t.replace("</head>", CONSENT + "\n</head>", 1)
-    if "/vendor/cart.js?v=20261227b" not in t and "</head>" in t and "/subscribe/" not in p.replace(os.sep, "/"):
+    if "/vendor/cart.js?v=20261227c" not in t and "</head>" in t and "/subscribe/" not in p.replace(os.sep, "/"):
         t = t.replace("</head>", CART + "\n</head>", 1)
     if t != s:
         open(p, "w", encoding="utf-8").write(t)

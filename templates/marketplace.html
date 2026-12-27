@@ -728,7 +728,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
   const buy = a => { if (a.site) { window.open(a.site, '_blank', 'noopener'); return; } if (isOS(a)) return ask(`Book a demo of ${a.n} (${a.lv.toLowerCase()}, $${a.p.toLocaleString('en-US')} a month ${a.per || ''}).`, `Demo: ${a.n}`); const k = a.p && CODE[a.n]; if (k && window.MACart) { close(); window.MACart.add(k); return; }
     ask(a.p ? `Subscribe to ${a.n} for $${a.p} a month.` : `Tell us about ${a.n}.`, a.p ? `Subscribe: ${a.n}` : `Demo: ${a.n}`); };
   let wt = 0;
-  const stop = () => { clearTimeout(wt); const sh = $('#sheet'); sh.classList.remove('run'); sh.querySelectorAll('.hot').forEach(x => x.classList.remove('hot')); speed(sh, 1); };
+  const stop = () => { clearTimeout(wt); const sh = $('#sheet'); sh.querySelectorAll('video, audio').forEach(v => { v.pause(); v.currentTime = 0; }); sh.classList.remove('run'); sh.querySelectorAll('.hot').forEach(x => x.classList.remove('hot')); speed(sh, 1); };
   const close = () => { stop(); $('#ov').hidden = true; const bb = $('#bub'); if (bb) bb.hidden = true; };
   const open = a => {
     const n = a.bots.length, team = n > 1;

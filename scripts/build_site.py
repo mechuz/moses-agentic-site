@@ -31,7 +31,7 @@ AGENTS = [
     ("surveypass", "Survey Pass", "healthcare", "A live daily mock survey for assisted living and memory care.",
      ["Daily department checklists on a phone, with a deadline", "Every finding gets a fix, an owner and a due date", "One-click surveyor binder for any date range"]),
     ("cmo", "Chief Marketing Officer", "marketing", "Takes over marketing, from the back office to the executive level.",
-     ["Strategy, budget and brand", "Campaigns, ad spend and results", "Social posts, email and lead lists"]),
+     ["Strategy, budget and brand", "Your content distributed to every channel", "Campaigns, ad spend and lead lists"]),
     ("cfo", "Chief Financial Officer", "finance", "Takes over finance, from the back office to the executive level.",
      ["Forecasts, budgets and cash strategy", "Controls, reconciliations and approvals", "Payables, receivables, billing and payroll prep"]),
     ("abk", "Abracadabra", "marketing cre", "Proposals, pipeline and deals in one app, from idea to proposal with a full video presentation.",

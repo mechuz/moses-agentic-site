@@ -16,7 +16,7 @@
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=3"><link rel="shortcut icon" href="/favicon.ico?v=3">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
-<script src="/vendor/cart.js?v=20261227c" defer></script>
+<script src="/vendor/cart.js?v=20261227d" defer></script>
 <link rel="stylesheet" href="/vendor/site-header.css">
 <link rel="stylesheet" href="/vendor/chrome.css?v=20261215a">
 <script src="/vendor/consent.js" defer></script>
@@ -379,18 +379,39 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
       d: ['I source new opportunities.', 'I screen each one against your buy box and set aside what doesn\'t fit.', 'I keep every opportunity tracked in one pipeline, with its status and next step.', 'I build the due-diligence list for each deal you pursue.', 'I run the due-diligence process: every item, document and deadline followed until closing.', 'At closing, I hand the deal to asset management.'],
       how: HOW_I,
       steps: [[0, 'I\'m scanning today\'s new listings and off-market leads.'], [0, 'Three of them fit your buy box. I set the rest aside and logged all of them.'], [0, 'You chose to pursue one. Its due-diligence list is ready.'], [0, 'Two reports are in, one is due Friday. I\'m following up.'], [0, 'Every item is cleared. The deal is ready to close, then asset management takes over.']] },
-    { n: 'CRE Asset Manager', c: B, p: 249, ind: [CRE], t: 'Specialist', f: ['Asset management', 'Finance'], l: 'Tracks every property and loan, so you review instead of compile.', prop: 'tower',
-      me: 'I am your asset manager. An asset manager can spend most of the week compiling reports and chasing numbers. I do that part. I collect the operating statements and rent rolls, compare the results to budget and your loan covenants, flag early warning signs, and draft the investor report, so you review and decide instead of compile.',
-      bots: [R('Asset manager', B, 'bars', 'I track every property and loan.')],
-      d: ['I collect operating statements and rent rolls from every property.', 'I compare results to budget and to your loan covenants.', 'I flag early warning signs before they become problems.', 'I track occupancy and leases.', 'I draft the investor report for your review.'],
+    { n: 'CRE Asset Manager', c: B, p: 299, from: true, ind: [CRE], t: 'Specialist', f: ['Asset management', 'Finance'], l: 'Runs every part of asset management, so you review and decide instead of compile.', prop: 'tower',
+      me: 'I am your asset manager, for every property and every loan. I collect the operating statements and rent rolls, compare results to budget and your loan covenants, track leasing, collections and capital projects, keep insurance, tax and loan dates in front of you, watch your property managers, and prepare the investor and lender reports. You review and decide; I do the compiling and the chasing.',
+      bots: [R('Asset manager', B, 'bars', 'I run every part of asset management for your portfolio.')],
+      d: ['Operating statements and rent rolls collected from every property, every month.',
+        'Budget against actual, with every variance explained.',
+        'Loan covenants tracked: debt coverage, debt yield, reserves and reporting deadlines.',
+        'Leasing: occupancy, lease expirations and renewals, and new-lease activity.',
+        'Tenant tracking: collections, arrears and follow-ups.',
+        'Capital projects: budgets, bids, schedules and spend against plan.',
+        'Property manager oversight: their monthly reports checked, open items followed up, vendor contracts tracked.',
+        'Insurance renewals, property tax bills and appeal deadlines, and loan maturities kept on one calendar.',
+        'Refinance and hold-or-sell preparation: the numbers and comparables ready for your decision.',
+        'Affordable housing and regulatory compliance deadlines tracked.',
+        'Investor and lender reports drafted for your review.',
+        'Early warning flags before a problem becomes a default.'],
       how: HOW_I,
-      steps: [[0, 'I\'m collecting this month\'s operating statements and rent rolls.'], [0, 'I\'m comparing the results to budget and your loan covenants.'], [0, 'One property\'s debt coverage is slipping. I flagged it early.'], [0, 'I\'m drafting the investor report.'], [0, 'Your report is ready to review.']] },
-    { n: 'Senior Housing Asset Manager', c: I, p: 249, ind: [HC, CRE], t: 'Specialist', f: ['Asset management', 'Finance'], l: 'Runs your senior housing portfolio\'s numbers, occupancy and reporting.', prop: 'house',
-      me: 'I am your senior housing asset manager. I track census and occupancy every day, building by building. I compare operating results to budget, watch staffing and payroll, follow up on billing and collections, and prepare the reports your owners and lenders expect.',
-      bots: [R('Asset manager', I, 'clip', 'I run your senior housing portfolio\'s numbers.')],
-      d: ['I track census and occupancy every day, building by building.', 'I compare operating results to budget.', 'I watch staffing schedules and prepare payroll stats.', 'I follow up on billing and collections.', 'I prepare monthly reports for your owners and lenders.'],
+      steps: [[0, 'I\'m collecting this month\'s operating statements and rent rolls.'], [0, 'Results are in against budget. Two variances need your eye, and I wrote up why.'], [0, 'One property\'s debt coverage is slipping. I flagged it before the covenant test.'], [0, 'Three leases expire next quarter and the insurance renewal is due in 45 days. Both are on your calendar.'], [0, 'The roof project is 6 percent over budget. The property manager is sending a revised bid.'], [0, 'Your investor and lender reports are ready to review.']] },
+    { n: 'Senior Housing Asset Manager', c: I, p: 299, from: true, ind: [HC, CRE], t: 'Specialist', f: ['Asset management', 'Finance'], l: 'Runs every part of senior housing asset management: census, labor, revenue, compliance and reporting.', prop: 'house',
+      me: 'I am your senior housing asset manager, building by building. I track census, occupancy and move-ins every day, compare operating results to budget, watch staffing, overtime and payroll, follow up on billing and collections, keep licensing, survey and insurance dates in front of you, and prepare the reports your owners and lenders expect. You review and decide; I do the tracking and the compiling.',
+      bots: [R('Asset manager', I, 'clip', 'I run every part of your senior housing portfolio\'s asset management.')],
+      d: ['Census and occupancy every day, building by building, with move-ins, move-outs and the inquiry pipeline.',
+        'Revenue: rates, payer mix and level-of-care charges tracked.',
+        'Budget against actual, with every variance explained.',
+        'Labor: staffing against schedule, overtime, agency use and payroll stats.',
+        'Billing, collections and aged receivables followed up.',
+        'Licensing renewals, state survey readiness and plans of correction tracked.',
+        'Capital projects and vendor contracts tracked against budget.',
+        'Insurance renewals, property tax and loan dates kept on one calendar.',
+        'Loan covenants and lender reporting deadlines tracked.',
+        'Monthly reports for owners and lenders, drafted for your review.',
+        'Early warning flags on census, labor and cash before they become problems.'],
       how: HOW_I,
-      steps: [[0, 'I\'m updating census and occupancy for every building.'], [0, 'I\'m comparing this month\'s results to budget.'], [0, 'Overtime is up in one building. I flagged it with the payroll stats.'], [0, 'I\'m preparing the owner and lender reports.'], [0, 'Your reports are ready.']] },
+      steps: [[0, 'I\'m updating census and occupancy for every building, with today\'s move-ins.'], [0, 'I\'m comparing this month\'s results to budget, line by line.'], [0, 'Overtime and agency hours are up in one building. I flagged it with the payroll stats.'], [0, 'Receivables over 60 days went up. I listed every account and its follow-up.'], [0, 'A license renewal is due in 60 days and survey readiness is at 94 percent.'], [0, 'Your owner and lender reports are ready.']] },
     { n: 'Abracadabra OS', c: S, p: 699, from: true, lv: 'Operating system', ind: IND, t: 'Executive', f: ['Sales', 'Marketing', 'Operations'], l: 'The operating platform for a managed services business: find, research, win and onboard clients in one place.', prop: 'paper', hat: true,
       me: 'We are Abracadabra OS, the operating platform for a managed services business. Tell us which business you want to win. We research it, write a branded proposal that shows the savings against hiring, design a website concept and present it all in a narrated video. Then we keep every prospect and client moving, from the first email to the signed agreement, first payment and welcome. You approve everything before it goes out.',
       bots: [R('Researcher', S, 'mag', 'I learn the business you want to win before anyone else does: what it sells, who runs it, its website and its market.'),
@@ -411,7 +432,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
         'Works on phones, tablets and computers, and installs as an app'],
       how: ['Everyone signs in with a passcode.', 'Every proposal and every email is a draft. A founder approves it, and you send it.', 'We never sign, move money or accept terms.'],
       steps: [[0, 'I\'m researching the business you want to win.'], [1, 'I\'m writing your branded proposal and the savings against hiring.'], [1, 'The website concept and the narrated video are ready for your approval.'], [2, 'They signed. I\'m running the new-client checklist.'], [3, 'The first payment is in and the welcome email is drafted for you.'], [2, 'Done. They are a client, and the next prospect is already in research.']] },
-    { n: 'Human Resources', c: B, p: 0, ind: IND, t: 'Executive', f: ['Human resources', 'Operations'], l: 'Hiring, onboarding and policies, handled.',
+    { n: 'Human Resources', c: B, p: 99, ind: IND, t: 'Executive', f: ['Human resources', 'Operations'], l: 'Hiring, onboarding and policies, handled.',
       me: 'We are your HR department: a recruiter, an onboarder and a policy keeper. We write your job posts, screen the applicants and schedule the interviews. We send the onboarding paperwork and track it until it\'s done, check timecards for overtime and missed punches, and keep your policies current.',
       bots: [R('Recruiter', B, 'id', 'I write your job posts, screen the applicants and schedule the interviews.'),
         R('Onboarder', S, 'clip', 'I send the onboarding paperwork, track it until every form is in, and check timecards for overtime and missed punches.'),
@@ -745,7 +766,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
         .catch(() => { btn.disabled = false; err.textContent = 'That did not go through. Please try again, or email welcome@mosesagentic.com.'; err.hidden = false; }); });
     $('#sheet .bf input[name=name]').focus(); };
   /* Add to cart, then check out with Stripe (/vendor/cart.js; Max, December 2, 2026). Agents without a price open the request form. */
-  const CODE = { 'Survey Pass': 'agent-surveypass', 'Chief Marketing Officer': 'agent-cmo', 'Chief Financial Officer': 'agent-cfo', 'CRE Acquisitions Director': 'agent-acq', 'CRE Asset Manager': 'agent-cre', 'Senior Housing Asset Manager': 'agent-senior' };
+  const CODE = { 'Survey Pass': 'agent-surveypass', 'Chief Marketing Officer': 'agent-cmo', 'Chief Financial Officer': 'agent-cfo', 'CRE Acquisitions Director': 'agent-acq', 'CRE Asset Manager': 'agent-cre', 'Senior Housing Asset Manager': 'agent-senior', 'Human Resources': 'agent-hr' };
   const buy = a => { if (a.site) { window.open(a.site, '_blank', 'noopener'); return; } if (isOS(a)) return ask(`Book a demo of ${a.n} (${a.lv.toLowerCase()}, ${a.from ? 'starting at ' : ''}$${a.p.toLocaleString('en-US')} a month ${a.per || ''}).`, `Demo: ${a.n}`); const k = a.p && CODE[a.n]; if (k && window.MACart) { close(); window.MACart.add(k); return; }
     ask(a.p ? `Subscribe to ${a.n} for $${a.p} a month.` : `Tell us about ${a.n}.`, a.p ? `Subscribe: ${a.n}` : `Demo: ${a.n}`); };
   let wt = 0;

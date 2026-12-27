@@ -16,8 +16,9 @@
     "agent-cmo": ["Chief Marketing Officer", 199, "", "agent"],
     "agent-cfo": ["Chief Financial Officer", 199, "", "agent"],
     "agent-acq": ["CRE Acquisitions Director", 299, "", "agent"],
-    "agent-cre": ["CRE Asset Manager", 249, "4gM28q8dBdXB5HR7T90co03", "agent"],
-    "agent-senior": ["Senior Housing Asset Manager", 249, "14A5kC8dBdXBeen0qH0co05", "agent"],
+    "agent-cre": ["CRE Asset Manager", 299, "", "agent"],
+    "agent-senior": ["Senior Housing Asset Manager", 299, "", "agent"],
+    "agent-hr": ["Human Resources", 99, "", "agent"],
     "website-24": ["Website, built and managed (24 months)", 149, "7sY14m79x4n1gmv1uL0co06", "website"],
     "website-12": ["Website, built and managed (12 months)", 199, "fZu3cufG3bPt1rB7T90co07", "website"],
     /* month to month (December 14, 2026): no Stripe link yet, so its orders go through the /subscribe order page */

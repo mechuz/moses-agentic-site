@@ -18,7 +18,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script src="/vendor/consent.js" defer></script>
-<script src="/vendor/cart.js?v=20261227c" defer></script>
+<script src="/vendor/cart.js?v=20261227d" defer></script>
 </head>
 <body>
 <script>try{if(sessionStorage.getItem("msIntro"))document.documentElement.classList.add("seen");else sessionStorage.setItem("msIntro","1")}catch(e){}</script>
@@ -228,13 +228,13 @@ html.seen .top,html.seen .mid,html.seen .ft{animation:none}
   const $ = x => document.querySelector(x), esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const A = [
     { n: 'CRE Acquisitions Director', c: '#4DB8FF', p: 299, l: 'Finds deals, tracks them and takes them to closing.', g: 0 },
-    { n: 'CRE Asset Manager', c: '#1F6FFF', p: 249, l: 'Tracks every property and loan, so you review instead of compile.', g: 0 },
+    { n: 'CRE Asset Manager', c: '#1F6FFF', p: 299, l: 'Runs every part of asset management, so you review and decide instead of compile.', g: 0 },
     { n: 'Survey Pass', c: '#1F6FFF', p: 99, l: 'A live daily mock survey for assisted living and memory care.', g: 0 },
-    { n: 'Senior Housing Asset Manager', c: '#0B2545', p: 249, l: 'Runs your senior housing portfolio\'s numbers, occupancy and reporting.', g: 0 },
+    { n: 'Senior Housing Asset Manager', c: '#0B2545', p: 299, l: 'Runs every part of senior housing asset management: census, labor, revenue, compliance and reporting.', g: 0 },
     { n: 'Chief Marketing Officer', c: '#1F6FFF', p: 199, l: 'Takes over marketing, from the back office to the executive level.', g: 1 },
     { n: 'Chief Financial Officer', c: '#0B2545', p: 199, l: 'Takes over finance, from the back office to the executive level.', g: 1 },
     { n: 'Abracadabra OS', c: '#4DB8FF', p: 699, l: 'The operating platform for a managed services business: find, research, win and onboard clients.', g: 1 },
-    { n: 'Human Resources', c: '#1F6FFF', p: 0, l: 'Hiring, onboarding and policies, handled.', g: 1 }
+    { n: 'Human Resources', c: '#1F6FFF', p: 99, l: 'Hiring, onboarding and policies, handled.', g: 1 }
   ];
   /* what people type: a task ("payroll", "proposals") or a kind of business ("dental office", "piping", "trees").
      Tasks and deal or real estate words point at the agents made for them; any other business gets the agents that work for every business. */

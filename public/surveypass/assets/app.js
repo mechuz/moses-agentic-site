@@ -304,7 +304,7 @@ function lateRows(days){
   for (let i = 0; i < days; i++) { const d = addDays(t, -i);
     for (const dep of DEPTS) { const x = countFor(dep, d);
       if (x.submitted && isLate(x.c, d)) out.push({d, dep, chip:"Late", note:"Submitted " + fmtTime(x.c.submittedAt)});
-      else if (!x.submitted && (i > 0 ? x.c : deadlineText().over)) out.push({d, dep, chip:"Not submitted", note: x.answered + " of " + x.total + " checked", bad:true}); } }
+      else if (!x.submitted && (i > 0 ? (x.c || DEPTS.some(o => countFor(o, d).c)) : deadlineText().over)) out.push({d, dep, chip:"Not submitted", note: x.answered + " of " + x.total + " checked", bad:true}); } }
   return out;
 }
 /* The four steps of every finding. */
@@ -520,6 +520,7 @@ function renderTabs(){
 function render(force){
   const main = document.getElementById("main");
   const ae = document.activeElement;
+  if (!force && S.tapping) { S.dirty = true; return; }   // a tap is under way: redraw after its click
   if (!force && ae && main.contains(ae) && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT") && ae.type !== "radio" && ae.type !== "checkbox") { S.dirty = true; return; }
   S.dirty = false;
   const y = window.scrollY;
@@ -533,6 +534,11 @@ function render(force){
   renderTabs();
 }
 document.addEventListener("focusout", () => setTimeout(() => { if (S.dirty) render(); }, 0));
+// Hold redraws between pressing and releasing, so a field's save cannot replace the button being tapped.
+let tapTimer = 0;
+function tapEnd(){ clearTimeout(tapTimer); if (!S.tapping) return; S.tapping = false; setTimeout(() => { if (S.dirty) render(); }, 0); }
+["pointerdown", "mousedown"].forEach(ev => document.addEventListener(ev, () => { S.tapping = true; clearTimeout(tapTimer); tapTimer = setTimeout(tapEnd, 1200); }, true));
+["click", "pointercancel"].forEach(ev => document.addEventListener(ev, tapEnd));
 
 function noDbNotice(){
   if (S.offline || S.stale) return h("div", {class:"panel"}, h("strong", {}, S.offline ? "You're offline. " : "Can't reach the server. "),
@@ -1174,7 +1180,11 @@ async function loadProfile(){
   route(); renderStatus();
   if (!S.profile.mustChangePassword) startSync();
 }
+// Send every waiting save now instead of after its short delay.
+function flushAll(){ return Promise.all(Object.keys(W).map(k => { clearTimeout(W[k].timer); return flush(k); })); }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushAll(); });
 async function signOut(){
+  try { await Promise.race([flushAll(), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
   try { await S.sb.auth.signOut(); } catch (e) {}
   location.replace(HOME_PATH);
 }

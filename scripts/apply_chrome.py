@@ -12,12 +12,12 @@ import site_shell as S
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 PUB = os.path.join(ROOT, "public")
 YEAR = 2026
-LINK = '<link rel="stylesheet" href="/vendor/chrome.css?v=20261215a">'
+LINK = '<link rel="stylesheet" href="/vendor/chrome.css?v=20261229a">'
 CSS = ('<link rel="stylesheet" href="/vendor/site-header.css">\n' + LINK)
 
 
 def link(s, full=False):
-    if "/vendor/chrome.css?v=20261215a" in s:
+    if "/vendor/chrome.css?v=20261229a" in s:
         return s
     if "/vendor/site-ticker.css" in s:
         return re.sub(r'(<link rel="stylesheet" href="/vendor/site-ticker.css">)', r'\1\n' + LINK, s, 1)
@@ -48,6 +48,17 @@ def order_page(s):
     return link(s)
 
 
+MOSES_PAGES = (
+    "index.html", "404.html", "about/", "marketplace/", "services/", "academy/", "finance/",
+    "blog/", "news/", "newswire/", "support/", "privacy/", "terms/", "disclosures/", "subscribe/",
+)
+
+
+def is_moses_page(rel):
+    rel = rel.replace(os.sep, "/")
+    return rel in ("index.html", "404.html") or rel.startswith(MOSES_PAGES)
+
+
 def run():
     done = []
     for root, _, files in os.walk(PUB):
@@ -63,8 +74,17 @@ def run():
                 t = order_page(s)
             elif 'class="v2dock"' in s or 'class="ms-foot"' in s:
                 t = shell_page(s)
+            elif is_moses_page(rel):
+                t = s
             else:
                 continue
+            # Moses public pages keep share tags and footer social links when chrome is already current.
+            if is_moses_page(rel):
+                t = S.complete_share_meta(t)
+                if 'class="ft"' in t:
+                    t = S.add_footer_social(t)
+                if rel == "index.html" and "application/ld+json" not in t:
+                    t = t.replace("</head>", S.organization_jsonld() + "\n</head>", 1)
             if t != s:
                 open(p, "w", encoding="utf-8").write(t)
                 done.append(rel)

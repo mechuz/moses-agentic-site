@@ -14,7 +14,8 @@ header.ms-top .ms-menu a:hover, header.ms-top .ms-menu a[aria-current="page"] { 
 /* footer */
 footer.ft { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem 1.4rem; max-width: none; margin: 0; border: 0; background: transparent;
   padding: 14px max(5vw, 16px) calc(14px + env(safe-area-inset-bottom, 0px)); font: 400 .9rem/1.5 Outfit, system-ui, sans-serif; letter-spacing: normal; color: #44546B; }
-footer.ft a { color: #44546B; text-decoration: none; font-weight: 400; } footer.ft a:hover { color: #1F6FFF; } footer.ft a:first-child { color: #0B2545; font-weight: 600; }
+footer.ft a { color: #44546B; text-decoration: none; font-weight: 400; white-space: nowrap; } footer.ft a:hover { color: #1F6FFF; } footer.ft a:first-child { color: #0B2545; font-weight: 600; }
+footer.ft a:focus-visible { outline: 2px solid #1F6FFF; outline-offset: 2px; }
 footer.ft span { color: #44546B; }
 /* the footer sits at the very bottom, with no room kept for the old bottom menu */
 body:has(> footer.ft) { padding-bottom: 0; min-height: 100svh; display: flex; flex-direction: column; }

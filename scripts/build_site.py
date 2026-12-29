@@ -111,8 +111,8 @@ def page(path, title, desc, body, current="", menu=False):
            '<meta name="robots" content="index, follow">\n<meta property="og:type" content="website">\n'
            '<meta property="og:site_name" content="Moses Agentic">\n<meta property="og:title" content="%s">\n'
            '<meta property="og:description" content="%s">\n<meta property="og:url" content="%s">\n'
-           '<meta property="og:image" content="%s/og.png">\n<meta name="theme-color" content="#0B2545">\n%s\n</head>\n<body>\n%s\n<main>\n%s\n</main>\n%s\n%s\n</body>\n</html>\n'
-           % (E(title), E(desc, True), url, E(title, True), E(desc, True), url, BASE, HEAD, S.header(current), body, S.footer(YEAR), ''))
+           '<meta property="og:image" content="%s/og.png">\n%s\n<meta name="theme-color" content="#0B2545">\n%s\n</head>\n<body>\n%s\n<main>\n%s\n</main>\n%s\n%s\n</body>\n</html>\n'
+           % (E(title), E(desc, True), url, E(title, True), E(desc, True), url, BASE, S.twitter_meta(title, desc, url, BASE + "/og.png"), HEAD, S.header(current), body, S.footer(YEAR), ''))
     d = os.path.join(PUB, path.strip("/"))
     os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
@@ -132,10 +132,10 @@ def home():
            '<meta name="robots" content="index, follow">\n<meta property="og:type" content="website">\n'
            '<meta property="og:site_name" content="Moses Agentic">\n<meta property="og:title" content="%s">\n'
            '<meta property="og:description" content="%s">\n<meta property="og:url" content="%s/">\n'
-           '<meta property="og:image" content="%s/og.png">\n<meta name="theme-color" content="#FFFFFF">\n'
+           '<meta property="og:image" content="%s/og.png">\n%s\n%s\n<meta name="theme-color" content="#FFFFFF">\n'
            '<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=3"><link rel="shortcut icon" href="/favicon.ico?v=3">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">\n'
            '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n</head>\n<body>\n%s\n</body>\n</html>\n'
-           % (E(title), E(desc, True), BASE, E(title, True), E(desc, True), BASE, BASE, inner))
+           % (E(title), E(desc, True), BASE, E(title, True), E(desc, True), BASE, BASE, S.twitter_meta(title, desc, BASE + "/", BASE + "/og.png"), S.organization_jsonld(), inner))
     with open(os.path.join(PUB, "index.html"), "w", encoding="utf-8") as f:
         f.write(out)
 
@@ -152,9 +152,9 @@ def about():
            '<meta name="robots" content="index, follow">\n<meta property="og:type" content="website">\n'
            '<meta property="og:site_name" content="Moses Agentic">\n<meta property="og:title" content="%s">\n'
            '<meta property="og:description" content="%s">\n<meta property="og:url" content="%s/about/">\n'
-           '<meta property="og:image" content="%s/og.png">\n<meta name="theme-color" content="#FFFFFF">\n'
-           '<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=3"><link rel="shortcut icon" href="/favicon.ico?v=3">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">\n<link rel="stylesheet" href="/vendor/site-header.css">\n<link rel="stylesheet" href="/vendor/chrome.css?v=20261215a">\n</head>\n<body>\n%s\n</body>\n</html>\n'
-           % (E(title), E(desc, True), BASE, E(title, True), E(desc, True), BASE, BASE, inner))
+           '<meta property="og:image" content="%s/og.png">\n%s\n<meta name="theme-color" content="#FFFFFF">\n'
+           '<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=3"><link rel="shortcut icon" href="/favicon.ico?v=3">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">\n<link rel="stylesheet" href="/vendor/site-header.css">\n<link rel="stylesheet" href="/vendor/chrome.css?v=20261229a">\n</head>\n<body>\n%s\n</body>\n</html>\n'
+           % (E(title), E(desc, True), BASE, E(title, True), E(desc, True), BASE, BASE, S.twitter_meta(title, desc, BASE + "/about/", BASE + "/og.png"), inner))
     d = os.path.join(PUB, "about"); os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
         f.write(out)
@@ -173,9 +173,9 @@ def marketplace():
            '<meta name="robots" content="index, follow">\n<meta property="og:type" content="website">\n'
            '<meta property="og:site_name" content="Moses Agentic">\n<meta property="og:title" content="%s">\n'
            '<meta property="og:description" content="%s">\n<meta property="og:url" content="%s/marketplace/">\n'
-           '<meta property="og:image" content="%s/og.png">\n<meta name="theme-color" content="#FFFFFF">\n'
-           '<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=3"><link rel="shortcut icon" href="/favicon.ico?v=3">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">\n<script src="/vendor/cart.js?v=20261227d" defer></script>\n<link rel="stylesheet" href="/vendor/site-header.css">\n<link rel="stylesheet" href="/vendor/chrome.css?v=20261215a">\n</head>\n<body>\n%s\n</body>\n</html>\n'
-           % (E(title), E(desc, True), BASE, E(title, True), E(desc, True), BASE, BASE, inner))
+           '<meta property="og:image" content="%s/og.png">\n%s\n<meta name="theme-color" content="#FFFFFF">\n'
+           '<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=3"><link rel="shortcut icon" href="/favicon.ico?v=3">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">\n<script src="/vendor/cart.js?v=20261227d" defer></script>\n<link rel="stylesheet" href="/vendor/site-header.css">\n<link rel="stylesheet" href="/vendor/chrome.css?v=20261229a">\n</head>\n<body>\n%s\n</body>\n</html>\n'
+           % (E(title), E(desc, True), BASE, E(title, True), E(desc, True), BASE, BASE, S.twitter_meta(title, desc, BASE + "/marketplace/", BASE + "/og.png"), inner))
     d = os.path.join(PUB, "marketplace"); os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
         f.write(out)

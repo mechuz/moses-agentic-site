@@ -677,6 +677,10 @@ def shell(title, desc, path, body, extra_head="", ld=None):
 <meta property="og:url" content="{SITE}{path}">
 <meta property="og:image" content="{SITE}/og.png">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{esc(title)}">
+<meta name="twitter:description" content="{esc(desc)}">
+<meta name="twitter:url" content="{SITE}{path}">
+<meta name="twitter:image" content="{SITE}/og.png">
 <link rel="alternate" type="application/rss+xml" title="Moses Agentic: Tech Newswire" href="/newswire/feed.xml">
 {ld_tag}{extra_head}{site_shell.HEAD}
 <style>{CSS}</style>

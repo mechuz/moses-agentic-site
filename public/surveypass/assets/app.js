@@ -454,7 +454,7 @@ async function loadAll(){
     applyRows("checks", c.data, true); applyRows("actions", a.data, true); applyRows("audits", u.data, true);
     S.loaded = {checks:true, actions:true, audits:true};
     if (p && p.data) S.people = new Map(p.data.map(x => [x.user_id, x.full_name]));
-    if (S.profile.role === "admin") {
+    if (S.profile.role === "admin" || S.profile.role === "viewer") {
       try { const tm = await S.sb.rpc("team_status"); if (!tm.error && Array.isArray(tm.data)) S.team = tm.data; } catch (e) {}
     }
   }
@@ -511,7 +511,7 @@ function renderTabs(){
   const tabs = document.getElementById("tabs"); tabs.replaceChildren();
   if (!S.profile || S.profile.mustChangePassword) return;
   const active = actionList().filter(a => a.status !== "Closed"), hot = active.some(a => a.urgent) || active.some(isOverdue), inMore = MORE.some(m => m[0] === S.view) || S.view === "more";
-  const defs = [["dashboard","Dashboard","Home"],["checklists","Checklists","Checklists"],["actions","Findings","Findings",active.length,hot],["binder","Surveyor binder","Binder"],...MORE.filter(m => !m[3] || isAdmin()).map(m => [m[0], m[1], m[1], m[0] === "audits" ? auditsDueCount() : 0, false, "side"]),["more","More","More",0,false,"phone"]];
+  const defs = [["dashboard","Dashboard","Home"],["checklists","Checklists","Checklists"],["actions","Findings","Findings",active.length,hot],["binder","Surveyor binder","Binder"],...MORE.filter(m => !m[3] || isAdmin() || S.readOnly).map(m => [m[0], m[1], m[1], m[0] === "audits" ? auditsDueCount() : 0, false, "side"]),["more","More","More",0,false,"phone"]];
   for (const [id, long, short, n, isHot, only] of defs)
     tabs.append(h("a", {href:"#" + id, class:only || null, "aria-current": S.view === id || (id === "more" && inMore) ? "page" : null}, ic(id), h("span", {class:"lf"}, long), h("span", {class:"ls"}, short), n ? h("span", {class:"count" + (isHot ? " hot" : "")}, n) : null));
 }
@@ -605,20 +605,20 @@ function chart14(t){
    their own checklists are today. */
 /* Staff logins, with a switch that shuts a person off at once. Leadership only. */
 function viewAccess(){
-  if (!isAdmin()) return h("div", {class:"stack"}, pageHead("Staff logins"), h("div", {class:"empty"}, "Only leadership can manage logins."));
+  if (!isAdmin() && !S.readOnly) return h("div", {class:"stack"}, pageHead("Staff logins"), h("div", {class:"empty"}, "Only leadership can manage logins."));
   const t = today(), team = Array.isArray(S.team) ? S.team : [], on = team.filter(p => p.active).length;
   const flip = async p => {
     const r = await S.sb.rpc("set_access", {p_user:p.user_id, p_active:!p.active}).catch(e => ({error:{message:String(e)}}));
     if (r.error) { toast(r.error.message); return; }
     toast(p.full_name + (p.active ? " is shut off." : " can sign in again.")); await loadAll();
   };
-  return h("div", {class:"stack"}, pageHead("Staff logins", "Turn a login off and that person loses access at once."),
+  return h("div", {class:"stack"}, pageHead("Staff logins", isAdmin() ? "Turn a login off and that person loses access at once." : "Who has signed in. View only: leadership turns logins on and off."),
     h("section", {class:"panel flush"}, cardHead(on + " active", team.length - on ? (team.length - on) + " shut off" : ""), h("ul", {class:"rows"}, team.map(p => {
       const depts = (p.depts || []).map(id => DEPT[id]).filter(Boolean), me = p.user_id === S.meId;
       return h("li", {class:p.active ? "" : "off"}, h("span", {class:"av"}, p.full_name.split(/\s+/).slice(0, 2).map(w => w[0]).join("")),
         h("span", {class:"t"}, h("b", {}, p.full_name), h("small", {}, p.role === "admin" ? "Leadership" : depts.map(d => d.short).join(", ") || "No department"),
           h("small", {class:p.active ? "g" : "r"}, !p.active ? "Shut off" + (p.off_at ? " " + fmtStamp(p.off_at) : "") : !p.set_password ? "Has not signed in yet" : "Active, last seen " + (fmtYMD.format(new Date(p.last_sign_in)) === t ? fmtTime(p.last_sign_in) : fmtStamp(p.last_sign_in)))),
-        me ? h("span", {class:"chip plain"}, "You") : h("button", {class:"sw", type:"button", role:"switch", "aria-checked":p.active ? "true" : "false", "aria-label":"Login for " + p.full_name, onclick:() => flip(p)}, h("i", {}))); }))));
+        me ? h("span", {class:"chip plain"}, "You") : !isAdmin() ? h("span", {class:"chip " + (p.active ? "ok" : "plain")}, p.active ? "On" : "Off") : h("button", {class:"sw", type:"button", role:"switch", "aria-checked":p.active ? "true" : "false", "aria-label":"Login for " + p.full_name, onclick:() => flip(p)}, h("i", {}))); }))));
 }
 
 /* --------------------------------------------------------------- records -- */
@@ -632,13 +632,51 @@ function recordList(from, to){
   for (const p of S.team || []) if (p.off_at) add(p.off_at, (p.active ? "Login turned on: " : "Login shut off: ") + p.full_name, p.off_by, "", "warn");
   return out.sort((a, b) => b.at.localeCompare(a.at));
 }
+/* Activity log: leadership only. Who changed, submitted or reopened what, and who signed in or out. */
+const ACT = {rows:null, access:null, err:null, busy:false};
+const TABLE_LABEL = {checks:"Checklist", actions:"Finding", audits:"Audit"};
+const EVENT_LABEL = {open:"Signed in", view:"Viewed a page", print:"Printed", export:"Exported", auto_lock:"Signed out automatically", sign_out:"Signed out"};
+async function loadActivity(){
+  ACT.busy = true; ACT.err = null; render(true);
+  try {
+    const [ch, ac] = await Promise.all([
+      S.sb.from("change_log").select("at,user_id,table_name,doc_id,patch").order("at", {ascending:false}).limit(200),
+      S.sb.from("access_log").select("at,user_id,event,detail").order("at", {ascending:false}).limit(200)]);
+    if (ch.error || ac.error) throw (ch.error || ac.error);
+    ACT.rows = ch.data || []; ACT.access = ac.data || [];
+  } catch (e) { ACT.err = "Could not load the activity log. " + (e && e.message ? e.message : ""); }
+  ACT.busy = false; render(true);
+}
+function describeChange(p){
+  p = p || {};
+  if (p.submitted === false) return "Reopened" + (p.reopenReason ? ": " + p.reopenReason : "");
+  if (p.submitted === true) return "Submitted";
+  if (p.status) return "Status set to " + p.status;
+  if (p.signedAt) return "Signed off by the owner";
+  if (p.marks) return "Answers changed";
+  if (p.deficiency || p.corrective) return "Finding details changed";
+  return "Details changed";
+}
+function activityPanel(){
+  if (!isAdmin()) return null;
+  if (ACT.rows === null) return h("section", {class:"panel stack"}, cardHead("Activity log", "Leadership only"),
+    h("p", {class:"note", style:"margin:0"}, "Every change to a checklist, finding or audit, every reopen with its reason, and every sign-in and sign-out. Newest 200 of each."),
+    h("div", {}, h("button", {class:"btn", type:"button", disabled:ACT.busy, onclick:loadActivity}, ACT.busy ? "Loading…" : "Show activity")),
+    ACT.err ? h("div", {class:"err"}, ACT.err) : null);
+  const row = (at, uid, b) => h("li", {}, h("time", {}, fmtStamp(at)), h("span", {class:"t"}, h("b", {}, b), h("small", {}, whoLabel(uid))));
+  return h("section", {class:"panel flush"}, cardHead("Activity log", h("button", {class:"btn small", type:"button", disabled:ACT.busy, onclick:loadActivity}, ACT.busy ? "Loading…" : "Refresh")),
+    h("h4", {class:"sub-h"}, "Changes to records"),
+    h("ul", {class:"rows log act-log"}, ACT.rows.length ? ACT.rows.map(r => row(r.at, r.user_id, (TABLE_LABEL[r.table_name] || r.table_name) + ": " + describeChange(r.patch))) : h("li", {class:"note"}, "No changes recorded yet.")),
+    h("h4", {class:"sub-h"}, "Sign-ins and sign-outs"),
+    h("ul", {class:"rows log act-log"}, ACT.access.length ? ACT.access.map(r => row(r.at, r.user_id, (EVENT_LABEL[r.event] || r.event) + (r.detail ? " · " + (ROLE_LABEL[r.detail] ? ROLE_LABEL[r.detail].split(" (")[0] : r.detail) : ""))) : h("li", {class:"note"}, "Nothing recorded yet.")));
+}
 function viewRecords(){
   const r = S.rec || (S.rec = {n:7, dept:"all"}), t = today();
   const list = recordList(addDays(t, -(r.n - 1)), t).filter(x => r.dept === "all" || x.dept === r.dept), days = [...new Set(list.map(x => x.d))];
   return h("div", {class:"stack"}, pageHead("Records", "Every check, finding and fix, with who and when."),
     h("div", {class:"filters"}, h("div", {class:"seg-f"}, [[1, "Today"], [7, "7 days"], [30, "30 days"]].map(([n, l]) => h("button", {type:"button", "aria-pressed":r.n === n ? "true" : "false", onclick:() => { r.n = n; render(); }}, l))),
       DEPTS.length > 1 ? h("select", {class:"input", "aria-label":"Department", onchange:e => { r.dept = e.target.value; render(true); }}, h("option", {value:"all", selected:r.dept === "all"}, "All departments"), DEPTS.map(d => h("option", {value:d.id, selected:r.dept === d.id}, d.short))) : null),
-    days.length ? days.map(d => h("section", {class:"panel flush"}, cardHead(d === t ? "Today" : fmtDay(d, {weekday:"long", month:"long"})), h("ul", {class:"rows log"}, list.filter(x => x.d === d).map(x => h("li", {}, h("time", {}, fmtTime(x.at)), h("i", {class:"dot2 " + x.kind}), h("span", {class:"t"}, h("b", {}, x.what), h("small", {}, [x.who, DEPT[x.dept] ? DEPT[x.dept].short : ""].filter(Boolean).join(" · ")))))))) : h("div", {class:"empty"}, "No records in this range."));
+    days.length ? days.map(d => h("section", {class:"panel flush"}, cardHead(d === t ? "Today" : fmtDay(d, {weekday:"long", month:"long"})), h("ul", {class:"rows log"}, list.filter(x => x.d === d).map(x => h("li", {}, h("time", {}, fmtTime(x.at)), h("i", {class:"dot2 " + x.kind}), h("span", {class:"t"}, h("b", {}, x.what), h("small", {}, [x.who, DEPT[x.dept] ? DEPT[x.dept].short : ""].filter(Boolean).join(" · ")))))))) : h("div", {class:"empty"}, "No records in this range."), activityPanel());
 }
 
 /* ---------------------------------------------------------- daily report -- */
@@ -656,7 +694,7 @@ function viewReport(){
 }
 const MORE = [["audits", "Scheduled audits", "Weekly, monthly and quarterly checks"], ["records", "Records", "Who did what, and when"], ["report", "Daily report", "The day's results on one page"], ["access", "Staff logins", "Turn access on or off", 1], ["account", "Your account", "Password and phone set-up"]];
 function viewMore(){
-  return h("div", {class:"stack"}, pageHead("More"), h("section", {class:"panel flush"}, h("ul", {class:"rows nav-rows"}, MORE.filter(m => !m[3] || isAdmin()).map(([id, l, s]) => h("li", {}, h("a", {href:"#" + id}, ic(id, "box"), h("span", {class:"t"}, h("b", {}, l), h("small", {}, s)), h("span", {class:"go"}, "›")))))));
+  return h("div", {class:"stack"}, pageHead("More"), h("section", {class:"panel flush"}, h("ul", {class:"rows nav-rows"}, MORE.filter(m => !m[3] || isAdmin() || S.readOnly).map(([id, l, s]) => h("li", {}, h("a", {href:"#" + id}, ic(id, "box"), h("span", {class:"t"}, h("b", {}, l), h("small", {}, s)), h("span", {class:"go"}, "›")))))));
 }
 
 function heatmap(t){
@@ -716,7 +754,7 @@ function viewChecklists(){
 
   const viewOnly = !canEditData(dept.id) ? h("div", {class:"panel note"}, "View only. Your account can fill in: " + (myDepts().map(d => d.short).join(", ") || "no departments") + ".") : null;
   return h("div", {class:"stack ck-page"}, noDbNotice(), head, prog, viewOnly,
-    x.submitted ? submittedBanner(c, dept, date, id) : null, items, signoff(dept, date, id, x, c, locked));
+    x.submitted ? submittedBanner(c, dept, date, id) : null, reopenNote(c), items, signoff(dept, date, id, x, c, locked));
 }
 // Section heading (the original paper form) before the first item of each section
 function secOf(dept, i){ let s = null; for (const x of dept.sections || []) if (i >= x.start) s = x; return s; }
@@ -756,11 +794,35 @@ function findingBlock(dept, date, n, text, aid, act, readonly){
       delete S.drafts[aid]; S.openFinding = null; toast(d.urgent ? "Flagged in red for everyone." : "Finding saved."); render(true); document.getElementById("item-" + n)?.scrollIntoView({block:"center"});
     }}, "Save finding"));
 }
+// Reopen reasons typed but not yet sent, kept per checklist so a redraw does not lose them
+const reopenDraft = {};
+function whoLabel(v){ return (v && S.people.get(v)) || v || "a staff member"; }
 function submittedBanner(c, dept, date, id){
-  const late = isLate(c, date);
+  const late = isLate(c, date), can = !!(S.profile && S.profile.canReopen);
+  const typed = () => (reopenDraft[id] || "").trim();
+  const go = h("button", {class:"btn small", type:"button", disabled: typed().length < 3, onclick:() => {
+    const reason = typed(); if (reason.length < 3) return;
+    delete reopenDraft[id]; S.reopening = null;
+    writeDoc("checks", id, baseFields(date, dept.id, {submitted:false, reopenReason:reason}));
+    toast("Checklist reopened. Make the changes, then submit again.");
+  }}, "Reopen");
+  const box = S.reopening === id ? h("div", {class:"reopen-box"},
+    h("label", {for:"reopen-" + id}, "Why reopen it? Required, kept on the record."),
+    h("textarea", {class:"input", id:"reopen-" + id, rows:"2", value:reopenDraft[id] || "", placeholder:"For example: item 4 was marked in error",
+      oninput:e => { reopenDraft[id] = e.target.value; go.disabled = typed().length < 3; }}),
+    h("div", {class:"row"}, go, h("button", {class:"btn small ghost", type:"button", onclick:() => { S.reopening = null; render(); }}, "Cancel"))) : null;
   return h("div", {class:"sent" + (late ? " late" : "")}, h("span", {class:"ck"}, ic(late ? "clock" : "check")),
     h("div", {class:"t"}, h("h3", {}, late ? "Submitted late" : "Submitted"), h("p", {}, fmtStamp(c.submittedAt) + ", signed by " + (c.signature || ""))),
-    canEditData(dept.id) ? h("button", {class:"btn small", type:"button", onclick:() => writeDoc("checks", id, baseFields(date, dept.id, {submitted:false, reopenedAt:new Date().toISOString(), reopenedBy:S.meName}))}, "Reopen to correct") : null);
+    can && S.reopening !== id ? h("button", {class:"btn small", type:"button", onclick:() => { S.reopening = id; render(true); document.getElementById("reopen-" + id)?.focus(); }}, "Reopen to correct") : null,
+    box);
+}
+// Shown whenever a checklist was reopened, so the trail stays visible
+function reopenNote(c){
+  if (!c || !c.reopenedAt || !c.reopenReason) return null;
+  return h("div", {class:"panel reopen-note"}, ic("flag", "amber"),
+    h("div", {class:"t"}, h("b", {}, "Reopened " + fmtStamp(c.reopenedAt) + " by " + whoLabel(c.reopenedBy)),
+      h("small", {}, "Reason: " + c.reopenReason),
+      c.previousSubmittedAt ? h("small", {}, "Earlier submission kept on record: " + fmtStamp(c.previousSubmittedAt) + (c.previousSignature ? ", signed " + c.previousSignature : "")) : null));
 }
 function signoff(dept, date, id, x, c, locked){
   if (locked) return null;
@@ -1082,7 +1144,36 @@ function viewNotConfigured(){
     h("h2", {}, BRAND.product + " isn't connected yet"),
     h("p", {class:"note", style:"margin:0"}, "Ownership still needs to connect the database. If you see this after setup, reload the page."));
 }
+/* ------------------------------------------------------------- install -- */
+/* Android, Chrome and Edge offer a one-tap install; iPhone uses the Share menu.
+   The service worker (/surveypass/sw.js) keeps only the app's own files, never records. */
+let installEvent = null;
+const isInstalled = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvent = e; render(); });
+window.addEventListener("appinstalled", () => { installEvent = null; toast(BRAND.product + " is installed. Open it from your home screen."); render(); });
+function installCard(){
+  if (isInstalled()) return null;
+  const steps = isIOS() ? ["Open this page in Safari.", "Tap the Share button.", "Tap \"Add to Home Screen\", then Add."]
+    : ["Open this page in Chrome.", "Tap the ⋮ menu at the top right.", "Tap \"Install app\" or \"Add to Home screen\"."];
+  return h("section", {class:"panel install"},
+    h("img", {src:"/surveypass/icon-192.png", alt:"", width:"52", height:"52"}),
+    h("div", {class:"t"}, h("h3", {}, "Put " + BRAND.product + " on your phone"),
+      installEvent ? h("p", {class:"note"}, "Opens full screen from its own icon, like any other app.") : h("ol", {class:"note"}, steps.map(x => h("li", {}, x))),
+      installEvent ? h("button", {class:"btn small primary", type:"button", onclick:async () => { const ev = installEvent; installEvent = null; try { await ev.prompt(); await ev.userChoice; } catch (e) {} render(true); }}, "Install " + BRAND.product) : null));
+}
+function viewOfflineStart(){
+  return h("section", {class:"panel stack auth"},
+    h("h2", {}, "You're offline"),
+    h("p", {class:"note", style:"margin:0"}, BRAND.product + " needs a connection to open today's checklists. Resident information is never kept on this phone. Check Wi-Fi or cell service, then try again."),
+    h("button", {class:"btn primary", type:"button", onclick:() => location.reload()}, "Try again"));
+}
+window.addEventListener("online", () => { if (S.netFail && !S.profile) location.reload(); });
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", () => { navigator.serviceWorker.register("/surveypass/sw.js", {scope:"/surveypass/"}).catch(() => {}); });
+}
 function viewLogin(){
+  if (S.netFail) return viewOfflineStart();
   if (!S.authChecked) return h("section", {class:"panel auth"}, h("p", {class:"note", style:"margin:0"}, "Checking your sign-in…"));
   const err = h("div", {class:"err", id:"li-err", role:"alert"}, S.errors.login || "");
   const btn = h("button", {class:"btn primary", type:"submit", style:"width:100%"}, "Sign in");
@@ -1106,7 +1197,7 @@ function viewLogin(){
   }},
     h("h2", {}, "Sign in"),
     h("p", {class:"note", style:"margin:0"}, "For " + BRAND.facilityShort + " department heads and leadership. Use the username and password you were given."),
-    IS_DEMO ? h("div", {class:"panel note"}, "Demo logins, password demo: leader, nursing, dining, maintenance, activities.") : null,
+    IS_DEMO ? h("div", {class:"panel note"}, "Demo logins, password demo: leader, nursing, dining, maintenance, activities, and owner (view only).") : null,
     field("li-user", "Username", {type:"text", name:"username", autocomplete:"username", autocapitalize:"none", autocorrect:"off", spellcheck:"false", required:true}),
     field("li-pass", "Password", {type:"password", name:"password", autocomplete:"current-password", required:true}),
     showPw(["li-pass"]), err, btn,
@@ -1155,6 +1246,7 @@ function viewAccount(){
       h("div", {class:"note"}, "Can fill in: " + (p.role === "admin" ? "every department" : (myDepts().map(d => d.name).join(", ") || "nothing (view only)"))),
       h("div", {class:"row"}, h("button", {class:"btn", type:"button", onclick:signOut}, "Sign out of this phone"),
         IS_DEMO ? h("button", {class:"btn", type:"button", onclick:() => window.SP_DEMO_RESET && window.SP_DEMO_RESET()}, "Reset demo data") : null)),
+    installCard(),
     h("section", {class:"panel stack", style:"gap:10px"}, h("h2", {style:"font-size:16px"}, "Change password"), passwordForm(false)),
     setupPanel());
 }
@@ -1164,6 +1256,7 @@ async function loadProfile(){
   try { res = await S.sb.rpc("my_profile"); } catch (e) { res = {error: {message: String(e)}}; }
   S.loadingProfile = false; S.authChecked = true;
   if (res.error) {
+    S.netFail = isNetErr(res.error) && navigator.onLine === false;
     S.errors.login = isNetErr(res.error) ? "Can't reach the server. Check your connection, then reload this page." : res.error.message;
     if (isAuthErr(res.error)) await S.sb.auth.signOut().catch(() => {});
     render(true); renderStatus(); return;
@@ -1174,7 +1267,7 @@ async function loadProfile(){
     render(true); renderStatus(); return;
   }
   const d = res.data;
-  S.profile = {id:d.id, username:d.username, name:d.name || d.username, role:d.role, depts:d.depts || [], mustChangePassword:!!d.mustChangePassword};
+  S.profile = {id:d.id, username:d.username, name:d.name || d.username, role:d.role, depts:d.depts || [], mustChangePassword:!!d.mustChangePassword, canReopen:!!d.canReopen};
   applyVisibility(S.profile);
   S.meId = d.id; S.meName = S.profile.name; S.readOnly = d.role === "viewer";
   route(); renderStatus();
@@ -1201,5 +1294,5 @@ route(); renderStatus();
   let session = null;
   try { session = (await S.sb.auth.getSession()).data.session; } catch (e) {}
   if (session) await loadProfile();
-  else { S.authChecked = true; render(true); renderStatus(); }
+  else { S.authChecked = true; S.netFail = navigator.onLine === false; render(true); renderStatus(); }
 })();

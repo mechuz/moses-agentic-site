@@ -191,3 +191,22 @@ main > .red-bar{margin-bottom:16px}
   #packet table{border-collapse:collapse;width:100%;margin-bottom:10px}#packet th,#packet td{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top;font-size:11px}#packet .c{text-align:center}#packet .nc{font-weight:700}
   #packet .kp{display:flex;gap:10px}#packet .kp div{border:1px solid #999;padding:8px 12px}#packet .kp b{display:block;font-size:17px}#packet .pg{break-before:page}#packet h2{font-size:15px;margin:18px 0 8px}#packet .band{display:block!important;position:static;width:auto;background:none;color:#111;border-bottom:2px solid #111}
 }
+
+/* ---- Added features: reopen with a reason, reopen trail, activity log, install card ---- */
+.sent .btn.small{background:rgba(255,255,255,.2);color:#fff}
+.reopen-box{flex-basis:100%;display:grid;gap:10px}
+.reopen-box label{font-weight:600;font-size:16px}
+.reopen-box .input{background:#fff;color:var(--ink);border:0;border-radius:13px;min-height:72px}
+.reopen-box .row{display:flex;gap:10px;flex-wrap:wrap}
+.reopen-box .btn.small{background:#fff;color:var(--green);font-weight:600}
+.reopen-box .btn.small[disabled]{opacity:.55}
+.reopen-box .btn.small.ghost{background:rgba(255,255,255,.2);color:#fff}
+.reopen-note{display:flex;gap:14px;align-items:flex-start;border:2px solid #f3c969}
+.reopen-note .t{display:grid;gap:4px;min-width:0}.reopen-note b{font-size:17px}.reopen-note small{color:var(--muted);font-size:15px}
+.sub-h{margin:0;padding:14px 22px 4px;font-size:15px;font-weight:600;color:var(--muted)}
+.act-log time{width:128px}
+.act-log .t{display:grid;gap:2px;min-width:0}.act-log .t small{color:var(--muted)}
+.install{display:flex;gap:16px;align-items:flex-start}
+.install img{border-radius:13px;flex:none}.install h3{font-size:19px;font-weight:600}
+.install .t{flex:1;min-width:0;display:grid;gap:8px}.install ol.note{margin:0;padding-left:20px}
+@media (max-width:600px){.act-log time{width:96px;font-size:14px}}

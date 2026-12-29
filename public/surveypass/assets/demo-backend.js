@@ -20,6 +20,7 @@
   user("maintenance", "Maintenance Director", "director", ["maint"]);
   user("activities", "Activities Director", "director", ["activities"]);
   user("former", "Former Employee", "director", ["maint"]);
+  user("owner", "Owner (view only)", "viewer", []);
 
   function ls(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
   var fmt = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
@@ -104,7 +105,7 @@
   function persist() { ls(DB_KEY, db); }
 
   var session = ls(AUTH_KEY);
-  if (!session && !ls(OUT_KEY)) { session = { access_token: "demo", user: { id: "demo-leader" } }; ls(AUTH_KEY, session); }
+  if (!session && !ls(OUT_KEY)) { session = { access_token: "demo", user: { id: "demo-leader" } }; ls(AUTH_KEY, session); logAccess("demo-leader", "open", "admin"); }
   function me() { if (!session) return null; for (var k in USERS) if (USERS[k].id === session.user.id) return isOn(USERS[k].id) ? USERS[k] : null; return null; }
   function isOn(id) { var a = (db.access || {})[id]; return !a || a.active; }
   function clone(o) { return o == null ? o : JSON.parse(JSON.stringify(o)); }
@@ -116,12 +117,20 @@
     var table = a.p_table, id = a.p_id, patch = clone(a.p_patch), cur = db[table] && db[table][id];
     if (!db[table]) return err("22023", "Unknown table");
     var dept = cur ? cur.dept : patch.dept;
+    if (u.role === "viewer") return err("42501", "View-only account");
     if (u.role === "director" && u.depts.indexOf(dept) < 0) return err("42501", "Your account cannot change this department");
-    ["updatedAt", "updatedBy", "submittedAt", "submittedBy", "createdAt", "createdBy", "doneAt", "closedAt", "reopenedAt"].forEach(function (k) { delete patch[k]; });
+    ["updatedAt", "updatedBy", "submittedAt", "submittedBy", "createdAt", "createdBy", "doneAt", "closedAt", "reopenedAt", "reopenedBy", "previousSubmittedAt", "previousSubmittedBy", "previousSignature"].forEach(function (k) { delete patch[k]; });
     var stamp = new Date().toISOString(); ["fixedAt", "signedAt", "returnedAt"].forEach(function (k) { if (patch[k]) patch[k] = stamp; }); patch.updatedAt = stamp; patch.updatedBy = u.id;
     if (table === "checks") {
       if (cur && cur.data.submitted && !("submitted" in patch)) return err("55000", "This checklist is already submitted. Reopen it to make changes.");
-      if (patch.submitted === false) patch.reopenedAt = stamp;
+      if (patch.submitted === false) {
+        if (!cur || !cur.data.submitted) return err("55000", "This checklist is not submitted");
+        if (u.role !== "admin") return err("42501", "Only leadership can reopen a submitted checklist");
+        var reason = String(patch.reopenReason || "").trim();
+        if (reason.length < 3) return err("22023", "Give a reason for reopening this checklist");
+        patch.reopenReason = reason.slice(0, 500); patch.reopenedAt = stamp; patch.reopenedBy = u.id;
+        patch.previousSubmittedAt = cur.data.submittedAt; patch.previousSubmittedBy = cur.data.submittedBy; patch.previousSignature = cur.data.signature;
+      }
       if (patch.submitted === true) { patch.submittedAt = stamp; patch.submittedBy = u.id; }
     } else if (table === "actions") {
       if (!cur) { patch.createdAt = stamp; patch.createdBy = u.id; }
@@ -134,9 +143,15 @@
     }
     var data = merge(cur ? clone(cur.data) : {}, patch);
     db[table][id] = { id: id, dept: dept, day: data.date || data.doneDate, data: data };
+    logChange(u.id, table, id, patch);
     persist();
     return { data: data, error: null };
   }
+
+  // Activity records, readable by leadership only (the real database keeps the same two logs).
+  function rid(p) { return p + Date.now() + "_" + Math.random().toString(36).slice(2, 6); }
+  function logChange(uid, table, id, patch) { db.change_log = db.change_log || {}; var k = rid("c"); db.change_log[k] = { id: k, at: new Date().toISOString(), user_id: uid, table_name: table, doc_id: id, patch: clone(patch) }; }
+  function logAccess(uid, event, detail) { db.access_log = db.access_log || {}; var k = rid("a"); db.access_log[k] = { id: k, at: new Date().toISOString(), user_id: uid, event: event, detail: detail || null }; persist(); }
 
   function query(table) {
     var filters = [], lim = 1000, ord = null;
@@ -149,6 +164,7 @@
       then: function (res, rej) {
         var out;
         if (!me()) out = err("28000", "This login is shut off");
+        else if ((table === "change_log" || table === "access_log") && me().role !== "admin") out = { data: [], error: null };
         else if (table === "staff") out = { data: Object.keys(USERS).map(function (k) { return { user_id: USERS[k].id, full_name: USERS[k].name }; }), error: null };
         else {
           var rows = Object.keys(db[table] || {}).map(function (k) { return db[table][k]; }).filter(function (r) { return filters.every(function (f) { return f(r); }); });
@@ -173,19 +189,19 @@
             var u = USERS[c.email];
             if (u && u.pw === c.password && !isOn(u.id)) return Promise.resolve({ data: {}, error: { message: "This login has been shut off. Ask leadership.", status: 403, code: "off" } });
             if (!u || u.pw !== c.password) return Promise.resolve({ data: {}, error: { message: "Invalid login credentials", status: 400 } });
-            session = { access_token: "demo", user: { id: u.id } }; ls(AUTH_KEY, session); ls(OUT_KEY, null); emit("SIGNED_IN");
+            session = { access_token: "demo", user: { id: u.id } }; ls(AUTH_KEY, session); ls(OUT_KEY, null); logAccess(u.id, "open", u.role); emit("SIGNED_IN");
             return Promise.resolve({ data: { session: session }, error: null });
           },
           updateUser: function () { return Promise.resolve({ data: {}, error: null }); },
           refreshSession: function () { return Promise.resolve(session ? { data: { session: session }, error: null } : { error: { message: "no session" } }); },
-          signOut: function () { session = null; ls(AUTH_KEY, null); ls(OUT_KEY, true); emit("SIGNED_OUT"); return Promise.resolve({ error: null }); }
+          signOut: function () { if (session) logAccess(session.user.id, "sign_out"); session = null; ls(AUTH_KEY, null); ls(OUT_KEY, true); emit("SIGNED_OUT"); return Promise.resolve({ error: null }); }
         },
         rpc: function (name, args) {
           var u = me();
-          if (name === "my_profile") return Promise.resolve({ data: u ? { id: u.id, username: u.username, name: u.name, role: u.role, depts: u.depts, mustChangePassword: false } : null, error: null });
+          if (name === "my_profile") return Promise.resolve({ data: u ? { id: u.id, username: u.username, name: u.name, role: u.role, depts: u.depts, mustChangePassword: false, canReopen: u.role === "admin" } : null, error: null });
           if (name === "password_changed") return Promise.resolve({ data: null, error: null });
           if (name === "team_status") {
-            if (!u || u.role !== "admin") return Promise.resolve({ data: [], error: null });
+            if (!u || (u.role !== "admin" && u.role !== "viewer")) return Promise.resolve({ data: [], error: null });
             var now = Date.now();
             return Promise.resolve({ data: Object.keys(USERS).map(function (k, i) { var x = USERS[k];
               return { user_id: x.id, full_name: x.name, username: x.username, role: x.role, depts: x.depts, active: isOn(x.id), off_at: (db.access[x.id] || {}).at, off_by: (db.access[x.id] || {}).by,

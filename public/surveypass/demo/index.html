@@ -1,30 +1,30 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#0d1b2e">
+  <meta name="theme-color" content="#0b2545">
   <title>Survey Pass Demo</title>
   <meta name="description" content="Try Survey Pass with sample data. Nothing you do here is saved anywhere but your own device.">
   <link rel="icon" type="image/svg+xml" href="/surveypass/icon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="/surveypass/icon-32.png">
   <link rel="apple-touch-icon" href="/surveypass/icon-180.png">
   <link rel="manifest" href="/surveypass/manifest.webmanifest">
-  <link rel="stylesheet" href="/surveypass/assets/app.css?v=4">
-  <link rel="stylesheet" href="/surveypass/assets/layout.css?v=1">
-  <link rel="stylesheet" href="/surveypass/assets/brand.css?v=4">
+  <link rel="stylesheet" href="/surveypass/assets/app.css?v=5">
+  <link rel="stylesheet" href="/surveypass/assets/brand.css?v=5">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Survey Pass">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body data-page="surveypass-demo">
-<div class="demo-banner">Demo with sample data for a fictional community. Nothing you do here is saved anywhere but this device. <a href="/surveypass/" style="color:inherit">About Survey Pass</a></div>
+<div class="demo-banner">Demo. Nothing you enter leaves this device.</div>
 <header class="band" id="band">
   <div class="wrap">
-    <div class="brand">
-      <span class="fac">Sample Senior Living</span>
-      <h1><span class="sp-mark"><svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1d5fd1"/><path d="M9 16.5l4.5 4.5L23 11.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Survey Pass</span></h1>
-    </div>
+    <a class="brand" href="#dashboard"><svg width="44" height="44" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#d9f76b"/><path d="M9 16.5l4.5 4.5L23 11.500" fill="none" stroke="#0b2545" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Survey Pass</b><small>Sample Senior Living</small></span></a>
     <div class="status-row" id="statusRow"></div>
     <nav class="tabs" id="tabs" aria-label="Sections"></nav>
   </div>
@@ -33,8 +33,8 @@
   <noscript><p class="panel">Turn on JavaScript to use Survey Pass.</p></noscript>
 </main>
 <div class="toast" id="toast" role="status" hidden></div>
-<script src="/surveypass/assets/brand.js?v=1"></script>
-<script src="/surveypass/assets/demo-backend.js?v=3"></script>
-<script src="/surveypass/assets/app.js?v=4"></script>
+<script src="/surveypass/assets/brand.js?v=5"></script>
+<script src="/surveypass/assets/demo-backend.js?v=5"></script>
+<script src="/surveypass/assets/app.js?v=5"></script>
 </body>
 </html>

@@ -2,13 +2,13 @@
 window.DEMO_BRAND = {
   storageKey: "surveypass-demo",
   staffDomain: "@demo.surveypass.app",
-  homePath: "/surveypass/demo/",
-  leaderName: "Executive Director (demo)",
+  homePath: location.pathname,
+  leaderName: "Executive Director",
   brand: {
     product: "Survey Pass",
     facility: "Sample Senior Living",
     facilityShort: "Sample Senior Living",
-    address: "Demo community with sample data",
+    address: "Sample data",
     fileSlug: "surveypass-demo"
   }
 };

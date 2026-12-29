@@ -50,7 +50,7 @@ def order_page(s):
 
 MOSES_PAGES = (
     "index.html", "404.html", "about/", "marketplace/", "services/", "academy/", "finance/",
-    "blog/", "news/", "newswire/", "support/", "privacy/", "terms/", "disclosures/", "subscribe/",
+    "blog/", "news/", "newswire/", "support/", "privacy/", "terms/", "disclosures/", "subscribe/", "book/",
 )
 
 
@@ -85,6 +85,7 @@ def run():
                     t = S.add_footer_social(t)
                 if rel == "index.html" and "application/ld+json" not in t:
                     t = t.replace("</head>", S.organization_jsonld() + "\n</head>", 1)
+                t = S.install_gtm(t)
             if t != s:
                 open(p, "w", encoding="utf-8").write(t)
                 done.append(rel)

@@ -64,7 +64,7 @@ TICKER = (
 )
 
 BOOK = "https://calendar.app.google/SziK8xiAre7NxCrR6"   # the Moses Agentic booking page (Google Calendar; Fireflies joins the call)
-BOOK_LINK = '<a class="ms-book" href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener" title="Book a call with us to discuss your project"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Book a call with us</span></a>'
+BOOK_LINK = '<a class="ms-book" href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener" title="Book a free 1-hour consultation to discuss your project"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Free 1-hour consultation</span></a>'
 
 # the header: logo, the three verticals as a menu (the Team link was taken out on December 14, 2026) (Max, December 14, 2026: the bottom menu moved up here,
 # on every page). Styles for the menu and the footer: /vendor/chrome.css.

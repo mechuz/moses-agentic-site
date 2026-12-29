@@ -99,7 +99,7 @@ def form(lead, title, sub, extra="", interest="What are you interested in?", but
         '%s<label>%s<input name="interest"></label>'
         '<label>Anything else we should know?<textarea name="message"></textarea></label>'
         '<p class="err" role="alert" hidden></p>'
-        '<button class="ms-btn" type="submit">%s</button><a class="ms-btn ghost fm-book" href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener">Book a call with us</a></form></div>' % (E(lead, True), extra, E(interest), E(button)),
+        '<button class="ms-btn" type="submit">%s</button><a class="ms-btn ghost fm-book" href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener">Book a free 1-hour consultation</a></form></div>' % (E(lead, True), extra, E(interest), E(button)),
         "soft", "contact")
 
 
@@ -317,7 +317,7 @@ def websites(web, fine):
         for j, (lab, k) in enumerate(c * 2))) for i, c in enumerate(cols))
     card = web.replace('<h3 class="pg-h3">Websites, built and managed</h3>', "", 1).replace('<div class="terms"', '<p class="wsx-plans">Select your plan</p><div class="terms"', 1).replace('<ul>', '<p class="wsx-lab">What&rsquo;s included</p><ul>', 1)
     panel = ('<section class="wsx-panel strip" id="wsx-panel" aria-labelledby="wsx-h">'
-             '<div id="wsx-body"><div class="wsx-l"><h2 class="wsx-h" id="wsx-h">Websites, built and managed</h2><p class="wsx-incl">For one low monthly subscription.</p><p class="wsx-bundle">Bundle with our other services for better pricing. <a href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener">Book a call with us</a></p></div>%s%s</div></section>' % (card, fine))
+             '<div id="wsx-body"><div class="wsx-l"><h2 class="wsx-h" id="wsx-h">Websites, built and managed</h2><p class="wsx-incl">For one low monthly subscription.</p><p class="wsx-bundle">Bundle with our other services for better pricing. <a href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener">Book a free 1-hour consultation</a></p></div>%s%s</div></section>' % (card, fine))
     phone = ('<div class="wsc-ph" aria-hidden="true"><div class="wsc-scr"><img src="img/m-bz-home.webp" alt="" width="720" height="6646"></div><i></i></div>')
     hero = (svc_tabs("/services/websites/") + '<section class="wsc" aria-label="What we have built"><div class="wsc-wall" aria-hidden="true">%s</div><div class="wsc-shade"></div>'
             '<div class="wsc-copy"><h1>Everything we <em>build</em>, running for you.</h1></div>%s</section>' % (wall, phone))
@@ -384,7 +384,7 @@ def quote_dialog(lead, title, ask, hint, intro="Tell us a little about your busi
             '<label>Anything else we should know?<textarea name="message" rows="3"></textarea></label>'
             '<p class="err" role="alert" hidden></p>'
             '<button class="ms-btn" type="submit">%s</button>'
-            '<a class="ms-btn ghost qd-book" href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener">Book a call to discuss your project</a>'
+            '<a class="ms-btn ghost qd-book" href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener">Book a free 1-hour consultation</a>'
             '<p class="qd-or">Or email <a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a></p></form></dialog>'
             '<script>(function(){var d=document.getElementById("quote");document.addEventListener("click",function(e){'
             'var b=e.target.closest&&e.target.closest("[data-quote]");if(b&&d&&d.showModal){e.preventDefault();d.showModal();var n=d.querySelector("input[name=name]");if(n)n.focus();return;}'
@@ -442,7 +442,7 @@ def socialpage(social, fine):
     card = social.replace('<h3 class="pg-h3">Social media, run for you</h3>', "", 1).replace('<p class="pp">', '<p class="wsx-plans">Pricing</p><p class="pp">', 1).replace('<ul>', '<p class="wsx-lab">What&rsquo;s included</p><ul>', 1)
     panel = ('<section class="wsx-panel strip" id="wsx-panel" aria-labelledby="wsx-h">'
              '<div id="wsx-body"><div class="wsx-l"><h2 class="wsx-h" id="wsx-h">Social media, run for you</h2>'
-             '<p class="wsx-incl">One monthly subscription, quoted for your platforms.</p><p class="wsx-bundle">Bundle with our other services for better pricing. <a href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener">Book a call with us</a></p></div>%s%s</div></section>' % (card, fine))
+             '<p class="wsx-incl">One monthly subscription, quoted for your platforms.</p><p class="wsx-bundle">Bundle with our other services for better pricing. <a href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener">Book a free 1-hour consultation</a></p></div>%s%s</div></section>' % (card, fine))
     page("/services/social/", "Social media we run for you | Moses Agentic",
          "Moses Agentic sets up and runs your social media: Instagram, Facebook, TikTok, X, YouTube and more, posted and tracked every month.",
          hero + panel + quote_dialog("Social media quote", "Get a social media quote", "Which platforms do you use?", "For example Instagram, Facebook, TikTok, YouTube") + '<script src="/vendor/cart.js?v=20261227d" defer></script>', "/services/")
@@ -471,7 +471,7 @@ def agenticpage(agentic, fine):
     card = agentic.replace('<h3 class="pg-h3">Agents and digital executives</h3>', "", 1).replace('<p class="pp">', '<p class="wsx-plans">Pricing</p><p class="pp">', 1).replace('<ul>', '<p class="wsx-lab">What&rsquo;s included</p><ul>', 1)
     panel = ('<section class="wsx-panel strip" id="wsx-panel" aria-labelledby="wsx-h">'
              '<div id="wsx-body"><div class="wsx-l"><h2 class="wsx-h" id="wsx-h">Agents and digital executives</h2>'
-             '<p class="wsx-incl">One monthly subscription, quoted for your business.</p><p class="wsx-bundle">Bundle with our other services for better pricing. <a href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener">Book a call with us</a></p></div>%s%s</div></section>' % (card, fine))
+             '<p class="wsx-incl">One monthly subscription, quoted for your business.</p><p class="wsx-bundle">Bundle with our other services for better pricing. <a href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener">Book a free 1-hour consultation</a></p></div>%s%s</div></section>' % (card, fine))
     js = ('<script>(function(){'
           'var im=document.querySelector(".wsc-scr img"),sc=document.querySelector(".wsc-scr"),t=0;'
           'if(!matchMedia("(prefers-reduced-motion: reduce)").matches){(function f(){var m=im.offsetHeight-sc.offsetHeight;if(m>0){t+=.5;im.style.transform="translateY("+(-(t%m))+"px)";}requestAnimationFrame(f);})();}})();</script>')
@@ -549,7 +549,7 @@ def finance():
     body = (
         hero("Agentic Finance \u00b7 capital", "Financing, *without the runaround*",
              "Agentic Finance is financing handled by agents, with people stepping in only where they add value. Choose what you need to finance and send a quick request.",
-             [btn("Request financing", "#choose", False), btn("Book a call", "https://calendar.app.google/SziK8xiAre7NxCrR6", True)])
+             [btn("Request financing", "#choose", False), btn("Book a free 1-hour consultation", "https://calendar.app.google/SziK8xiAre7NxCrR6", True)])
         + sec(head("Choose your financing", "What do you need <em>to finance?</em>") + pick, "", "choose")
         + sec(formbox, "soft", "request-sec")
         + sec(head("What we do", "Commercial real estate and business <em>financing, arranged.</em>", "We arrange and advise on financing for property owners, developers and operating businesses, and stay with you from the first request to funding.") + '<div class="cards"><article class="card"><h3 class="pg-h3">Commercial real estate loans</h3><p>Acquisition, refinance, construction and bridge financing for multifamily, mixed-use, retail, office, industrial and hospitality properties.</p></article><article class="card"><h3 class="pg-h3">Business (C&amp;I) financing</h3><p>Working capital, lines of credit, equipment, term loans and acquisition financing for operating businesses.</p></article><article class="card"><h3 class="pg-h3">From package to funding</h3><p>We build the lender package, take it to lenders and capital sources that fit, compare the offers with you, and manage processing and closing until the loan funds.</p></article></div>')

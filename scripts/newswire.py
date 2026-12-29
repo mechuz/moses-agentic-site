@@ -661,7 +661,7 @@ JS = r"""
 def shell(title, desc, path, body, extra_head="", ld=None):
     """A newswire page in the front page's look: the shared header, bottom menu and footer from site_shell."""
     ld_tag = '<script type="application/ld+json">%s</script>\n' % json.dumps(ld).replace("<", "\\u003c") if ld else ""
-    return f"""<!doctype html>
+    return site_shell.install_gtm(f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -692,7 +692,7 @@ def shell(title, desc, path, body, extra_head="", ld=None):
 {site_shell.DOCK}
 </body>
 </html>
-"""
+""")
 
 
 def topic_path(key):

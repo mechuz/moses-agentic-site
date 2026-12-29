@@ -116,7 +116,7 @@ def page(path, title, desc, body, current="", menu=False):
     d = os.path.join(PUB, path.strip("/"))
     os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
-        f.write(out)
+        f.write(S.install_gtm(out))
 
 
 # ------------------------------------------------------------------------------------------------------ front page
@@ -137,7 +137,7 @@ def home():
            '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n</head>\n<body>\n%s\n</body>\n</html>\n'
            % (E(title), E(desc, True), BASE, E(title, True), E(desc, True), BASE, BASE, S.twitter_meta(title, desc, BASE + "/", BASE + "/og.png"), S.organization_jsonld(), inner))
     with open(os.path.join(PUB, "index.html"), "w", encoding="utf-8") as f:
-        f.write(out)
+        f.write(S.install_gtm(out))
 
 
 # ----------------------------------------------------------------------------------------------------------- about
@@ -157,7 +157,7 @@ def about():
            % (E(title), E(desc, True), BASE, E(title, True), E(desc, True), BASE, BASE, S.twitter_meta(title, desc, BASE + "/about/", BASE + "/og.png"), inner))
     d = os.path.join(PUB, "about"); os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
-        f.write(out)
+        f.write(S.install_gtm(out))
 
 
 # ----------------------------------------------------------------------------------------------------- marketplace
@@ -178,7 +178,7 @@ def marketplace():
            % (E(title), E(desc, True), BASE, E(title, True), E(desc, True), BASE, BASE, S.twitter_meta(title, desc, BASE + "/marketplace/", BASE + "/og.png"), inner))
     d = os.path.join(PUB, "marketplace"); os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
-        f.write(out)
+        f.write(S.install_gtm(out))
 
 
 def sell():
@@ -619,6 +619,31 @@ def _consent_file(p):
         open(p, "w", encoding="utf-8").write(t)
 
 
+def gtm():
+    """Google Tag Manager on the Moses pages. Client sites, proposals and the apps are left alone."""
+    rels = ["index.html", "404.html", "about/index.html", "marketplace/index.html", "marketplace/sell/index.html",
+            "services/index.html", "services/websites/index.html", "services/social/index.html", "services/agentic/index.html",
+            "academy/index.html", "finance/index.html", "privacy/index.html", "terms/index.html", "disclosures/index.html",
+            "support/index.html", "subscribe/index.html", "book/index.html"]
+    for rel in rels:
+        p = os.path.join(PUB, rel)
+        if not os.path.isfile(p):
+            continue
+        s = open(p, encoding="utf-8").read()
+        t = S.install_gtm(s)
+        if t != s:
+            open(p, "w", encoding="utf-8").write(t)
+    for sect in ("news", "newswire", "blog"):
+        for root, _, files in os.walk(os.path.join(PUB, sect)):
+            for n in files:
+                if n.endswith(".html"):
+                    p = os.path.join(root, n)
+                    s = open(p, encoding="utf-8").read()
+                    t = S.install_gtm(s)
+                    if t != s:
+                        open(p, "w", encoding="utf-8").write(t)
+
+
 if __name__ == "__main__":
-    home(); about(); marketplace(); sell(); services(); academy(); finance(); notfound(); sitemap(); consent()
+    home(); about(); marketplace(); sell(); services(); academy(); finance(); notfound(); sitemap(); consent(); gtm()
     print("built")

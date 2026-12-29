@@ -15,6 +15,24 @@ import re
 FONTS = ("https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800"
          "&family=Instrument+Serif:ital@0;1&display=swap")
 
+# Google Tag Manager. Standard snippet only: GA4 is configured inside the container, not as a separate gtag.
+GTM_ID = "GTM-WS8VT356"
+GTM_HEAD = (
+    "<!-- Google Tag Manager -->\n"
+    "<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':\n"
+    "new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],\n"
+    "j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=\n"
+    "'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);\n"
+    "})(window,document,'script','dataLayer','" + GTM_ID + "');</script>\n"
+    "<!-- End Google Tag Manager -->"
+)
+GTM_BODY = (
+    "<!-- Google Tag Manager (noscript) -->\n"
+    '<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=' + GTM_ID + '"\n'
+    'height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>\n'
+    "<!-- End Google Tag Manager (noscript) -->"
+)
+
 # everything a page needs in <head>, after its own <title> and meta tags
 HEAD = (
     '<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=3"><link rel="shortcut icon" href="/favicon.ico?v=3">\n'
@@ -216,6 +234,20 @@ def footer(year):
             '<a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a><span>&copy; %d Moses Agentic LLC</span></footer>' % year)
 
 
+def install_gtm(s):
+    """Put the GTM head snippet as high as possible in <head>, and the noscript iframe right after <body>.
+    Safe to run again: a page that already has this container is left unchanged."""
+    if not s or "<head" not in s.lower() or "<body" not in s.lower():
+        return s
+    head = s.split("</head>", 1)[0]
+    if GTM_ID not in head or "googletagmanager.com/gtm.js" not in head:
+        s = re.sub(r"(<head[^>]*>)", r"\1\n" + GTM_HEAD, s, count=1, flags=re.I)
+    if ("googletagmanager.com/ns.html?id=" + GTM_ID) not in s:
+        s = re.sub(r"(<body[^>]*>)", r"\1\n" + GTM_BODY, s, count=1, flags=re.I)
+    return s
+
+
 def values(year):
     """The shell pieces as template values: {{shell_head}}, {{shell_top}}, {{shell_fx}}, {{shell_dock}}, {{shell_footer}}."""
-    return {"shell_head": HEAD, "shell_top": TOP, "shell_fx": FX, "shell_dock": DOCK, "shell_footer": footer(year)}
+    return {"shell_head": HEAD, "shell_top": TOP, "shell_fx": FX, "shell_dock": DOCK, "shell_footer": footer(year),
+            "gtm_head": GTM_HEAD, "gtm_body": GTM_BODY}

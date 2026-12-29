@@ -1,5 +1,5 @@
 "use strict";
-/* Survey Pass app. Brand defaults below; a deployment overrides them
+/* SurveyPass app. Brand defaults below; a deployment overrides them
    through window.SP_APP.brand in its config script (see brand.js). */
 const BRAND = Object.assign({
   product: "Survey Pass", facility: "Sample Senior Living", facilityShort: "Sample Senior Living",
@@ -369,7 +369,7 @@ function applyRows(coll, rows, full){
   }
 }
 async function loadAll(){
-  if (!S.sb || !S.profile || S.profile.mustChangePassword) return;
+  if (!S.sb || !S.profile || S.profile.mustChangePassword || !S.profile.termsOk) return;
   const since = addDays(today(), -WINDOW_DAYS);
   let c, a, u, p;
   try {
@@ -389,7 +389,7 @@ async function loadAll(){
     applyRows("checks", c.data, true); applyRows("actions", a.data, true); applyRows("audits", u.data, true);
     S.loaded = {checks:true, actions:true, audits:true};
     if (p && p.data) S.people = new Map(p.data.map(x => [x.user_id, x.full_name]));
-    if (S.profile.role === "admin") {
+    if (S.profile.role === "admin" || S.profile.role === "viewer") {
       try { const tm = await S.sb.rpc("team_status"); if (!tm.error && Array.isArray(tm.data)) S.team = tm.data; } catch (e) {}
     }
   }
@@ -416,13 +416,14 @@ function startSync(){
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.syncing) loadAll(); });
 
 /* ------------------------------------------------------------- routing -- */
-const VIEWS = ["dashboard", "checklists", "actions", "audits", "binder", "account"];
+const VIEWS = ["dashboard", "checklists", "actions", "audits", "binder", "account", "privacy"];
 function route(){
   const hash = (location.hash || "").slice(1);
   if (hash.startsWith("dept-") && DEPT[hash.slice(5)]) { S.view = "checklists"; S.dept = hash.slice(5); }
   else if (VIEWS.includes(hash)) { S.view = hash; if (hash === "checklists") S.dept = null; }
   else { const home = homeDept(); if (home) { S.view = "checklists"; S.dept = home; } else S.view = "dashboard"; }
-  S.openFinding = null; render(true);
+  S.openFinding = null; render(true); renderStatus();
+  logAccess("view", S.view + (S.view === "checklists" && S.dept ? ":" + S.dept : ""));
 }
 function go(hash){ if (location.hash === "#" + hash) route(); else location.hash = hash; }
 window.addEventListener("hashchange", route);
@@ -434,19 +435,21 @@ function renderStatus(){
   let cls = "live", txt = "Live";
   if (S.offline) { cls = "off"; txt = "Offline · will save when back"; }
   else if (S.stale) { cls = "off"; txt = "Can't reach the server"; }
-  else if (!S.profile.mustChangePassword && !(S.loaded.checks && S.loaded.actions && S.loaded.audits)) { cls = "saving"; txt = "Loading…"; }
+  else if (!S.profile.mustChangePassword && S.profile.termsOk && !(S.loaded.checks && S.loaded.actions && S.loaded.audits)) { cls = "saving"; txt = "Loading…"; }
   else if (S.saving) { cls = "saving"; txt = "Saving…"; }
-  row.append(h("span", {class:"pill " + cls, title:"Sync status"}, h("span", {class:"dot"}), txt));
+  row.append(h("span", {class:"pill sync " + cls, title:"Sync status"}, h("span", {class:"dot"}), txt));
   if (IS_DEMO) row.append(h("span", {class:"pill demo-pill"}, "Demo · sample data"));
   const urg = openUrgent().length;
-  if (urg) row.append(h("a", {class:"pill urgent-pill", href:"#actions", onclick:() => { S.actFilter = "active"; }}, urg + " urgent safety " + (urg === 1 ? "issue" : "issues")));
+  if (urg) row.append(h("a", {class:"pill urgent-pill" + (["dashboard", "actions"].includes(S.view) ? " dup" : ""), href:"#actions", onclick:() => { S.actFilter = "active"; }}, urg + " urgent safety " + (urg === 1 ? "issue" : "issues")));
   if (S.readOnly) row.append(h("span", {class:"pill"}, "View only"));
-  row.append(h("a", {class:"pill", href:"#account", title:"Your account"}, S.meName || "Account"));
+  row.append(h("a", {class:"avatar", href:"#account", title:"Your account: " + (S.meName || ""), "aria-label":"Your account" + (S.meName ? ", " + S.meName : ""), "aria-current": S.view === "account" ? "page" : null}, initials(S.meName)));
   renderTabs();
 }
+function initials(n){ const w = String(n || "").replace(/\(.*?\)/g, "").trim().split(/\s+/).filter(x => /^[a-z]/i.test(x) && !/^of$/i.test(x)); return w.length ? (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase() : "?"; }
+function greeting(){ const hr = hourNow(), n = S.meName || "", who = /\(/.test(n) ? n.replace(/\s*\(.*?\)/g, "") : n.trim().split(/\s+/)[0]; return "Good " + (hr < 12 ? "morning" : hr < 17 ? "afternoon" : "evening") + (who ? ", " + who : "") + "."; }
 function renderTabs(){
   const tabs = document.getElementById("tabs"); tabs.replaceChildren();
-  if (!S.profile || S.profile.mustChangePassword) return;
+  if (!S.profile || S.profile.mustChangePassword || !S.profile.termsOk) return;
   const active = actionList().filter(a => a.status !== "Closed");
   const hot = active.some(a => a.urgent) || active.some(isOverdue);
   const defs = [["dashboard","Dashboard","Home"],["checklists","Daily checklists","Checklist"],["actions","Corrective actions","Actions", active.length, hot],["audits","Scheduled audits","Audits", auditsDueCount()],["binder","Survey binder","Binder"]];
@@ -464,10 +467,11 @@ function render(force){
   S.dirty = false;
   const y = window.scrollY;
   const view = !S.configured ? viewNotConfigured
-    : !S.profile ? viewLogin
+    : !S.profile ? (S.view === "privacy" ? viewPrivacy : viewLogin)
+    : !S.profile.termsOk ? viewTerms
     : S.profile.mustChangePassword ? () => viewChangePassword(true)
-    : ({dashboard:viewDashboard, checklists:viewChecklists, actions:viewActions, audits:viewAudits, binder:viewBinder, account:viewAccount}[S.view] || viewDashboard);
-  main.replaceChildren(view());
+    : ({dashboard:viewDashboard, checklists:viewChecklists, actions:viewActions, audits:viewAudits, binder:viewBinder, account:viewAccount, privacy:viewPrivacy}[S.view] || viewDashboard);
+  main.replaceChildren(view(), noticeFooter());
   if (!force) window.scrollTo(0, y); else window.scrollTo(0, 0);
   renderTabs();
 }
@@ -480,11 +484,12 @@ function noDbNotice(){
 }
 function urgentBanner(){
   const list = openUrgent(); if (!list.length) return null;
-  return h("div", {class:"urgent-banner", role:"alert"},
-    h("h2", {}, list.length === 1 ? "1 immediate resident-safety finding is open" : list.length + " immediate resident-safety findings are open"),
-    h("p", {style:"margin:0"}, "Escalate now to the Administrator and DON. These do not wait for the 9:00 AM meeting."),
-    h("ul", {}, list.map(a => h("li", {}, h("strong", {}, (DEPT[a.dept] ? DEPT[a.dept].short : "") + ": "), a.deficiency || "(no description)", " · ", a.status, a.responsible ? " · " + a.responsible : ""))),
-    h("div", {}, h("a", {class:"btn small danger", href:"#actions"}, "Open corrective actions")));
+  return h("section", {class:"card alert-card", role:"alert"},
+    h("div", {class:"card-h"}, h("h2", {}, list.length === 1 ? "1 resident-safety issue open" : list.length + " resident-safety issues open")),
+    h("p", {class:"note"}, "Escalate now to the Administrator and DON. Do not wait for the 9:00 AM meeting."),
+    h("div", {class:"rows"}, list.map(a => h("a", {class:"rw", href:"#actions", onclick:() => { S.actFilter = "active"; S.openAction = a.id; if (S.view === "actions") setTimeout(() => { render(); const el = document.getElementById("act-" + a.id); if (el) el.scrollIntoView({block:"center"}); }, 0); }},
+      tile("actions", "bad"),
+      h("span", {class:"t"}, h("b", {}, a.deficiency || "(no description)"), h("span", {}, (DEPT[a.dept] ? DEPT[a.dept].short : "") + " · " + a.status + (a.responsible ? " · " + a.responsible : ""))), arrow()))));
 }
 
 /* ------------------------------------------------------------ dashboard -- */
@@ -496,58 +501,67 @@ function viewDashboard(){
   const bars = [];
   for (const d of DEPTS) { const x = countFor(d, t); d.items.forEach((_, i) => bars.push(x.marks[i+1] || "")); }
 
-  const hero = h("section", {class:"panel ready"},
-    h("div", {class:"score"},
-      h("span", {class:"eyebrow"}, "Survey readiness · " + fmtDay(t)),
-      h("div", {class:"big num"}, score, h("small", {}, "%")),
-      h("div", {class:"sub"}, (tot.C + tot.NA) + " of " + TOTAL_ITEMS + " survey line items verified compliant (or not applicable) today. Items not yet checked count against the score."),
+  const hello = h("section", {class:"hello"},
+    h("h2", {}, greeting()),
+    h("p", {}, utc(t).toLocaleDateString("en-US", {timeZone:"UTC", weekday:"long", month:"long", day:"numeric"})));
+  const compliance = tot.C + tot.NC ? pct(tot.C, tot.C + tot.NC) + "% of checked items compliant" : "Nothing checked yet today";
+  const cards = h("section", {class:"kpis cards", "aria-label":"Today at a glance"},
+    kpi(h("span", {}, score, h("small", {}, "%")), "Survey readiness", false, compliance, {hero:true, ico:"shield"}),
+    kpi(h("span", {}, tot.submitted, h("small", {}, "of " + DEPTS.length)), "Submitted", dl.over && pendingN > 0, pendingN ? dl.text : "All in for today", {href:"#checklists", ico:"checklists"}),
+    kpi(active.length, "Open actions", overdue.length > 0, overdue.length ? overdue.length + " overdue" : "None overdue", {href:"#actions", ico:"actions"}),
+    kpi(auditsDueCount(), "Audits due", auditsOverdueCount() > 0, auditsOverdueCount() ? auditsOverdueCount() + " overdue" : "None overdue", {href:"#audits", ico:"audits"}));
+  const hero = h("section", {class:"panel score"},
+      h("div", {class:"row"}, h("h3", {}, "Today's " + TOTAL_ITEMS + " survey items"), h("span", {class:"spacer"}), h("span", {class:"note num"}, tot.answered + " checked")),
       h("div", {class:"itembar", role:"img", "aria-label": tot.C + " compliant, " + tot.NC + " need correction, " + tot.NA + " not applicable, " + (TOTAL_ITEMS - tot.answered) + " not checked"}, bars.map(m => h("span", {class:m}))),
       h("div", {class:"legend"},
         h("span", {}, h("i", {style:"background:var(--ok)"}), tot.C + " compliant"),
         h("span", {}, h("i", {style:"background:var(--bad)"}), tot.NC + " need correction"),
         h("span", {}, h("i", {style:"background:var(--na)"}), tot.NA + " not applicable"),
         h("span", {}, h("i", {style:"background:var(--empty)"}), (TOTAL_ITEMS - tot.answered) + " not checked")),
-      h("div", {class:"row"}, h("span", {class:"chip " + (dl.over && pendingN ? "bad" : "plain")}, dl.text),
-        h("span", {class:"note"}, pendingN ? pendingN + " of " + DEPTS.length + " checklists not submitted yet" : (DEPTS.length === 1 ? "Checklist submitted" : "All " + DEPTS.length + " checklists submitted")))),
-    h("div", {class:"kpis"},
-      kpi(tot.submitted + "/" + DEPTS.length, "Departments submitted today"),
-      kpi(tot.C + tot.NC ? pct(tot.C, tot.C + tot.NC) + "%" : "—", "Compliance rate of checked items"),
-      kpi(active.length, "Open corrective actions", overdue.length > 0, overdue.length ? overdue.length + " overdue" : "none overdue"),
-      kpi(auditsDueCount(), "Scheduled audits due or overdue", auditsOverdueCount() > 0, auditsOverdueCount() ? auditsOverdueCount() + " overdue" : "")));
+      h("div", {class:"note"}, "Items not checked yet count against readiness."));
 
-  const board = h("section", {},
-    h("div", {class:"section-h"}, h("h2", {}, "Departments today"), h("span", {class:"sub"}, "Tap a department to open its checklist")),
-    h("div", {class:"depts"}, DEPTS.map(d => {
-      const x = countFor(d, t);
-      const openA = active.filter(a => a.dept === d.id).length;
-      const late = x.submitted && isLate(x.c, t);
-      const pill = x.status === "submitted" ? h("span", {class:"chip " + (late ? "warn" : "ok")}, (late ? "Late " : "Submitted ") + fmtTime(x.c.submittedAt))
-        : dl.over ? h("span", {class:"chip bad"}, "Past due" + (x.answered ? " · " + x.answered + "/" + x.total : ""))
-        : x.status === "progress" ? h("span", {class:"chip warn"}, "In progress " + x.answered + "/" + x.total)
-        : h("span", {class:"chip plain"}, "Not started");
-      return h("button", {class:"dept", type:"button", onclick:() => { S.date = t; go("dept-" + d.id); }},
-        h("div", {class:"row"}, h("h3", {}, d.short), h("span", {class:"spacer"}), pill),
-        h("div", {class:"mini"}, d.items.map((_, i) => h("span", {class: x.marks[i+1] || ""}))),
-        h("div", {class:"meta"},
-          x.answered ? h("span", {}, pct(x.C + x.NA, x.total) + "% ready") : h("span", {}, d.lead),
-          x.NC ? h("span", {class:"chip bad"}, x.NC + " NC") : null,
-          openA ? h("span", {class:"chip plain"}, openA + " open action" + (openA > 1 ? "s" : "")) : null,
-          x.c && x.c.reviewer ? h("span", {}, "· " + x.c.reviewer) : null));
-    })));
+  const board = deptBoard("Departments today", pendingN ? pendingN + " still to submit" : "All submitted");
 
-  return h("div", {class:"stack"}, noDbNotice(), urgentBanner(), hero, board, teamPanel(t), heatmap(t),
+  return h("div", {class:"stack"}, noDbNotice(), hello, installCard(true), urgentBanner(), nextUp(t), cards, hero, board, teamPanel(t), heatmap(t),
     h("div", {class:"two"}, meetingPanel(y, active, overdue), repeatPanel(t)));
 }
-/* Leadership only: who has signed in, when each person was last active, and how far
+/* One row per department: status, progress and a tap through to its checklist. */
+function deptBoard(title, meta){
+  const t = today(), dl = deadlineText(), active = actionList().filter(a => a.status !== "Closed");
+  return h("section", {class:"card"},
+    h("div", {class:"card-h"}, h("h2", {}, title), h("span", {class:"meta"}, meta)),
+    h("div", {class:"rows"}, DEPTS.map(d => {
+      const x = countFor(d, t), late = x.submitted && isLate(x.c, t), openA = active.filter(a => a.dept === d.id).length;
+      const chip = x.submitted ? h("span", {class:"chip " + (late ? "warn" : "ok")}, (late ? "Late " : "Done ") + fmtTime(x.c.submittedAt))
+        : dl.over ? h("span", {class:"chip bad"}, "Past due")
+        : x.answered ? h("span", {class:"chip warn"}, "In progress") : h("span", {class:"chip plain"}, "Not started");
+      const facts = [x.answered + " of " + x.total + " checked", x.NC ? x.NC + " NC" : null, openA ? openA + " open action" + (openA > 1 ? "s" : "") : null].filter(Boolean).join(" · ");
+      return h("button", {class:"rw", type:"button", onclick:() => { S.date = t; go("dept-" + d.id); }},
+        tile("d-" + d.id, x.submitted ? "ok" : dl.over ? "bad" : x.answered ? "warn" : ""),
+        h("span", {class:"t"}, h("b", {}, d.short), h("span", {}, facts), h("span", {class:"mini"}, d.items.map((_, i) => h("span", {class:x.marks[i+1] || ""})))),
+        h("span", {class:"r"}, chip, arrow()));
+    })));
+}
+/* Department heads: one tap to the checklist they still owe today. */
+function nextUp(t){
+  if (!S.profile || S.profile.role !== "director") return null;
+  const d = myDepts().find(x => !countFor(x, t).submitted); if (!d) return null;
+  const x = countFor(d, t), dl = deadlineText();
+  return h("a", {class:"next-up", href:"#dept-" + d.id, onclick:() => { S.date = t; }},
+    h("span", {class:"nx-t"}, h("strong", {}, (x.answered ? "Continue your " : "Start your ") + d.short + " checklist"),
+      h("span", {}, x.answered + " of " + x.total + " checked · " + dl.text)),
+    h("span", {class:"nx-go", "aria-hidden":"true"}, "›"));
+}
+/* Leadership and view-only owners: who has signed in, when each person was last active, and how far
    their own checklists are today. */
 function teamPanel(t){
-  if (!S.profile || S.profile.role !== "admin" || !Array.isArray(S.team) || !S.team.length) return null;
+  if (!S.profile || !["admin", "viewer"].includes(S.profile.role) || !Array.isArray(S.team) || !S.team.length) return null;
   const last = {};
   for (const coll of [S.checks, S.actions, S.audits]) for (const d of coll.values()) {
     if (d && d.updatedBy && d.updatedAt && (!last[d.updatedBy] || d.updatedAt > last[d.updatedBy])) last[d.updatedBy] = d.updatedAt;
   }
   const notIn = S.team.filter(p => !p.set_password).length;
-  return h("section", {},
+  return h("section", {class:"card grp"},
     h("div", {class:"section-h"}, h("h2", {}, "Team"),
       h("span", {class:"sub"}, notIn ? notIn + " of " + S.team.length + " have not signed in yet" : "Everyone has signed in")),
     h("ul", {class:"list"}, S.team.map(p => {
@@ -564,16 +578,21 @@ function teamPanel(t){
         return h("span", {class:"chip " + cls, title:d.name}, d.short + ": " + txt);
       });
       return h("li", {class:"li"},
-        h("span", {class:"t"}, h("strong", {}, p.full_name), h("span", {class:"note"}, "  " + (p.role === "admin" ? "Leadership" : depts.map(d => d.short).join(", ") || "No department"))),
+        h("span", {class:"t"}, h("strong", {}, p.full_name), h("span", {class:"note"}, "  " + (p.role === "admin" ? "Leadership" : p.role === "viewer" ? "View only" : depts.map(d => d.short).join(", ") || "No department"))),
         status, today);
     })));
 }
-function kpi(v, k, alert, sub){ return h("div", {class:"kpi" + (alert ? " alert" : "")}, h("span", {class:"v"}, v), h("span", {class:"k"}, k), sub ? h("span", {class:"note"}, sub) : null); }
+function tile(ico, tone){ return h("span", {class:"tile " + (tone || ""), "aria-hidden":"true"}, h("span", {class:"gi ico-" + ico})); }
+function arrow(){ return h("span", {class:"arr", "aria-hidden":"true"}, "→"); }
+function kpi(v, k, alert, sub, o){
+  o = o || {};
+  return h(o.href ? "a" : "div", {class:"kpi" + (alert ? " alert" : "") + (o.hero ? " hero" : ""), href:o.href || null}, h("span", {class:"v"}, v), h("span", {class:"k"}, o.ico ? h("span", {class:"gi ico-" + o.ico, "aria-hidden":"true"}) : null, k), sub ? h("span", {class:"note"}, sub) : null);
+}
 
 function heatmap(t){
   const days = []; for (let i = 13; i >= 0; i--) days.push(addDays(t, -i));
   const dayScore = days.map(d => readiness(dayTotals(d)));
-  return h("section", {},
+  return h("section", {class:"card grp"},
     h("div", {class:"section-h"}, h("h2", {}, "Last 14 days"), h("span", {class:"sub"}, "Percent of each checklist verified compliant or N/A · red number = items needing correction · dashed = not submitted")),
     h("div", {class:"panel heat-wrap"}, h("table", {class:"heat"},
       h("thead", {}, h("tr", {}, h("th", {}), days.map(d => h("th", {scope:"col", title:fmtDay(d)}, fmtShort(d))))),
@@ -596,7 +615,7 @@ function meetingPanel(y, active, overdue){
   const lateY = DEPTS.filter(d => { const x = countFor(d, y); return x.submitted && isLate(x.c, y); });
   const yFindings = actionList().filter(a => a.date === y);
   const dueToday = active.filter(a => a.targetDate === today());
-  return h("section", {},
+  return h("section", {class:"card grp"},
     h("div", {class:"section-h"}, h("h2", {}, "For the 9:00 AM meeting"), h("span", {class:"sub"}, "Yesterday, " + fmtDay(y))),
     h("div", {class:"panel stack", style:"gap:14px"},
       h("div", {}, h("div", {class:"lbl"}, "Checklists not submitted yesterday"),
@@ -621,7 +640,7 @@ function repeatPanel(t){
     for (const [n, m] of Object.entries(c.marks || {})) if (m === "NC") { const k = c.dept + "." + n; tally[k] = (tally[k] || 0) + 1; }
   }
   const rows = Object.entries(tally).filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 8);
-  return h("section", {},
+  return h("section", {class:"card grp"},
     h("div", {class:"section-h"}, h("h2", {}, "Repeat findings"), h("span", {class:"sub"}, "Items marked NC on 2 or more days in the last 30 (QAPI trend)")),
     rows.length ? h("ul", {class:"list"}, rows.map(([k, n]) => {
       const [dep, num] = k.split("."); const d = DEPT[dep]; const text = d ? d.items[+num - 1] : k;
@@ -664,7 +683,8 @@ function viewChecklists(){
 
   const viewOnly = !canEditData(dept.id) ? h("div", {class:"panel note"}, "View only. Your account can fill in: " + (myDepts().map(d => d.short).join(", ") || "no departments") + ".") : null;
   return h("div", {class:"stack"}, noDbNotice(), urgentBanner(), head, viewOnly,
-    x.submitted ? submittedBanner(c, dept, date, id) : null, meta, prog, items, signoff(dept, date, id, x, c, locked));
+    x.submitted ? submittedBanner(c, dept, date, id) : null, c.reopenedBy ? reopenNote(c) : null,
+    meta, prog, lastChangedLine(c), items, signoff(dept, date, id, x, c, locked));
 }
 // Section heading (the original paper form) before the first item of each section
 function secOf(dept, i){ let s = null; for (const x of dept.sections || []) if (i >= x.start) s = x; return s; }
@@ -698,7 +718,7 @@ function findingBlock(dept, date, n, text, aid, act, readonly){
         act.urgent ? h("span", {class:"chip urgent"}, "Resident safety") : null,
         h("span", {class:"t", style:"flex:1 1 200px"}, act.deficiency || ""),
         h("button", {class:"btn small", type:"button", onclick:() => { S.openAction = aid; S.actFilter = "all"; go("actions"); }}, "Open in tracker")),
-      h("div", {class:"note"}, [act.responsible ? "Responsible: " + act.responsible : null, act.targetDate ? "Target " + fmtDay(act.targetDate) : null].filter(Boolean).join(" · ")));
+      h("div", {class:"note"}, [act.responsible ? "Responsible: " + act.responsible : null, act.targetDate ? "Target " + fmtDay(act.targetDate) : null, act.updatedBy ? "Last changed by " + whoName(act.updatedBy) + " · " + fmtStamp(act.updatedAt) : null].filter(Boolean).join(" · ")));
   }
   if (readonly) return h("div", {class:"finding"}, h("span", {class:"note"}, "Needs correction. No finding has been logged yet."));
   const d = S.drafts[aid] || (S.drafts[aid] = act ? {deficiency:act.deficiency||"", safety:act.safety||"", corrective:act.corrective||"", responsible:act.responsible||"", targetDate:act.targetDate||"", urgent:!!act.urgent} : {deficiency:"", safety:"", corrective:"", responsible:"", targetDate:addDays(today(), 1), urgent:false});
@@ -725,12 +745,85 @@ function findingBlock(dept, date, n, text, aid, act, readonly){
       }}, act ? "Update finding" : "Log finding"),
       act ? h("button", {class:"btn", type:"button", onclick:() => { S.openFinding = null; delete S.drafts[aid]; render(); }}, "Cancel") : null));
 }
+// Reopen reasons typed but not yet sent, kept per checklist so a re-render does not lose them
+const reopenDraft = {};
+function whoName(uid){ return (uid && S.people.get(uid)) || "a staff member"; }
+function lastChangedLine(c){
+  return c.updatedBy ? h("div", {class:"note"}, "Last changed by " + whoName(c.updatedBy) + " · " + fmtStamp(c.updatedAt)) : null;
+}
+// Shown whenever a checklist has been reopened, so the trail stays visible
+function reopenNote(c){
+  return h("div", {class:"panel note", style:"margin:0"},
+    h("strong", {}, "Reopened " + fmtStamp(c.reopenedAt) + " by " + whoName(c.reopenedBy)),
+    c.reopenReason ? h("div", {}, "Reason: " + c.reopenReason) : null,
+    c.previousSubmittedBy ? h("div", {}, "Earlier submission kept on record: " + fmtStamp(c.previousSubmittedAt) + " by " + whoName(c.previousSubmittedBy) + (c.previousSignature ? ", signed " + c.previousSignature : "")) : null);
+}
 function submittedBanner(c, dept, date, id){
+  const can = !!(S.profile && S.profile.canReopen);
+  const typed = () => (reopenDraft[id] || "").trim();
+  const reopenBtn = can ? h("button", {class:"btn small", type:"button", disabled: typed().length < 3, onclick:() => {
+    const reason = typed(); if (reason.length < 3) return;
+    delete reopenDraft[id];
+    writeDoc("checks", id, baseFields(date, dept.id, {submitted:false, reopenReason:reason}));
+    toast("Checklist reopened. Make the changes, then submit again.");
+  }}, "Reopen to correct") : null;
+  const reasonBox = can ? h("div", {class:"field", style:"width:100%"},
+    h("label", {for:"reopen-" + id}, "Why reopen it? (required, at least 3 characters)"),
+    h("textarea", {class:"input", id:"reopen-" + id, rows:"2", value:reopenDraft[id] || "", placeholder:"For example: item 4 was marked in error",
+      oninput:e => { reopenDraft[id] = e.target.value; reopenBtn.disabled = typed().length < 3; }})) : null;
   return h("div", {class:"submitted"},
     h("strong", {}, "Submitted " + fmtStamp(c.submittedAt) + (c.submittedBy && S.people.get(c.submittedBy) ? " by " + S.people.get(c.submittedBy) : "")), isLate(c, date) ? h("span", {class:"chip warn"}, "After the 2:30 PM deadline") : null,
     h("span", {}, "Signed: " + (c.signature || "—")),
     h("span", {class:"spacer"}),
-    canEditData(dept.id) ? h("button", {class:"btn small", type:"button", onclick:() => writeDoc("checks", id, baseFields(date, dept.id, {submitted:false, reopenedAt:new Date().toISOString()}))}, "Reopen to correct") : null);
+    reasonBox, reopenBtn);
+}
+
+/* ---- Activity log: leadership only. Who changed, submitted or reopened what, and who signed in. */
+const ACT = {rows:null, access:null, err:null, busy:false};
+const TABLE_LABEL = {checks:"Checklist", actions:"Corrective action", audits:"Audit"};
+const EVENT_LABEL = {open:"Signed in", view:"Viewed a page", print:"Printed", export:"Exported", auto_lock:"Signed out automatically", sign_out:"Signed out"};
+async function loadActivity(){
+  ACT.busy = true; ACT.err = null; render(true);
+  try {
+    const [ch, ac] = await Promise.all([
+      S.sb.from("change_log").select("at,user_id,table_name,doc_id,patch").order("at", {ascending:false}).limit(200),
+      S.sb.from("access_log").select("at,user_id,event,detail").order("at", {ascending:false}).limit(200)]);
+    if (ch.error || ac.error) throw (ch.error || ac.error);
+    ACT.rows = ch.data || []; ACT.access = ac.data || [];
+  } catch (e) { ACT.err = "Could not load the activity log. " + (e && e.message ? e.message : ""); }
+  ACT.busy = false; render(true);
+}
+function describeChange(p){
+  p = p || {};
+  if (p.submitted === false) return "Reopened" + (p.reopenReason ? ": " + p.reopenReason : "");
+  if (p.submitted === true) return "Submitted";
+  if (p.status) return "Status set to " + p.status;
+  if (p.marks) return "Answers changed";
+  if (p.deficiency || p.corrective) return "Finding details changed";
+  if (p.reviewer) return "Reviewer named";
+  return "Details changed";
+}
+function activityPanel(){
+  if (!S.profile || S.profile.role !== "admin") return null;
+  const head = h("h2", {style:"font-size:16px"}, "Activity log (leadership only)");
+  if (ACT.rows === null) return h("section", {class:"panel stack", style:"gap:10px"}, head,
+    h("p", {class:"note", style:"margin:0"}, "Who changed, submitted or reopened each checklist, action and audit, and who signed in or viewed pages. Shows the latest 200 of each."),
+    h("button", {class:"btn", type:"button", disabled:ACT.busy, onclick:loadActivity}, ACT.busy ? "Loading…" : "Show activity"),
+    ACT.err ? h("div", {class:"err"}, ACT.err) : null);
+  const listStyle = "list-style:none;padding:0;margin:0;display:grid;gap:10px";
+  const changes = ACT.rows.map(r => h("li", {},
+    h("div", {class:"note"}, fmtStamp(r.at) + " · " + whoName(r.user_id)),
+    h("div", {}, (TABLE_LABEL[r.table_name] || r.table_name) + " — " + describeChange(r.patch))));
+  const access = ACT.access.map(r => h("li", {},
+    h("div", {class:"note"}, fmtStamp(r.at) + " · " + whoName(r.user_id)),
+    h("div", {}, (EVENT_LABEL[r.event] || r.event) + (r.detail ? " · " + r.detail : ""))));
+  return h("section", {class:"panel stack", style:"gap:12px"}, head,
+    h("div", {class:"row"}, h("span", {class:"note"}, "Newest first. Only leadership can see this."), h("span", {class:"spacer"}),
+      h("button", {class:"btn small", type:"button", disabled:ACT.busy, onclick:loadActivity}, ACT.busy ? "Loading…" : "Refresh")),
+    h("h3", {class:"sec-h"}, "Changes to records"),
+    h("ul", {style:listStyle}, changes.length ? changes : h("li", {class:"note"}, "No changes recorded yet.")),
+    h("h3", {class:"sec-h"}, "Sign-ins and page views"),
+    h("ul", {style:listStyle}, access.length ? access : h("li", {class:"note"}, "Nothing recorded yet.")));
 }
 function signoff(dept, date, id, x, c, locked){
   const ncIds = dept.items.map((_, i) => i + 1).filter(n => x.marks[n] === "NC");
@@ -773,11 +866,8 @@ function signoff(dept, date, id, x, c, locked){
 function deptPicker(){
   const t = today();
   return h("div", {class:"stack"}, noDbNotice(),
-    h("div", {class:"section-h"}, h("h2", {}, "Daily departmental compliance checklists"), h("span", {class:"sub"}, fmtDay(t, {year:"numeric"}) + " · " + TOTAL_ITEMS + " line items across " + DEPTS.length + (DEPTS.length === 1 ? " department" : " departments"))),
-    h("div", {class:"dept-pick"}, DEPTS.map(d => { const x = countFor(d, t);
-      return h("button", {class:"dept", type:"button", onclick:() => { S.date = t; go("dept-" + d.id); }},
-        h("h3", {}, d.short), h("span", {class:"lead"}, d.items.length + " items · " + d.lead),
-        x.submitted ? h("span", {class:"chip ok"}, "Submitted") : x.answered ? h("span", {class:"chip warn"}, x.answered + "/" + x.total + " checked") : h("span", {class:"chip plain"}, "Not started")); })),
+    h("div", {class:"section-h"}, h("h2", {}, "Checklists"), h("span", {class:"sub"}, fmtDay(t, {year:"numeric"}) + " · " + TOTAL_ITEMS + " line items across " + DEPTS.length + (DEPTS.length === 1 ? " department" : " departments"))),
+    deptBoard("Today", deadlineText().text),
     null);
 }
 function setupPanel(){
@@ -801,9 +891,10 @@ function viewActions(){
   if (S.actDept !== "all") list = list.filter(a => a.dept === S.actDept);
   list.sort(actionSort);
   const counts = {active: all.filter(a => a.status !== "Closed").length, overdue: all.filter(isOverdue).length, closed: all.filter(a => a.status === "Closed").length, all: all.length};
-  const f = (k, label) => h("button", {type:"button", "aria-pressed": S.actFilter === k ? "true" : "false", onclick:() => { S.actFilter = k; render(); }}, label + " (" + counts[k] + ")");
-  return h("div", {class:"stack"}, noDbNotice(), urgentBanner(),
-    h("div", {class:"section-h"}, h("h2", {}, "Daily corrective-action tracking"), h("span", {class:"sub"}, "Every NC from a checklist lands here. Close an item only after someone else verifies the fix.")),
+  const f = (k, label) => h("button", {type:"button", "aria-pressed": S.actFilter === k ? "true" : "false", onclick:() => { S.actFilter = k; render(); }}, label, h("span", {class:"fc"}, counts[k]));
+  return h("div", {class:"stack"}, noDbNotice(),
+    h("div", {class:"section-h"}, h("h2", {}, "Corrective actions"), h("span", {class:"sub"}, "Every NC from a checklist lands here. Close an item only after someone else verifies the fix.")),
+    urgentBanner(),
     h("div", {class:"filters"},
       h("div", {class:"seg-f", role:"group", "aria-label":"Status filter"}, f("active", "Open"), f("overdue", "Overdue"), f("closed", "Closed"), f("all", "All")),
       h("select", {class:"input", style:"width:auto;min-height:40px", "aria-label":"Department", onchange:e => { S.actDept = e.target.value; render(true); }},
@@ -918,7 +1009,7 @@ function shiftSlots(a){
 }
 function viewAudits(){
   return h("div", {class:"stack"}, noDbNotice(),
-    h("div", {class:"section-h"}, h("h2", {}, "Additional compliance checks by frequency"), h("span", {class:"sub"}, "Scheduled audits that supplement the daily checklists so responsibilities do not get overlooked.")),
+    h("div", {class:"section-h"}, h("h2", {}, "Scheduled audits"), h("span", {class:"sub"}, "Scheduled audits that supplement the daily checklists so responsibilities do not get overlooked.")),
     h("div", {class:"audits"}, visibleAudits().map(auditCard)),
     h("p", {class:"note"}, "These are a combination of regulatory obligations, documentation reviews, and the community's internal quality expectations. Not every item is required by state law at the listed frequency."));
 }
@@ -1062,19 +1153,23 @@ function save(filename, data){
     toast("Downloaded " + filename);
   } catch (e) { toast("Couldn't create the file on this device."); }
 }
+const CONF_NOTICE = "CONFIDENTIAL: contains protected health information (PHI). For authorized quality-improvement and survey use only. Do not copy, forward or leave unattended. Store securely and destroy by shredding.";
 function csv(rows){ return rows.map(r => r.map(v => { const s = String(v == null ? "" : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(",")).join("\r\n"); }
 function downloadChecksCsv(){
   const {rows} = binderData(); const out = [["Date","Department","Section","Item #","Item","Result","Reviewer","Signed","Submitted"]];
   for (const r of rows) { if (!r.c) continue; r.dept.items.forEach((text, i) => out.push([r.date, r.dept.name, (secOf(r.dept, i) || {}).title || "", i+1, text, r.marks[i+1] || "", r.c.reviewer || "", r.c.signature || "", r.c.submitted ? fmtStamp(r.c.submittedAt) : ""])); }
-  save(BRAND.fileSlug + "-checklists_" + S.binder.from + "_to_" + S.binder.to + ".csv", csv(out));
+  save(BRAND.fileSlug + "-checklists_" + S.binder.from + "_to_" + S.binder.to + ".csv", csv([[CONF_NOTICE]].concat(out)));
+  logAccess("export", "checklists CSV " + S.binder.from + " to " + S.binder.to);
 }
 function downloadActionsCsv(){
   const {acts} = binderData(); const out = [["Found","Department","Checklist item","Deficiency identified","Immediate safety measures","Corrective action required","Person responsible","Target completion date","Actual completion date","Verified by","Status","Resident safety"]];
   for (const a of acts) out.push([a.date, DEPT[a.dept] ? DEPT[a.dept].name : a.dept, a.item ? "#" + a.item + " " + (a.itemText || "") : "", a.deficiency, a.safety, a.corrective, a.responsible, a.targetDate, a.actualDate, a.verifiedBy, a.status, a.urgent ? "Yes" : "No"]);
-  save(BRAND.fileSlug + "-corrective-actions_" + S.binder.from + "_to_" + S.binder.to + ".csv", csv(out));
+  save(BRAND.fileSlug + "-corrective-actions_" + S.binder.from + "_to_" + S.binder.to + ".csv", csv([[CONF_NOTICE]].concat(out)));
+  logAccess("export", "corrective actions CSV " + S.binder.from + " to " + S.binder.to);
 }
 function downloadPacket(){
   const b = S.binder, {rows, acts, auds} = binderData();
+  logAccess("print", "survey packet " + b.from + " to " + b.to);
   const C = rows.reduce((n, r) => n + r.C, 0), NC = rows.reduce((n, r) => n + r.NC, 0), NA = rows.reduce((n, r) => n + r.NA, 0);
   const done = rows.filter(r => r.c && r.c.submitted).length;
   const range = fmtDay(b.from, {year:"numeric"}) + " – " + fmtDay(b.to, {year:"numeric"});
@@ -1084,7 +1179,8 @@ function downloadPacket(){
     '.band{background:#111;color:#fff;padding:14px 18px;margin-bottom:14px}.band .s{font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.8}' +
     'table{border-collapse:collapse;width:100%;margin-bottom:8px}th,td{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eee;font-size:11px}' +
     '.kp{display:flex;gap:12px;flex-wrap:wrap}.kp div{border:1px solid #999;padding:8px 12px}.kp b{display:block;font-size:18px}.c{text-align:center}.nc{background:#fde4d4;font-weight:bold}' +
-    '.pg{page-break-before:always}.small{font-size:10.5px;color:#444}@media print{body{margin:0}.band{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>';
+    '.pg{page-break-before:always}.small{font-size:10.5px;color:#444}.conf{border:2px solid #111;padding:6px 10px;margin:0 0 12px;font-size:11px;font-weight:bold}@media print{body{margin:0}.band{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>';
+  html += '<div class="conf">' + esc(CONF_NOTICE) + '</div>';
   html += '<div class="band"><div class="s">' + esc(BRAND.facility + (BRAND.address ? " · " + BRAND.address : "")) + '</div><h1>' + esc(BRAND.product) + ' Packet</h1><div>' + esc(range) + '</div></div>';
   html += '<p class="small">Generated ' + esc(fmtStamp(new Date().toISOString())) + ' (Central) from the ' + esc(BRAND.product) + ' system. Daily Departmental Compliance Checklists: C = compliant, NC = needs correction, NA = not applicable. Every NC is documented in the corrective-action log.</p>';
   html += '<div class="kp"><div><b>' + done + '/' + rows.length + '</b>checklists submitted</div><div><b>' + (C + NC ? pct(C, C + NC) + '%' : '—') + '</b>compliance rate</div><div><b>' + C + ' / ' + NC + ' / ' + NA + '</b>C / NC / NA</div><div><b>' + acts.filter(a => a.status === "Closed").length + '/' + acts.length + '</b>corrective actions closed</div></div>';
@@ -1106,7 +1202,7 @@ function downloadPacket(){
   if (b.detail) {
     for (const r of rows) {
       if (!r.c) continue;
-      html += '<div class="pg"><div class="band"><div class="s">' + esc(BRAND.facility) + ' · Daily Departmental Compliance Checklist</div><h1>' + esc(r.dept.name) + '</h1><div>Responsible lead: ' + esc(r.dept.lead) + '</div></div>';
+      html += '<div class="pg"><div class="conf">' + esc(CONF_NOTICE) + '</div><div class="band"><div class="s">' + esc(BRAND.facility) + ' · Daily Departmental Compliance Checklist</div><h1>' + esc(r.dept.name) + '</h1><div>Responsible lead: ' + esc(r.dept.lead) + '</div></div>';
       html += '<p>Date: <b>' + esc(fmtDay(r.date, {year:"numeric"})) + '</b> &nbsp; Reviewer: <b>' + esc(r.c.reviewer || "") + '</b></p><table><tr><th>#</th><th>Compliance item</th><th>C</th><th>NC</th><th>NA</th></tr>';
       r.dept.items.forEach((text, i) => { const m = r.marks[i+1]; const sh = (r.dept.sections || []).find(x => x.start === i); if (sh && r.dept.sections.length > 1) html += '<tr><th colspan="5">' + esc(sh.title) + '</th></tr>'; html += '<tr><td>' + (i+1) + '</td>' + td(text) + '<td class="c">' + (m === "C" ? "X" : "") + '</td><td class="c' + (m === "NC" ? " nc" : "") + '">' + (m === "NC" ? "X" : "") + '</td><td class="c">' + (m === "NA" ? "X" : "") + '</td></tr>'; });
       html += '</table>';
@@ -1116,6 +1212,7 @@ function downloadPacket(){
       html += '<p>Department head signature: <b>' + esc(r.c.signature || "") + '</b> &nbsp; Time submitted: <b>' + esc(r.c.submitted ? fmtStamp(r.c.submittedAt) : "Not submitted") + '</b></p></div>';
     }
   }
+  html += '<p class="conf">' + esc(CONF_NOTICE) + ' Printed by ' + esc(S.meName || "") + ' on ' + esc(fmtStamp(new Date().toISOString())) + ' (Central).</p>';
   html += '</body></html>';
   save(BRAND.fileSlug + "_" + b.from + "_to_" + b.to + ".html", html);
 }
@@ -1131,6 +1228,33 @@ S.lastDay = today();
 const STAFF_DOMAIN = (window.SP_APP && window.SP_APP.staffDomain) || "@staff.surveypass.app";
 const IS_DEMO = !!(window.SP_APP && window.SP_APP.demo);
 const HOME_PATH = (window.SP_APP && window.SP_APP.homePath) || (IS_DEMO ? "/surveypass/demo/" : "/surveypass/app/");
+/* HIPAA safeguards (not in the demo):
+   - access log: opening the app, each screen viewed, and every print/export are recorded
+     in the database (log_access), readable by leadership only;
+   - automatic sign-out after 15 minutes without a tap or keypress, also checked when the
+     phone wakes up or the app is reopened. */
+const IDLE_LIMIT_MS = 15 * 60 * 1000;
+function logAccess(event, detail){
+  if (IS_DEMO || !S.sb || !S.profile || S.profile.mustChangePassword) return Promise.resolve();
+  return S.sb.rpc("log_access", {p_event: event, p_detail: detail || null, p_user_agent: (navigator.userAgent || "").slice(0, 300)}).then(() => {}, () => {});
+}
+let lastMark = 0;
+function markActive(force){ const n = Date.now(); if (force === true || n - lastMark > 15000) { lastMark = n; lsSet("sp-last-active", String(n)); } }
+function idleTooLong(){ const t = Number(lsGet("sp-last-active") || 0); return !!t && Date.now() - t > IDLE_LIMIT_MS; }
+async function autoLock(){
+  if (IS_DEMO || S.locking) return; S.locking = true;
+  try { await S.sb.rpc("log_access", {p_event:"auto_lock", p_detail:null, p_user_agent:null}); } catch (e) {}
+  lsSet("sp-locked", "1"); lsSet("sp-last-active", null);
+  try { await S.sb.auth.signOut(); } catch (e) {}
+  location.replace(HOME_PATH);
+}
+function checkIdle(){ if (!IS_DEMO && S.profile && idleTooLong()) autoLock(); }
+if (!IS_DEMO) {
+  ["pointerdown", "keydown", "touchstart", "wheel"].forEach(t => window.addEventListener(t, markActive, {passive:true, capture:true}));
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkIdle(); });
+  window.addEventListener("pageshow", checkIdle);
+  setInterval(checkIdle, 30000);
+}
 function loginEmail(u){ u = u.trim().toLowerCase(); return u.includes("@") ? u : u + STAFF_DOMAIN; }
 function field(id, label, attrs){ return h("div", {class:"field"}, h("label", {for:id}, label), h("input", Object.assign({class:"input", id}, attrs))); }
 function showPw(ids){ return h("label", {class:"check", style:"font-weight:500"}, h("input", {type:"checkbox", onchange:e => ids.forEach(i => { const el = document.getElementById(i); if (el) el.type = e.target.checked ? "text" : "password"; })}), "Show password"); }
@@ -1140,7 +1264,40 @@ function viewNotConfigured(){
     h("h2", {}, BRAND.product + " isn't connected yet"),
     h("p", {class:"note", style:"margin:0"}, "Ownership still needs to connect the database. If you see this after setup, reload the page."));
 }
+/* ------------------------------------------------------------- install -- */
+/* Android, Chrome and Edge offer a one-tap install; iPhone needs the Share menu.
+   The service worker (/surveypass/sw.js) keeps only the app's own files, never records. */
+let installEvent = null;
+const isInstalled = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isAndroid = () => /android/i.test(navigator.userAgent);
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvent = e; render(); });
+window.addEventListener("appinstalled", () => { installEvent = null; toast(BRAND.product + " is installed. Open it from your home screen."); render(); });
+function installCard(dismissible){
+  if (IS_DEMO || isInstalled() || (dismissible && lsGet("sp-install-later"))) return null;
+  if (!installEvent && !isIOS() && !isAndroid()) return null;
+  const steps = isIOS() ? ["Open this page in Safari.", "Tap the Share button (on newer iPhones, tap ••• first).", "Tap \"Add to Home Screen\", then Add."]
+    : ["Open this page in Chrome.", "Tap the ⋮ menu at the top right.", "Tap \"Install app\" or \"Add to Home screen\"."];
+  return h("section", {class:"panel install"},
+    h("img", {src:"/surveypass/icon-192.png", alt:"", width:"52", height:"52"}),
+    h("div", {class:"in-t"}, h("h3", {}, "Put " + BRAND.product + " on your phone"),
+      installEvent ? h("p", {class:"note"}, "Opens full screen from its own icon, like any other app.") : h("ol", {class:"note"}, steps.map(x => h("li", {}, x))),
+      h("div", {class:"row"},
+        installEvent ? h("button", {class:"btn small primary", type:"button", onclick:async () => { const ev = installEvent; installEvent = null; try { await ev.prompt(); await ev.userChoice; } catch (e) {} render(true); }}, "Install app") : null,
+        dismissible ? h("button", {class:"btn small", type:"button", onclick:() => { lsSet("sp-install-later", "1"); render(); toast("You can install it later from your account page."); }}, "Not now") : null)));
+}
+function viewOfflineStart(){
+  return h("section", {class:"panel stack auth"},
+    h("h2", {}, "You're offline"),
+    h("p", {class:"note", style:"margin:0"}, BRAND.product + " needs a connection to open today's checklists. Resident information is never kept on this phone. Check Wi-Fi or cell service, then try again."),
+    h("button", {class:"btn primary", type:"button", onclick:() => location.reload()}, "Try again"));
+}
+window.addEventListener("online", () => { if (S.netFail && !S.profile) location.reload(); });
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", () => { navigator.serviceWorker.register("/surveypass/sw.js", {scope:"/surveypass/"}).catch(() => {}); });
+}
 function viewLogin(){
+  if (S.netFail) return viewOfflineStart();
   if (!S.authChecked) return h("section", {class:"panel auth"}, h("p", {class:"note", style:"margin:0"}, "Checking your sign-in…"));
   const err = h("div", {class:"err", id:"li-err", role:"alert"}, S.errors.login || "");
   const btn = h("button", {class:"btn primary", type:"submit", style:"width:100%"}, "Sign in");
@@ -1160,16 +1317,20 @@ function viewLogin(){
       return;
     }
     delete S.errors.login;
+    lsSet("sp-last-user", u.trim().toLowerCase());
     await loadProfile();
   }},
     h("h2", {}, "Sign in"),
+    !IS_DEMO && lsGet("sp-locked") ? h("div", {class:"submitted", role:"status"}, "For privacy, you were signed out after 15 minutes without activity. Sign in again to continue.") : null,
     h("p", {class:"note", style:"margin:0"}, "For " + BRAND.facilityShort + " department heads and leadership. Use the username and password you were given."),
-    IS_DEMO ? h("div", {class:"panel note"}, "Demo logins (password demo for each): partner (leadership view), don (Director of Nursing), dietary (Dietary Director).") : null,
-    field("li-user", "Username", {type:"text", name:"username", autocomplete:"username", autocapitalize:"none", autocorrect:"off", spellcheck:"false", required:true}),
+    IS_DEMO ? h("div", {class:"panel note"}, "Demo logins (password demo for each): partner (leadership view), owner (view only), don (Director of Nursing), dietary (Dietary Director).") : null,
+    field("li-user", "Username", {type:"text", name:"username", value: IS_DEMO ? "" : (lsGet("sp-last-user") || ""), autocomplete:"username", autocapitalize:"none", autocorrect:"off", spellcheck:"false", required:true}),
     field("li-pass", "Password", {type:"password", name:"password", autocomplete:"current-password", required:true}),
     showPw(["li-pass"]), err, btn,
-    h("p", {class:"note", style:"margin:0"}, "Forgot your password? Ask ownership to reset it. Once you sign in, this phone keeps you signed in."));
-  return form;
+    h("p", {class:"auth-warning", role:"note"}, "Authorized " + BRAND.facilityShort + " staff only. This system contains confidential resident health information. Use is monitored and recorded. Unauthorized access is prohibited and may be reported."),
+    h("p", {class:"note", style:"margin:0"}, IS_DEMO ? "Forgot your password? Ask ownership to reset it." : "Forgot your password? Ask ownership to reset it. For privacy, Survey Pass signs you out after 15 minutes without activity."));
+  const inst = installCard(false);
+  return inst ? h("div", {class:"stack auth-wrap"}, form, inst) : form;
 }
 function passwordForm(forced){
   const err = h("div", {class:"err", role:"alert"});
@@ -1196,6 +1357,70 @@ function passwordForm(forced){
     field("pw-again", "Type it again", {type:"password", autocomplete:"new-password", minlength:"8"}),
     showPw(["pw-new", "pw-again"]), err, btn);
 }
+/* ---------------------------------------------------------- disclosures -- */
+/* Shown in full once to every person (they must agree before anything opens), again
+   whenever TERMS_VERSION changes, and any time from the "Privacy & rules" link.
+   Acceptance is recorded in the database (staff_terms) with date, time and device. */
+const TERMS_VERSION = "2026-11-25";
+const NOTICE_LINE = "Confidential: contains resident health information. Authorized staff only. Activity is logged.";
+function disclosures(){
+  const f = BRAND.facilityShort;
+  return [
+    ["Authorized use only", "Survey Pass is for " + f + " staff who have been given access. Use only your own username. Never share your password or let anyone use the app while you are signed in. Leadership can turn off access at any time."],
+    ["Confidential resident information", "Survey Pass can contain protected health information (PHI) about residents, which is protected by HIPAA and state law. Look at and use it only to do your job, and only as much as you need. Do not copy, screenshot, photograph, forward, post or talk about it outside of work needs."],
+    ["What to write", "Use room numbers or initials. Never write a resident's full name, date of birth or Social Security number, and do not add photos. Describe the problem and the fix, not the person."],
+    ["Everything is recorded", "Survey Pass records who signs in, which screens they open, every change they make, and every print or download, with the date, time and device. Leadership reviews these records. You should have no expectation of privacy when using this system."],
+    ["Keep your device safe", "For privacy, Survey Pass signs you out after 15 minutes without activity. Keep a passcode or screen lock on your phone, do not use public or shared computers, and report a lost or stolen phone the same day."],
+    ["Report problems right away", "If you see information you should not see, send something to the wrong person, or think someone used your login, tell the Administrator or your supervisor the same day. Reporting quickly protects residents and you."],
+    ["Records are official", "Entries are time-stamped by the server and cannot be backdated. Enter only what you actually checked. Making false entries is prohibited."],
+    ["Not for emergencies", "Survey Pass does not replace emergency procedures. If anyone is in danger, call 911 and follow the facility's emergency plan. Report urgent safety issues in person to the Administrator and the Director of Nursing; logging them here is not enough."],
+    ["Not the medical record", "Survey Pass is a compliance and quality-improvement tool. It is not a resident's medical record. Document resident care in the medical record system."],
+    ["Consequences", "Breaking these rules can lead to discipline, up to and including losing your job, and may be reported to the authorities. HIPAA violations can carry civil and criminal penalties."],
+    ["Information about you", "Survey Pass keeps your name, username, role, departments and activity records to run the system and to show compliance. Compliance records are kept for at least six years."]
+  ];
+}
+function disclosureList(){
+  return h("ol", {class:"terms"}, disclosures().map(([t, b]) => h("li", {}, h("strong", {}, t), h("span", {}, b))));
+}
+function viewTerms(){
+  const box = h("input", {type:"checkbox", id:"terms-ok"});
+  const err = h("div", {class:"err", role:"alert"});
+  const btn = h("button", {class:"btn primary", type:"button", style:"width:100%", onclick: async () => {
+    if (!box.checked) { err.textContent = "Tick the box to show you have read and agree to these rules."; return; }
+    btn.disabled = true; btn.textContent = "Saving…"; err.textContent = "";
+    let res;
+    try { res = await S.sb.rpc("accept_terms", {p_version: TERMS_VERSION, p_user_agent: (navigator.userAgent || "").slice(0, 300)}); }
+    catch (ex) { res = {error: {message: String(ex)}}; }
+    if (res.error) { btn.disabled = false; btn.textContent = "I agree"; err.textContent = isNetErr(res.error) ? "Can't reach the server. Try again." : res.error.message; return; }
+    S.profile.termsAcceptedAt = res.data || new Date().toISOString(); S.profile.termsOk = true;
+    logAccess("view", "agreed to rules " + TERMS_VERSION);
+    route(); renderStatus();
+    if (!S.profile.mustChangePassword) startSync();
+  }}, "I agree");
+  return h("section", {class:"panel stack terms-gate"},
+    h("h2", {}, "Before you start: privacy and confidentiality"),
+    h("p", {class:"note", style:"margin:0"}, "Welcome, " + (S.meName || "") + ". Please read these rules. You need to agree to them once before using " + BRAND.product + "."),
+    disclosureList(),
+    h("label", {class:"check agree", for:"terms-ok"}, box, "I have read these rules and I agree to follow them."),
+    err, btn,
+    h("button", {class:"btn", type:"button", style:"width:100%", onclick:signOut}, "Not now, sign me out"));
+}
+function viewPrivacy(){
+  const p = S.profile || {};
+  return h("div", {class:"stack"},
+    !S.profile ? h("a", {href:"#", class:"btn back"}, "‹ Back to sign in") : null,
+    h("div", {class:"section-h"}, h("h2", {}, "Privacy & rules"), h("span", {class:"sub"}, "Version " + TERMS_VERSION)),
+    h("section", {class:"panel stack"},
+      p.termsAcceptedAt ? h("div", {class:"submitted"}, "You agreed to these rules on " + new Date(p.termsAcceptedAt).toLocaleString("en-US", {timeZone:"America/Chicago", dateStyle:"medium", timeStyle:"short"}) + " (Central).") : null,
+      disclosureList(),
+      h("p", {class:"note", style:"margin:0"}, "Questions about privacy? Ask the Administrator. " + BRAND.facility + (BRAND.address ? ", " + BRAND.address : "") + ".")));
+}
+function noticeFooter(){
+  return h("footer", {class:"notice-foot", role:"note"},
+    h("span", {}, NOTICE_LINE + " In an emergency, call 911."),
+    h("a", {href:"#privacy"}, "Privacy & rules"));
+}
+
 function viewChangePassword(){
   return h("section", {class:"panel stack auth"},
     h("h2", {}, "Choose your own password"),
@@ -1211,10 +1436,11 @@ function viewAccount(){
       h("div", {class:"note"}, "Username: " + p.username),
       h("div", {class:"note"}, ROLE_LABEL[p.role] || p.role),
       h("div", {class:"note"}, "Can fill in: " + (p.role === "admin" ? "every department" : (myDepts().map(d => d.name).join(", ") || "nothing (view only)"))),
+      h("a", {href:"#privacy", class:"note"}, "Privacy & rules you agreed to"),
       h("div", {class:"row"}, h("button", {class:"btn", type:"button", onclick:signOut}, "Sign out of this phone"),
         IS_DEMO ? h("button", {class:"btn", type:"button", onclick:() => window.SP_DEMO_RESET && window.SP_DEMO_RESET()}, "Reset demo data") : null)),
     h("section", {class:"panel stack", style:"gap:10px"}, h("h2", {style:"font-size:16px"}, "Change password"), passwordForm(false)),
-    setupPanel());
+    installCard(false), activityPanel(), setupPanel());
 }
 async function loadProfile(){
   if (S.loadingProfile) return; S.loadingProfile = true;
@@ -1222,6 +1448,7 @@ async function loadProfile(){
   try { res = await S.sb.rpc("my_profile"); } catch (e) { res = {error: {message: String(e)}}; }
   S.loadingProfile = false; S.authChecked = true;
   if (res.error) {
+    S.netFail = isNetErr(res.error) && navigator.onLine === false;
     S.errors.login = isNetErr(res.error) ? "Can't reach the server. Check your connection, then reload this page." : res.error.message;
     if (isAuthErr(res.error)) await S.sb.auth.signOut().catch(() => {});
     render(true); renderStatus(); return;
@@ -1232,13 +1459,24 @@ async function loadProfile(){
     render(true); renderStatus(); return;
   }
   const d = res.data;
-  S.profile = {id:d.id, username:d.username, name:d.name || d.username, role:d.role, depts:d.depts || [], mustChangePassword:!!d.mustChangePassword};
+  S.profile = {id:d.id, username:d.username, name:d.name || d.username, role:d.role, depts:d.depts || [], mustChangePassword:!!d.mustChangePassword, canReopen:!!d.canReopen};
   applyVisibility(S.profile);
+  if (IS_DEMO) S.profile.termsOk = true;
+  else {
+    markActive(true); lsSet("sp-locked", null);
+    let t = null;
+    try { t = await S.sb.from("staff_terms").select("accepted_at").eq("user_id", d.id).eq("version", TERMS_VERSION).maybeSingle(); } catch (e) {}
+    S.profile.termsAcceptedAt = t && t.data ? t.data.accepted_at : null;
+    S.profile.termsOk = !!S.profile.termsAcceptedAt;
+  }
   S.meId = d.id; S.meName = S.profile.name; S.readOnly = d.role === "viewer";
+  logAccess("open", S.profile.role);
   route(); renderStatus();
-  if (!S.profile.mustChangePassword) startSync();
+  if (!S.profile.mustChangePassword && S.profile.termsOk) startSync();
 }
 async function signOut(){
+  await logAccess("sign_out");
+  lsSet("sp-last-active", null);
   try { await S.sb.auth.signOut(); } catch (e) {}
   location.replace(HOME_PATH);
 }
@@ -1254,6 +1492,7 @@ route(); renderStatus();
   });
   let session = null;
   try { session = (await S.sb.auth.getSession()).data.session; } catch (e) {}
+  if (session && !IS_DEMO && idleTooLong()) { await autoLock(); return; }
   if (session) await loadProfile();
-  else { S.authChecked = true; render(true); renderStatus(); }
+  else { S.authChecked = true; S.netFail = navigator.onLine === false; render(true); renderStatus(); }
 })();

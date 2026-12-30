@@ -1,6 +1,6 @@
 /* SurveyPass product page. System fonts only; no external requests. */
 :root{
-  --band:#0d1b2e; --band-ink:#eef3fb; --band-muted:#a7b8d1;
+  --band:#0b2545; --band-ink:#eef3fb; --band-muted:#a7b8d1;
   --accent:#1d5fd1; --accent-hover:#174fb0; --bg:#f3f6fb; --surface:#ffffff; --surface-2:#e6edf8;
   --line:#d6deeb; --muted:#55657d; --ink:#111c2d;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;

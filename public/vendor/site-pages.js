@@ -22,13 +22,13 @@
       if (f.dataset.kind) parts.push("Financing type: " + f.dataset.kind);
       $$("[data-in]", f).forEach(function (el) { if (!el.closest("[hidden]") && String(el.value || "").trim()) parts.push(el.dataset.in + ": " + String(el.value).trim()); });
       if (v("interest")) parts.push("Interested in: " + v("interest"));
-      if (v("built")) parts.push("Agent: " + v("built"));
+      if (v("built")) parts.push("Product: " + v("built"));
       if (v("message")) parts.push(v("message"));
       var data = { name: v("name"), company: v("company"), phone: v("phone"), email: v("email"), message: parts.join("\n"), language: "en", source: location.hostname || "mosesagentic.com", page: location.pathname, sentAt: new Date().toISOString() };
       btn.disabled = true;
       fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(data) })
         .then(function (r) { if (!r.ok) throw 0; var ok = document.createElement("div"); ok.className = "ok"; ok.setAttribute("role", "status"); ok.innerHTML = "<b>Thank you.</b>We have your request and will be in touch within one business day."; f.replaceWith(ok); })
-        .catch(function () { btn.disabled = false; err.textContent = "That did not go through. Please try again, or email welcome@mosesagentic.com."; err.hidden = false; });
+        .catch(function () { btn.disabled = false; err.textContent = "That did not go through. Please try again, or email service@mosesagentic.com."; err.hidden = false; });
     });
   });
 

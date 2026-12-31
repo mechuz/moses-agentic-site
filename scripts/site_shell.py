@@ -124,11 +124,12 @@ DOCK = dock()
 # Official profiles. Footer links and Organization sameAs use the same two URLs.
 LINKEDIN = "https://www.linkedin.com/company/moses-agentic"
 FACEBOOK = "https://www.facebook.com/mosesagentic"
+YOUTUBE = "https://www.youtube.com/@MosesAgentic"
 SOCIAL_LINKS = (
-    '<a href="%s">LinkedIn</a><a href="%s">Facebook</a>' % (LINKEDIN, FACEBOOK)
+    '<a href="%s">LinkedIn</a><a href="%s">Facebook</a><a href="%s">YouTube</a>' % (LINKEDIN, FACEBOOK, YOUTUBE)
 )
 ORG_LOGO = "https://mosesagentic.com/logo-full.png"
-ORG_DESC = "Enterprise services for what comes next: a marketplace of agents, done-for-you services and an academy."
+ORG_DESC = "Enterprise services for what comes next: the Agentic Marketplace, done-for-you services and an academy."
 
 
 def twitter_meta(title, desc, url, image):
@@ -145,20 +146,8 @@ def twitter_meta(title, desc, url, image):
 
 
 def organization_jsonld():
-    """Homepage Organization schema. Visible contact email on the site stays welcome@; schema uses service@."""
-    data = {
-        "@context": "https://schema.org",
-        "@type": "Organization",
-        "name": "Moses Agentic",
-        "legalName": "Moses Agentic LLC",
-        "url": "https://mosesagentic.com/",
-        "logo": ORG_LOGO,
-        "description": ORG_DESC,
-        "email": "service@mosesagentic.com",
-        "founder": {"@type": "Person", "name": "Max Echuz"},
-        "sameAs": [LINKEDIN, FACEBOOK],
-    }
-    return '<script type="application/ld+json">%s</script>' % json.dumps(data, ensure_ascii=False, indent=2)
+    """Homepage Organization schema. Visible contact email and phone match the site footer."""
+    return '<script type="application/ld+json">{\n  "@context": "https://schema.org",\n  "@graph": [\n    {\n      "@type": [\n        "Organization",\n        "ProfessionalService"\n      ],\n      "@id": "https://mosesagentic.com/#organization",\n      "name": "Moses Agentic",\n      "legalName": "Moses Agentic LLC",\n      "url": "https://mosesagentic.com/",\n      "logo": "https://mosesagentic.com/logo-full.png",\n      "image": "https://mosesagentic.com/og.png",\n      "description": "Moses Agentic is an applied AI company for the agentic era in enterprise: the Agentic Marketplace, Managed Services, Agentic Finance and the Academy.",\n      "email": "service@mosesagentic.com",\n      "telephone": "+1-888-772-0345",\n      "contactPoint": [\n        {\n          "@type": "ContactPoint",\n          "contactType": "customer service",\n          "telephone": "+1-888-772-0345",\n          "email": "service@mosesagentic.com",\n          "availableLanguage": [\n            "English"\n          ]\n        }\n      ],\n      "founder": [\n        {\n          "@type": "Person",\n          "name": "Max Echuz",\n          "jobTitle": "CEO and Co-Founder"\n        },\n        {\n          "@type": "Person",\n          "name": "Eddie Beylin",\n          "jobTitle": "Co-Founder and Chief Revenue Officer / COO"\n        }\n      ],\n      "sameAs": [\n        "https://www.linkedin.com/company/moses-agentic",\n        "https://www.facebook.com/mosesagentic",\n        "https://www.youtube.com/@MosesAgentic"\n      ],\n      "hasOfferCatalog": {\n        "@type": "OfferCatalog",\n        "name": "Moses Agentic offerings",\n        "itemListElement": [\n          {\n            "@type": "Offer",\n            "itemOffered": {\n              "@type": "Service",\n              "name": "Agentic Marketplace",\n              "url": "https://mosesagentic.com/marketplace/",\n              "description": "Ready-to-use enterprise AI software, operating systems and modules, by subscription."\n            }\n          },\n          {\n            "@type": "Offer",\n            "itemOffered": {\n              "@type": "Service",\n              "name": "Managed Services",\n              "url": "https://mosesagentic.com/services/",\n              "description": "Websites, social media and customized applied AI solutions, built, deployed and operated."\n            }\n          },\n          {\n            "@type": "Offer",\n            "itemOffered": {\n              "@type": "Service",\n              "name": "Agentic Finance",\n              "url": "https://mosesagentic.com/finance/",\n              "description": "Commercial real estate and commercial and industrial (C&I) financing, arranged and taken to lenders."\n            }\n          },\n          {\n            "@type": "Offer",\n            "itemOffered": {\n              "@type": "Service",\n              "name": "Academy",\n              "url": "https://mosesagentic.com/academy/",\n              "description": "AI training and one-on-one consulting for individuals."\n            }\n          }\n        ]\n      }\n    },\n    {\n      "@type": "WebSite",\n      "@id": "https://mosesagentic.com/#website",\n      "url": "https://mosesagentic.com/",\n      "name": "Moses Agentic",\n      "publisher": {\n        "@id": "https://mosesagentic.com/#organization"\n      }\n    }\n  ]\n}<\\/script>'
 
 
 def _meta_content(s, attr, key):
@@ -218,8 +207,8 @@ def add_footer_social(s):
         if LINKEDIN in foot:
             return foot
         return foot.replace(
-            '<a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a>',
-            SOCIAL_LINKS + '<a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a>',
+            '<a href="mailto:service@mosesagentic.com">service@mosesagentic.com</a>',
+            SOCIAL_LINKS + '<a href="tel:+18887720345">(888) 772-0345</a><a href="mailto:service@mosesagentic.com">service@mosesagentic.com</a>',
             1,
         )
     return re.sub(r'<footer class="ft">.*?</footer>', repl, s, count=1, flags=re.S)
@@ -227,11 +216,11 @@ def add_footer_social(s):
 
 def footer(year):
     """The front page's footer, exactly (December 14, 2026: every page matches the front page)."""
-    return ('<footer class="ft"><a href="/about/">About us</a><a href="/marketplace/sell/">Partner with us</a><a href="/academy/">Academy</a><a href="/support/">Support</a>'
+    return ('<footer class="ft"><a href="/about/">About us</a><a href="/marketplace/sell/">Partner with us</a><a href="/academy/">Academy</a><a href="/finance/">Agentic Finance</a><a href="/blog/">Insights</a><a href="/news/">News</a><a href="/support/">Support</a>'
             '<a href="/privacy/">Privacy</a><a href="/privacy/#cookies" data-cookie-settings>Cookie settings</a><a href="/disclosures/">Disclosures</a>'
             '<a href="/disclosures/#privacy-choices">Your privacy choices</a><a href="/terms/">Terms</a><a href="/abrakadabra/" rel="nofollow">Team</a>'
             + SOCIAL_LINKS +
-            '<a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a><span>&copy; %d Moses Agentic LLC</span></footer>' % year)
+            '<a href="tel:+18887720345">(888) 772-0345</a><a href="mailto:service@mosesagentic.com">service@mosesagentic.com</a><span>&copy; %d Moses Agentic LLC</span></footer>' % year)
 
 
 def install_gtm(s):

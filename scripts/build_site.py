@@ -45,7 +45,7 @@ AGENTS = [
     ("alf", "Senior Housing Asset Manager", "healthcare cre", "Runs your senior housing portfolio's numbers, occupancy and reporting.",
      ["Census and occupancy tracked", "Operating results against budget", "Reports ready for owners and lenders"]),
 ]
-CATS = [("all", "All agents"), ("cre", "Commercial real estate"), ("healthcare", "Healthcare and senior living"),
+CATS = [("all", "All products"), ("cre", "Commercial real estate"), ("healthcare", "Healthcare and senior living"),
         ("marketing", "Marketing and sales"), ("finance", "Finance and people")]
 BUNDLES = [
     ("Commercial real estate", ["CRE Acquisitions Director", "CRE Asset Manager", "Chief Financial Officer"]),
@@ -89,7 +89,7 @@ def ul(items):
 def form(lead, title, sub, extra="", interest="What are you interested in?", button="Send request"):
     return sec(
         '<div class="fm"><div>' + head("Get in touch", title, sub)
-        + '<p class="mail">Or email <a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a></p></div>'
+        + '<p class="mail">Or email <a href="mailto:service@mosesagentic.com">service@mosesagentic.com</a></p></div>'
         '<form data-lead="%s" novalidate>'
         '<label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>'
         '<div class="two"><label>Name<input name="name" autocomplete="name" required></label>'
@@ -123,8 +123,8 @@ def page(path, title, desc, body, current="", menu=False):
 def home():
     """The front page ownership approved on November 30, 2026: one headline and three animated buttons, no bottom menu.
     Its markup, styles and script are in templates/front.html."""
-    title = "Moses Agentic: the next era in enterprise services"
-    desc = "Enterprise services for what comes next: a marketplace of agents, done-for-you services and an academy."
+    title = "Moses Agentic: Applied AI for Enterprise"
+    desc = "Moses Agentic is an applied AI company for the agentic era in enterprise: the Agentic Marketplace, Managed Services, Agentic Finance and the Academy."
     inner = open(os.path.join(PUB, "..", "templates", "front.html"), encoding="utf-8").read().replace("{{year}}", str(YEAR))
     out = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
            '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
@@ -143,8 +143,8 @@ def home():
 # ----------------------------------------------------------------------------------------------------------- about
 def about():
     """The About us page, approved on November 30, 2026. Its markup, styles and script are in templates/about.html."""
-    title = "About us | Moses Agentic"
-    desc = "Moses Agentic provides an Agentic Marketplace and Managed Services for enterprises."
+    title = "About Moses Agentic | Applied AI for Enterprise"
+    desc = "Moses Agentic is an applied AI company for enterprises. Meet the founders and see the Agentic Marketplace, Managed Services, Agentic Finance and Academy."
     inner = open(os.path.join(PUB, "..", "templates", "about.html"), encoding="utf-8").read().replace("{{year}}", str(YEAR))
     out = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
            '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
@@ -164,8 +164,8 @@ def about():
 def marketplace():
     """The Marketplace ownership approved on November 30, 2026: a store with filters and an animated agent on every listing.
     Its markup, styles and script are in templates/marketplace.html."""
-    title = "Agentic Marketplace: business agents by subscription | Moses Agentic"
-    desc = "Tested, approved business agents and agent teams for enterprises. Filter by industry, function and price, and watch each one work."
+    title = "Agentic Marketplace: AI Software and Operating Systems | Moses Agentic"
+    desc = "Ready-to-use enterprise AI software, operating systems and modules by subscription, including Abracadabra OS, BizziLaw, Survey Pass and digital executives."
     inner = open(os.path.join(PUB, "..", "templates", "marketplace.html"), encoding="utf-8").read().replace("{{year}}", str(YEAR))
     out = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
            '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
@@ -184,29 +184,29 @@ def marketplace():
 def sell():
     ways = ('<div class="cards two">'
             '<article class="card big"><span class="tag">You build it</span><p class="pct">50 / 50</p>'
-            '<p>We list and sell your agent. You keep 50% of what the Marketplace nets from its sales.</p></article>'
+            '<p>We list and sell your product. You keep 50% of what the Marketplace nets from its sales.</p></article>'
             '<article class="card big"><span class="tag">We build it with you</span><p class="pct">30 / 70</p>'
-            '<p>We build the agent around your know-how and list it. You keep 30% of what the Marketplace nets from its sales.</p></article></div>')
-    steps = ('<ol class="steps"><li><b>Submit</b><span>Send us the agent, its user manual, a full description book and its use cases.</span></li>'
+            '<p>We build the product around your know-how and list it. You keep 30% of what the Marketplace nets from its sales.</p></article></div>')
+    steps = ('<ol class="steps"><li><b>Submit</b><span>Send us the product, its user manual, a full description book and its use cases.</span></li>'
              '<li><b>We test</b><span>We run it through our system for bugs, security issues and flaws, and check that it does what it says.</span></li>'
              '<li><b>We decide</b><span>We review the results and the use cases, then approve or decline the listing.</span></li>'
-             '<li><b>Listed</b><span>Approved agents go on the Marketplace, priced from $99 to $599 a month.</span></li></ol>')
+             '<li><b>Listed</b><span>Approved products go on the Marketplace, priced from $99 to $599 a month.</span></li></ol>')
     pay = ('<ol class="steps two"><li><b>Buyers pay Moses Agentic</b><span>Buyers subscribe and check out on the Marketplace.</span></li>'
            '<li><b>We figure your share</b><span>Your share is taken from what we net after any bundle discount and payment processing fees.</span></li>'
            '</ol>')
-    extra = ('<label>Your agent<select name="built"><option>I have built an agent</option><option>I want Moses Agentic to build it with me</option></select></label>')
+    extra = ('<label>Your product<select name="built"><option>I have built a product</option><option>I want Moses Agentic to build it with me</option></select></label>')
     body = (
-        hero("For sellers", "List your agent on the *Marketplace*",
-             "You know your business and your trade. Turn that into an agent other enterprises subscribe to.",
+        hero("For sellers", "List your product on the *Marketplace*",
+             "You know your business and your trade. Turn that into a product other enterprises subscribe to.",
              [btn("Apply to sell", "#contact", False, ""), btn("See the Marketplace", "/marketplace/", True)])
         + sec(head("Two ways to sell", "Build it yourself, or <em>build it with us.</em>") + ways)
         + sec(head("Approval", "Every listing is <em>reviewed first.</em>") + steps, "soft")
         + sec(head("Getting paid", "One checkout. <em>One monthly payout.</em>") + pay
-              + '<p class="note">In a bundle of three, each agent is sold at 15% off, and your share follows the price paid.</p>')
-        + form("Seller application", "Apply to sell.", "", extra, "What does the agent do?", "Send application")
+              + '<p class="note">In a bundle of three, each product is sold at 15% off, and your share follows the price paid.</p>')
+        + form("Seller application", "Apply to sell.", "", extra, "What does the product do?", "Send application")
     )
-    page("/marketplace/sell/", "Sell your agent on the Marketplace | Moses Agentic",
-         "List your business agent on the Moses Agentic Marketplace. Reviewed before listing, sold by subscription, paid out monthly.", body, "/marketplace/")
+    page("/marketplace/sell/", "Sell Your Software on the Agentic Marketplace | Moses Agentic",
+         "List your business software on the Moses Agentic Marketplace. Every listing is reviewed before it goes live, sold by subscription and paid out monthly.", body, "/marketplace/")
 
 
 # -------------------------------------------------------------------------------------------------------- services
@@ -220,7 +220,7 @@ def services():
         ("social", '<svg viewBox="0 0 48 48"><circle cx="14" cy="24" r="5"/><circle cx="34" cy="13" r="5"/><circle cx="34" cy="35" r="5"/><path d="m18.5 21.5 11-6M18.5 26.5l11 6"/></svg>',
          "Social media", "Your pages set up, your posts scheduled and published, managed every month.", None),
         ("agentic", '<svg viewBox="0 0 48 48"><rect x="10" y="14" width="28" height="22" rx="7"/><circle cx="19" cy="25" r="2.5"/><circle cx="29" cy="25" r="2.5"/><path d="M24 14V8M21 8h6M6 23v6M42 23v6"/></svg>',
-         "Agentic", "Agents and digital executives that do real work in your business, run by us.", None),
+         "Agentic", "Applied AI and digital executives that do real work in your business, run by us.", None),
     ]
     # Plans with prices and a Stripe checkout per term (Max, December 2, 2026: click and go straight to Stripe).
     SB = "https://buy.stripe.com/"
@@ -253,16 +253,16 @@ def services():
                     "Posts planned, published and managed for you", "Analytics on your reach, followers and engagement",
                     "Campaigns adjusted and managed to reach the right audience", "You send the photos, videos and copy, or we refer you to trusted creators"]) +
               '<p class="pp"><b>Custom quote</b><small>Priced by how many platforms you use and how often you post.</small></p>'
-              '<a class="ms-btn go" data-quote href="mailto:welcome@mosesagentic.com?subject=Social%20media%20quote&amp;body=Hi%2C%20I%20would%20like%20a%20quote%20for%20social%20media%20management.%0D%0A%0D%0ABusiness%20name%3A%0D%0AWebsite%3A%0D%0APlatforms%20%28for%20example%20Instagram%2C%20Facebook%2C%20TikTok%2C%20X%2C%20YouTube%29%3A%0D%0AHow%20often%20you%20would%20like%20us%20to%20post%3A%0D%0ABest%20phone%20number%3A">Request a quote</a></article>')
+              '<a class="ms-btn go" data-quote href="mailto:service@mosesagentic.com?subject=Social%20media%20quote&amp;body=Hi%2C%20I%20would%20like%20a%20quote%20for%20social%20media%20management.%0D%0A%0D%0ABusiness%20name%3A%0D%0AWebsite%3A%0D%0APlatforms%20%28for%20example%20Instagram%2C%20Facebook%2C%20TikTok%2C%20X%2C%20YouTube%29%3A%0D%0AHow%20often%20you%20would%20like%20us%20to%20post%3A%0D%0ABest%20phone%20number%3A">Request a quote</a></article>')
     # Managed agents are tailored to each client and priced by quote (Max, December 14, 2026). Ready-made agents keep their prices on the Marketplace.
-    agentic = ('<article class="card plan" id="plan-agentic"><h3 class="pg-h3">Agents and digital executives</h3>'
-               + ul(["Agents and digital executives built around how your business works", "Or ready-made agents for your industry",
+    agentic = ('<article class="card plan" id="plan-agentic"><h3 class="pg-h3">Applied AI and digital executives</h3>'
+               + ul(["Applied AI and digital executives built around how your business works", "Or ready-made applied AI for your industry",
                      "Connected to the tools you already use", "Set up to learn your rules and how you work", "Run and watched by us every day",
                      "Everything prepared as a draft for your approval"]) +
-               '<p class="pp"><b>Custom quote</b><small>Tailored to your business: priced by what the agents handle and the tools they connect to.</small></p>'
-               '<a class="ms-btn go" data-quote href="mailto:welcome@mosesagentic.com?subject=Agents%20quote&amp;body=Hi,%20I%20would%20like%20a%20quote%20for%20agents%20or%20digital%20executives.%0D%0A%0D%0ABusiness%20name%3A%0D%0AWebsite%3A%0D%0AWhat%20you%20would%20like%20the%20agents%20to%20handle%3A%0D%0ATools%20you%20use%20today%3A%0D%0ABest%20phone%20number%3A">Request a quote</a>'
-               '<a class="ms-btn ghost go2" href="/marketplace/">Browse ready-made agents</a></article>')
-    fine = '<p class="note fine">Plans renew automatically each month at the price shown, for the term you choose, until you cancel. Cancel by emailing welcome@mosesagentic.com; it takes effect at the end of the period you have paid for. Taxes may apply. See the <a href="/terms/">Terms</a> and <a href="/disclosures/#subscriptions">Disclosures</a>.</p>'
+               '<p class="pp"><b>Custom quote</b><small>Tailored to your business: priced by what the applied AI handles and the tools it connects to.</small></p>'
+               '<a class="ms-btn go" data-quote href="mailto:service@mosesagentic.com?subject=Applied%20AI%20quote&amp;body=Hi,%20I%20would%20like%20a%20quote%20for%20applied%20AI%20or%20digital%20executives.%0D%0A%0D%0ABusiness%20name%3A%0D%0AWebsite%3A%0D%0AWhat%20you%20would%20like%20the%20applied%20AI%20to%20handle%3A%0D%0ATools%20you%20use%20today%3A%0D%0ABest%20phone%20number%3A">Request a quote</a>'
+               '<a class="ms-btn ghost go2" href="/marketplace/">Browse ready-made applied AI</a></article>')
+    fine = '<p class="note fine">Plans renew automatically each month at the price shown, for the term you choose, until you cancel. Cancel by emailing service@mosesagentic.com; it takes effect at the end of the period you have paid for. Taxes may apply. See the <a href="/terms/">Terms</a> and <a href="/disclosures/#subscriptions">Disclosures</a>.</p>'
     dlg = lambda k, card: ('<dialog class="svc-dlg" id="dlg-%s" aria-label="%s plans"><button type="button" class="svc-x" aria-label="Close">&times;</button>%s%s</dialog>'
                            % (k, k.title(), card, fine))
     dialogs = ""   # every service now opens its own page
@@ -276,13 +276,13 @@ def services():
                    ('<a class="svc" href="%s">' % PAGES[k] if k in PAGES else '<button type="button" class="svc" data-dlg="dlg-%s">' % k)
                    + '<span class="svc-ic" aria-hidden="true">%s</span><b>%s</b><span class="svc-l">%s</span>'
                    '<span class="svc-p">%s</span><span class="svc-go">%s <span aria-hidden="true">&rarr;</span></span>'
-                   % (ic, E(n), E(l), ("From <b>$%s</b> a month" % pr) if pr else "<b>Custom quote</b>", {"web": "See our websites", "social": "See social media", "agentic": "See our agents"}.get(k, "See plans"))
+                   % (ic, E(n), E(l), ("From <b>$%s</b> a month" % pr) if pr else "<b>Custom quote</b>", {"web": "See our websites", "social": "See social media", "agentic": "See applied AI"}.get(k, "See plans"))
                    + ('</a>' if k in PAGES else '</button>') for k, ic, n, l, pr in SVC3) + '</div>'
                ).replace('class="ms-hero"', 'class="ms-hero svc-top"', 1)
         + dialogs
     )
-    page("/services/", "Services: web, social and agentic, built, deployed and operated | Moses Agentic",
-         "Moses Agentic builds, deploys and operates websites, social media and business agents. Take one stage or all three.",
+    page("/services/", "Managed Services: Websites, Social Media and Applied AI | Moses Agentic",
+         "Moses Agentic Managed Services builds, deploys and operates websites, social media and customized applied AI solutions for enterprises.",
          body + opener + '<script src="/vendor/cart.js?v=20261227d" defer></script>', "/services/")
     websites(web, fine)
     socialpage(social, fine)
@@ -325,7 +325,7 @@ def websites(web, fine):
     js = ('<script>(function(){'
           'var im=document.querySelector(".wsc-scr img"),sc=document.querySelector(".wsc-scr"),t=0;'
           'if(!matchMedia("(prefers-reduced-motion: reduce)").matches){(function f(){var m=im.offsetHeight-sc.offsetHeight;if(m>0){t+=.5;im.style.transform="translateY("+(-(t%m))+"px)";}requestAnimationFrame(f);})();}})();</script>')
-    page("/services/websites/", "Websites we build and manage | Moses Agentic",
+    page("/services/websites/", "Website Design and Management Services | Moses Agentic",
          "Websites designed, built, launched on your domain and run every month by Moses Agentic. See websites we have built and the plans.",
          hero + panel + js + '<script src="/vendor/cart.js?v=20261227d" defer></script>', "/services/")
 
@@ -385,7 +385,7 @@ def quote_dialog(lead, title, ask, hint, intro="Tell us a little about your busi
             '<p class="err" role="alert" hidden></p>'
             '<button class="ms-btn" type="submit">%s</button>'
             '<a class="ms-btn ghost qd-book" href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener">Book a call to discuss your project</a>'
-            '<p class="qd-or">Or email <a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a></p></form></dialog>'
+            '<p class="qd-or">Or email <a href="mailto:service@mosesagentic.com">service@mosesagentic.com</a></p></form></dialog>'
             '<script>(function(){var d=document.getElementById("quote");document.addEventListener("click",function(e){'
             'var b=e.target.closest&&e.target.closest("[data-quote]");if(b&&d&&d.showModal){e.preventDefault();d.showModal();var n=d.querySelector("input[name=name]");if(n)n.focus();return;}'
             'if(e.target.closest&&e.target.closest("#quote .svc-x"))d.close();});if(d)d.addEventListener("click",function(e){if(e.target===d)d.close();});})();</script>'
@@ -443,7 +443,7 @@ def socialpage(social, fine):
     panel = ('<section class="wsx-panel strip" id="wsx-panel" aria-labelledby="wsx-h">'
              '<div id="wsx-body"><div class="wsx-l"><h2 class="wsx-h" id="wsx-h">Social media, run for you</h2>'
              '<p class="wsx-incl">One monthly subscription, quoted for your platforms.</p><p class="wsx-bundle">Bundle with our other services for better pricing. <a href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener">Book a call with us</a></p></div>%s%s</div></section>' % (card, fine))
-    page("/services/social/", "Social media we run for you | Moses Agentic",
+    page("/services/social/", "Social Media Management Services | Moses Agentic",
          "Moses Agentic sets up and runs your social media: Instagram, Facebook, TikTok, X, YouTube and more, posted and tracked every month.",
          hero + panel + quote_dialog("Social media quote", "Get a social media quote", "Which platforms do you use?", "For example Instagram, Facebook, TikTok, YouTube") + '<script src="/vendor/cart.js?v=20261227d" defer></script>', "/services/")
 
@@ -466,38 +466,38 @@ def agenticpage(agentic, fine):
     wall = "".join('<div class="wsc-col" style="--d:%ss;--o:%s%%">%s</div>' % (40 + i * 7, -i * 9, "".join(
         '<figure><img src="img/%s.webp" alt="" decoding="async"></figure>' % k for k in c * 2)) for i, c in enumerate(cols))
     phone = ('<div class="wsc-ph" aria-hidden="true"><div class="wsc-scr"><img src="img/m-fc-app.webp" alt="" width="720" height="4737"></div><i></i></div>')
-    hero = (svc_tabs("/services/agentic/") + '<section class="wsc" aria-label="Agents we built"><div class="wsc-wall" aria-hidden="true">%s</div><div class="wsc-shade"></div>'
-            '<div class="wsc-copy"><h1>Every agent, <em>running</em> for you.</h1></div>%s</section>' % (wall, phone))
-    card = agentic.replace('<h3 class="pg-h3">Agents and digital executives</h3>', "", 1).replace('<p class="pp">', '<p class="wsx-plans">Pricing</p><p class="pp">', 1).replace('<ul>', '<p class="wsx-lab">What&rsquo;s included</p><ul>', 1)
+    hero = (svc_tabs("/services/agentic/") + '<section class="wsc" aria-label="Applied AI we built"><div class="wsc-wall" aria-hidden="true">%s</div><div class="wsc-shade"></div>'
+            '<div class="wsc-copy"><h1>Applied AI, <em>running</em> for you.</h1></div>%s</section>' % (wall, phone))
+    card = agentic.replace('<h3 class="pg-h3">Applied AI and digital executives</h3>', "", 1).replace('<p class="pp">', '<p class="wsx-plans">Pricing</p><p class="pp">', 1).replace('<ul>', '<p class="wsx-lab">What&rsquo;s included</p><ul>', 1)
     panel = ('<section class="wsx-panel strip" id="wsx-panel" aria-labelledby="wsx-h">'
-             '<div id="wsx-body"><div class="wsx-l"><h2 class="wsx-h" id="wsx-h">Agents and digital executives</h2>'
+             '<div id="wsx-body"><div class="wsx-l"><h2 class="wsx-h" id="wsx-h">Applied AI and digital executives</h2>'
              '<p class="wsx-incl">One monthly subscription, quoted for your business.</p><p class="wsx-bundle">Bundle with our other services for better pricing. <a href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener">Book a call with us</a></p></div>%s%s</div></section>' % (card, fine))
     js = ('<script>(function(){'
           'var im=document.querySelector(".wsc-scr img"),sc=document.querySelector(".wsc-scr"),t=0;'
           'if(!matchMedia("(prefers-reduced-motion: reduce)").matches){(function f(){var m=im.offsetHeight-sc.offsetHeight;if(m>0){t+=.5;im.style.transform="translateY("+(-(t%m))+"px)";}requestAnimationFrame(f);})();}})();</script>')
-    page("/services/agentic/", "Agents and digital executives, run for you | Moses Agentic",
-         "Moses Agentic builds and runs agents and digital executives for your business: ready-made from the Marketplace or custom, connected to your tools and watched by us.",
-         hero + panel + quote_dialog("Agents quote", "Get a quote for agents", "What should the agents handle?", "For example intake calls, bookkeeping, proposals") + js + '<script src="/vendor/cart.js?v=20261227d" defer></script>', "/services/")
+    page("/services/agentic/", "AI Managed Services: Applied AI Built and Run for You | Moses Agentic",
+         "Moses Agentic builds and runs applied AI and digital executives for your business: ready-made from the Marketplace or custom, connected to your tools.",
+         hero + panel + quote_dialog("Applied AI quote", "Get a quote for applied AI", "What should the applied AI handle?", "For example intake calls, bookkeeping, proposals") + js + '<script src="/vendor/cart.js?v=20261227d" defer></script>', "/services/")
 
 
 # --------------------------------------------------------------------------------------------------------- academy
 def academy():
     cards = ('<div class="cards four">'
              '<article class="card"><h3 class="pg-h3">Use AI</h3><p>Learn to use AI well in everyday work.</p></article>'
-             '<article class="card"><h3 class="pg-h3">Build agents</h3><p>Learn to build, deploy and operate agents of your own.</p></article>'
-             '<article class="card"><h3 class="pg-h3">Sell what you build</h3><p>Agents you build can be listed on the Marketplace once they pass review.</p>%s</article>'
+             '<article class="card"><h3 class="pg-h3">Build applied AI</h3><p>Learn to build, deploy and operate applied AI of your own.</p></article>'
+             '<article class="card"><h3 class="pg-h3">Sell what you build</h3><p>Applied AI systems you build can be listed on the Marketplace once they pass review.</p>%s</article>'
              '<article class="card"><h3 class="pg-h3">Consulting</h3><p>One on one, for individuals.</p>%s</article></div>'
              % ('<a class="ms-btn ghost" href="/marketplace/sell/">How selling works</a>', btn("Book consulting", "#contact", True, "Consulting")))
-    extra = '<label>I am interested in<select name="built"><option>Learning to use AI</option><option>Building agents</option><option>Consulting</option></select></label>'
+    extra = '<label>I am interested in<select name="built"><option>Learning to use AI</option><option>Building applied AI</option><option>Consulting</option></select></label>'
     body = (
-        hero("Academy · for individuals", "Learn AI. Build agents. *Sell what you build*",
+        hero("Academy · for individuals", "Learn AI. Build applied AI systems. *Sell what you build*",
              "",
              [btn("Join the Academy", "#contact", False, ""), btn("Book consulting", "#contact", True, "Consulting")])
-        + sec(head("What you get", "From first prompt to <em>your own agent.</em>") + cards)
+        + sec(head("What you get", "From first prompt to <em>your own applied AI system.</em>") + cards)
         + form("Academy", "Join the Academy.", "Tell us where you are starting from and we will point you to the right first step.", extra, "What do you want to learn?", "Send")
     )
-    page("/academy/", "Academy: learn AI and build agents | Moses Agentic",
-         "The Moses Agentic Academy teaches individuals to use AI and to build, deploy and operate agents, with one-on-one consulting.", body, "/academy/")
+    page("/academy/", "Academy: AI Training and Consulting | Moses Agentic",
+         "The Moses Agentic Academy teaches individuals to use AI and to build, deploy and run applied AI for business, with one-on-one consulting.", body, "/academy/")
 
 
 def finance():
@@ -528,8 +528,8 @@ def finance():
           + f("Annual revenue (optional)", "revenue", "For example $4,000,000")
           + '</fieldset>')
     formbox = ('<div class="fm fin-fm" id="request" hidden><div>' + head("Loan request", "A quick request, <em>no paperwork yet.</em>",
-               "Tell us the basics. Our agents organize your request and take it to the right lenders, and a person from our team steps in where it counts. We come back to you with next steps.")
-               + '<p class="mail">Or email <a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a></p></div>'
+               "Tell us the basics. We organize your request and take it to the right lenders, and a person from our team steps in where it counts. We come back to you with next steps.")
+               + '<p class="mail">Or email <a href="mailto:service@mosesagentic.com">service@mosesagentic.com</a></p></div>'
                '<form data-lead="Agentic Finance loan request" novalidate>'
                '<label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>'
                '<p class="fin-kind" aria-live="polite"></p>' + cre + ci +
@@ -542,13 +542,13 @@ def finance():
                '<button class="ms-btn" type="submit">Send my loan request</button></form></div>')
     how = ('<div class="cards five">'
            '<article class="card"><h3 class="pg-h3">1. You send a quick request</h3><p>Pick commercial real estate or C&amp;I and answer a few questions. It takes a couple of minutes.</p></article>'
-           '<article class="card"><h3 class="pg-h3">2. We package it</h3><p>Our agents organize the numbers and the story so a lender can say yes quickly.</p></article>'
+           '<article class="card"><h3 class="pg-h3">2. We package it</h3><p>We organize the numbers and the story so a lender can say yes quickly.</p></article>'
            '<article class="card"><h3 class="pg-h3">3. We take it to market</h3><p>We bring it to lenders and capital sources that fit, collect their offers and compare them for you.</p></article>'
            '<article class="card"><h3 class="pg-h3">4. We process the deal</h3><p>From signed term sheet to commitment: the application, appraisal and other reports, lender questions and conditions, tracked step by step with one person owning your deal.</p></article>'
            '<article class="card"><h3 class="pg-h3">5. We close with you</h3><p>We coordinate the attorneys, title and insurance, check the numbers with you and stay with you through funding.</p></article></div>')
     body = (
         hero("Agentic Finance \u00b7 capital", "Financing, *without the runaround*",
-             "Agentic Finance is financing handled by agents, with people stepping in only where they add value. Choose what you need to finance and send a quick request.",
+             "Agentic Finance is financing handled with applied AI, with people stepping in only where they add value. Choose what you need to finance and send a quick request.",
              [btn("Request financing", "#choose", False), btn("Book a call", "https://calendar.app.google/SziK8xiAre7NxCrR6", True)])
         + sec(head("Choose your financing", "What do you need <em>to finance?</em>") + pick, "", "choose")
         + sec(formbox, "soft", "request-sec")
@@ -557,8 +557,8 @@ def finance():
         + sec(head("Who is behind it", "Two careers in <em>lending and capital.</em>") + '<div class="cards fin-bios"><article class="card"><h3 class="pg-h3">Max Echuz</h3><span class="fin-role">CEO and Co-Founder</span><p>Max has spent nearly two decades in commercial real estate finance: commercial mortgage brokerage, capital markets, and debt and equity structuring. In senior asset management and portfolio management roles at Arbor Realty Trust, he worked across multi-billion-dollar loan portfolios nationwide, including senior debt, mezzanine loans, preferred equity, ground-up construction and repositioning assets. He later sourced acquisitions and originations with Rieder Communities and Springboard REP, and as a New York City developer he has taken his own projects from financing through construction. Over his career he has participated in over $3 billion in transactions.</p></article><article class="card"><h3 class="pg-h3">Eddie Beylin</h3><span class="fin-role">Co-Founder, Chief Revenue Officer / COO</span><p>Eddie spent 13+ years in New York commercial banking at Bank of America, Valley National and Hanover Community Bank, where he managed $80MM+ in loans and $70MM+ in deposits for owners and executives in healthcare, real estate and manufacturing. He knows what a lender needs to see, because he spent his career on the lender&rsquo;s side of the table. At Moses Agentic he leads client relationships, revenue and operations, and makes sure every business loan request is presented the way a bank wants to read it.</p></article></div>', "soft", "team")
         + sec('<p class="pg-sub">Moses Agentic arranges and advises on financing; it is not a lender and does not commit capital. Terms, rates and approval are set by the lenders and are not guaranteed. See our <a href="/disclosures/">disclosures</a>. Commercial real estate brokerage is provided through EOM Realty Advisors LLC, Alex Levkovich, licensed real estate broker, New York State license 10491208048.</p>')
     )
-    page("/finance/", "Agentic Finance: commercial real estate and C&I loan requests | Moses Agentic",
-         "Agentic Finance: request commercial real estate or commercial and industrial financing in minutes. Agents package your deal and take it to lenders.", body, "/finance/")
+    page("/finance/", "Agentic Finance: Commercial Real Estate and Business Loans | Moses Agentic",
+         "Agentic Finance arranges commercial real estate and commercial and industrial (C&I) loans. Send a short request and we take it to lenders that fit.", body, "/finance/")
 
 
 def notfound():
@@ -579,8 +579,30 @@ def sitemap():
         for n in sorted(os.listdir(d)):
             if os.path.isfile(os.path.join(d, n, "index.html")):
                 urls.append("/%s/%s/" % (sect, n))
+    lastmod = {
+        "/": "2026-12-31", "/about/": "2026-12-31", "/marketplace/": "2026-12-31", "/marketplace/sell/": "2026-12-31",
+        "/services/": "2026-12-31", "/services/websites/": "2026-12-31", "/services/social/": "2026-12-31",
+        "/services/agentic/": "2026-12-31", "/academy/": "2026-12-31", "/finance/": "2026-12-31",
+    }
+    existing = {}
+    prev = os.path.join(PUB, "sitemap.xml")
+    if os.path.isfile(prev):
+        for block in open(prev, encoding="utf-8").read().split("<url>")[1:]:
+            loc = block.split("<loc>", 1)[1].split("</loc>", 1)[0]
+            path = loc[len(BASE):] if loc.startswith(BASE) else loc
+            extra = ""
+            if "<lastmod>" in block:
+                extra += "<lastmod>" + block.split("<lastmod>", 1)[1].split("</lastmod>", 1)[0] + "</lastmod>"
+            if "<priority>" in block:
+                extra += "<priority>" + block.split("<priority>", 1)[1].split("</priority>", 1)[0] + "</priority>"
+            existing[path] = extra
+    def url_xml(u):
+        extra = existing.get(u) or (("<lastmod>%s</lastmod>" % lastmod[u]) if u in lastmod else "")
+        if u in lastmod and "<lastmod>" not in extra:
+            extra = "<lastmod>%s</lastmod>" % lastmod[u] + extra
+        return "  <url><loc>%s%s</loc>%s</url>\n" % (BASE, u, extra)
     x = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
-        "  <url><loc>%s%s</loc></url>\n" % (BASE, u) for u in urls) + "</urlset>\n"
+        url_xml(u) for u in urls) + "</urlset>\n"
     open(os.path.join(PUB, "sitemap.xml"), "w", encoding="utf-8").write(x)
 
 
@@ -644,6 +666,41 @@ def gtm():
                         open(p, "w", encoding="utf-8").write(t)
 
 
+# ---- Search metadata added December 31, 2026 ----
+# Structured data for the core pages, and a crawlable heading and product list on the Marketplace.
+# Applied after the pages are written, so a rebuild keeps them.
+SEO_JSONLD = {
+ "/about/": "{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"AboutPage\",\n  \"url\": \"https://mosesagentic.com/about/\",\n  \"name\": \"About Moses Agentic\",\n  \"about\": {\n    \"@id\": \"https://mosesagentic.com/#organization\"\n  }\n}",
+ "/marketplace/": "{\n  \"@context\": \"https://schema.org\",\n  \"@graph\": [\n    {\n      \"@type\": \"CollectionPage\",\n      \"@id\": \"https://mosesagentic.com/marketplace/#page\",\n      \"url\": \"https://mosesagentic.com/marketplace/\",\n      \"name\": \"Agentic Marketplace\",\n      \"description\": \"Ready-to-use enterprise AI software, operating systems and modules by subscription.\",\n      \"isPartOf\": {\n        \"@id\": \"https://mosesagentic.com/#website\"\n      },\n      \"publisher\": {\n        \"@id\": \"https://mosesagentic.com/#organization\"\n      },\n      \"mainEntity\": {\n        \"@type\": \"ItemList\",\n        \"name\": \"Agentic Marketplace products\",\n        \"numberOfItems\": 9,\n        \"itemListElement\": [\n          {\n            \"@type\": \"ListItem\",\n            \"position\": 1,\n            \"item\": {\n              \"@type\": [\n                \"SoftwareApplication\",\n                \"Product\"\n              ],\n              \"name\": \"BizziLaw\",\n              \"description\": \"The whole law office on one platform: inquiries, cases, documents, calendar, billing and trust.\",\n              \"applicationCategory\": \"BusinessApplication\",\n              \"brand\": {\n                \"@id\": \"https://mosesagentic.com/#organization\"\n              },\n              \"url\": \"https://mosesagentic.com/marketplace/\",\n              \"offers\": {\n                \"@type\": \"Offer\",\n                \"priceCurrency\": \"USD\",\n                \"availability\": \"https://schema.org/InStock\",\n                \"url\": \"https://mosesagentic.com/marketplace/\",\n                \"priceSpecification\": {\n                  \"@type\": \"UnitPriceSpecification\",\n                  \"price\": 699,\n                  \"priceCurrency\": \"USD\",\n                  \"unitText\": \"MONTH\",\n                  \"description\": \"Starting price\"\n                }\n              }\n            }\n          },\n          {\n            \"@type\": \"ListItem\",\n            \"position\": 2,\n            \"item\": {\n              \"@type\": [\n                \"SoftwareApplication\",\n                \"Product\"\n              ],\n              \"name\": \"Survey Pass\",\n              \"description\": \"A live daily mock survey for assisted living and memory care.\",\n              \"applicationCategory\": \"BusinessApplication\",\n              \"brand\": {\n                \"@id\": \"https://mosesagentic.com/#organization\"\n              },\n              \"url\": \"https://mosesagentic.com/marketplace/\",\n              \"offers\": {\n                \"@type\": \"Offer\",\n                \"priceCurrency\": \"USD\",\n                \"availability\": \"https://schema.org/InStock\",\n                \"url\": \"https://mosesagentic.com/marketplace/\",\n                \"priceSpecification\": {\n                  \"@type\": \"UnitPriceSpecification\",\n                  \"price\": 99,\n                  \"priceCurrency\": \"USD\",\n                  \"unitText\": \"MONTH\"\n                },\n                \"price\": 99\n              }\n            }\n          },\n          {\n            \"@type\": \"ListItem\",\n            \"position\": 3,\n            \"item\": {\n              \"@type\": [\n                \"SoftwareApplication\",\n                \"Product\"\n              ],\n              \"name\": \"Chief Marketing Officer\",\n              \"description\": \"Takes over marketing, from the back office to the executive level.\",\n              \"applicationCategory\": \"BusinessApplication\",\n              \"brand\": {\n                \"@id\": \"https://mosesagentic.com/#organization\"\n              },\n              \"url\": \"https://mosesagentic.com/marketplace/\",\n              \"offers\": {\n                \"@type\": \"Offer\",\n                \"priceCurrency\": \"USD\",\n                \"availability\": \"https://schema.org/InStock\",\n                \"url\": \"https://mosesagentic.com/marketplace/\",\n                \"priceSpecification\": {\n                  \"@type\": \"UnitPriceSpecification\",\n                  \"price\": 199,\n                  \"priceCurrency\": \"USD\",\n                  \"unitText\": \"MONTH\"\n                },\n                \"price\": 199\n              }\n            }\n          },\n          {\n            \"@type\": \"ListItem\",\n            \"position\": 4,\n            \"item\": {\n              \"@type\": [\n                \"SoftwareApplication\",\n                \"Product\"\n              ],\n              \"name\": \"Chief Financial Officer\",\n              \"description\": \"Takes over finance, from the back office to the executive level.\",\n              \"applicationCategory\": \"BusinessApplication\",\n              \"brand\": {\n                \"@id\": \"https://mosesagentic.com/#organization\"\n              },\n              \"url\": \"https://mosesagentic.com/marketplace/\",\n              \"offers\": {\n                \"@type\": \"Offer\",\n                \"priceCurrency\": \"USD\",\n                \"availability\": \"https://schema.org/InStock\",\n                \"url\": \"https://mosesagentic.com/marketplace/\",\n                \"priceSpecification\": {\n                  \"@type\": \"UnitPriceSpecification\",\n                  \"price\": 199,\n                  \"priceCurrency\": \"USD\",\n                  \"unitText\": \"MONTH\"\n                },\n                \"price\": 199\n              }\n            }\n          },\n          {\n            \"@type\": \"ListItem\",\n            \"position\": 5,\n            \"item\": {\n              \"@type\": [\n                \"SoftwareApplication\",\n                \"Product\"\n              ],\n              \"name\": \"CRE Acquisitions Director\",\n              \"description\": \"Finds deals, tracks them and takes them to closing.\",\n              \"applicationCategory\": \"BusinessApplication\",\n              \"brand\": {\n                \"@id\": \"https://mosesagentic.com/#organization\"\n              },\n              \"url\": \"https://mosesagentic.com/marketplace/\",\n              \"offers\": {\n                \"@type\": \"Offer\",\n                \"priceCurrency\": \"USD\",\n                \"availability\": \"https://schema.org/InStock\",\n                \"url\": \"https://mosesagentic.com/marketplace/\",\n                \"priceSpecification\": {\n                  \"@type\": \"UnitPriceSpecification\",\n                  \"price\": 299,\n                  \"priceCurrency\": \"USD\",\n                  \"unitText\": \"MONTH\"\n                },\n                \"price\": 299\n              }\n            }\n          },\n          {\n            \"@type\": \"ListItem\",\n            \"position\": 6,\n            \"item\": {\n              \"@type\": [\n                \"SoftwareApplication\",\n                \"Product\"\n              ],\n              \"name\": \"CRE Asset Manager\",\n              \"description\": \"Runs every part of asset management, so you review and decide instead of compile.\",\n              \"applicationCategory\": \"BusinessApplication\",\n              \"brand\": {\n                \"@id\": \"https://mosesagentic.com/#organization\"\n              },\n              \"url\": \"https://mosesagentic.com/marketplace/\",\n              \"offers\": {\n                \"@type\": \"Offer\",\n                \"priceCurrency\": \"USD\",\n                \"availability\": \"https://schema.org/InStock\",\n                \"url\": \"https://mosesagentic.com/marketplace/\",\n                \"priceSpecification\": {\n                  \"@type\": \"UnitPriceSpecification\",\n                  \"price\": 299,\n                  \"priceCurrency\": \"USD\",\n                  \"unitText\": \"MONTH\",\n                  \"description\": \"Starting price\"\n                }\n              }\n            }\n          },\n          {\n            \"@type\": \"ListItem\",\n            \"position\": 7,\n            \"item\": {\n              \"@type\": [\n                \"SoftwareApplication\",\n                \"Product\"\n              ],\n              \"name\": \"Senior Housing Asset Manager\",\n              \"description\": \"Runs every part of senior housing asset management: census, labor, revenue, compliance and reporting.\",\n              \"applicationCategory\": \"BusinessApplication\",\n              \"brand\": {\n                \"@id\": \"https://mosesagentic.com/#organization\"\n              },\n              \"url\": \"https://mosesagentic.com/marketplace/\",\n              \"offers\": {\n                \"@type\": \"Offer\",\n                \"priceCurrency\": \"USD\",\n                \"availability\": \"https://schema.org/InStock\",\n                \"url\": \"https://mosesagentic.com/marketplace/\",\n                \"priceSpecification\": {\n                  \"@type\": \"UnitPriceSpecification\",\n                  \"price\": 299,\n                  \"priceCurrency\": \"USD\",\n                  \"unitText\": \"MONTH\",\n                  \"description\": \"Starting price\"\n                }\n              }\n            }\n          },\n          {\n            \"@type\": \"ListItem\",\n            \"position\": 8,\n            \"item\": {\n              \"@type\": [\n                \"SoftwareApplication\",\n                \"Product\"\n              ],\n              \"name\": \"Abracadabra OS\",\n              \"description\": \"The operating platform for a managed services business: find, research, win and onboard clients in one place.\",\n              \"applicationCategory\": \"BusinessApplication\",\n              \"brand\": {\n                \"@id\": \"https://mosesagentic.com/#organization\"\n              },\n              \"url\": \"https://mosesagentic.com/marketplace/\",\n              \"offers\": {\n                \"@type\": \"Offer\",\n                \"priceCurrency\": \"USD\",\n                \"availability\": \"https://schema.org/InStock\",\n                \"url\": \"https://mosesagentic.com/marketplace/\",\n                \"priceSpecification\": {\n                  \"@type\": \"UnitPriceSpecification\",\n                  \"price\": 699,\n                  \"priceCurrency\": \"USD\",\n                  \"unitText\": \"MONTH\",\n                  \"description\": \"Starting price\"\n                }\n              }\n            }\n          },\n          {\n            \"@type\": \"ListItem\",\n            \"position\": 9,\n            \"item\": {\n              \"@type\": [\n                \"SoftwareApplication\",\n                \"Product\"\n              ],\n              \"name\": \"Human Resources\",\n              \"description\": \"Hiring, onboarding and policies, handled.\",\n              \"applicationCategory\": \"BusinessApplication\",\n              \"brand\": {\n                \"@id\": \"https://mosesagentic.com/#organization\"\n              },\n              \"url\": \"https://mosesagentic.com/marketplace/\",\n              \"offers\": {\n                \"@type\": \"Offer\",\n                \"priceCurrency\": \"USD\",\n                \"availability\": \"https://schema.org/InStock\",\n                \"url\": \"https://mosesagentic.com/marketplace/\",\n                \"priceSpecification\": {\n                  \"@type\": \"UnitPriceSpecification\",\n                  \"price\": 99,\n                  \"priceCurrency\": \"USD\",\n                  \"unitText\": \"MONTH\"\n                },\n                \"price\": 99\n              }\n            }\n          }\n        ]\n      }\n    },\n    {\n      \"@type\": \"BreadcrumbList\",\n      \"itemListElement\": [\n        {\n          \"@type\": \"ListItem\",\n          \"position\": 1,\n          \"name\": \"Moses Agentic\",\n          \"item\": \"https://mosesagentic.com/\"\n        },\n        {\n          \"@type\": \"ListItem\",\n          \"position\": 2,\n          \"name\": \"Agentic Marketplace\",\n          \"item\": \"https://mosesagentic.com/marketplace/\"\n        }\n      ]\n    }\n  ]\n}",
+ "/services/": "{\n  \"@context\": \"https://schema.org\",\n  \"@graph\": [\n    {\n      \"@type\": \"Service\",\n      \"@id\": \"https://mosesagentic.com/services/#service\",\n      \"name\": \"Managed Services\",\n      \"url\": \"https://mosesagentic.com/services/\",\n      \"description\": \"Websites, social media and customized applied AI solutions, built, deployed and operated by Moses Agentic.\",\n      \"provider\": {\n        \"@id\": \"https://mosesagentic.com/#organization\"\n      },\n      \"serviceType\": \"Managed Services\",\n      \"areaServed\": \"US\"\n    },\n    {\n      \"@type\": \"BreadcrumbList\",\n      \"itemListElement\": [\n        {\n          \"@type\": \"ListItem\",\n          \"position\": 1,\n          \"name\": \"Moses Agentic\",\n          \"item\": \"https://mosesagentic.com/\"\n        },\n        {\n          \"@type\": \"ListItem\",\n          \"position\": 2,\n          \"name\": \"Managed Services\",\n          \"item\": \"https://mosesagentic.com/services/\"\n        }\n      ]\n    }\n  ]\n}",
+ "/services/agentic/": "{\n  \"@context\": \"https://schema.org\",\n  \"@graph\": [\n    {\n      \"@type\": \"Service\",\n      \"@id\": \"https://mosesagentic.com/services/agentic/#service\",\n      \"name\": \"AI Managed Services\",\n      \"url\": \"https://mosesagentic.com/services/agentic/\",\n      \"description\": \"Applied AI and digital executives built, deployed and run for your business by Moses Agentic.\",\n      \"provider\": {\n        \"@id\": \"https://mosesagentic.com/#organization\"\n      },\n      \"serviceType\": \"AI Managed Services\",\n      \"areaServed\": \"US\"\n    },\n    {\n      \"@type\": \"BreadcrumbList\",\n      \"itemListElement\": [\n        {\n          \"@type\": \"ListItem\",\n          \"position\": 1,\n          \"name\": \"Moses Agentic\",\n          \"item\": \"https://mosesagentic.com/\"\n        },\n        {\n          \"@type\": \"ListItem\",\n          \"position\": 2,\n          \"name\": \"AI Managed Services\",\n          \"item\": \"https://mosesagentic.com/services/agentic/\"\n        }\n      ]\n    }\n  ]\n}",
+ "/services/websites/": "{\n  \"@context\": \"https://schema.org\",\n  \"@graph\": [\n    {\n      \"@type\": \"Service\",\n      \"@id\": \"https://mosesagentic.com/services/websites/#service\",\n      \"name\": \"Website Design and Management\",\n      \"url\": \"https://mosesagentic.com/services/websites/\",\n      \"description\": \"Websites designed, built, launched on your domain and managed every month.\",\n      \"provider\": {\n        \"@id\": \"https://mosesagentic.com/#organization\"\n      },\n      \"serviceType\": \"Website Design and Management\",\n      \"areaServed\": \"US\"\n    },\n    {\n      \"@type\": \"BreadcrumbList\",\n      \"itemListElement\": [\n        {\n          \"@type\": \"ListItem\",\n          \"position\": 1,\n          \"name\": \"Moses Agentic\",\n          \"item\": \"https://mosesagentic.com/\"\n        },\n        {\n          \"@type\": \"ListItem\",\n          \"position\": 2,\n          \"name\": \"Website Design and Management\",\n          \"item\": \"https://mosesagentic.com/services/websites/\"\n        }\n      ]\n    }\n  ]\n}",
+ "/services/social/": "{\n  \"@context\": \"https://schema.org\",\n  \"@graph\": [\n    {\n      \"@type\": \"Service\",\n      \"@id\": \"https://mosesagentic.com/services/social/#service\",\n      \"name\": \"Social Media Management\",\n      \"url\": \"https://mosesagentic.com/services/social/\",\n      \"description\": \"Social media pages set up, posts scheduled and published, and managed every month.\",\n      \"provider\": {\n        \"@id\": \"https://mosesagentic.com/#organization\"\n      },\n      \"serviceType\": \"Social Media Management\",\n      \"areaServed\": \"US\"\n    },\n    {\n      \"@type\": \"BreadcrumbList\",\n      \"itemListElement\": [\n        {\n          \"@type\": \"ListItem\",\n          \"position\": 1,\n          \"name\": \"Moses Agentic\",\n          \"item\": \"https://mosesagentic.com/\"\n        },\n        {\n          \"@type\": \"ListItem\",\n          \"position\": 2,\n          \"name\": \"Social Media Management\",\n          \"item\": \"https://mosesagentic.com/services/social/\"\n        }\n      ]\n    }\n  ]\n}",
+ "/academy/": "{\n  \"@context\": \"https://schema.org\",\n  \"@graph\": [\n    {\n      \"@type\": \"Service\",\n      \"@id\": \"https://mosesagentic.com/academy/#service\",\n      \"name\": \"Moses Agentic Academy\",\n      \"url\": \"https://mosesagentic.com/academy/\",\n      \"description\": \"AI training and one-on-one consulting for individuals.\",\n      \"provider\": {\n        \"@id\": \"https://mosesagentic.com/#organization\"\n      },\n      \"serviceType\": \"Moses Agentic Academy\",\n      \"areaServed\": \"US\",\n      \"hasOfferCatalog\": {\n        \"@type\": \"OfferCatalog\",\n        \"name\": \"Academy\",\n        \"itemListElement\": [\n          {\n            \"@type\": \"Offer\",\n            \"itemOffered\": {\n              \"@type\": \"Course\",\n              \"name\": \"Use AI\",\n              \"description\": \"Learn to use AI well in everyday work.\",\n              \"provider\": {\n                \"@id\": \"https://mosesagentic.com/#organization\"\n              }\n            }\n          },\n          {\n            \"@type\": \"Offer\",\n            \"itemOffered\": {\n              \"@type\": \"Course\",\n              \"name\": \"Build applied AI\",\n              \"description\": \"Learn to build, deploy and operate applied AI of your own.\",\n              \"provider\": {\n                \"@id\": \"https://mosesagentic.com/#organization\"\n              }\n            }\n          },\n          {\n            \"@type\": \"Offer\",\n            \"itemOffered\": {\n              \"@type\": \"Service\",\n              \"name\": \"Consulting\",\n              \"description\": \"One-on-one consulting for individuals.\",\n              \"provider\": {\n                \"@id\": \"https://mosesagentic.com/#organization\"\n              }\n            }\n          }\n        ]\n      }\n    },\n    {\n      \"@type\": \"BreadcrumbList\",\n      \"itemListElement\": [\n        {\n          \"@type\": \"ListItem\",\n          \"position\": 1,\n          \"name\": \"Moses Agentic\",\n          \"item\": \"https://mosesagentic.com/\"\n        },\n        {\n          \"@type\": \"ListItem\",\n          \"position\": 2,\n          \"name\": \"Moses Agentic Academy\",\n          \"item\": \"https://mosesagentic.com/academy/\"\n        }\n      ]\n    }\n  ]\n}",
+ "/finance/": "{\n  \"@context\": \"https://schema.org\",\n  \"@graph\": [\n    {\n      \"@type\": \"Service\",\n      \"@id\": \"https://mosesagentic.com/finance/#service\",\n      \"name\": \"Agentic Finance\",\n      \"url\": \"https://mosesagentic.com/finance/\",\n      \"description\": \"Commercial real estate and commercial and industrial (C&I) financing arranged by Moses Agentic.\",\n      \"provider\": {\n        \"@id\": \"https://mosesagentic.com/#organization\"\n      },\n      \"serviceType\": \"Agentic Finance\",\n      \"areaServed\": \"US\"\n    },\n    {\n      \"@type\": \"BreadcrumbList\",\n      \"itemListElement\": [\n        {\n          \"@type\": \"ListItem\",\n          \"position\": 1,\n          \"name\": \"Moses Agentic\",\n          \"item\": \"https://mosesagentic.com/\"\n        },\n        {\n          \"@type\": \"ListItem\",\n          \"position\": 2,\n          \"name\": \"Agentic Finance\",\n          \"item\": \"https://mosesagentic.com/finance/\"\n        }\n      ]\n    }\n  ]\n}"
+}
+
+SEO_MARKETPLACE_CATALOG = '<div class="seo-catalog" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap"><h1>Agentic Marketplace: enterprise AI software and operating systems</h1><p>The Agentic Marketplace offers ready-to-use enterprise AI software, operating systems and modules by subscription.</p><ul><li><b>BizziLaw</b> (Operating system): The whole law office on one platform: inquiries, cases, documents, calendar, billing and trust.</li><li><b>Survey Pass</b> (Application): A live daily mock survey for assisted living and memory care.</li><li><b>Chief Marketing Officer</b> (Digital executive): Takes over marketing, from the back office to the executive level.</li><li><b>Chief Financial Officer</b> (Digital executive): Takes over finance, from the back office to the executive level.</li><li><b>CRE Acquisitions Director</b> (Digital executive): Finds deals, tracks them and takes them to closing.</li><li><b>CRE Asset Manager</b> (Digital executive): Runs every part of asset management, so you review and decide instead of compile.</li><li><b>Senior Housing Asset Manager</b> (Digital executive): Runs every part of senior housing asset management: census, labor, revenue, compliance and reporting.</li><li><b>Abracadabra OS</b> (Operating system): The operating platform for a managed services business: find, research, win and onboard clients in one place.</li><li><b>Human Resources</b> (Digital executive): Hiring, onboarding and policies, handled.</li></ul></div>\n    '
+
+
+def seo_extras():
+    for path, ld in SEO_JSONLD.items():
+        p = os.path.join(PUB, path.strip("/"), "index.html")
+        if not os.path.isfile(p):
+            continue
+        s = open(p, encoding="utf-8").read()
+        if "application/ld+json" in s or "</head>" not in s:
+            continue
+        s = s.replace("</head>", '<script type="application/ld+json">' + ld + "</script>\n</head>", 1)
+        open(p, "w", encoding="utf-8").write(s)
+    p = os.path.join(PUB, "marketplace", "index.html")
+    s = open(p, encoding="utf-8").read()
+    if "<h1" not in s and s.count('<div class="tools">') == 1:
+        s = s.replace('<div class="tools">', SEO_MARKETPLACE_CATALOG + '<div class="tools">', 1)
+        open(p, "w", encoding="utf-8").write(s)
+
+
 if __name__ == "__main__":
-    home(); about(); marketplace(); sell(); services(); academy(); finance(); notfound(); sitemap(); consent(); gtm()
+    home(); about(); marketplace(); sell(); services(); academy(); finance(); notfound(); sitemap(); consent(); gtm(); seo_extras()
     print("built")
+

@@ -181,7 +181,7 @@ is kept and for how long:
 - **In the app** (two steps, can be cancelled until completed):
   - Staff: **Settings > Account > Request account deletion** (on a phone: More > Account).
   - Family members: family app > **Account** > **Delete my account**.
-- **On the web**: email welcome@mosesagentic.com from the account's address, subject "Delete my Family Concierge account".
+- **On the web**: email service@mosesagentic.com from the account's address, subject "Delete my Family Concierge account".
 - **Within 30 days** the community administrator completes it; the person gets an email when it is done.
 - **Deleted**: sign-in, profile, contact details, notification settings, device push tokens and, for family
   members, the passcode.

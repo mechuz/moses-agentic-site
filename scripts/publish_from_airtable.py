@@ -564,7 +564,7 @@ def render_news_index(items):
         "lead": "Reputable sources, summarized in plain words for owners and operators. Updated most days.",
         "chips_html": f'<div class="chips">{"".join(chips)}</div>',
         "items_html": items_html,
-        "share_html": '<div class="share">Saw an article worth sharing with other business owners? <a href="mailto:welcome@mosesagentic.com?subject=Article%20for%20the%20news%20desk">Email it to the desk</a>.</div>',
+        "share_html": '<div class="share">Saw an article worth sharing with other business owners? <a href="mailto:service@mosesagentic.com?subject=Article%20for%20the%20news%20desk">Email it to the desk</a>.</div>',
         "year": str(datetime.now(tz()).year),
     })
     write_page("/news/", page)

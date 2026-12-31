@@ -45,7 +45,7 @@ AGENTS = [
     ("alf", "Senior Housing Asset Manager", "healthcare cre", "Runs your senior housing portfolio's numbers, occupancy and reporting.",
      ["Census and occupancy tracked", "Operating results against budget", "Reports ready for owners and lenders"]),
 ]
-CATS = [("all", "All agents"), ("cre", "Commercial real estate"), ("healthcare", "Healthcare and senior living"),
+CATS = [("all", "All products"), ("cre", "Commercial real estate"), ("healthcare", "Healthcare and senior living"),
         ("marketing", "Marketing and sales"), ("finance", "Finance and people")]
 BUNDLES = [
     ("Commercial real estate", ["CRE Acquisitions Director", "CRE Asset Manager", "Chief Financial Officer"]),
@@ -89,7 +89,7 @@ def ul(items):
 def form(lead, title, sub, extra="", interest="What are you interested in?", button="Send request"):
     return sec(
         '<div class="fm"><div>' + head("Get in touch", title, sub)
-        + '<p class="mail">Or email <a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a></p></div>'
+        + '<p class="mail">Or email <a href="mailto:service@mosesagentic.com">service@mosesagentic.com</a></p></div>'
         '<form data-lead="%s" novalidate>'
         '<label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>'
         '<div class="two"><label>Name<input name="name" autocomplete="name" required></label>'
@@ -184,26 +184,26 @@ def marketplace():
 def sell():
     ways = ('<div class="cards two">'
             '<article class="card big"><span class="tag">You build it</span><p class="pct">50 / 50</p>'
-            '<p>We list and sell your agent. You keep 50% of what the Marketplace nets from its sales.</p></article>'
+            '<p>We list and sell your product. You keep 50% of what the Marketplace nets from its sales.</p></article>'
             '<article class="card big"><span class="tag">We build it with you</span><p class="pct">30 / 70</p>'
-            '<p>We build the agent around your know-how and list it. You keep 30% of what the Marketplace nets from its sales.</p></article></div>')
-    steps = ('<ol class="steps"><li><b>Submit</b><span>Send us the agent, its user manual, a full description book and its use cases.</span></li>'
+            '<p>We build the product around your know-how and list it. You keep 30% of what the Marketplace nets from its sales.</p></article></div>')
+    steps = ('<ol class="steps"><li><b>Submit</b><span>Send us the product, its user manual, a full description book and its use cases.</span></li>'
              '<li><b>We test</b><span>We run it through our system for bugs, security issues and flaws, and check that it does what it says.</span></li>'
              '<li><b>We decide</b><span>We review the results and the use cases, then approve or decline the listing.</span></li>'
-             '<li><b>Listed</b><span>Approved agents go on the Marketplace, priced from $99 to $599 a month.</span></li></ol>')
+             '<li><b>Listed</b><span>Approved products go on the Marketplace, priced from $99 to $599 a month.</span></li></ol>')
     pay = ('<ol class="steps two"><li><b>Buyers pay Moses Agentic</b><span>Buyers subscribe and check out on the Marketplace.</span></li>'
            '<li><b>We figure your share</b><span>Your share is taken from what we net after any bundle discount and payment processing fees.</span></li>'
            '</ol>')
-    extra = ('<label>Your agent<select name="built"><option>I have built an agent</option><option>I want Moses Agentic to build it with me</option></select></label>')
+    extra = ('<label>Your product<select name="built"><option>I have built a product</option><option>I want Moses Agentic to build it with me</option></select></label>')
     body = (
-        hero("For sellers", "List your agent on the *Marketplace*",
-             "You know your business and your trade. Turn that into an agent other enterprises subscribe to.",
+        hero("For sellers", "List your product on the *Marketplace*",
+             "You know your business and your trade. Turn that into a product other enterprises subscribe to.",
              [btn("Apply to sell", "#contact", False, ""), btn("See the Marketplace", "/marketplace/", True)])
         + sec(head("Two ways to sell", "Build it yourself, or <em>build it with us.</em>") + ways)
         + sec(head("Approval", "Every listing is <em>reviewed first.</em>") + steps, "soft")
         + sec(head("Getting paid", "One checkout. <em>One monthly payout.</em>") + pay
-              + '<p class="note">In a bundle of three, each agent is sold at 15% off, and your share follows the price paid.</p>')
-        + form("Seller application", "Apply to sell.", "", extra, "What does the agent do?", "Send application")
+              + '<p class="note">In a bundle of three, each product is sold at 15% off, and your share follows the price paid.</p>')
+        + form("Seller application", "Apply to sell.", "", extra, "What does the product do?", "Send application")
     )
     page("/marketplace/sell/", "Sell Your Software on the Agentic Marketplace | Moses Agentic",
          "List your business software on the Moses Agentic Marketplace. Every listing is reviewed before it goes live, sold by subscription and paid out monthly.", body, "/marketplace/")
@@ -220,7 +220,7 @@ def services():
         ("social", '<svg viewBox="0 0 48 48"><circle cx="14" cy="24" r="5"/><circle cx="34" cy="13" r="5"/><circle cx="34" cy="35" r="5"/><path d="m18.5 21.5 11-6M18.5 26.5l11 6"/></svg>',
          "Social media", "Your pages set up, your posts scheduled and published, managed every month.", None),
         ("agentic", '<svg viewBox="0 0 48 48"><rect x="10" y="14" width="28" height="22" rx="7"/><circle cx="19" cy="25" r="2.5"/><circle cx="29" cy="25" r="2.5"/><path d="M24 14V8M21 8h6M6 23v6M42 23v6"/></svg>',
-         "Agentic", "Agents and digital executives that do real work in your business, run by us.", None),
+         "Agentic", "Applied AI and digital executives that do real work in your business, run by us.", None),
     ]
     # Plans with prices and a Stripe checkout per term (Max, December 2, 2026: click and go straight to Stripe).
     SB = "https://buy.stripe.com/"
@@ -253,16 +253,16 @@ def services():
                     "Posts planned, published and managed for you", "Analytics on your reach, followers and engagement",
                     "Campaigns adjusted and managed to reach the right audience", "You send the photos, videos and copy, or we refer you to trusted creators"]) +
               '<p class="pp"><b>Custom quote</b><small>Priced by how many platforms you use and how often you post.</small></p>'
-              '<a class="ms-btn go" data-quote href="mailto:welcome@mosesagentic.com?subject=Social%20media%20quote&amp;body=Hi%2C%20I%20would%20like%20a%20quote%20for%20social%20media%20management.%0D%0A%0D%0ABusiness%20name%3A%0D%0AWebsite%3A%0D%0APlatforms%20%28for%20example%20Instagram%2C%20Facebook%2C%20TikTok%2C%20X%2C%20YouTube%29%3A%0D%0AHow%20often%20you%20would%20like%20us%20to%20post%3A%0D%0ABest%20phone%20number%3A">Request a quote</a></article>')
+              '<a class="ms-btn go" data-quote href="mailto:service@mosesagentic.com?subject=Social%20media%20quote&amp;body=Hi%2C%20I%20would%20like%20a%20quote%20for%20social%20media%20management.%0D%0A%0D%0ABusiness%20name%3A%0D%0AWebsite%3A%0D%0APlatforms%20%28for%20example%20Instagram%2C%20Facebook%2C%20TikTok%2C%20X%2C%20YouTube%29%3A%0D%0AHow%20often%20you%20would%20like%20us%20to%20post%3A%0D%0ABest%20phone%20number%3A">Request a quote</a></article>')
     # Managed agents are tailored to each client and priced by quote (Max, December 14, 2026). Ready-made agents keep their prices on the Marketplace.
-    agentic = ('<article class="card plan" id="plan-agentic"><h3 class="pg-h3">Agents and digital executives</h3>'
-               + ul(["Agents and digital executives built around how your business works", "Or ready-made agents for your industry",
+    agentic = ('<article class="card plan" id="plan-agentic"><h3 class="pg-h3">Applied AI and digital executives</h3>'
+               + ul(["Applied AI and digital executives built around how your business works", "Or ready-made applied AI for your industry",
                      "Connected to the tools you already use", "Set up to learn your rules and how you work", "Run and watched by us every day",
                      "Everything prepared as a draft for your approval"]) +
-               '<p class="pp"><b>Custom quote</b><small>Tailored to your business: priced by what the agents handle and the tools they connect to.</small></p>'
-               '<a class="ms-btn go" data-quote href="mailto:welcome@mosesagentic.com?subject=Agents%20quote&amp;body=Hi,%20I%20would%20like%20a%20quote%20for%20agents%20or%20digital%20executives.%0D%0A%0D%0ABusiness%20name%3A%0D%0AWebsite%3A%0D%0AWhat%20you%20would%20like%20the%20agents%20to%20handle%3A%0D%0ATools%20you%20use%20today%3A%0D%0ABest%20phone%20number%3A">Request a quote</a>'
-               '<a class="ms-btn ghost go2" href="/marketplace/">Browse ready-made agents</a></article>')
-    fine = '<p class="note fine">Plans renew automatically each month at the price shown, for the term you choose, until you cancel. Cancel by emailing welcome@mosesagentic.com; it takes effect at the end of the period you have paid for. Taxes may apply. See the <a href="/terms/">Terms</a> and <a href="/disclosures/#subscriptions">Disclosures</a>.</p>'
+               '<p class="pp"><b>Custom quote</b><small>Tailored to your business: priced by what the applied AI handles and the tools it connects to.</small></p>'
+               '<a class="ms-btn go" data-quote href="mailto:service@mosesagentic.com?subject=Applied%20AI%20quote&amp;body=Hi,%20I%20would%20like%20a%20quote%20for%20applied%20AI%20or%20digital%20executives.%0D%0A%0D%0ABusiness%20name%3A%0D%0AWebsite%3A%0D%0AWhat%20you%20would%20like%20the%20applied%20AI%20to%20handle%3A%0D%0ATools%20you%20use%20today%3A%0D%0ABest%20phone%20number%3A">Request a quote</a>'
+               '<a class="ms-btn ghost go2" href="/marketplace/">Browse ready-made applied AI</a></article>')
+    fine = '<p class="note fine">Plans renew automatically each month at the price shown, for the term you choose, until you cancel. Cancel by emailing service@mosesagentic.com; it takes effect at the end of the period you have paid for. Taxes may apply. See the <a href="/terms/">Terms</a> and <a href="/disclosures/#subscriptions">Disclosures</a>.</p>'
     dlg = lambda k, card: ('<dialog class="svc-dlg" id="dlg-%s" aria-label="%s plans"><button type="button" class="svc-x" aria-label="Close">&times;</button>%s%s</dialog>'
                            % (k, k.title(), card, fine))
     dialogs = ""   # every service now opens its own page
@@ -276,7 +276,7 @@ def services():
                    ('<a class="svc" href="%s">' % PAGES[k] if k in PAGES else '<button type="button" class="svc" data-dlg="dlg-%s">' % k)
                    + '<span class="svc-ic" aria-hidden="true">%s</span><b>%s</b><span class="svc-l">%s</span>'
                    '<span class="svc-p">%s</span><span class="svc-go">%s <span aria-hidden="true">&rarr;</span></span>'
-                   % (ic, E(n), E(l), ("From <b>$%s</b> a month" % pr) if pr else "<b>Custom quote</b>", {"web": "See our websites", "social": "See social media", "agentic": "See our agents"}.get(k, "See plans"))
+                   % (ic, E(n), E(l), ("From <b>$%s</b> a month" % pr) if pr else "<b>Custom quote</b>", {"web": "See our websites", "social": "See social media", "agentic": "See applied AI"}.get(k, "See plans"))
                    + ('</a>' if k in PAGES else '</button>') for k, ic, n, l, pr in SVC3) + '</div>'
                ).replace('class="ms-hero"', 'class="ms-hero svc-top"', 1)
         + dialogs
@@ -385,7 +385,7 @@ def quote_dialog(lead, title, ask, hint, intro="Tell us a little about your busi
             '<p class="err" role="alert" hidden></p>'
             '<button class="ms-btn" type="submit">%s</button>'
             '<a class="ms-btn ghost qd-book" href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener">Book a call to discuss your project</a>'
-            '<p class="qd-or">Or email <a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a></p></form></dialog>'
+            '<p class="qd-or">Or email <a href="mailto:service@mosesagentic.com">service@mosesagentic.com</a></p></form></dialog>'
             '<script>(function(){var d=document.getElementById("quote");document.addEventListener("click",function(e){'
             'var b=e.target.closest&&e.target.closest("[data-quote]");if(b&&d&&d.showModal){e.preventDefault();d.showModal();var n=d.querySelector("input[name=name]");if(n)n.focus();return;}'
             'if(e.target.closest&&e.target.closest("#quote .svc-x"))d.close();});if(d)d.addEventListener("click",function(e){if(e.target===d)d.close();});})();</script>'
@@ -466,34 +466,34 @@ def agenticpage(agentic, fine):
     wall = "".join('<div class="wsc-col" style="--d:%ss;--o:%s%%">%s</div>' % (40 + i * 7, -i * 9, "".join(
         '<figure><img src="img/%s.webp" alt="" decoding="async"></figure>' % k for k in c * 2)) for i, c in enumerate(cols))
     phone = ('<div class="wsc-ph" aria-hidden="true"><div class="wsc-scr"><img src="img/m-fc-app.webp" alt="" width="720" height="4737"></div><i></i></div>')
-    hero = (svc_tabs("/services/agentic/") + '<section class="wsc" aria-label="Agents we built"><div class="wsc-wall" aria-hidden="true">%s</div><div class="wsc-shade"></div>'
-            '<div class="wsc-copy"><h1>Every agent, <em>running</em> for you.</h1></div>%s</section>' % (wall, phone))
-    card = agentic.replace('<h3 class="pg-h3">Agents and digital executives</h3>', "", 1).replace('<p class="pp">', '<p class="wsx-plans">Pricing</p><p class="pp">', 1).replace('<ul>', '<p class="wsx-lab">What&rsquo;s included</p><ul>', 1)
+    hero = (svc_tabs("/services/agentic/") + '<section class="wsc" aria-label="Applied AI we built"><div class="wsc-wall" aria-hidden="true">%s</div><div class="wsc-shade"></div>'
+            '<div class="wsc-copy"><h1>Applied AI, <em>running</em> for you.</h1></div>%s</section>' % (wall, phone))
+    card = agentic.replace('<h3 class="pg-h3">Applied AI and digital executives</h3>', "", 1).replace('<p class="pp">', '<p class="wsx-plans">Pricing</p><p class="pp">', 1).replace('<ul>', '<p class="wsx-lab">What&rsquo;s included</p><ul>', 1)
     panel = ('<section class="wsx-panel strip" id="wsx-panel" aria-labelledby="wsx-h">'
-             '<div id="wsx-body"><div class="wsx-l"><h2 class="wsx-h" id="wsx-h">Agents and digital executives</h2>'
+             '<div id="wsx-body"><div class="wsx-l"><h2 class="wsx-h" id="wsx-h">Applied AI and digital executives</h2>'
              '<p class="wsx-incl">One monthly subscription, quoted for your business.</p><p class="wsx-bundle">Bundle with our other services for better pricing. <a href="https://calendar.app.google/SziK8xiAre7NxCrR6" target="_blank" rel="noopener">Book a call with us</a></p></div>%s%s</div></section>' % (card, fine))
     js = ('<script>(function(){'
           'var im=document.querySelector(".wsc-scr img"),sc=document.querySelector(".wsc-scr"),t=0;'
           'if(!matchMedia("(prefers-reduced-motion: reduce)").matches){(function f(){var m=im.offsetHeight-sc.offsetHeight;if(m>0){t+=.5;im.style.transform="translateY("+(-(t%m))+"px)";}requestAnimationFrame(f);})();}})();</script>')
     page("/services/agentic/", "AI Managed Services: Applied AI Built and Run for You | Moses Agentic",
          "Moses Agentic builds and runs applied AI and digital executives for your business: ready-made from the Marketplace or custom, connected to your tools.",
-         hero + panel + quote_dialog("Agents quote", "Get a quote for agents", "What should the agents handle?", "For example intake calls, bookkeeping, proposals") + js + '<script src="/vendor/cart.js?v=20261227d" defer></script>', "/services/")
+         hero + panel + quote_dialog("Applied AI quote", "Get a quote for applied AI", "What should the applied AI handle?", "For example intake calls, bookkeeping, proposals") + js + '<script src="/vendor/cart.js?v=20261227d" defer></script>', "/services/")
 
 
 # --------------------------------------------------------------------------------------------------------- academy
 def academy():
     cards = ('<div class="cards four">'
              '<article class="card"><h3 class="pg-h3">Use AI</h3><p>Learn to use AI well in everyday work.</p></article>'
-             '<article class="card"><h3 class="pg-h3">Build agents</h3><p>Learn to build, deploy and operate agents of your own.</p></article>'
-             '<article class="card"><h3 class="pg-h3">Sell what you build</h3><p>Agents you build can be listed on the Marketplace once they pass review.</p>%s</article>'
+             '<article class="card"><h3 class="pg-h3">Build applied AI</h3><p>Learn to build, deploy and operate applied AI of your own.</p></article>'
+             '<article class="card"><h3 class="pg-h3">Sell what you build</h3><p>Applied AI systems you build can be listed on the Marketplace once they pass review.</p>%s</article>'
              '<article class="card"><h3 class="pg-h3">Consulting</h3><p>One on one, for individuals.</p>%s</article></div>'
              % ('<a class="ms-btn ghost" href="/marketplace/sell/">How selling works</a>', btn("Book consulting", "#contact", True, "Consulting")))
-    extra = '<label>I am interested in<select name="built"><option>Learning to use AI</option><option>Building agents</option><option>Consulting</option></select></label>'
+    extra = '<label>I am interested in<select name="built"><option>Learning to use AI</option><option>Building applied AI</option><option>Consulting</option></select></label>'
     body = (
-        hero("Academy · for individuals", "Learn AI. Build agents. *Sell what you build*",
+        hero("Academy · for individuals", "Learn AI. Build applied AI systems. *Sell what you build*",
              "",
              [btn("Join the Academy", "#contact", False, ""), btn("Book consulting", "#contact", True, "Consulting")])
-        + sec(head("What you get", "From first prompt to <em>your own agent.</em>") + cards)
+        + sec(head("What you get", "From first prompt to <em>your own applied AI system.</em>") + cards)
         + form("Academy", "Join the Academy.", "Tell us where you are starting from and we will point you to the right first step.", extra, "What do you want to learn?", "Send")
     )
     page("/academy/", "Academy: AI Training and Consulting | Moses Agentic",
@@ -528,8 +528,8 @@ def finance():
           + f("Annual revenue (optional)", "revenue", "For example $4,000,000")
           + '</fieldset>')
     formbox = ('<div class="fm fin-fm" id="request" hidden><div>' + head("Loan request", "A quick request, <em>no paperwork yet.</em>",
-               "Tell us the basics. Our agents organize your request and take it to the right lenders, and a person from our team steps in where it counts. We come back to you with next steps.")
-               + '<p class="mail">Or email <a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a></p></div>'
+               "Tell us the basics. We organize your request and take it to the right lenders, and a person from our team steps in where it counts. We come back to you with next steps.")
+               + '<p class="mail">Or email <a href="mailto:service@mosesagentic.com">service@mosesagentic.com</a></p></div>'
                '<form data-lead="Agentic Finance loan request" novalidate>'
                '<label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>'
                '<p class="fin-kind" aria-live="polite"></p>' + cre + ci +
@@ -542,13 +542,13 @@ def finance():
                '<button class="ms-btn" type="submit">Send my loan request</button></form></div>')
     how = ('<div class="cards five">'
            '<article class="card"><h3 class="pg-h3">1. You send a quick request</h3><p>Pick commercial real estate or C&amp;I and answer a few questions. It takes a couple of minutes.</p></article>'
-           '<article class="card"><h3 class="pg-h3">2. We package it</h3><p>Our agents organize the numbers and the story so a lender can say yes quickly.</p></article>'
+           '<article class="card"><h3 class="pg-h3">2. We package it</h3><p>We organize the numbers and the story so a lender can say yes quickly.</p></article>'
            '<article class="card"><h3 class="pg-h3">3. We take it to market</h3><p>We bring it to lenders and capital sources that fit, collect their offers and compare them for you.</p></article>'
            '<article class="card"><h3 class="pg-h3">4. We process the deal</h3><p>From signed term sheet to commitment: the application, appraisal and other reports, lender questions and conditions, tracked step by step with one person owning your deal.</p></article>'
            '<article class="card"><h3 class="pg-h3">5. We close with you</h3><p>We coordinate the attorneys, title and insurance, check the numbers with you and stay with you through funding.</p></article></div>')
     body = (
         hero("Agentic Finance \u00b7 capital", "Financing, *without the runaround*",
-             "Agentic Finance is financing handled by agents, with people stepping in only where they add value. Choose what you need to finance and send a quick request.",
+             "Agentic Finance is financing handled with applied AI, with people stepping in only where they add value. Choose what you need to finance and send a quick request.",
              [btn("Request financing", "#choose", False), btn("Book a call", "https://calendar.app.google/SziK8xiAre7NxCrR6", True)])
         + sec(head("Choose your financing", "What do you need <em>to finance?</em>") + pick, "", "choose")
         + sec(formbox, "soft", "request-sec")
@@ -579,8 +579,30 @@ def sitemap():
         for n in sorted(os.listdir(d)):
             if os.path.isfile(os.path.join(d, n, "index.html")):
                 urls.append("/%s/%s/" % (sect, n))
+    lastmod = {
+        "/": "2026-12-31", "/about/": "2026-12-31", "/marketplace/": "2026-12-31", "/marketplace/sell/": "2026-12-31",
+        "/services/": "2026-12-31", "/services/websites/": "2026-12-31", "/services/social/": "2026-12-31",
+        "/services/agentic/": "2026-12-31", "/academy/": "2026-12-31", "/finance/": "2026-12-31",
+    }
+    existing = {}
+    prev = os.path.join(PUB, "sitemap.xml")
+    if os.path.isfile(prev):
+        for block in open(prev, encoding="utf-8").read().split("<url>")[1:]:
+            loc = block.split("<loc>", 1)[1].split("</loc>", 1)[0]
+            path = loc[len(BASE):] if loc.startswith(BASE) else loc
+            extra = ""
+            if "<lastmod>" in block:
+                extra += "<lastmod>" + block.split("<lastmod>", 1)[1].split("</lastmod>", 1)[0] + "</lastmod>"
+            if "<priority>" in block:
+                extra += "<priority>" + block.split("<priority>", 1)[1].split("</priority>", 1)[0] + "</priority>"
+            existing[path] = extra
+    def url_xml(u):
+        extra = existing.get(u) or (("<lastmod>%s</lastmod>" % lastmod[u]) if u in lastmod else "")
+        if u in lastmod and "<lastmod>" not in extra:
+            extra = "<lastmod>%s</lastmod>" % lastmod[u] + extra
+        return "  <url><loc>%s%s</loc>%s</url>\n" % (BASE, u, extra)
     x = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
-        "  <url><loc>%s%s</loc></url>\n" % (BASE, u) for u in urls) + "</urlset>\n"
+        url_xml(u) for u in urls) + "</urlset>\n"
     open(os.path.join(PUB, "sitemap.xml"), "w", encoding="utf-8").write(x)
 
 

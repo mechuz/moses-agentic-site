@@ -92,11 +92,11 @@
     var bundle = agents() >= 3 && CHECKOUT_API;
     var viaOrder = items.some(function (c) { return !C[c][2]; });
     var direct = !viaOrder && items.length === 1 || (items.length === 2 && cmo && items.some(function (c) { return C[c][3] === "website"; }));
-    var note = viaOrder ? "You'll confirm your order on the next page; we then send a secure Stripe payment link." : direct ? "Secure checkout by Stripe." : CHECKOUT_API ? "One secure checkout by Stripe for everything in your cart." + (bundle ? " Three or more agents: 15% off each agent." : "") : "You'll confirm your order on the next page, then pay securely by Stripe.";
+    var note = viaOrder ? "You'll confirm your order on the next page; we then send a secure Stripe payment link." : direct ? "Secure checkout by Stripe." : CHECKOUT_API ? "One secure checkout by Stripe for everything in your cart." + (bundle ? " Three or more products: 15% off each product." : "") : "You'll confirm your order on the next page, then pay securely by Stripe.";
     ft.innerHTML = '<div class="mac-tt"><span>Monthly total</span><span>' + fmt(bundle ? Math.round(m - items.filter(function (c) { return C[c][3] === "agent"; }).reduce(function (s, c) { return s + C[c][1] * .15; }, 0)) : m) + "/mo</span></div>"
       + (one ? '<p class="mac-nt">Due today also includes the one-time ' + fmt(one) + " build.</p>" : "")
       + '<button class="mac-go" type="button">Check out</button><p class="mac-nt">' + note + '</p>'
-      + '<p class="mac-nt mac-fine">Subscriptions renew automatically each month at the price shown until you cancel. Cancel any time by emailing welcome@mosesagentic.com; it takes effect at the end of the period you have paid for. Taxes may apply. By checking out you agree to our <a href="/terms/">Terms</a>. <a href="/disclosures/#subscriptions">Disclosures</a></p>'
+      + '<p class="mac-nt mac-fine">Subscriptions renew automatically each month at the price shown until you cancel. Cancel any time by emailing service@mosesagentic.com; it takes effect at the end of the period you have paid for. Taxes may apply. By checking out you agree to our <a href="/terms/">Terms</a>. <a href="/disclosures/#subscriptions">Disclosures</a></p>'
       + '<a class="mac-more" href="/">Keep shopping</a>';
   }
   function open() { render(); ov.hidden = false; document.documentElement.classList.add("mac-lock"); ov.querySelector(".mac-x").focus(); }

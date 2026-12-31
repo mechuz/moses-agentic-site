@@ -290,9 +290,9 @@
   /* The demo-request form posts to the Moses Agentic intake endpoint with the same request shape as /subscribe/:
      POST, Content-Type text/plain (no CORS preflight), a JSON body with kind, subject, source and the fields.
      `message` is a readable summary of everything, for the email the intake sends. If the request fails, the
-     visitor gets a prefilled email to welcome@mosesagentic.com instead, and keeps what they typed. */
+     visitor gets a prefilled email to service@mosesagentic.com instead, and keeps what they typed. */
   var INTAKE = 'https://hooks.zapier.com/hooks/catch/27563206/tHNY93KrYmljtGhD/';
-  var MAIL = 'welcome@mosesagentic.com';
+  var MAIL = 'service@mosesagentic.com';
   var EMAIL_RE = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
 
   function demoForm(form) {

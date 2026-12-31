@@ -327,13 +327,13 @@ html.seen .top,html.seen .mid,html.seen .ft{animation:none}
           <rect x="14" y="174" width="172" height="8" rx="4" fill="#0B2545"/>
         </svg>
         Agentic Finance
-        <small class="cap">Financing for commercial real estate and C&amp;I businesses, handled by agents</small>
+        <small class="cap">Financing for commercial real estate and C&amp;I businesses, handled with applied AI</small>
       </a>
 
     </div>
   </div>
 
-  <footer class="ft"><a href="/about/">About us</a><a href="/marketplace/sell/">Partner with us</a><a href="/academy/">Academy</a><a href="/finance/">Agentic Finance</a><a href="/blog/">Insights</a><a href="/news/">News</a><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/privacy/#cookies" data-cookie-settings>Cookie settings</a><a href="/disclosures/">Disclosures</a><a href="/disclosures/#privacy-choices">Your privacy choices</a><a href="/terms/">Terms</a><a href="/abrakadabra/" rel="nofollow">Team</a><a href="https://www.linkedin.com/company/moses-agentic">LinkedIn</a><a href="https://www.facebook.com/mosesagentic">Facebook</a><a href="https://www.youtube.com/@MosesAgentic">YouTube</a><a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a><span>© 2026 Moses Agentic LLC</span></footer>
+  <footer class="ft"><a href="/about/">About us</a><a href="/marketplace/sell/">Partner with us</a><a href="/academy/">Academy</a><a href="/finance/">Agentic Finance</a><a href="/blog/">Insights</a><a href="/news/">News</a><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/privacy/#cookies" data-cookie-settings>Cookie settings</a><a href="/disclosures/">Disclosures</a><a href="/disclosures/#privacy-choices">Your privacy choices</a><a href="/terms/">Terms</a><a href="/abrakadabra/" rel="nofollow">Team</a><a href="https://www.linkedin.com/company/moses-agentic">LinkedIn</a><a href="https://www.facebook.com/mosesagentic">Facebook</a><a href="https://www.youtube.com/@MosesAgentic">YouTube</a><a href="tel:+18887720345">(888) 772-0345</a><a href="mailto:service@mosesagentic.com">service@mosesagentic.com</a><span>© 2026 Moses Agentic LLC</span></footer>
   <div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="st"></div></div>
 </div>
 
@@ -379,7 +379,7 @@ html.seen .top,html.seen .mid,html.seen .ft{animation:none}
     const spec = A.filter(a => names.has(a.n) || (ql.length > 3 && (a.n + ' ' + a.l).toLowerCase().includes(ql))), gen = A.filter(a => a.g && !spec.includes(a));
     $('#sheet').innerHTML = '<button class="x" type="button" aria-label="Close">×</button>' + (spec.length
       ? `<h2 id="st">Solutions for ${esc(q)}</h2>${spec.map(a => row(a)).join('')}${gen.length ? '<h3>Also works for any business</h3>' + gen.map(a => row(a, 1)).join('') : ''}<button class="lnk" type="button" data-build>Need something made just for you? Build it for me</button>`
-      : `<h2 id="st">Solutions for ${esc(q)}</h2><p class="lead">These agents work for any business, including yours.</p>${gen.map(a => row(a)).join('')}<div class="build"><b>Want an agent made just for your business?</b><p>Tell us what you do and we will build the agents and workflows for your business.</p><button type="button" data-build>Build it for me</button></div>`);
+      : `<h2 id="st">Solutions for ${esc(q)}</h2><p class="lead">These products work for any business, including yours.</p>${gen.map(a => row(a)).join('')}<div class="build"><b>Want applied AI made just for your business?</b><p>Tell us what you do and we will build the applied AI systems and workflows for your business.</p><button type="button" data-build>Build it for me</button></div>`);
     $('#ov').hidden = false; $('#sheet .x').focus();
   });
   let ask = '';
@@ -398,7 +398,7 @@ html.seen .top,html.seen .mid,html.seen .ft{animation:none}
       const data = { name: v('name'), company: v('company'), phone: v('phone'), email: v('email'), message: ['Request: Build it for me', 'Industry: ' + v('industry'), v('message')].filter(Boolean).join('\n'), language: 'en', source: location.hostname || 'mosesagentic.com', page: location.pathname, sentAt: new Date().toISOString() };
       fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(data) })
         .then(r => { if (!r.ok) throw 0; f.outerHTML = '<div class="thanks" role="status"><b>Thank you.</b>We have your request and will be in touch within one business day.</div>'; })
-        .catch(() => { btn.disabled = false; err.textContent = 'That did not go through. Please try again, or email welcome@mosesagentic.com.'; err.hidden = false; });
+        .catch(() => { btn.disabled = false; err.textContent = 'That did not go through. Please try again, or email service@mosesagentic.com.'; err.hidden = false; });
     });
     $('#sheet .bf input[name=name]').focus();
   };

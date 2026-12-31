@@ -196,7 +196,7 @@ var MosesAgreement = (function () {
         var lh1 = 0;
         if (LOGO) { var lw1 = 172; lh1 = lw1 * LOGO.height / LOGO.width; page.drawImage(LOGO, { x: M, y: y - lh1, width: lw1, height: lh1 }); }
         else { page.drawText("Moses Agentic", { x: M, y: y - 22, size: 22, font: B, color: C.navy }); lh1 = 28; }
-        var site = "mosesagentic.com", mail = "welcome@mosesagentic.com";
+        var site = "mosesagentic.com", mail = "service@mosesagentic.com";
         page.drawText(site, { x: W - M - wOf(site, B, 9.5), y: y - 13, size: 9.5, font: B, color: C.navy });
         page.drawText(mail, { x: W - M - wOf(mail, R, 9), y: y - 26, size: 9, font: R, color: C.slate });
         y -= Math.max(lh1, 30) + 16;

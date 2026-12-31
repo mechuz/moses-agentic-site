@@ -608,7 +608,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
     <div class="grid" id="grid"></div>
   </main>
 </div></div>
-<footer class="ft"><a href="/about/">About us</a><a href="/marketplace/sell/">Partner with us</a><a href="/academy/">Academy</a><a href="/finance/">Agentic Finance</a><a href="/blog/">Insights</a><a href="/news/">News</a><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/privacy/#cookies" data-cookie-settings>Cookie settings</a><a href="/disclosures/">Disclosures</a><a href="/disclosures/#privacy-choices">Your privacy choices</a><a href="/terms/">Terms</a><a href="/abrakadabra/" rel="nofollow">Team</a><a href="https://www.linkedin.com/company/moses-agentic">LinkedIn</a><a href="https://www.facebook.com/mosesagentic">Facebook</a><a href="https://www.youtube.com/@MosesAgentic">YouTube</a><a href="mailto:welcome@mosesagentic.com">welcome@mosesagentic.com</a><span>&copy; 2026 Moses Agentic LLC</span></footer>
+<footer class="ft"><a href="/about/">About us</a><a href="/marketplace/sell/">Partner with us</a><a href="/academy/">Academy</a><a href="/finance/">Agentic Finance</a><a href="/blog/">Insights</a><a href="/news/">News</a><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/privacy/#cookies" data-cookie-settings>Cookie settings</a><a href="/disclosures/">Disclosures</a><a href="/disclosures/#privacy-choices">Your privacy choices</a><a href="/terms/">Terms</a><a href="/abrakadabra/" rel="nofollow">Team</a><a href="https://www.linkedin.com/company/moses-agentic">LinkedIn</a><a href="https://www.facebook.com/mosesagentic">Facebook</a><a href="https://www.youtube.com/@MosesAgentic">YouTube</a><a href="tel:+18887720345">(888) 772-0345</a><a href="mailto:service@mosesagentic.com">service@mosesagentic.com</a><span>&copy; 2026 Moses Agentic LLC</span></footer>
 
 <div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="dt"></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
@@ -661,7 +661,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
     } else g += (a.prop ? PROP[a.prop] : '') + bot(100, 1.2, a.bots[0], 0, a.hat) + `<g class="carry" style="opacity:0"><rect x="-8" y="-8" width="16" height="16" rx="4" fill="${L}" stroke="${I}" stroke-width="2.2"/><path d="M-4 -2h8M-4 3h5" stroke="${I}" stroke-width="1.8" stroke-linecap="round"/></g>`;
     return `<svg class="scn" viewBox="0 0 300 150" role="img" aria-label="${esc(a.n)}">${g}</svg>`;
   };
-  const label = a => a.lv && a.lv !== 'Agent' ? a.lv : a.bots.length > 1 ? `Team of ${a.bots.length} agents` : 'Single agent';
+  const label = a => a.lv && a.lv !== 'Applied AI' ? a.lv : a.bots.length > 1 ? `Team of ${a.bots.length}` : 'Single product';
   const R = (role, col, acc, does) => ({ role, col, acc, does });
   /* every agent speaks for itself.
      me = its introduction on the card; does = each team member's own words; d = what it handles; how = how it works with you;
@@ -771,10 +771,10 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
       steps: [[0, 'I posted the job and I\'m screening the applicants.'], [0, 'Four candidates fit. Interviews are on your calendar.'], [1, 'Your new hire\'s onboarding paperwork is out. I\'m tracking every form.'], [2, 'I updated the handbook with the new time-off policy.'], [1, 'Done. Your new hire is ready on day one.']] }
   ];
   /* the Marketplace ladder (Max, December 3, 2026): operating systems at the top, then applications, workflows, agents and assistants */
-  const LEVELS = ['Operating system', 'Application', 'Workflow', 'Agent'];
-  const LVN = { 'Operating system': 'Operating systems', Application: 'Applications', Workflow: 'Workflows', Agent: 'Agents' };
+  const LEVELS = ['Operating system', 'Application', 'Workflow', 'Applied AI'];
+  const LVN = { 'Operating system': 'Operating systems', Application: 'Applications', Workflow: 'Workflows', 'Applied AI': 'Applied AI' };
   const LV = { 'Survey Pass': 'Application' };
-  A.forEach(a => { a.lv = a.lv || LV[a.n] || 'Agent'; });
+  A.forEach(a => { a.lv = a.lv || LV[a.n] || 'Applied AI'; });
   const isOS = a => a.lv === 'Operating system';
   /* disclosures shown in each product's details (see /disclosures/) */
   const DISC = { BizziLaw: 'BizziLaw is software for law firms. Moses Agentic is not a law firm and does not give legal advice. Deadlines it calculates are estimates; the firm\'s attorneys remain responsible for all legal work.',
@@ -1048,15 +1048,15 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
     const L = result(), active = GROUPS.flatMap(([k]) => [...ST[k]].map(v => [k, v]));
     { const base = A.filter(a => GROUPS.every(([k, , , get]) => k === 'lv' || !ST[k].size || get(a).some(v => ST[k].has(v))));
       $('#lvbar').innerHTML = `<button type="button" data-lv="" aria-pressed="${!ST.lv.size}">Everything <b>${base.length}</b></button>` + LEVELS.map(l => `<button type="button" data-lv="${l}" aria-pressed="${ST.lv.size === 1 && ST.lv.has(l)}"${l === 'Operating system' ? ' class="os"' : ''}>${LVN[l]} <b>${base.filter(a => a.lv === l).length}</b></button>`).join('') + '<button type="button" class="soon" data-notify>Assistants <i>Free · coming soon</i></button>'; }
-    $('#count').innerHTML = fallback ? `Nothing is made just for <b>${esc($('#q').value.trim())}</b> yet. These agents work for any business, including yours:` : `<b>${L.length}</b> ${L.length === 1 ? 'product' : 'products'}`;
+    $('#count').innerHTML = fallback ? `Nothing is made just for <b>${esc($('#q').value.trim())}</b> yet. These products work for any business, including yours:` : `<b>${L.length}</b> ${L.length === 1 ? 'product' : 'products'}`;
     $('#dshow').textContent = `Show ${L.length} ${L.length === 1 ? 'product' : 'products'}`;
     $('#fn').textContent = active.length ? `(${active.length})` : '';
     $('#chips').innerHTML = active.map(([k, v]) => `<button type="button" data-k="${k}" data-v="${esc(v)}">${esc(v)} <span aria-hidden="true">×</span></button>`).join('') + (active.length ? '<button type="button" class="clr" data-clear>Clear all</button>' : '');
     $('#grid').innerHTML = L.length ? L.map(a => { const i = A.indexOf(a), shown = a.ind.length === IND.length ? ['Any industry'] : a.ind.length > 2 ? [...a.ind.slice(0, 2), `+${a.ind.length - 2} more`] : a.ind;
       return `<div class="card" style="--ac:${a.c}" tabindex="0" role="button" data-i="${i}" aria-label="${esc(a.n)}, details"><h3 class="nm" style="--ac:${a.c}">${esc(a.n)}</h3>${vis(a)}${speech(a, i)}<div class="cb"><div class="tg">${shown.map(x => `<span>${esc(x)}</span>`).join('')}</div><div class="cf">${price(a)}<button class="btn" type="button" data-buy="${i}">${a.site ? 'Go to ' + esc(a.site.replace(/^https?:\/\/(www\.)?|\/$/g, '')) : isOS(a) ? 'Book a demo' : a.p ? 'Add to cart' : 'Request a demo'}</button></div></div></div>`; }).join('')
       : '<div class="none"><b>We don\'t have that yet.</b><p>Tell us what you need and we will build it for you.</p><button class="btn" type="button" data-build>Build it for me</button></div>';
-    if (!fallback && L.length && !$('#q').value.trim()) $('#grid').insertAdjacentHTML('beforeend', '<div class="none soonc"><b>Free assistants and free agents are coming soon.</b><p>Simple helpers for one task each, free to use. Leave your email and we will tell you the day they launch.</p><button class="btn" type="button" data-notify>Notify me</button></div>');
-    if (fallback && L.length) $('#grid').insertAdjacentHTML('beforeend', `<div class="none"><b>Want an agent made just for your business?</b><p>Tell us what you do and we will build it for you.</p><button class="btn" type="button" data-build>Build it for me</button></div>`);
+    if (!fallback && L.length && !$('#q').value.trim()) $('#grid').insertAdjacentHTML('beforeend', '<div class="none soonc"><b>Free assistants and free applied AI tools are coming soon.</b><p>Simple helpers for one task each, free to use. Leave your email and we will tell you the day they launch.</p><button class="btn" type="button" data-notify>Notify me</button></div>');
+    if (fallback && L.length) $('#grid').insertAdjacentHTML('beforeend', `<div class="none"><b>Want applied AI made just for your business?</b><p>Tell us what you do and we will build it for you.</p><button class="btn" type="button" data-build>Build it for me</button></div>`);
     shop(); motion($('#grid')); if (io) document.querySelectorAll('#grid .say[data-i]').forEach(el => io.observe(el));
   };
   $('#grid').addEventListener('pointermove', e => { const c = e.target.closest('.card'); if (!c) return; const r = c.getBoundingClientRect();
@@ -1066,7 +1066,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
   document.addEventListener('click', e => {
     const lv = e.target.closest('[data-lv]'); if (lv) { ST.lv.clear(); if (lv.dataset.lv) ST.lv.add(lv.dataset.lv); document.querySelectorAll('input[data-k="lv"]').forEach(c => c.checked = ST.lv.has(c.value)); draw(); return; }
     const pl = e.target.closest('[data-plat]'); if (pl) { e.stopPropagation(); ask(`Tell me when the ${pl.dataset.plat.toLowerCase()} is ready to download.`, `Notify me: ${pl.dataset.plat}`); return; }
-    if (e.target.closest('[data-notify]')) { e.stopPropagation(); ask('Tell me the day the free assistants and free agents launch.', 'Notify me: free assistants and agents'); } });
+    if (e.target.closest('[data-notify]')) { e.stopPropagation(); ask('Tell me the day the free assistants and free applied AI tools launch.', 'Notify me: free assistants and applied AI tools'); } });
   document.addEventListener('change', e => { const c = e.target.closest('input[data-k]'); if (!c) return; c.checked ? ST[c.dataset.k].add(c.value) : ST[c.dataset.k].delete(c.value); draw(); });
   $('#q').addEventListener('input', draw); $('#so').addEventListener('input', draw);
   $('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
@@ -1092,7 +1092,7 @@ select{height:52px;border:1px solid var(--edge);border-radius:999px;padding:0 38
       const data = { name: v('name'), company: v('company'), phone: v('phone'), email: v('email'), message: ['Request: ' + label, v('message')].filter(Boolean).join('\n'), language: 'en', source: location.hostname || 'mosesagentic.com', page: location.pathname, sentAt: new Date().toISOString() };
       fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(data) })
         .then(r => { if (!r.ok) throw 0; f.outerHTML = '<div class="thanks" role="status"><b>Thank you.</b>We have your request and will be in touch within one business day.</div>'; })
-        .catch(() => { btn.disabled = false; err.textContent = 'That did not go through. Please try again, or email welcome@mosesagentic.com.'; err.hidden = false; }); });
+        .catch(() => { btn.disabled = false; err.textContent = 'That did not go through. Please try again, or email service@mosesagentic.com.'; err.hidden = false; }); });
     $('#sheet .bf input[name=name]').focus(); };
   /* Add to cart, then check out with Stripe (/vendor/cart.js; Max, December 2, 2026). Agents without a price open the request form. */
   const CODE = { 'Survey Pass': 'agent-surveypass', 'Chief Marketing Officer': 'agent-cmo', 'Chief Financial Officer': 'agent-cfo', 'CRE Acquisitions Director': 'agent-acq', 'CRE Asset Manager': 'agent-cre', 'Senior Housing Asset Manager': 'agent-senior', 'Human Resources': 'agent-hr' };

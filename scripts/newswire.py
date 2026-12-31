@@ -787,7 +787,7 @@ def write_pages(rows, sources, last_ok, now):
 <div class="panel"><h2>Too much to read? We do the reading for you.</h2>
 <p>Our news desk picks the few stories that matter to a business owner and explains each one in plain words. And if you want this kind of round-the-clock watch pointed at your own company, that is what a digital workforce does.</p>
 <div class="ms-btns"><a class="ms-btn" href="/news/">Technology news for business <span aria-hidden="true">→</span></a><a class="ms-btn ghost" href="/">See what Moses Agentic does</a></div></div>
-<p class="note">Times are Eastern. Headlines and excerpts belong to their publishers, and every link goes to the original story. Stock quotes by <a href="https://www.tradingview.com/" target="_blank" rel="noopener nofollow">TradingView</a>. <a href="/newswire/sources/">See all {n_src} sources</a>, or <a href="mailto:welcome@mosesagentic.com?subject=Source%20for%20the%20Tech%20Newswire">suggest one</a>.</p>
+<p class="note">Times are Eastern. Headlines and excerpts belong to their publishers, and every link goes to the original story. Stock quotes by <a href="https://www.tradingview.com/" target="_blank" rel="noopener nofollow">TradingView</a>. <a href="/newswire/sources/">See all {n_src} sources</a>, or <a href="mailto:service@mosesagentic.com?subject=Source%20for%20the%20Tech%20Newswire">suggest one</a>.</p>
 </div></main>
 <script type="application/json" id="nw">{json.dumps(conf).replace("<", "\\u003c")}</script>
 <script>document.addEventListener("DOMContentLoaded", function () {{{JS}}});</script>"""
@@ -819,7 +819,7 @@ def write_pages(rows, sources, last_ok, now):
 <main><div class="ms-wrap srcs">
 {''.join(groups)}
 <div class="panel"><h2>Know a source we should carry?</h2><p>If it publishes a public feed about technology, we will add it.</p>
-<div class="ms-btns"><a class="ms-btn" href="mailto:welcome@mosesagentic.com?subject=Source%20for%20the%20Tech%20Newswire">Suggest a source</a><a class="ms-btn ghost" href="/newswire/">Back to the wire</a></div></div>
+<div class="ms-btns"><a class="ms-btn" href="mailto:service@mosesagentic.com?subject=Source%20for%20the%20Tech%20Newswire">Suggest a source</a><a class="ms-btn ghost" href="/newswire/">Back to the wire</a></div></div>
 </div></main>"""
     (OUT / "sources").mkdir(exist_ok=True)
     (OUT / "sources" / "index.html").write_text(shell(
